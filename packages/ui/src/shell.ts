@@ -1,5 +1,6 @@
 import type { UtilityId } from 'inovus-iris-core';
 import { buildShellDom, type ShellDom } from './dom/build-shell-dom.js';
+import { keepAboveKeyboard } from './dom/keyboard-space.js';
 import { icon } from './icons.js';
 
 const NOTICE_MS = 12_000;
@@ -49,6 +50,7 @@ export function mountShell(options: ShellOptions): ShellHandle {
   dom.settingsButton.addEventListener('click', onSettings);
 
   options.host.appendChild(dom.editor);
+  const stopKeyboardWatch = keepAboveKeyboard(dom.editor);
 
   // NVDA/JAWS suppress identical-text updates in live regions; flip a trailing space to force re-announce.
   let announceFlip = false;
@@ -128,6 +130,7 @@ export function mountShell(options: ShellOptions): ShellHandle {
     warn,
     setSaving,
     destroy() {
+      stopKeyboardWatch();
       clearTimeout(entranceTimer);
       clearTimeout(noticeTimer);
       dom.exportButton.removeEventListener('click', onExport);

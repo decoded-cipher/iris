@@ -83,9 +83,12 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
     const reposition = (): void => positionAnchored(overlay, surface, anchor, placement);
     reposition();
     window.addEventListener('resize', reposition);
+    // The on-screen keyboard changes only this one.
+    window.visualViewport?.addEventListener('resize', reposition);
     overlay.dataset.resizeListenerAttached = '1';
     overlay.addEventListener('iris-nested-cleanup', () => {
       window.removeEventListener('resize', reposition);
+      window.visualViewport?.removeEventListener('resize', reposition);
     });
   } else {
     overlay.classList.add('iris-nested-overlay--modal');

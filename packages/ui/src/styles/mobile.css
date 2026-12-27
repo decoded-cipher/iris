@@ -334,3 +334,34 @@
     padding-block: 8px 10px;
   }
 }
+
+/* The on-screen keyboard is open: leave the room to the picture and the field in use. */
+@media (max-width: 768px), (max-height: 500px) {
+  .is-typing :is(.iris-nav-tools, .iris-util-toolbar) {
+    display: none;
+  }
+
+  .is-typing .iris-util-main {
+    min-height: 0;
+  }
+}
+
+@media (max-height: 500px) {
+  /* Typing on the picture needs the picture; typing in a pop-up needs only its fields. */
+  .is-typing .iris-top-bar,
+  .is-typing:has(.iris-annotate-text-editor:focus) .iris-util-main,
+  .is-typing .iris-nested-header {
+    display: none;
+  }
+
+  .is-typing .iris-nested-surface {
+    /* Over the place the script gives it. */
+    top: 2px !important;
+    max-height: calc(100% - 4px);
+  }
+
+  .is-typing .iris-nested-body {
+    padding-block: 4px;
+    scroll-padding-block: 4px;
+  }
+}
