@@ -1,11 +1,24 @@
 import {
   computeViewport,
+  type Size,
   type SourceImage,
   type Viewport,
   type ViewportController,
 } from 'inovus-iris-core';
 
-const STAGE_PADDING_PX = 32;
+/** Space around the picture: 32px, less on small screens. */
+export function stagePadding(stage: Size): number {
+  return Math.min(32, Math.max(12, Math.round(Math.min(stage.width, stage.height) * 0.06)));
+}
+
+/** Fit an image to the stage and note where it landed (see `ViewportController.shown`). */
+export function stageViewport(stage: Size, image: Size, controller?: ViewportController): Viewport {
+  const dims = { width: stage.width, height: stage.height, padding: stagePadding(stage) };
+  if (!controller) return computeViewport(dims, image);
+  const viewport = controller.computeViewport(dims, image);
+  controller.shown = viewport.displayRect;
+  return viewport;
+}
 
 export interface PreviewCanvas {
   readonly container: HTMLDivElement;
@@ -32,10 +45,7 @@ export function previewViewportFor(
 ): { viewport: Viewport; stageWidth: number; stageHeight: number } | undefined {
   const rect = container.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return undefined;
-  const stageDims = { width: rect.width, height: rect.height, padding: STAGE_PADDING_PX };
-  const viewport = controller
-    ? controller.computeViewport(stageDims, intrinsic)
-    : computeViewport(stageDims, intrinsic);
+  const viewport = stageViewport(rect, intrinsic, controller);
   return { viewport, stageWidth: rect.width, stageHeight: rect.height };
 }
 
@@ -64,4 +74,3 @@ export function paintPreview(
 }
 
 export type { SourceImage };
-export { STAGE_PADDING_PX };

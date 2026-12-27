@@ -1,5 +1,5 @@
 import { computeViewport, type SourceImage, type ViewportController } from 'inovus-iris-core';
-import { icon, STAGE_PADDING_PX } from 'inovus-iris-ui';
+import { icon, stagePadding } from 'inovus-iris-ui';
 
 export interface HistoryControls {
   readonly revertButton: HTMLButtonElement;
@@ -69,7 +69,7 @@ export function buildZoomControls(options: {
     const { width, height } = stage.getBoundingClientRect();
     if (!image || width <= 0 || height <= 0) return;
     const { scale } = computeViewport(
-      { width, height, padding: STAGE_PADDING_PX },
+      { width, height, padding: stagePadding({ width, height }) },
       image,
       viewport.getTransform(),
     );

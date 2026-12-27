@@ -1,4 +1,4 @@
-import type { Point, Size } from '../geometry/rect.js';
+import type { Point, Rect, Size } from '../geometry/rect.js';
 import {
   computeViewport,
   IDENTITY_VIEWPORT_TRANSFORM,
@@ -19,6 +19,8 @@ export type ViewportControllerListener = (snapshot: ViewportControllerSnapshot) 
 
 /** Editor-level zoom + pan state, shared with every plugin's `UtilityContext`. */
 export class ViewportController {
+  /** Where the open tool last drew the picture, in stage CSS pixels. Tool changes animate from it. */
+  shown: Rect | null = null;
   private current: ViewportTransform;
   private isPinching: boolean;
   private readonly listeners: Set<ViewportControllerListener>;

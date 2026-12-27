@@ -1,5 +1,4 @@
 import {
-  computeViewport,
   effectiveAngleDeg,
   type FlipState,
   type Rect,
@@ -9,7 +8,7 @@ import {
   type Viewport,
   type ViewportController,
 } from 'inovus-iris-core';
-import { paintPreview, STAGE_PADDING_PX } from '../../canvas/preview-canvas.js';
+import { paintPreview, stageViewport } from '../../canvas/preview-canvas.js';
 
 /** Viewport that fits `focus`, a part of the image, to the stage; the rest runs past the edges. */
 export function focusedViewport(
@@ -18,11 +17,7 @@ export function focusedViewport(
   imageSize: Size,
   controller?: ViewportController,
 ): Viewport {
-  const dims = { width: stage.width, height: stage.height, padding: STAGE_PADDING_PX };
-  const fitted = controller
-    ? controller.computeViewport(dims, focus)
-    : computeViewport(dims, focus);
-  const { scale, displayRect } = fitted;
+  const { scale, displayRect } = stageViewport(stage, focus, controller);
   return {
     scale,
     displayRect: {

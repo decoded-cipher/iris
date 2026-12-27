@@ -14,7 +14,7 @@ import './styles/preferences.css';
 import './styles/cheatsheet.css';
 import './styles/mobile.css';
 
-export { STAGE_PADDING_PX } from './canvas/preview-canvas.js';
+export { stagePadding } from './canvas/preview-canvas.js';
 export { attachStageGestures, type StageGestureHandle } from './canvas/stage-gestures.js';
 export {
   type CheatsheetHandle,
