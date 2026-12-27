@@ -235,10 +235,11 @@
     gap: 0;
   }
 
-  /* Icons alone; the name stays for screen readers. */
+  /* Icons alone; the name stays for screen readers. All eight fit a 360px high screen. */
   .iris-util-nav-button {
+    flex: 0 1 40px;
     width: 44px;
-    height: 40px;
+    min-height: 34px;
   }
 
   .iris-util-nav-button span,
@@ -286,7 +287,20 @@
   }
 
   .iris-redact-panel .iris-panel-controls {
+    flex: none;
     width: auto;
+  }
+
+  .iris-redact-panel .iris-panel-hint {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .iris-redact-toolbar {
+    flex: none;
+    flex-wrap: nowrap;
   }
 
   .iris-redact-position span,
