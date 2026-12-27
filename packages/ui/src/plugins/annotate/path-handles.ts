@@ -1,7 +1,7 @@
 /** One draggable handle per point of a selected path. */
 
 import { type PathShape, type Point, replaceShape, type Viewport } from 'inovus-iris-core';
-import { attachPointerDrag, type DragHandlers } from './pointer-drag.js';
+import { attachPointerDrag, type DragHandlers } from '../../dom/pointer-drag.js';
 import type { ToolGestureContext } from './tools.js';
 
 export interface PathHandles {

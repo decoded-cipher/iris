@@ -36,8 +36,8 @@ import {
   type ViewportController,
 } from 'inovus-iris-core';
 import { stageViewport } from '../../canvas/preview-canvas.js';
+import { attachPointerDrag, clientToElement, type DragHandlers } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
-import { attachPointerDrag, clientToElement, type DragHandlers } from '../annotate/pointer-drag.js';
 import { CLICK_SLOP } from '../annotate/tools.js';
 import { buildRedactCoordInputs } from './coord-inputs.js';
 import { buildRedactPanel, type RedactPanel } from './panel.js';
@@ -408,6 +408,8 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
       const selected = selectedRedactRegionOf(state);
       if (!selected) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
+      // There the arrows move between tools.
+      if (target?.closest('[role="tablist"]')) return;
       const unit = Math.max(1, Math.round(drawingUnit(source)));
       const step = (event.shiftKey ? 10 : 1) * unit;
       const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;

@@ -25,9 +25,9 @@ import {
   type ViewportController,
 } from 'inovus-iris-core';
 import { stageViewport } from '../../canvas/preview-canvas.js';
+import { attachPointerDrag, clientToElement, pickReach } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
 import { buildCoordInputs } from '../annotate/coord-inputs.js';
-import { attachPointerDrag, clientToElement, pickReach } from '../annotate/pointer-drag.js';
 import { paintImageLayer, paintShapesLayer } from '../annotate/render.js';
 import { buildSelectionLayer, selectedShapeOf } from '../annotate/selection.js';
 import { attachShapeKeyboard } from '../annotate/shape-keyboard.js';

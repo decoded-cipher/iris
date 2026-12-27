@@ -12,7 +12,7 @@ import {
   type Point,
   replaceShape,
 } from 'inovus-iris-core';
-import type { DragHandlers } from './pointer-drag.js';
+import type { DragHandlers } from '../../dom/pointer-drag.js';
 import { constrainAxisOrDiagonal, type ToolGestureContext } from './tools.js';
 
 /** A press this close (CSS pixels) to an existing end point finishes the path. */

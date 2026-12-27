@@ -8,6 +8,7 @@ import {
   translateClampedRect,
   type Viewport,
 } from 'inovus-iris-core';
+import { attachPointerDrag, type DragHandlers } from '../../dom/pointer-drag.js';
 
 export interface CropInteractionElements {
   readonly stageElement: HTMLElement;
@@ -56,7 +57,7 @@ function attachResizeGesture(
   store: Store<CropState>,
   ctx: CropInteractionContext,
 ): () => void {
-  return attachPointerDrag(element, ctx, () => {
+  return attachCropDrag(element, ctx, () => {
     const viewport = ctx.getViewport();
     const initial = store.get();
     const bounds: Rect = {
@@ -92,7 +93,7 @@ function attachTranslateGesture(
   store: Store<CropState>,
   ctx: CropInteractionContext,
 ): () => void {
-  return attachPointerDrag(element, ctx, (event) => {
+  return attachCropDrag(element, ctx, (event) => {
     const viewport = ctx.getViewport();
     const initial = store.get();
     const bounds: Rect = {
@@ -126,83 +127,27 @@ function attachTranslateGesture(
   });
 }
 
-interface DragHandlers {
-  onMove(point: { clientX: number; clientY: number }): void;
-  onCommit(): void;
-  onCancel(): void;
-}
-
-/** rAF-coalesced pointer-drag attach. Factory runs on pointerdown. */
-function attachPointerDrag(
+/** The shared drag, reporting when the crop is held. */
+function attachCropDrag(
   element: HTMLElement,
   ctx: CropInteractionContext,
   factory: (start: PointerEvent) => DragHandlers,
 ): () => void {
-  const onPointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    event.stopPropagation();
-
+  return attachPointerDrag(element, (event) => {
     const handlers = factory(event);
     ctx.onDragChange?.(true);
-    element.setPointerCapture(event.pointerId);
-
-    let pendingPoint: { clientX: number; clientY: number } | undefined;
-    let rafScheduled = false;
-
-    const flush = (): void => {
-      rafScheduled = false;
-      if (!pendingPoint) return;
-      const point = pendingPoint;
-      pendingPoint = undefined;
-      handlers.onMove(point);
+    return {
+      onMove: handlers.onMove,
+      onCommit() {
+        ctx.onDragChange?.(false);
+        handlers.onCommit();
+      },
+      onCancel() {
+        ctx.onDragChange?.(false);
+        handlers.onCancel();
+      },
     };
-
-    const onPointerMove = (moveEvent: PointerEvent): void => {
-      if (moveEvent.pointerId !== event.pointerId) return;
-      pendingPoint = { clientX: moveEvent.clientX, clientY: moveEvent.clientY };
-      if (!rafScheduled) {
-        rafScheduled = true;
-        requestAnimationFrame(flush);
-      }
-    };
-
-    const finish = (committed: boolean): void => {
-      element.removeEventListener('pointermove', onPointerMove);
-      element.removeEventListener('pointerup', onPointerUp);
-      element.removeEventListener('pointercancel', onPointerCancel);
-      try {
-        element.releasePointerCapture(event.pointerId);
-      } catch {
-        // already released or never captured
-      }
-      // Drain pending frame so the final point lands.
-      if (pendingPoint) {
-        const final = pendingPoint;
-        pendingPoint = undefined;
-        handlers.onMove(final);
-      }
-      ctx.onDragChange?.(false);
-      if (committed) handlers.onCommit();
-      else handlers.onCancel();
-    };
-
-    const onPointerUp = (upEvent: PointerEvent): void => {
-      if (upEvent.pointerId !== event.pointerId) return;
-      finish(true);
-    };
-    const onPointerCancel = (cancelEvent: PointerEvent): void => {
-      if (cancelEvent.pointerId !== event.pointerId) return;
-      finish(false);
-    };
-
-    element.addEventListener('pointermove', onPointerMove);
-    element.addEventListener('pointerup', onPointerUp);
-    element.addEventListener('pointercancel', onPointerCancel);
-  };
-
-  element.addEventListener('pointerdown', onPointerDown);
-  return () => element.removeEventListener('pointerdown', onPointerDown);
+  });
 }
 
 function clientToStage(

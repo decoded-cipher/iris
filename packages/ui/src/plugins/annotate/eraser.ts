@@ -1,5 +1,5 @@
 import { eraseShapesAlong } from 'inovus-iris-core';
-import type { DragHandlers } from './pointer-drag.js';
+import type { DragHandlers } from '../../dom/pointer-drag.js';
 import type { ToolGestureContext } from './tools.js';
 
 /** Eraser radius in CSS pixels; matches the round cursor in annotate.css. */

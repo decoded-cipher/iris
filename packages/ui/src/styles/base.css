@@ -7,7 +7,7 @@
  * The editor is always dark, whichever theme Ghost's admin uses. */
 
 .pintura-editor {
-  /* Contract §14.1: Ghost may override these four per site. */
+  /* Ghost may override these four per site. */
   --color-background: 0, 0, 0;
   --color-foreground: 255, 255, 255;
   --font-family:
@@ -239,6 +239,10 @@
 
 .iris-util-nav-button:hover:not(:disabled) {
   background: var(--iris-soft);
+}
+
+.iris-stage:focus {
+  outline: none;
 }
 
 .iris-util-nav-button:focus-visible {

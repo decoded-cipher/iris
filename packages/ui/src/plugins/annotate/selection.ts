@@ -32,9 +32,9 @@ import {
   selectionHandlePositions,
   type Viewport,
 } from 'inovus-iris-core';
+import type { DragHandlers } from '../../dom/pointer-drag.js';
+import { attachPointerDrag } from '../../dom/pointer-drag.js';
 import { buildPathHandles } from './path-handles.js';
-import type { DragHandlers } from './pointer-drag.js';
-import { attachPointerDrag } from './pointer-drag.js';
 import type { ToolGestureContext } from './tools.js';
 import {
   resizeEmojiFromCorner,
