@@ -198,7 +198,7 @@ keyboard-only Playwright projects.
   separate issue — flag it.
 - **Don't add dependencies casually.** Every dependency is a permanent
   maintenance and bundle-size cost; justify it.
-- **Don't "improve" code outside your task's scope.** File an issue instead.
+- **Don't "improve" code outside your task's scope.** Mention it instead.
 - Lead with the recommendation, then the reasoning. For hard-to-reverse
   architectural decisions, stop and discuss first, then leave a load-bearing
   inline comment at the call site explaining *why*.

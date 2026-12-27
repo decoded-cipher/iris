@@ -13,7 +13,6 @@
     "url": "git+https://github.com/decoded-cipher/iris.git",
     "directory": "packages/ui"
   },
-  "bugs": "https://github.com/decoded-cipher/iris/issues",
   "keywords": [
     "ghost",
     "image-editor",
