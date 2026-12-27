@@ -12,7 +12,6 @@
 
 import {
   addRegion,
-  computeViewport,
   createCenteredRedactRegion,
   deleteRedactRegion,
   mintRegionId,
@@ -35,14 +34,14 @@ import {
   type Viewport,
   type ViewportController,
 } from 'inovus-iris-core';
+import { stageViewport } from '../../canvas/preview-canvas.js';
+import { buildPositionPopover } from '../../dom/position-popover.js';
 import { attachPointerDrag, clientToElement, type DragHandlers } from '../annotate/pointer-drag.js';
 import { buildRedactCoordInputs } from './coord-inputs.js';
 import { buildRedactPanel, type RedactPanel } from './panel.js';
 import { paintRedactImageLayer, paintRedactLiveLayer, paintRedactRegionsLayer } from './render.js';
 import { buildRedactSelectionLayer } from './selection.js';
 import { buildRedactStage } from './stage.js';
-
-const STAGE_PADDING_PX = 32;
 
 export interface MountRedactOptions {
   readonly stageHost: HTMLElement;
@@ -76,10 +75,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
   const stage = buildRedactStage();
   stageHost.appendChild(stage.container);
 
-  let viewport: Viewport = computeViewport(
-    { width: 1, height: 1, padding: STAGE_PADDING_PX },
-    { width: source.width, height: source.height },
-  );
+  let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
   let liveMarquee: {
     x: number;
     y: number;
@@ -91,11 +87,8 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
 
   function recomputeViewport(): void {
     const rect = stage.container.getBoundingClientRect();
-    const stageDims = { width: rect.width, height: rect.height, padding: STAGE_PADDING_PX };
     const imageSize = { width: source.width, height: source.height };
-    viewport = controller
-      ? controller.computeViewport(stageDims, imageSize)
-      : computeViewport(stageDims, imageSize);
+    viewport = stageViewport(rect, imageSize, controller);
   }
 
   function paintImage(): void {
@@ -256,7 +249,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
     };
   }
 
-  function insertDefaultAtCenter(): void {
+  function insertDefaultAtCenter(viaKeyboard: boolean): void {
     const state = store.get();
     const { id, nextRegionNumber } = mintRegionId(state);
     const region = createCenteredRedactRegion({
@@ -266,16 +259,8 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
       id,
     });
     store.update((current) => ({ ...addRegion(current, region), nextRegionNumber }));
-    announce(
-      'Redaction region placed at centre. Use arrow keys to nudge, or edit coordinates below.',
-    );
-    requestAnimationFrame(() => {
-      const firstInput = coordInputs.container.querySelector<HTMLInputElement>(
-        '.iris-redact-coords-input',
-      );
-      firstInput?.focus();
-      firstInput?.select();
-    });
+    announce('Redaction region placed at centre. Move it with the arrow keys.');
+    if (viaKeyboard) positionPopover.open(panel.positionButton, true);
     commit();
   }
 
@@ -287,13 +272,15 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
     },
   });
 
+  const positionPopover = buildPositionPopover(coordInputs.container);
+
   // ----- Panel -----
   const initialState = store.get();
   const panel: RedactPanel = buildRedactPanel({
     initialMode: initialState.currentMode,
     initialColor: initialState.currentColor,
     canDelete: initialState.selectedId !== null,
-    coordInputs: coordInputs.container,
+    onPosition: (anchor) => positionPopover.open(anchor, true),
     onSelectMode: (mode) => {
       // Mode toggle does double duty: set the mode for new regions
       // *and* update the selected region's mode if one is selected
@@ -313,7 +300,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
       });
       commit();
     },
-    onInsertAtCenter: () => insertDefaultAtCenter(),
+    onInsertAtCenter: (viaKeyboard) => insertDefaultAtCenter(viaKeyboard),
     onDeleteSelected: () => {
       const id = store.get().selectedId;
       if (!id) return;
@@ -322,6 +309,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
     },
   });
   utilHost.appendChild(panel.container);
+  coordInputs.updateForRegion(selectedRedactRegionOf(initialState));
 
   // ----- Initial paint + observers -----
   recomputeViewport();
@@ -363,6 +351,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
     if (selectionChanged) {
       lastSelected = next.selectedId;
       panel.setCanDelete(next.selectedId !== null);
+      if (next.selectedId === null) positionPopover.close();
     }
     if (next.currentMode !== lastMode) {
       lastMode = next.currentMode;
@@ -384,7 +373,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
   // ----- Keyboard handlers -----
   const onKeyDown = (event: KeyboardEvent): void => {
     const target = event.target as Element | null;
-    if (isEditableTarget(target)) return;
+    if (isEditableTarget(target) || target?.closest('[data-iris-own-keys]')) return;
     const state = store.get();
     if (event.key === 'Escape') {
       if (state.selectedId !== null) {
@@ -435,6 +424,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
       unsubscribe();
       unsubscribeViewport?.();
       resizeObserver.disconnect();
+      positionPopover.close();
       coordInputs.destroy();
       selectionLayer.destroy();
       stage.container.remove();

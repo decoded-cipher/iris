@@ -12,13 +12,11 @@ function makePanel(overrides: Partial<Parameters<typeof buildRedactPanel>[0]> = 
     onDeleteSelected: vi.fn(),
     onInsertAtCenter: vi.fn(),
   };
-  const coordInputs = document.createElement('div');
-  coordInputs.className = 'iris-redact-coords';
   const panel = buildRedactPanel({
     initialMode: 'pixelate',
     initialColor: '#000000',
     canDelete: false,
-    coordInputs,
+    onPosition: () => {},
     onSelectMode: calls.onSelectMode,
     onColorChange: calls.onColorChange,
     onDeleteSelected: calls.onDeleteSelected,

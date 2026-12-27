@@ -9,18 +9,19 @@
  */
 
 import type { RedactMode } from 'inovus-iris-core';
+import { expandHex, parseHex } from '../../dom/hex.js';
 import { icon } from '../../icons.js';
 
 export interface RedactPanelOptions {
   readonly initialMode: RedactMode;
   readonly initialColor: string;
   readonly canDelete: boolean;
-  /** Where the per-selection coordinate-input row mounts. */
-  readonly coordInputs: HTMLElement;
+  /** "Position and size" was pressed. */
+  onPosition(anchor: HTMLElement): void;
   onSelectMode(mode: RedactMode): void;
   onColorChange(color: string): void;
   onDeleteSelected(): void;
-  onInsertAtCenter(): void;
+  onInsertAtCenter(viaKeyboard: boolean): void;
 }
 
 export interface RedactPanel {
@@ -29,6 +30,7 @@ export interface RedactPanel {
   readonly colorInput: HTMLInputElement;
   readonly hexInput: HTMLInputElement;
   readonly insertButton: HTMLButtonElement;
+  readonly positionButton: HTMLButtonElement;
   readonly deleteButton: HTMLButtonElement;
   setActiveMode(mode: RedactMode): void;
   setColor(color: string): void;
@@ -77,14 +79,14 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   const colorInput = document.createElement('input');
   colorInput.type = 'color';
   colorInput.className = 'iris-redact-color';
-  colorInput.value = normaliseColorForInput(options.initialColor);
+  colorInput.value = expandHex(options.initialColor);
   colorInput.setAttribute('aria-label', 'Solid fill colour (visual picker)');
   colorInput.addEventListener('change', () => options.onColorChange(colorInput.value));
 
   const hexInput = document.createElement('input');
   hexInput.type = 'text';
   hexInput.className = 'iris-redact-hex';
-  hexInput.value = normaliseColorForInput(options.initialColor);
+  hexInput.value = expandHex(options.initialColor);
   hexInput.maxLength = 7;
   hexInput.spellcheck = false;
   hexInput.autocomplete = 'off';
@@ -92,7 +94,7 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   hexInput.setAttribute('placeholder', '#000000');
   hexInput.addEventListener('change', () => {
     const value = hexInput.value.trim();
-    const normalised = normaliseHexInput(value);
+    const normalised = parseHex(value);
     if (normalised) {
       hexInput.value = normalised;
       options.onColorChange(normalised);
@@ -104,10 +106,11 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   const insertButton = document.createElement('button');
   insertButton.type = 'button';
   insertButton.className = 'iris-redact-insert';
-  insertButton.innerHTML = `${icon('plus')}<span>Insert at centre</span>`;
+  insertButton.innerHTML = `${icon('plus')}<span>Insert</span>`;
   insertButton.setAttribute('aria-label', 'Insert redaction region at image centre');
   insertButton.title = 'Insert at centre';
-  insertButton.addEventListener('click', () => options.onInsertAtCenter());
+  // A key press reports no click count.
+  insertButton.addEventListener('click', (event) => options.onInsertAtCenter(event.detail === 0));
 
   const deleteButton = document.createElement('button');
   deleteButton.type = 'button';
@@ -118,6 +121,16 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   deleteButton.disabled = !options.canDelete;
   deleteButton.addEventListener('click', () => options.onDeleteSelected());
 
+  const positionButton = document.createElement('button');
+  positionButton.type = 'button';
+  positionButton.className = 'iris-redact-position';
+  positionButton.innerHTML = `${icon('position')}<span>Position</span>`;
+  positionButton.setAttribute('aria-label', 'Position and size');
+  positionButton.setAttribute('aria-haspopup', 'dialog');
+  positionButton.title = 'Position and size';
+  positionButton.disabled = !options.canDelete;
+  positionButton.addEventListener('click', () => options.onPosition(positionButton));
+
   const colorGroup = document.createElement('div');
   colorGroup.className = 'iris-redact-color-group';
   colorGroup.appendChild(colorInput);
@@ -126,6 +139,7 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   const buttonGroup = document.createElement('div');
   buttonGroup.className = 'iris-redact-button-group';
   buttonGroup.appendChild(insertButton);
+  buttonGroup.appendChild(positionButton);
   buttonGroup.appendChild(deleteButton);
 
   styleRow.appendChild(colorGroup);
@@ -133,7 +147,7 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
 
   const controls = document.createElement('div');
   controls.className = 'iris-panel-controls';
-  controls.append(styleRow, options.coordInputs);
+  controls.append(styleRow);
   container.append(controls, toolbar);
 
   function setActiveMode(mode: RedactMode): void {
@@ -147,13 +161,14 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   }
 
   function setColor(color: string): void {
-    const target = normaliseColorForInput(color);
+    const target = expandHex(color);
     if (colorInput.value !== target) colorInput.value = target;
     if (hexInput.value.toLowerCase() !== target.toLowerCase()) hexInput.value = target;
   }
 
   function setCanDelete(canDelete: boolean): void {
     deleteButton.disabled = !canDelete;
+    positionButton.disabled = !canDelete;
   }
 
   setActiveMode(options.initialMode);
@@ -164,32 +179,10 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
     colorInput,
     hexInput,
     insertButton,
+    positionButton,
     deleteButton,
     setActiveMode,
     setColor,
     setCanDelete,
   };
-}
-
-function normaliseColorForInput(color: string): string {
-  if (/^#[0-9a-fA-F]{6}$/.test(color)) return color;
-  if (/^#[0-9a-fA-F]{3}$/.test(color)) {
-    const r = color[1];
-    const g = color[2];
-    const b = color[3];
-    return `#${r}${r}${g}${g}${b}${b}`;
-  }
-  return '#000000';
-}
-
-function normaliseHexInput(value: string): string | null {
-  const cleaned = value.startsWith('#') ? value.slice(1) : value;
-  if (/^[0-9a-fA-F]{6}$/.test(cleaned)) return `#${cleaned.toLowerCase()}`;
-  if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
-    const r = cleaned[0];
-    const g = cleaned[1];
-    const b = cleaned[2];
-    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
-  }
-  return null;
 }
