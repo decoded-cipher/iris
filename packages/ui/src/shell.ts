@@ -1,3 +1,4 @@
+import type { UtilityId } from '@magicpages/kalotyp-core';
 import { buildShellDom, type ShellDom } from './dom/build-shell-dom.js';
 
 export interface ShellOptions {
@@ -21,7 +22,12 @@ export interface ShellHandle {
   readonly closeButton: HTMLButtonElement;
   readonly stage: HTMLElement;
   readonly utilMain: HTMLElement;
+  readonly utilToolbar: HTMLElement;
   readonly navTools: HTMLElement;
+  readonly barStart: HTMLElement;
+  readonly barCenter: HTMLElement;
+  /** Record the open tab on the root, for per-tab styling. */
+  setTab(id: UtilityId): void;
   /** Polite live-region announcer; identical messages re-announce via a trailing-space flip (NVDA/JAWS suppress duplicate text). */
   announce(message: string): void;
   destroy(): void;
@@ -58,7 +64,13 @@ export function mountShell(options: ShellOptions): ShellHandle {
     closeButton: dom.closeButton,
     stage: dom.stage,
     utilMain: dom.utilMain,
+    utilToolbar: dom.utilToolbar,
     navTools: dom.navTools,
+    barStart: dom.barStart,
+    barCenter: dom.barCenter,
+    setTab(id) {
+      dom.root.dataset.tab = id;
+    },
     announce,
     destroy() {
       dom.exportButton.removeEventListener('click', onExport);

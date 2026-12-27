@@ -1,17 +1,3 @@
-/* Phase 5 filter plugin styles.
- *
- * Layout: a horizontally-scrollable strip of preset thumbnails inside
- * the util-main slot. Each thumbnail is a small canvas of the user's
- * actual upstream-baked source under that preset's tone math, plus
- * the preset's name underneath. Active state is a border-and-glow
- * around the selected thumbnail; clicking the active thumbnail
- * deselects (returns to None) per
- *
- * Visuals reuse the same chrome tokens as the finetune panel — same
- * border colour, same radius, same focus ring. The strip is the
- * dominant visual element on the filter tab; everything else
- * deliberately fades. */
-
 .kalotyp-filter-panel {
   display: flex;
   flex-direction: column;
@@ -20,15 +6,6 @@
   max-width: 100%;
   margin: 0 auto;
   font-size: var(--kalotyp-text-size);
-}
-
-/* The util-main slot's standard 88 px floor doesn't fit the strip's
- * thumbnail-plus-label height. Override to a content-driven height,
- * keeping the same vertical rhythm as the other panels. */
-.kalotyp-util-main:has(.kalotyp-filter-panel) {
-  align-items: stretch;
-  justify-content: center;
-  padding-block: 12px;
 }
 
 .kalotyp-filter-strip {
@@ -81,7 +58,7 @@
  * around the *image*, not around the whole button (label + image). */
 .kalotyp-filter-thumb-image {
   display: block;
-  border: 2px solid var(--kalotyp-border);
+  border: 2px solid transparent;
   border-radius: var(--kalotyp-radius);
   overflow: hidden;
   background: var(--kalotyp-track);

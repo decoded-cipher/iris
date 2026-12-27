@@ -1,8 +1,10 @@
 import type { UtilityId } from '@magicpages/kalotyp-core';
+import { type IconName, icon } from '../icons.js';
 
 export interface UtilityNavEntry {
   readonly id: UtilityId;
   readonly label: string;
+  readonly icon: IconName;
 }
 
 export interface UtilityNavElements {
@@ -15,7 +17,7 @@ export interface BuildUtilityNavOptions {
   panelId: string;
 }
 
-/** Build the utility nav. Roving-tabindex per WAI-ARIA APG: active tab `tabindex=0`, others `-1`; Left/Right/Home/End move active state. */
+/** Build the utility nav. Roving-tabindex per WAI-ARIA APG: active tab `tabindex=0`, others `-1`; the arrow keys, Home and End move active state. A side rail on wide screens, a bottom strip on phones, so both arrow axes work. */
 export function buildUtilityNav(
   entries: readonly UtilityNavEntry[],
   initialActive: UtilityId,
@@ -38,22 +40,20 @@ export function buildUtilityNav(
     button.setAttribute('aria-selected', entry.id === initialActive ? 'true' : 'false');
     button.setAttribute('aria-controls', options.panelId);
     button.tabIndex = entry.id === initialActive ? 0 : -1;
-    button.textContent = entry.label;
+    button.innerHTML = icon(entry.icon, { width: 20, height: 20, 'stroke-width': 1.75 });
+    const label = document.createElement('span');
+    label.textContent = entry.label;
+    button.appendChild(label);
     button.addEventListener('click', () => onSelect(entry.id));
     container.appendChild(button);
     buttons.set(entry.id, button);
   }
 
-  // WAI-ARIA APG "automatic activation" pattern: Left/Right/Home/End change selection + focus.
+  // WAI-ARIA APG "automatic activation" pattern: the keys change selection and focus together.
   container.addEventListener('keydown', (event) => {
-    if (
-      event.key !== 'ArrowLeft' &&
-      event.key !== 'ArrowRight' &&
-      event.key !== 'Home' &&
-      event.key !== 'End'
-    ) {
-      return;
-    }
+    const back = event.key === 'ArrowLeft' || event.key === 'ArrowUp';
+    const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown';
+    if (!back && !forward && event.key !== 'Home' && event.key !== 'End') return;
     const ids = entries.map((e) => e.id);
     const currentEl = event.target as HTMLElement | null;
     const currentId = currentEl?.dataset?.utilityId as UtilityId | undefined;
@@ -61,8 +61,8 @@ export function buildUtilityNav(
     if (currentIdx === -1) return;
 
     let nextIdx = currentIdx;
-    if (event.key === 'ArrowLeft') nextIdx = (currentIdx - 1 + ids.length) % ids.length;
-    else if (event.key === 'ArrowRight') nextIdx = (currentIdx + 1) % ids.length;
+    if (back) nextIdx = (currentIdx - 1 + ids.length) % ids.length;
+    else if (forward) nextIdx = (currentIdx + 1) % ids.length;
     else if (event.key === 'Home') nextIdx = 0;
     else if (event.key === 'End') nextIdx = ids.length - 1;
 

@@ -96,7 +96,7 @@ describe('crop plugin under viewport zoom', () => {
   });
 
   for (const zoom of [0.5, 1, 2, 4]) {
-    it(`a body translate at zoom ${zoom}× shifts the crop rect by (drag CSS px) ÷ scale image px`, () => {
+    it(`dragging the picture at zoom ${zoom}× slides it under the crop by (drag CSS px) ÷ scale`, () => {
       withStubbedBoundingRect(STAGE_BOUNDS.width, STAGE_BOUNDS.height, () => {
         const controller = new ViewportController({ zoom, panX: 0, panY: 0 });
         const initial = initialCropState({
@@ -128,14 +128,14 @@ describe('crop plugin under viewport zoom', () => {
         expect(bodyHitArea).toBeTruthy();
         const target = bodyHitArea as HTMLElement;
 
-        // 100px-right drag at the body's visible center; image-space delta should be 100 / scale.
+        // The view opens fitted to the crop. Dragging right shows more of the left side.
         const initialRect = store.get().rect;
         const v = controller.computeViewport(
           { width: STAGE_BOUNDS.width, height: STAGE_BOUNDS.height, padding: STAGE_PADDING },
-          { width: SOURCE.width, height: SOURCE.height },
+          initialRect,
         );
         const visibleCenter = pointImageToDisplay(
-          { x: initialRect.x + initialRect.width / 2, y: initialRect.y + initialRect.height / 2 },
+          { x: initialRect.width / 2, y: initialRect.height / 2 },
           v,
         );
 
@@ -146,7 +146,7 @@ describe('crop plugin under viewport zoom', () => {
         // pointerup drains the pendingPoint, so the rect is already settled here.
         const after = store.get().rect;
 
-        const expectedDx = 100 / v.scale;
+        const expectedDx = -100 / v.scale;
         expect(after.x - initialRect.x).toBeCloseTo(expectedDx, 1);
         expect(after.y - initialRect.y).toBeCloseTo(0, 5);
 

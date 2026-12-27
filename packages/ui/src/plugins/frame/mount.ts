@@ -80,7 +80,6 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
       commit();
     },
   });
-  stripContainer.appendChild(strip.container);
 
   const colorRow = buildColourRow({
     initialColor: initialState.color,
@@ -90,7 +89,7 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
       commit();
     },
   });
-  stripContainer.appendChild(colorRow.container);
+  stripContainer.append(colorRow.container, strip.container);
 
   utilHost.appendChild(stripContainer);
 
@@ -335,26 +334,14 @@ function buildColourRow(options: ColourRowOptions): ColourRow {
     }
   });
 
-  // Helper text that explains the disabled state under the None
-  // preset (Phase 6.6 polish). Hidden when colour customisation is
-  // available. `aria-live` so screen-reader users hear the
-  // explanation when they switch presets.
-  const hint = document.createElement('span');
-  hint.className = 'kalotyp-frame-color-hint';
-  hint.textContent = 'Pick a frame preset to choose a colour.';
-  hint.setAttribute('aria-live', 'polite');
-
   container.appendChild(label);
   container.appendChild(colorInput);
   container.appendChild(hexInput);
-  container.appendChild(hint);
 
-  // None doesn't accept colour customisation; disable the inputs to
-  // avoid the user wasting time on a control that has no effect.
+  // None has no colour; CSS hides the row while its inputs are disabled.
   function setEnabled(enabled: boolean): void {
     colorInput.disabled = !enabled;
     hexInput.disabled = !enabled;
-    hint.hidden = enabled;
   }
   function setColor(color: string): void {
     const target = normaliseColorForInput(color);

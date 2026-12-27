@@ -1,12 +1,3 @@
-/* Phase 6.4 frame plugin styles.
- *
- * Layout: a horizontally-scrollable strip of preset thumbnails (six
- * entries, matching Ghost's frameOptions order) plus a colour row
- * below for the presets that accept colour customisation. The strip
- * shape mirrors the filter plugin's strip exactly so a user who
- * learned filters reads frame in one glance.
- */
-
 .kalotyp-frame-panel {
   display: flex;
   flex-direction: column;
@@ -15,12 +6,6 @@
   max-width: 100%;
   margin: 0 auto;
   font-size: var(--kalotyp-text-size);
-}
-
-.kalotyp-util-main:has(.kalotyp-frame-panel) {
-  align-items: stretch;
-  justify-content: center;
-  padding-block: 12px;
 }
 
 .kalotyp-frame-strip-wrap {
@@ -71,7 +56,7 @@
 
 .kalotyp-frame-thumb-image {
   position: relative;
-  border: 2px solid var(--kalotyp-border);
+  border: 2px solid transparent;
   border-radius: var(--kalotyp-radius);
   overflow: hidden;
   background: var(--kalotyp-track);
@@ -150,19 +135,9 @@
   font-weight: 500;
 }
 
-/* Helper text shown when no preset is picked yet (Phase 6.6 polish).
- * Hidden when colour customisation is available; takes a full row
- * so it sits on its own line without crowding the picker controls. */
-.kalotyp-frame-color-hint {
-  flex: 1 1 100%;
-  text-align: center;
-  font-size: 12px;
-  color: var(--kalotyp-muted);
-  font-style: italic;
-}
-
-.kalotyp-frame-color-hint[hidden] {
-  display: none;
+/* No colour without a frame. The row keeps its height so the stage does too. */
+.kalotyp-frame-color-row:has(:disabled) {
+  visibility: hidden;
 }
 
 .kalotyp-frame-color {

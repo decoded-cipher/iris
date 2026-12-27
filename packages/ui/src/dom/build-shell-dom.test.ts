@@ -34,7 +34,17 @@ describe('buildShellDom', () => {
     expect(dom.editor.querySelector('.kalotyp-root .kalotyp-stage')).not.toBeNull();
     expect(dom.editor.querySelector('.kalotyp-root > .kalotyp-nav-tools')).not.toBeNull();
     expect(dom.editor.querySelector('.kalotyp-util-main')).not.toBeNull();
-    expect(dom.editor.querySelector('.kalotyp-util-footer')).not.toBeNull();
+    expect(dom.editor.querySelector('.kalotyp-root > .kalotyp-top-bar')).not.toBeNull();
+  });
+
+  it('puts the top bar first, then the tool rail, then the image, so Tab follows the layout', () => {
+    const dom = buildShellDom({ exportLabel: 'Save' });
+    expect(Array.from(dom.root.children).map((el) => el.classList[0])).toEqual([
+      'kalotyp-top-bar',
+      'kalotyp-nav-tools',
+      'kalotyp-main',
+    ]);
+    expect(dom.barStart.firstElementChild).toBe(dom.closeButton);
   });
 
   it('labels the dialog with a hidden heading via aria-labelledby', () => {

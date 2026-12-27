@@ -1,4 +1,5 @@
 import './styles/base.css';
+import './styles/dial.css';
 import './styles/crop.css';
 import './styles/transform.css';
 import './styles/annotate.css';
@@ -13,6 +14,7 @@ import './styles/preferences.css';
 import './styles/cheatsheet.css';
 import './styles/mobile.css';
 
+export { STAGE_PADDING_PX } from './canvas/preview-canvas.js';
 export { attachStageGestures, type StageGestureHandle } from './canvas/stage-gestures.js';
 export {
   type CheatsheetHandle,
@@ -72,9 +74,6 @@ export type {
 export { mountFinetuneUtility } from './plugins/finetune/mount.js';
 export type { FinetunePluginOptions } from './plugins/finetune/plugin.js';
 export { createFinetunePlugin } from './plugins/finetune/plugin.js';
-export type { MountFlipHandle, MountFlipOptions } from './plugins/flip/mount.js';
-export { mountFlipUtility } from './plugins/flip/mount.js';
-export type { FlipPluginOptions } from './plugins/flip/plugin.js';
 export { createFlipPlugin } from './plugins/flip/plugin.js';
 export type { MountFrameHandle, MountFrameOptions } from './plugins/frame/mount.js';
 export { mountFrameUtility } from './plugins/frame/mount.js';
@@ -91,9 +90,6 @@ export type { MountResizeHandle, MountResizeOptions } from './plugins/resize/mou
 export { mountResizeUtility } from './plugins/resize/mount.js';
 export type { ResizePluginOptions } from './plugins/resize/plugin.js';
 export { createResizePlugin } from './plugins/resize/plugin.js';
-export type { MountRotateHandle, MountRotateOptions } from './plugins/rotate/mount.js';
-export { mountRotateUtility } from './plugins/rotate/mount.js';
-export type { RotatePluginOptions } from './plugins/rotate/plugin.js';
 export { createRotatePlugin } from './plugins/rotate/plugin.js';
 export type { MountStickerHandle, MountStickerOptions } from './plugins/sticker/mount.js';
 export { mountStickerUtility } from './plugins/sticker/mount.js';

@@ -1,8 +1,6 @@
 /**
- * Build the annotation panel: tool toolbar on the left, style
- * controls on the right. Mirrors the layout-rhythm conventions the
- * other Phase 2 panels (rotate, flip, resize) established — flat
- * row(s) of controls under `.kalotyp-util-main`.
+ * Build the annotation panel: one row of style controls, with the row
+ * of tools under it.
  */
 
 import {
@@ -128,11 +126,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
     button.setAttribute('aria-label', def.label);
     button.title = def.label;
     button.setAttribute('aria-pressed', def.id === options.initialTool ? 'true' : 'false');
-    // The icon string is inline SVG markup (from Lucide via the
-    // shared icons module). Use innerHTML so the SVG actually
-    // parses and renders — `textContent` would print the markup as
-    // literal text inside the button.
-    button.innerHTML = def.icon;
+    button.innerHTML = `${def.icon}<span>${def.label}</span>`;
     button.addEventListener('click', () => options.onSelectTool(def.id));
     toolbar.appendChild(button);
     toolButtons.set(def.id, button);
@@ -342,15 +336,10 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   textRow.appendChild(italicButton);
   textRow.appendChild(alignGroup);
 
-  container.appendChild(toolbar);
-  container.appendChild(styleRow);
-  container.appendChild(textRow);
-  // Coordinate-input slot. The mount layer
-  // appends the inputs into this slot after constructing the panel,
-  // so the panel doesn't need to know per-shape geometry. The slot
-  // sits below the style row inside the panel container so a
-  // keyboard user finds it via natural Tab order.
-  container.appendChild(options.coordInputs);
+  const controls = document.createElement('div');
+  controls.className = 'kalotyp-panel-controls';
+  controls.append(styleRow, textRow, options.coordInputs);
+  container.append(controls, toolbar);
 
   function setActiveTool(tool: AnnotateTool): void {
     for (const [id, button] of toolButtons) {

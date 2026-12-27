@@ -29,20 +29,28 @@ function makeSource() {
   return { bitmap, width: 800, height: 600, mimeType: 'image/png' };
 }
 
+function openShape(toolbarHost: HTMLElement): void {
+  toolbarHost.querySelector<HTMLButtonElement>('[aria-haspopup="dialog"]')?.click();
+}
+
 describe('crop dimensions inputs — keyboard alternative', () => {
   let stageHost: HTMLDivElement;
   let utilHost: HTMLDivElement;
+  let toolbarHost: HTMLDivElement;
 
   beforeEach(() => {
     stageHost = document.createElement('div');
     utilHost = document.createElement('div');
+    toolbarHost = document.createElement('div');
     document.body.appendChild(stageHost);
     document.body.appendChild(utilHost);
+    document.body.appendChild(toolbarHost);
   });
 
   afterEach(() => {
     stageHost.remove();
     utilHost.remove();
+    toolbarHost.remove();
   });
 
   it('renders four labelled inputs (Left/Top/Width/Height) inside a labelled group', () => {
@@ -51,11 +59,13 @@ describe('crop dimensions inputs — keyboard alternative', () => {
     const handle = mountCropUtility({
       stageHost,
       utilHost,
+      toolbarHost,
       source,
       presets,
       presetFilter: undefined,
       store,
     });
+    openShape(toolbarHost);
 
     const group = utilHost.querySelector('.kalotyp-crop-dims');
     expect(group?.getAttribute('role')).toBe('group');
@@ -79,11 +89,13 @@ describe('crop dimensions inputs — keyboard alternative', () => {
     const handle = mountCropUtility({
       stageHost,
       utilHost,
+      toolbarHost,
       source,
       presets,
       presetFilter: undefined,
       store,
     });
+    openShape(toolbarHost);
 
     const inputs = utilHost.querySelectorAll<HTMLInputElement>('.kalotyp-crop-dims-input');
     const widthInput = inputs[2] as HTMLInputElement;
@@ -102,11 +114,13 @@ describe('crop dimensions inputs — keyboard alternative', () => {
     const handle = mountCropUtility({
       stageHost,
       utilHost,
+      toolbarHost,
       source,
       presets,
       presetFilter: undefined,
       store,
     });
+    openShape(toolbarHost);
 
     const inputs = utilHost.querySelectorAll<HTMLInputElement>('.kalotyp-crop-dims-input');
     const widthInput = inputs[2] as HTMLInputElement;
@@ -124,11 +138,13 @@ describe('crop dimensions inputs — keyboard alternative', () => {
     const handle = mountCropUtility({
       stageHost,
       utilHost,
+      toolbarHost,
       source,
       presets,
       presetFilter: undefined,
       store,
     });
+    openShape(toolbarHost);
 
     store.set({ rect: { x: 100, y: 50, width: 400, height: 300 } });
 

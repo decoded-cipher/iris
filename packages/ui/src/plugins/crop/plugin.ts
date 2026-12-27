@@ -17,6 +17,8 @@ export interface CropPluginOptions {
   readonly presetFilter: CropPresetFilter | undefined;
   /** Panel host (closed-over); stage host is the `mount()` argument. */
   readonly panelHost: HTMLElement;
+  /** Row above the image, for Rotate left, the flips and Crop shape. */
+  readonly toolbarHost?: HTMLElement;
 }
 
 export function createCropPlugin(options: CropPluginOptions): UtilityPlugin<CropState> {
@@ -34,6 +36,9 @@ export function createCropPlugin(options: CropPluginOptions): UtilityPlugin<Crop
         stageHost,
         utilHost: options.panelHost,
         source: ctx.source,
+        ...(options.toolbarHost ? { toolbarHost: options.toolbarHost } : {}),
+        ...(ctx.geometry ? { geometry: ctx.geometry } : {}),
+        ...(ctx.previewCommit ? { previewCommit: ctx.previewCommit } : {}),
         presets: options.presets,
         presetFilter: options.presetFilter,
         store,

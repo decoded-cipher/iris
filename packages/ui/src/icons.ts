@@ -9,26 +9,39 @@ import {
   AlignLeft,
   AlignRight,
   ArrowRight,
+  Blend,
   Bold as BoldIcon,
   Check as CheckIcon,
   ChevronDown,
   Circle as CircleIcon,
   X as CloseIcon,
+  Crop as CropIcon,
   FlipHorizontal2,
   FlipVertical2,
+  Focus as FocusIcon,
+  Frame as FrameIcon,
+  Grid3x3,
   Highlighter,
+  History as HistoryIcon,
   Italic as ItalicIcon,
   Keyboard as KeyboardIcon,
   Link2,
   Link2Off,
+  Minus,
   MousePointer2,
   Pencil,
+  PenLine,
   Plus as PlusIcon,
+  Proportions,
   Redo2,
+  RotateCcwSquare,
+  Scaling,
   Search as SearchIcon,
   Settings as SettingsIcon,
+  SlidersVertical,
   Smile as SmileIcon,
   Square,
+  Sticker as StickerIcon,
   Trash2,
   Type as TypeIcon,
   Undo2,
@@ -95,7 +108,20 @@ export type IconName =
   | 'alignRight'
   | 'emoji'
   | 'search'
-  | 'upload';
+  | 'upload'
+  | 'crop'
+  | 'filter'
+  | 'finetune'
+  | 'redact'
+  | 'annotate'
+  | 'frame'
+  | 'sticker'
+  | 'resize'
+  | 'revert'
+  | 'recenter'
+  | 'minus'
+  | 'rotateLeft'
+  | 'cropShape';
 
 // Every `as IconNode` below narrows Lucide's node type: its attribute values
 // are typed `string | number | undefined`, but Lucide's icon data never holds
@@ -158,6 +184,32 @@ function resolve(name: IconName): IconNode {
       return SearchIcon as IconNode;
     case 'upload':
       return UploadIcon as IconNode;
+    case 'crop':
+      return CropIcon as IconNode;
+    case 'filter':
+      return Blend as IconNode;
+    case 'finetune':
+      return SlidersVertical as IconNode;
+    case 'redact':
+      return Grid3x3 as IconNode;
+    case 'annotate':
+      return PenLine as IconNode;
+    case 'frame':
+      return FrameIcon as IconNode;
+    case 'sticker':
+      return StickerIcon as IconNode;
+    case 'resize':
+      return Scaling as IconNode;
+    case 'revert':
+      return HistoryIcon as IconNode;
+    case 'recenter':
+      return FocusIcon as IconNode;
+    case 'minus':
+      return Minus as IconNode;
+    case 'rotateLeft':
+      return RotateCcwSquare as IconNode;
+    case 'cropShape':
+      return Proportions as IconNode;
   }
 }
 

@@ -1,6 +1,6 @@
 import { type Rect, rectImageToDisplay, type Viewport } from '@magicpages/kalotyp-core';
 
-const MASK_FILL = 'rgba(0, 0, 0, 0.4)';
+const MASK_FILL = 'rgba(0, 0, 0, 0.75)';
 // Halo pattern (wide soft-black under, 1px white over) stays readable on any background
 // without `mix-blend-mode: difference`, which has known Safari bugs over canvas.
 const OUTLINE_HALO = 'rgba(0, 0, 0, 0.45)';
@@ -35,14 +35,12 @@ export function renderOverlayCanvas(
   ctx.clearRect(0, 0, stageWidth, stageHeight);
 
   const display = rectImageToDisplay(cropRectImage, viewport);
-  const imageRect = viewport.displayRect;
 
-  // Mask is scoped to the image's display rect, not the whole stage — the editor mat
-  // outside the image stays clean.
   ctx.save();
   ctx.fillStyle = MASK_FILL;
-  ctx.fillRect(imageRect.x, imageRect.y, imageRect.width, imageRect.height);
+  ctx.fillRect(0, 0, stageWidth, stageHeight);
   ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = '#000';
   ctx.fillRect(display.x, display.y, display.width, display.height);
   ctx.restore();
 

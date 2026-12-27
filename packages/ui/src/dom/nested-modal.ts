@@ -17,7 +17,7 @@ const FOCUSABLE_SELECTOR = [
 
 export interface NestedModalOptions {
   readonly host: HTMLElement;
-  /** When supplied, the overlay positions as a popover above this element instead of centred. */
+  /** When supplied, the overlay positions as a popover next to this element instead of centred. */
   readonly anchor?: HTMLElement;
   readonly title: string;
   readonly body: HTMLElement;
@@ -173,11 +173,15 @@ function positionAnchored(overlay: HTMLElement, surface: HTMLElement, anchor: HT
     right: window.innerWidth,
     bottom: window.innerHeight,
   };
-  // Bottom edge 8px above anchor's top; right edge aligned to anchor's right (keeps it in the gutter).
-  const surfaceRect = surface.getBoundingClientRect();
-  const top = anchorRect.top - hostRect.top - surfaceRect.height - 8;
-  const right = hostRect.right - anchorRect.right;
+  // Below the anchor when it fits, otherwise above; centred on it and kept inside the editor.
+  const { width, height } = surface.getBoundingClientRect();
+  const below = anchorRect.bottom - hostRect.top + 8;
+  const above = anchorRect.top - hostRect.top - height - 8;
+  const top = below + height + 8 <= hostRect.bottom - hostRect.top ? below : above;
+  const center = anchorRect.left + anchorRect.width / 2 - hostRect.left;
+  const maxLeft = hostRect.right - hostRect.left - width - 8;
+  const left = Math.min(center - width / 2, maxLeft);
   surface.style.position = 'absolute';
   surface.style.top = `${Math.max(8, top)}px`;
-  surface.style.right = `${Math.max(8, right)}px`;
+  surface.style.left = `${Math.max(8, left)}px`;
 }

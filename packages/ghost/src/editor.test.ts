@@ -16,6 +16,7 @@ import type {
   RotateState,
   SourceImage,
   Store,
+  UtilityContext,
   UtilityPlugin,
 } from '@magicpages/kalotyp-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -176,6 +177,27 @@ function makeStubDeps(overrides: Partial<EditorDependencies> = {}): EditorDepend
     },
     ...overrides,
   };
+}
+
+function trackCropGeometry(onMount: (ctx: UtilityContext) => void): UtilityPlugin<CropState> {
+  const base = makeStubDeps().createCropPlugin({
+    presets: [],
+    presetFilter: undefined,
+    panelHost: document.body,
+    toolbarHost: document.body,
+  });
+  return {
+    ...base,
+    mount: (_host, ctx) => {
+      onMount(ctx);
+      return { destroy: () => {} };
+    },
+  };
+}
+
+function activeTab(): string | undefined {
+  return document.querySelector<HTMLButtonElement>('.kalotyp-util-nav-button[aria-selected="true"]')
+    ?.dataset.utilityId;
 }
 
 describe('openDefaultEditor (Ghost contract)', () => {
@@ -403,68 +425,55 @@ describe('openDefaultEditor (Ghost contract)', () => {
     ).not.toThrow();
   });
 
-  it('renders a util nav with the ten utilities, crop active by default', async () => {
+  it('renders the tool rail in order, with crop open by default', async () => {
     openDefaultEditor({ src: sourceFile }, makeStubDeps());
-    await vi.waitFor(() => {
-      const buttons = document.querySelectorAll<HTMLButtonElement>('.kalotyp-util-nav-button');
-      expect(buttons.length).toBe(10);
-    });
-    // Trim is omitted from the nav per Phase 6.4 / — Ghost
-    // never invokes the editor with video content. The remaining
-    // entries follow the chain order plus filter (which is a UI tab
-    // on the finetune store).
-    const ids = Array.from(
+    const buttons = Array.from(
       document.querySelectorAll<HTMLButtonElement>('.kalotyp-util-nav-button'),
-    ).map((b) => b.dataset.utilityId);
-    expect(ids).toEqual([
+    );
+    // No rotate or flip: they are on the Crop screen. No trim: that is for video.
+    expect(buttons.map((b) => b.dataset.utilityId)).toEqual([
       'crop',
-      'rotate',
-      'flip',
       'filter',
       'finetune',
-      'annotate',
-      'sticker',
       'redact',
-      'resize',
+      'annotate',
       'frame',
+      'sticker',
+      'resize',
     ]);
-    const active = document.querySelector<HTMLButtonElement>(
-      '.kalotyp-util-nav-button[aria-selected="true"]',
-    );
-    expect(active?.dataset.utilityId).toBe('crop');
+    expect(activeTab()).toBe('crop');
   });
 
   it('mounts the requested utility when its nav button is clicked', async () => {
-    const flipMount = vi.fn(() => ({ destroy: vi.fn() }));
+    const redactMount = vi.fn(() => ({ destroy: vi.fn() }));
+    const base = makeStubDeps().createRedactPlugin({ panelHost: document.body });
     const deps = makeStubDeps({
-      createFlipPlugin: () => ({
-        id: 'flip',
-        init: () => ({ horizontal: false, vertical: false }),
-        mount: flipMount,
-        bake: async (_s, src: SourceImage) => src,
+      createRedactPlugin: () => ({
+        ...base,
+        mount: redactMount,
       }),
     });
     openDefaultEditor({ src: sourceFile }, deps);
 
     await vi.waitFor(() => {
       const button = document.querySelector<HTMLButtonElement>(
-        '.kalotyp-util-nav-button[data-utility-id="flip"]',
+        '.kalotyp-util-nav-button[data-utility-id="redact"]',
       );
       expect(button?.disabled).toBe(false);
     });
 
-    const flipButton = document.querySelector<HTMLButtonElement>(
-      '.kalotyp-util-nav-button[data-utility-id="flip"]',
+    const redactButton = document.querySelector<HTMLButtonElement>(
+      '.kalotyp-util-nav-button[data-utility-id="redact"]',
     );
-    flipButton?.click();
+    redactButton?.click();
 
     await vi.waitFor(() => {
-      expect(flipMount).toHaveBeenCalledOnce();
+      expect(redactMount).toHaveBeenCalledOnce();
     });
     const active = document.querySelector<HTMLButtonElement>(
       '.kalotyp-util-nav-button[aria-selected="true"]',
     );
-    expect(active?.dataset.utilityId).toBe('flip');
+    expect(active?.dataset.utilityId).toBe('redact');
   });
 
   it('save bakes the active plugin on top of the committed chain', async () => {
@@ -523,10 +532,10 @@ describe('openDefaultEditor (Ghost contract)', () => {
 
     // Active plugin has `{}` state, which `pluginStateIsNoOp`
     // treats as "non-no-op" via its defensive false-default for
-    // unrecognised shapes. So the active plugin (`crop`) bakes
-    // exactly once, on top of an empty working-image chain.
+    // unrecognised shapes. The Crop screen edits flip, rotate and
+    // crop, so each bakes exactly once, in that order.
     await vi.waitFor(() => {
-      expect(order).toEqual(['crop']);
+      expect(order).toEqual(['flip', 'rotate', 'crop']);
     });
   });
 
@@ -718,14 +727,73 @@ describe('openDefaultEditor (Ghost contract)', () => {
     expect(bakes).toBe(1);
   });
 
-  it('honours `util` to set the initial active utility', async () => {
+  it('honours `util`, and opens Crop for rotate and flip', async () => {
+    openDefaultEditor({ src: sourceFile, util: 'filter' }, makeStubDeps());
+    expect(activeTab()).toBe('filter');
+    document.body.replaceChildren();
     openDefaultEditor({ src: sourceFile, util: 'rotate' }, makeStubDeps());
-    await vi.waitFor(() => {
-      const active = document.querySelector<HTMLButtonElement>(
-        '.kalotyp-util-nav-button[aria-selected="true"]',
-      );
-      expect(active?.dataset.utilityId).toBe('rotate');
+    expect(activeTab()).toBe('crop');
+  });
+
+  it('saves a filter picked and saved without leaving the Filter tab', async () => {
+    const bake = vi.fn(async (_state: FinetuneState, source: SourceImage) => source);
+    let store: Store<FinetuneState> | undefined;
+    const base = makeStubDeps().createFinetunePlugin({ panelHost: document.body });
+    const editor = openDefaultEditor(
+      { src: sourceFile, util: 'filter' },
+      makeStubDeps({
+        createFinetunePlugin: () => ({ ...base, bake }),
+        createFilterPlugin: () => ({
+          ...base,
+          id: 'filter',
+          mount: (_host, _ctx, s) => {
+            store = s;
+            return { destroy: () => {} };
+          },
+        }),
+      }),
+    );
+    const saved = vi.fn();
+    editor.on('process', saved);
+    await vi.waitFor(() => expect(store).toBeDefined());
+    store?.set({ saturation: -100 });
+    document.querySelector<HTMLButtonElement>('.kalotyp-button-export')?.click();
+    await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(bake).toHaveBeenCalledOnce();
+  });
+
+  it('reverts every change, and undo brings them back', async () => {
+    let geometry: UtilityContext['geometry'];
+    let bus: EventBus<EditorEvents> | undefined;
+    const base = makeStubDeps().createCropPlugin({
+      presets: [],
+      presetFilter: undefined,
+      panelHost: document.body,
+      toolbarHost: document.body,
     });
+    openDefaultEditor(
+      { src: sourceFile },
+      makeStubDeps({
+        createCropPlugin: () => ({
+          ...base,
+          mount: (_host, ctx) => {
+            geometry = ctx.geometry;
+            bus = ctx.bus;
+            return { destroy: () => {} };
+          },
+        }),
+      }),
+    );
+    await vi.waitFor(() => expect(geometry).toBeDefined());
+    const revert = document.querySelector<HTMLButtonElement>('.kalotyp-history-revert');
+    expect(revert?.disabled).toBe(true);
+    geometry?.rotate.set({ quarterTurns: 1 });
+    bus?.emit('commit', { utility: 'crop' });
+    expect(revert?.disabled).toBe(false);
+    revert?.click();
+    await vi.waitFor(() => expect(geometry?.rotate.get().quarterTurns).toBe(0));
+    document.querySelector<HTMLButtonElement>('.kalotyp-history-undo')?.click();
+    await vi.waitFor(() => expect(geometry?.rotate.get().quarterTurns).toBe(1));
   });
 
   it('renders disabled undo and redo buttons before the first commit', async () => {
@@ -739,19 +807,14 @@ describe('openDefaultEditor (Ghost contract)', () => {
   });
 
   it('captures plugin commits and undoes them via the editor history', async () => {
-    const captured: { storeRef?: Store<RotateState>; busRef?: EventBus<EditorEvents> } = {};
-    const trackingRotate: UtilityPlugin<RotateState> = {
-      id: 'rotate',
-      init: () => ({ quarterTurns: 0, freeAngle: 0 }),
-      mount: (_host, ctx, store) => {
-        captured.storeRef = store;
-        captured.busRef = ctx.bus;
-        return { destroy: () => {} };
-      },
-      bake: async (_state, source: SourceImage) => source,
-    };
-    const deps = makeStubDeps({ createRotatePlugin: () => trackingRotate });
-    openDefaultEditor({ src: sourceFile, util: 'rotate' }, deps);
+    const captured: { storeRef?: Store<RotateState> | undefined; busRef?: EventBus<EditorEvents> } =
+      {};
+    const trackCrop = trackCropGeometry((ctx) => {
+      captured.storeRef = ctx.geometry?.rotate;
+      captured.busRef = ctx.bus;
+    });
+    const deps = makeStubDeps({ createCropPlugin: () => trackCrop });
+    openDefaultEditor({ src: sourceFile, util: 'crop' }, deps);
 
     await vi.waitFor(() => {
       expect(captured.storeRef).toBeDefined();
@@ -789,21 +852,14 @@ describe('openDefaultEditor (Ghost contract)', () => {
   });
 
   it('auto-switches to the affected utility when undo crosses tabs', async () => {
-    const captured: { rotateStore?: Store<RotateState>; bus?: EventBus<EditorEvents> } = {};
-    const trackingRotate: UtilityPlugin<RotateState> = {
-      id: 'rotate',
-      init: () => ({ quarterTurns: 0, freeAngle: 0 }),
-      mount: (_host, ctx, store) => {
-        captured.rotateStore = store;
-        captured.bus = ctx.bus;
-        return { destroy: () => {} };
-      },
-      bake: async (_state, source: SourceImage) => source,
-    };
-    const deps = makeStubDeps({ createRotatePlugin: () => trackingRotate });
-    // Open on rotate so the rotate plugin mounts first and we capture
-    // its store and bus reference.
-    openDefaultEditor({ src: sourceFile, util: 'rotate' }, deps);
+    const captured: { rotateStore?: Store<RotateState> | undefined; bus?: EventBus<EditorEvents> } =
+      {};
+    const trackCrop = trackCropGeometry((ctx) => {
+      captured.rotateStore = ctx.geometry?.rotate;
+      captured.bus = ctx.bus;
+    });
+    const deps = makeStubDeps({ createCropPlugin: () => trackCrop });
+    openDefaultEditor({ src: sourceFile, util: 'crop' }, deps);
     await vi.waitFor(() => {
       expect(captured.rotateStore).toBeDefined();
     });
@@ -814,31 +870,30 @@ describe('openDefaultEditor (Ghost contract)', () => {
     rotateStore.set({ quarterTurns: 2 });
     bus.emit('commit', { utility: 'rotate' });
 
-    // Switch the user to the crop tab. Bake-on-switch commits the
+    // Switch the user to the filter tab. Bake-on-switch commits the
     // rotate edit into the chain and resets rotate's store; that
     // also captures a history snapshot, so the rotate edit and the
     // tab switch are two distinct undo steps in the new model.
     document
-      .querySelector<HTMLButtonElement>('.kalotyp-util-nav-button[data-utility-id="crop"]')
+      .querySelector<HTMLButtonElement>('.kalotyp-util-nav-button[data-utility-id="filter"]')
       ?.click();
     await vi.waitFor(() => {
       const active = document.querySelector<HTMLButtonElement>(
         '.kalotyp-util-nav-button[aria-selected="true"]',
       );
-      expect(active?.dataset.utilityId).toBe('crop');
+      expect(active?.dataset.utilityId).toBe('filter');
     });
 
-    // First undo: revert the tab-switch commit. Rotate auto-
-    // becomes active because its state is what changed (the
-    // chain rewinds and rotate's store is restored to q:2 pre-
-    // commit).
+    // First undo: revert the tab-switch commit. Crop, where
+    // rotate is edited, becomes active because rotate's state is
+    // what changed (its store is restored to q:2).
     document.querySelector<HTMLButtonElement>('.kalotyp-history-undo')?.click();
 
     await vi.waitFor(() => {
       const active = document.querySelector<HTMLButtonElement>(
         '.kalotyp-util-nav-button[aria-selected="true"]',
       );
-      expect(active?.dataset.utilityId).toBe('rotate');
+      expect(active?.dataset.utilityId).toBe('crop');
     });
     expect(rotateStore.get().quarterTurns).toBe(2);
 
@@ -850,20 +905,14 @@ describe('openDefaultEditor (Ghost contract)', () => {
   });
 
   it('keyboard shortcut Ctrl+Z triggers undo', async () => {
-    const captured: { store?: Store<RotateState>; bus?: EventBus<EditorEvents> } = {};
-    const trackingRotate: UtilityPlugin<RotateState> = {
-      id: 'rotate',
-      init: () => ({ quarterTurns: 0, freeAngle: 0 }),
-      mount: (_host, ctx, store) => {
-        captured.store = store;
-        captured.bus = ctx.bus;
-        return { destroy: () => {} };
-      },
-      bake: async (_state, source: SourceImage) => source,
-    };
+    const captured: { store?: Store<RotateState> | undefined; bus?: EventBus<EditorEvents> } = {};
+    const trackCrop = trackCropGeometry((ctx) => {
+      captured.store = ctx.geometry?.rotate;
+      captured.bus = ctx.bus;
+    });
     openDefaultEditor(
-      { src: sourceFile, util: 'rotate' },
-      makeStubDeps({ createRotatePlugin: () => trackingRotate }),
+      { src: sourceFile, util: 'crop' },
+      makeStubDeps({ createCropPlugin: () => trackCrop }),
     );
     await vi.waitFor(() => {
       expect(captured.store).toBeDefined();

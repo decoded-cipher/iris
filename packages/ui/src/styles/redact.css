@@ -101,10 +101,9 @@
 .kalotyp-redact-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: 4px;
   width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
   font-size: var(--kalotyp-text-size);
 }
 
@@ -116,16 +115,16 @@
 }
 
 .kalotyp-redact-mode {
-  height: var(--kalotyp-control-height);
-  padding: 0 14px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
-  background: rgb(var(--color-background));
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
   color: rgb(var(--color-foreground));
   font: inherit;
   font-size: var(--kalotyp-text-size);
   cursor: pointer;
-  transition: var(--kalotyp-transition);
+  transition: background 0.2s ease;
 }
 
 .kalotyp-redact-mode:hover {
@@ -133,52 +132,27 @@
 }
 
 .kalotyp-redact-mode:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--kalotyp-focus-shadow);
+  outline: 2px solid var(--kalotyp-focus-ring);
+  outline-offset: -2px;
 }
 
-/* Active state. Phase 6.6 polish: explicit `font-weight: 600`,
- * inset shadow, and `!important` on the background pin the visual
- * over any focus / hover state that may otherwise overlap. The
- * active mode now reads at a glance, even when it's also focused. */
 .kalotyp-redact-mode--active {
-  background: rgb(var(--color-foreground)) !important;
-  color: rgb(var(--color-background)) !important;
-  border-color: rgb(var(--color-foreground)) !important;
-  font-weight: 600;
-  box-shadow: 0 0 0 1px rgb(var(--color-foreground)) inset;
+  background: var(--kalotyp-active);
 }
 
 .kalotyp-redact-style-row {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   justify-content: center;
 }
 
-/* Group the colour controls and the action buttons so they wrap as
- * units, not as individual elements (Phase 6.6 mobile-layout fix —
- * Delete previously hung alone on its own row). */
 .kalotyp-redact-color-group,
 .kalotyp-redact-button-group {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-}
-
-.kalotyp-redact-color-hint {
-  flex: 1 1 100%;
-  text-align: center;
-  font-size: 12px;
-  color: var(--kalotyp-muted);
-  font-style: italic;
-}
-
-.kalotyp-redact-color-hint[hidden] {
-  display: none;
 }
 
 .kalotyp-redact-color {
@@ -259,12 +233,8 @@
 
 .kalotyp-redact-coords {
   display: flex;
-  align-items: end;
-  justify-content: center;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  width: 100%;
-  margin-top: 6px;
 }
 
 .kalotyp-redact-coords[hidden] {
@@ -273,8 +243,8 @@
 
 .kalotyp-redact-coords-field {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
 }
 
 .kalotyp-redact-coords-label {
@@ -284,7 +254,7 @@
 }
 
 .kalotyp-redact-coords-input {
-  width: 80px;
+  width: 68px;
   height: var(--kalotyp-control-height);
   padding: 0 10px;
   border: 1px solid var(--kalotyp-border);
@@ -302,4 +272,9 @@
   border-color: rgb(var(--color-foreground));
   box-shadow: var(--kalotyp-focus-shadow);
   background: rgb(var(--color-background));
+}
+
+/* Only Solid fill has a colour. */
+.kalotyp-redact-color-group:has(:disabled) {
+  display: none;
 }

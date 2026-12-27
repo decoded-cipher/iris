@@ -16,11 +16,6 @@ import {
   type FrameState,
   findActivePreset,
   History,
-  isFinetuneNoOp,
-  isFlipNoOp,
-  isFrameNoOp,
-  isResizeNoOp,
-  isRotateNoOp,
   type LoadedImage,
   loadImage,
   type OutputState,
@@ -33,7 +28,6 @@ import {
   type Store,
   type UndoResult,
   type UtilityContext,
-  type UtilityHandle,
   type UtilityId,
   type UtilityPlugin,
   ViewportController,
@@ -54,7 +48,6 @@ import {
   createStickerPlugin,
   type FocusTrapHandle,
   getSiteScope,
-  icon,
   installFocusTrap,
   type KalotypPreferences,
   loadPreferences,
@@ -77,18 +70,31 @@ import type {
   FrameOption,
 } from './contract.js';
 import { DEFAULT_CROP_PRESETS } from './default-presets.js';
+import { type ChainEntry, canvasMeasureLine, createFlipPreview } from './flip-placement.js';
+import { installKeyboardShortcuts } from './keyboard.js';
 import {
-  type ChainEntry,
-  canvasMeasureLine,
-  chainWithReadableFlip,
-  createFlipPreview,
-} from './flip-placement.js';
+  CHAIN_SNAPSHOT_KEY,
+  captureSnapshot,
+  type PluginSlot,
+  pluginStateIsNoOp,
+  type SessionState,
+} from './session.js';
+import {
+  bakePending,
+  commitPending,
+  hasPendingEdits,
+  revertSession,
+  runEntries,
+  tabFor,
+} from './session-bake.js';
 import { sourceToFile } from './source-image.js';
+import { buildHistoryControls, buildZoomControls } from './top-bar.js';
 
 type CropFactoryOptions = {
   presets: readonly CropPreset[];
   presetFilter: CropPresetFilter | undefined;
   panelHost: HTMLElement;
+  toolbarHost: HTMLElement;
 };
 
 type FrameFactoryOptions = {
@@ -101,8 +107,8 @@ export interface EditorDependencies {
   loadImage(src: string | Blob | File): Promise<LoadedImage>;
   encodeSourceImage(source: SourceImage, options: EncodeOptions): Promise<File>;
   createCropPlugin(options: CropFactoryOptions): UtilityPlugin<CropState>;
-  createRotatePlugin(options: { panelHost: HTMLElement }): UtilityPlugin<RotateState>;
-  createFlipPlugin(options: { panelHost: HTMLElement }): UtilityPlugin<FlipState>;
+  createRotatePlugin(): UtilityPlugin<RotateState>;
+  createFlipPlugin(): UtilityPlugin<FlipState>;
   createFinetunePlugin(options: { panelHost: HTMLElement }): UtilityPlugin<FinetuneState>;
   createFilterPlugin(options: { panelHost: HTMLElement }): UtilityPlugin<FinetuneState>;
   createAnnotatePlugin(options: { panelHost: HTMLElement }): UtilityPlugin<AnnotateState>;
@@ -133,37 +139,17 @@ const defaultDependencies: EditorDependencies = {
   runUtilityChain,
 };
 
+// Rotate and flip have no tab of their own: they are edited on the Crop screen.
 const NAV_ORDER: readonly UtilityNavEntry[] = [
-  { id: 'crop', label: 'Crop' },
-  { id: 'rotate', label: 'Rotate' },
-  { id: 'flip', label: 'Flip' },
-  { id: 'filter', label: 'Filter' },
-  { id: 'finetune', label: 'Finetune' },
-  { id: 'annotate', label: 'Annotate' },
-  { id: 'sticker', label: 'Sticker' },
-  { id: 'redact', label: 'Redact' },
-  { id: 'resize', label: 'Resize' },
-  { id: 'frame', label: 'Frame' },
+  { id: 'crop', label: 'Crop', icon: 'crop' },
+  { id: 'filter', label: 'Filter', icon: 'filter' },
+  { id: 'finetune', label: 'Finetune', icon: 'finetune' },
+  { id: 'redact', label: 'Redact', icon: 'redact' },
+  { id: 'annotate', label: 'Annotate', icon: 'annotate' },
+  { id: 'frame', label: 'Frame', icon: 'frame' },
+  { id: 'sticker', label: 'Sticker', icon: 'sticker' },
+  { id: 'resize', label: 'Resize', icon: 'resize' },
 ];
-
-interface PluginSlot<TState extends object> {
-  readonly id: UtilityId;
-  readonly plugin: UtilityPlugin<TState>;
-  readonly store: Store<TState>;
-}
-
-interface SessionState {
-  slots: Map<UtilityId, PluginSlot<object>>;
-  sourceImage: SourceImage | undefined;
-  sourceName: string | undefined;
-  /** Original source File retained for the encoder's EXIF preservation path. */
-  sourceFile: File | undefined;
-  active: { id: UtilityId; handle: UtilityHandle } | undefined;
-  statusElement: HTMLElement | undefined;
-  history: History | undefined;
-  committedChain: ChainEntry[];
-  workingImage: SourceImage | undefined;
-}
 
 export function openDefaultEditor(
   options: EditorOptions,
@@ -254,12 +240,18 @@ export function openDefaultEditor(
   shell.navTools.appendChild(nav.container);
 
   const historyControls = buildHistoryControls({
+    onRevert: () => runExclusive(doRevert),
     onUndo: () => runExclusive(doUndo),
     onRedo: () => runExclusive(doRedo),
   });
-  historyControls.undoButton.disabled = true;
-  historyControls.redoButton.disabled = true;
-  shell.modal.appendChild(historyControls.container);
+  const zoomControls = buildZoomControls({
+    stage: shell.stage,
+    viewport: viewportController,
+    getImage: () => session.workingImage,
+  });
+  shell.barStart.appendChild(historyControls.revertButton);
+  shell.barCenter.append(historyControls.container, zoomControls.container);
+  shell.setTab(initialActiveId);
 
   shell.exportButton.disabled = true;
   showStatus(shell.stage, 'Loading image…', session);
@@ -288,6 +280,7 @@ export function openDefaultEditor(
       for (const button of nav.buttons.values()) button.disabled = false;
       removeStatus(session);
       refreshHistoryControls();
+      zoomControls.refresh();
       seedPluginsFromPreferences(session, preferences, applyPrefsPatch);
       const w = session.sourceImage?.width ?? 0;
       const h = session.sourceImage?.height ?? 0;
@@ -371,14 +364,14 @@ export function openDefaultEditor(
     // even on its early-return path, which lets the browser paint
     // before the new tab's `aria-selected` flips — visible as a brief
     // moment where the old tab is still bold.
-    const needsBake = activeHasCommittableState();
-    if (needsBake) {
-      await commitActiveIntoChain(session, editorBus, viewportController, dependencies);
+    if (hasPendingEdits(session)) {
+      await commitPending(session, dependencies.runUtilityChain, editorBus, viewportController);
     }
 
     session.active?.handle.destroy();
     session.active = undefined;
     setActiveUtilityButton(nav, id, shell.utilMain);
+    shell.setTab(id);
 
     // Different plugins use different intrinsic image dimensions (e.g.
     // rotate uses the rotated bounding box), so a stale pan would point
@@ -389,6 +382,7 @@ export function openDefaultEditor(
     const ctx = mountContext(session, id, upstream, editorBus, viewportController, dependencies);
     const handle = slot.plugin.mount(shell.stage, ctx, slot.store);
     session.active = { id, handle };
+    zoomControls.refresh();
 
     if (session.history) {
       session.history.commit(captureSnapshot(session));
@@ -396,18 +390,37 @@ export function openDefaultEditor(
     }
   }
 
-  function activeHasCommittableState(): boolean {
-    if (!session.active) return false;
-    const activeId = session.active.id;
-    const commitId: UtilityId = activeId === 'filter' ? 'finetune' : activeId;
-    const slot = session.slots.get(commitId);
-    if (!slot) return false;
-    return !pluginStateIsNoOp(commitId, slot.store.get());
-  }
-
   function refreshHistoryControls(): void {
     historyControls.undoButton.disabled = !session.history?.canUndo();
     historyControls.redoButton.disabled = !session.history?.canRedo();
+    historyControls.revertButton.disabled =
+      session.committedChain.length === 0 && !hasPendingEdits(session);
+  }
+
+  async function doRevert(): Promise<void> {
+    if (!session.history) return;
+    revertSession(session, editorBus, viewportController);
+    remountActive();
+    session.history.commit(captureSnapshot(session));
+    refreshHistoryControls();
+    shell.announce('All changes reverted.');
+  }
+
+  function remountActive(): void {
+    const id = session.active?.id;
+    const slot = id && session.slots.get(id);
+    if (!id || !slot || !session.workingImage) return;
+    session.active?.handle.destroy();
+    const ctx = mountContext(
+      session,
+      id,
+      session.workingImage,
+      editorBus,
+      viewportController,
+      dependencies,
+    );
+    session.active = { id, handle: slot.plugin.mount(shell.stage, ctx, slot.store) };
+    zoomControls.refresh();
   }
 
   async function doUndo(): Promise<void> {
@@ -425,6 +438,7 @@ export function openDefaultEditor(
   }
 
   async function applyHistoryResult(result: UndoResult): Promise<void> {
+    const before = captureSnapshot(session);
     restoringFromHistory = true;
     try {
       // Rehydrate the chain first — it determines the working image dims
@@ -432,7 +446,14 @@ export function openDefaultEditor(
       const restoredChain = result.snapshot.get(CHAIN_SNAPSHOT_KEY) as ChainEntry[] | undefined;
       if (restoredChain !== undefined) {
         session.committedChain = restoredChain.map((entry) => ({ ...entry }));
-        await recomputeWorkingImage(session, dependencies);
+        if (session.sourceImage) {
+          session.workingImage = await runEntries(
+            session,
+            dependencies.runUtilityChain,
+            session.committedChain,
+            session.sourceImage,
+          );
+        }
       }
       for (const [utility, value] of result.snapshot) {
         if (utility === CHAIN_SNAPSHOT_KEY) continue;
@@ -444,27 +465,17 @@ export function openDefaultEditor(
       restoringFromHistory = false;
     }
     refreshHistoryControls();
+    remountActive();
 
     const activeId = session.active?.id;
-    if (activeId) {
-      const slot = session.slots.get(activeId);
-      if (slot && session.workingImage) {
-        session.active?.handle.destroy();
-        const ctx = mountContext(
-          session,
-          activeId,
-          session.workingImage,
-          editorBus,
-          viewportController,
-          dependencies,
-        );
-        const handle = slot.plugin.mount(shell.stage, ctx, slot.store);
-        session.active = { id: activeId, handle };
-      }
-    }
-
-    if (activeId && result.changed.has(activeId)) return;
-    const target = findFirstChangedPlugin(result.changed);
+    if (activeId && [...result.changed].some((id) => tabFor(id) === activeId)) return;
+    // Skip slots that only had their image size refitted; nothing was edited there.
+    const changed = new Set(
+      [...result.changed]
+        .filter((id) => hadEdits(id, before) || hadEdits(id, result.snapshot))
+        .map(tabFor),
+    );
+    const target = findFirstChangedPlugin(changed);
     if (target && target !== activeId) await switchActive(target);
   }
 
@@ -536,35 +547,14 @@ export function openDefaultEditor(
     if (!session.sourceImage || session.slots.size === 0) return;
     exporting = true;
     try {
-      // The working image already has the committed chain baked in;
-      // only the active plugin's bake (if dirty) is left to run.
-      const baseImage = session.workingImage ?? session.sourceImage;
-      const sourceImage = session.sourceImage;
-      let baked = baseImage;
-      const active = session.active;
-      if (active) {
-        const slot = session.slots.get(active.id);
-        if (slot) {
-          const state = slot.store.get();
-          if (!pluginStateIsNoOp(active.id, state)) {
-            // A flip saved straight from its tab lands where a tab switch
-            // would put it, so text, emoji and stickers stay readable.
-            const reordered =
-              active.id === 'flip'
-                ? chainWithReadableFlip(session.committedChain, state, canvasMeasureLine())
-                : null;
-            baked = reordered
-              ? await runEntries(session, dependencies, reordered, sourceImage)
-              : await slot.plugin.bake(state, baseImage);
-          }
-        }
-      }
+      const pending = await bakePending(session, dependencies.runUtilityChain);
+      if (!pending) return;
       const encodeOptions: EncodeOptions = {
         output: outputStore.get(),
         ...(session.sourceName ? { sourceName: session.sourceName } : {}),
         ...(session.sourceFile ? { sourceBlob: session.sourceFile } : {}),
       };
-      const file = await dependencies.encodeSourceImage(baked, encodeOptions);
+      const file = await dependencies.encodeSourceImage(pending.image, encodeOptions);
       bus.emit('process', { dest: file });
       // Announce before cleanup so the live region is still in the DOM
       // when screen readers read it.
@@ -603,6 +593,7 @@ export function openDefaultEditor(
     unsubscribeAnnounce();
     removeKeyboard();
     removeStageGestures();
+    zoomControls.destroy();
     viewportController.clear();
     // Release the focus trap before tearing down the shell so the
     // trigger element (Ghost's Edit button) is still focusable when
@@ -662,9 +653,10 @@ async function initialiseSession(
     presets,
     presetFilter: filter,
     panelHost: shell.utilMain,
+    toolbarHost: shell.utilToolbar,
   });
-  const rotatePlugin = dependencies.createRotatePlugin({ panelHost: shell.utilMain });
-  const flipPlugin = dependencies.createFlipPlugin({ panelHost: shell.utilMain });
+  const rotatePlugin = dependencies.createRotatePlugin();
+  const flipPlugin = dependencies.createFlipPlugin();
   const finetunePlugin = dependencies.createFinetunePlugin({ panelHost: shell.utilMain });
   const filterPlugin = dependencies.createFilterPlugin({ panelHost: shell.utilMain });
 
@@ -722,7 +714,14 @@ async function initialiseSession(
 
   const initialSlot = session.slots.get(initialActiveId);
   if (!initialSlot) return;
-  const ctx = { source: session.workingImage, bus: editorBus, viewport: viewportController };
+  const ctx = mountContext(
+    session,
+    initialActiveId,
+    sourceImage,
+    editorBus,
+    viewportController,
+    dependencies,
+  );
   const handle = initialSlot.plugin.mount(shell.stage, ctx, initialSlot.store);
   session.active = { id: initialActiveId, handle };
   setActiveUtilityButton(nav, initialActiveId, shell.utilMain);
@@ -742,148 +741,7 @@ function registerSlot<TState extends object>(
   session.slots.set(plugin.id, { id: plugin.id, plugin, store } as PluginSlot<object>);
 }
 
-// The `History` class's `Map<UtilityId, unknown>` shape is reused for the
-// chain entry by casting. Image bytes are not stored in the snapshot —
-// the working image is recomputed by replaying the chain on the source.
-const CHAIN_SNAPSHOT_KEY = '__committedChain__' as UtilityId;
-
-function captureSnapshot(session: SessionState): SessionSnapshot {
-  const snapshot = new Map<UtilityId, unknown>();
-  for (const [id, slot] of session.slots) {
-    snapshot.set(id, slot.store.get());
-  }
-  snapshot.set(CHAIN_SNAPSHOT_KEY, session.committedChain);
-  return snapshot;
-}
-
-function pluginStateIsNoOp(id: UtilityId, state: object): boolean {
-  // Each branch is defensive: when a stub or partial state lacks the
-  // expected shape we return `false` (treat as "has effect") so the
-  // bake still runs. A false negative is an unnecessary identity bake;
-  // a false positive would silently drop a user edit.
-  switch (id) {
-    case 'crop': {
-      const s = state as Partial<CropState>;
-      if (!s.rect || !s.imageSize) return false;
-      return (
-        s.rect.x === 0 &&
-        s.rect.y === 0 &&
-        s.rect.width === s.imageSize.width &&
-        s.rect.height === s.imageSize.height
-      );
-    }
-    case 'rotate': {
-      const s = state as Partial<RotateState>;
-      if (typeof s.quarterTurns !== 'number' || typeof s.freeAngle !== 'number') return false;
-      return isRotateNoOp(s as RotateState);
-    }
-    case 'flip': {
-      const s = state as Partial<FlipState>;
-      if (typeof s.horizontal !== 'boolean' || typeof s.vertical !== 'boolean') return false;
-      return isFlipNoOp(s as FlipState);
-    }
-    case 'finetune':
-    case 'filter': {
-      const s = state as FinetuneState | undefined;
-      if (!s) return false;
-      return isFinetuneNoOp(s);
-    }
-    case 'annotate':
-    case 'sticker': {
-      const shapes = (state as Partial<AnnotateState>).shapes;
-      return Array.isArray(shapes) && shapes.length === 0;
-    }
-    case 'redact': {
-      const regions = (state as Partial<RedactState>).regions;
-      return Array.isArray(regions) && regions.length === 0;
-    }
-    case 'resize': {
-      const s = state as Partial<ResizeState>;
-      if (typeof s.scaleX !== 'number' || typeof s.scaleY !== 'number') return false;
-      return isResizeNoOp(s as ResizeState);
-    }
-    case 'frame': {
-      const s = state as Partial<FrameState>;
-      if (!s.presetId) return false;
-      return isFrameNoOp(s as FrameState);
-    }
-    default:
-      return true;
-  }
-}
-
-async function commitActiveIntoChain(
-  session: SessionState,
-  editorBus: EventBus<EditorEvents>,
-  viewportController: ViewportController,
-  dependencies: EditorDependencies,
-): Promise<void> {
-  if (!session.active) return;
-  if (!session.workingImage) return;
-  // Filter is a UI tab that shares the finetune store; its own slot has
-  // an identity bake. Remap the commit through the finetune slot so the
-  // state that actually changes the image is what gets recorded.
-  const activeId = session.active.id;
-  const commitId: UtilityId = activeId === 'filter' ? 'finetune' : activeId;
-  const slot = session.slots.get(commitId);
-  if (!slot) return;
-  const state = slot.store.get();
-  if (pluginStateIsNoOp(commitId, state)) return;
-
-  const reordered =
-    commitId === 'flip'
-      ? chainWithReadableFlip(session.committedChain, structuredClone(state), canvasMeasureLine())
-      : null;
-  if (reordered) {
-    // The flip moves in front of text, emoji and stickers so they stay
-    // readable (#58); the image is replayed from the source.
-    session.committedChain = reordered;
-    await recomputeWorkingImage(session, dependencies);
-  } else {
-    const inputSize = { width: session.workingImage.width, height: session.workingImage.height };
-    session.workingImage = await slot.plugin.bake(state, session.workingImage);
-    session.committedChain.push({ id: slot.id, state: structuredClone(state), inputSize });
-  }
-  if (!session.workingImage) return;
-
-  // Reset the plugin's store to a fresh initial state against the new
-  // working image. Filter and finetune share the store; one reset
-  // clears both surfaces.
-  const ctx = { source: session.workingImage, bus: editorBus, viewport: viewportController };
-  const freshState = slot.plugin.init(ctx);
-  slot.store.update(() => freshState as Partial<object>);
-}
-
-async function recomputeWorkingImage(
-  session: SessionState,
-  dependencies: EditorDependencies,
-): Promise<void> {
-  if (!session.sourceImage) return;
-  session.workingImage = await runEntries(
-    session,
-    dependencies,
-    session.committedChain,
-    session.sourceImage,
-  );
-}
-
-async function runEntries(
-  session: SessionState,
-  dependencies: EditorDependencies,
-  entries: readonly ChainEntry[],
-  source: SourceImage,
-): Promise<SourceImage> {
-  const links: ChainLink[] = [];
-  for (const entry of entries) {
-    const slot = session.slots.get(entry.id);
-    if (!slot) continue;
-    links.push({ id: entry.id, plugin: slot.plugin, state: entry.state });
-  }
-  if (links.length === 0) return source;
-  return dependencies.runUtilityChain(links, source);
-}
-
-/** Context for mounting tab `id`. The Flip tab also gets a preview of its commit. */
+/** Context for mounting tab `id`. Crop also gets the flip and rotate stores and a flip preview. */
 function mountContext(
   session: SessionState,
   id: UtilityId,
@@ -893,14 +751,31 @@ function mountContext(
   dependencies: EditorDependencies,
 ): UtilityContext {
   const ctx = { source, bus: editorBus, viewport: viewportController };
-  if (id !== 'flip' || !session.sourceImage) return ctx;
+  const flip = session.slots.get('flip');
+  const rotate = session.slots.get('rotate');
+  if (id !== 'crop' || !session.sourceImage || !flip || !rotate) return ctx;
   const previewCommit = createFlipPreview(
     session.committedChain,
     session.sourceImage,
-    (entries, image) => runEntries(session, dependencies, entries, image),
+    (entries, image) => runEntries(session, dependencies.runUtilityChain, entries, image),
     canvasMeasureLine(),
   );
-  return { ...ctx, previewCommit };
+  return {
+    ...ctx,
+    previewCommit,
+    geometry: {
+      // Slots are stored type-erased; each id only ever holds its own state.
+      flip: flip.store as Store<FlipState>,
+      rotate: rotate.store as Store<RotateState>,
+    },
+  };
+}
+
+function hadEdits(id: UtilityId, snapshot: SessionSnapshot): boolean {
+  const state = snapshot.get(id);
+  return id !== CHAIN_SNAPSHOT_KEY && typeof state === 'object' && state !== null
+    ? !pluginStateIsNoOp(id, state)
+    : false;
 }
 
 function readInitialUtility(options: EditorOptions): UtilityId {
@@ -909,6 +784,7 @@ function readInitialUtility(options: EditorOptions): UtilityId {
   for (const entry of NAV_ORDER) {
     if (entry.id === raw) return entry.id;
   }
+  // Includes 'rotate' and 'flip', which live on the Crop screen.
   return 'crop';
 }
 
@@ -1021,89 +897,4 @@ function resolveFrameLabels(
     }
   }
   return Object.keys(labels).length === 0 ? undefined : labels;
-}
-
-interface HistoryControls {
-  readonly container: HTMLDivElement;
-  readonly undoButton: HTMLButtonElement;
-  readonly redoButton: HTMLButtonElement;
-}
-
-function buildHistoryControls(handlers: {
-  onUndo: () => void;
-  onRedo: () => void;
-}): HistoryControls {
-  const container = document.createElement('div');
-  container.className = 'kalotyp-history-controls';
-  container.setAttribute('role', 'group');
-  container.setAttribute('aria-label', 'Edit history');
-
-  const undoButton = document.createElement('button');
-  undoButton.type = 'button';
-  undoButton.className = 'kalotyp-history-button kalotyp-history-undo';
-  undoButton.setAttribute('aria-label', 'Undo');
-  undoButton.title = 'Undo (Ctrl+Z)';
-  undoButton.innerHTML = icon('undo');
-  undoButton.addEventListener('click', handlers.onUndo);
-
-  const redoButton = document.createElement('button');
-  redoButton.type = 'button';
-  redoButton.className = 'kalotyp-history-button kalotyp-history-redo';
-  redoButton.setAttribute('aria-label', 'Redo');
-  redoButton.title = 'Redo (Ctrl+Shift+Z)';
-  redoButton.innerHTML = icon('redo');
-  redoButton.addEventListener('click', handlers.onRedo);
-
-  container.appendChild(undoButton);
-  container.appendChild(redoButton);
-  return { container, undoButton, redoButton };
-}
-
-function installKeyboardShortcuts(handlers: {
-  onUndo: () => void;
-  onRedo: () => void;
-  onEscape: () => void;
-  onCheatsheet: () => void;
-}): () => void {
-  const handler = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') {
-      // Inline editors stop propagation when they want Esc for themselves;
-      // if the event reaches us, it's available for the close action.
-      event.preventDefault();
-      handlers.onEscape();
-      return;
-    }
-    const target = event.target as Element | null;
-    if (isEditableTarget(target)) return;
-    // Read `event.key` rather than `event.code` so layouts where `?`
-    // is reached without Shift still match. Modified `?` falls through
-    // so browser shortcuts stay intact.
-    if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      event.preventDefault();
-      handlers.onCheatsheet();
-      return;
-    }
-    const accel = event.ctrlKey || event.metaKey;
-    if (!accel) return;
-    if (event.key === 'z' || event.key === 'Z') {
-      event.preventDefault();
-      if (event.shiftKey) handlers.onRedo();
-      else handlers.onUndo();
-      return;
-    }
-    if (event.key === 'y' || event.key === 'Y') {
-      event.preventDefault();
-      handlers.onRedo();
-    }
-  };
-  document.addEventListener('keydown', handler);
-  return () => document.removeEventListener('keydown', handler);
-}
-
-function isEditableTarget(target: Element | null): boolean {
-  if (!target) return false;
-  const tag = target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  const editable = (target as HTMLElement).isContentEditable;
-  return editable === true;
 }

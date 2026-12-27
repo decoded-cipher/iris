@@ -185,22 +185,6 @@
 }
 
 /* ----- Bottom panel ----- */
-/*
- * Reserve a stable height for the annotate panel area, sized to its tallest
- * layout (toolbar + style row + text controls + coordinate inputs). The panel
- * shows/hides contextual rows — the text controls when the text tool is active
- * or a text shape is selected, and the X/Y inputs when any shape is selected.
- * Because `.kalotyp-util-main` is `flex: 0 0 auto`, those rows would otherwise
- * grow the panel and shrink the sibling stage, visibly rescaling the
- * letterboxed image (the "jump" when entering text edit). A fixed reserve keeps
- * the stage size constant across all annotate states. Mobile keeps its own
- * `min-height … !important`, so this only applies on desktop.
- */
-.kalotyp-util-main:has(.kalotyp-annotate-panel) {
-  min-height: 244px;
-  align-items: flex-start;
-}
-
 .kalotyp-annotate-panel {
   display: flex;
   flex-direction: column;
@@ -210,59 +194,49 @@
 }
 
 .kalotyp-annotate-toolbar {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  justify-content: safe center;
   gap: 4px;
-  padding: 4px;
-  background: var(--kalotyp-track);
-  border-radius: var(--kalotyp-radius-lg);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .kalotyp-annotate-tool {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 32px;
+  gap: 6px;
   height: 32px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
   background: transparent;
-  color: var(--kalotyp-muted);
-  font-size: 16px;
-  font-weight: 500;
+  color: rgb(var(--color-foreground));
+  font: inherit;
+  font-size: var(--kalotyp-text-size);
+  white-space: nowrap;
   cursor: pointer;
-  transition: var(--kalotyp-transition);
-}
-
-.kalotyp-annotate-tool svg {
-  display: block;
-  width: 18px;
-  height: 18px;
+  transition: background 0.2s ease;
 }
 
 .kalotyp-annotate-tool:hover {
-  color: rgb(var(--color-foreground));
+  background: var(--kalotyp-soft);
 }
 
 .kalotyp-annotate-tool:focus-visible {
-  outline: none;
-  box-shadow: var(--kalotyp-focus-shadow);
+  outline: 2px solid var(--kalotyp-focus-ring);
+  outline-offset: -2px;
 }
 
 .kalotyp-annotate-tool[aria-pressed="true"] {
-  background: rgb(var(--color-background));
-  border-color: var(--kalotyp-border);
-  color: rgb(var(--color-foreground));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  background: var(--kalotyp-active);
 }
 
 .kalotyp-annotate-style-row {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
-  justify-content: center;
 }
 
 /* ----- Text controls row (font / size / bold / italic / align) ----- */
@@ -270,8 +244,6 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
 }
 
 .kalotyp-annotate-font {
@@ -346,10 +318,8 @@
 
 .kalotyp-annotate-text-toggle[aria-pressed="true"],
 .kalotyp-annotate-align-button[aria-checked="true"] {
-  background: rgb(var(--color-background));
-  border-color: var(--kalotyp-border);
+  background: var(--kalotyp-active);
   color: rgb(var(--color-foreground));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .kalotyp-annotate-align {
@@ -426,6 +396,9 @@
 }
 
 .kalotyp-annotate-stroke-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: var(--kalotyp-text-size);
   color: var(--kalotyp-muted);
 }
@@ -515,12 +488,8 @@
  */
 .kalotyp-annotate-coords {
   display: flex;
-  align-items: end;
-  justify-content: center;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  width: 100%;
-  margin-top: 6px;
 }
 
 .kalotyp-annotate-coords[hidden] {
@@ -529,8 +498,8 @@
 
 .kalotyp-annotate-coords-field {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
 }
 
 .kalotyp-annotate-coords-label {
@@ -540,7 +509,7 @@
 }
 
 .kalotyp-annotate-coords-input {
-  width: 80px;
+  width: 68px;
   height: var(--kalotyp-control-height);
   padding: 0 10px;
   border: 1px solid var(--kalotyp-border);
@@ -558,4 +527,12 @@
   border-color: rgb(var(--color-foreground));
   box-shadow: var(--kalotyp-focus-shadow);
   background: rgb(var(--color-background));
+}
+
+/* Icon-only here: the row has to fit one line. The names stay for screen readers and tooltips. */
+.kalotyp-panel-controls .kalotyp-annotate-insert span,
+.kalotyp-panel-controls .kalotyp-annotate-delete span,
+.kalotyp-panel-controls .kalotyp-redact-insert span,
+.kalotyp-panel-controls .kalotyp-redact-delete span {
+  display: none;
 }

@@ -158,11 +158,8 @@ describe('annotate panel — keyboard placement Insert button', () => {
       onInsertAtCenter: () => {},
     });
     expect(panel.container.contains(coordInputs)).toBe(true);
-    // Slot lives below the style row so a keyboard user reaches it
-    // via natural Tab order after the colour / stroke / delete /
-    // insert controls.
-    const lastChild = panel.container.lastElementChild;
-    expect(lastChild).toBe(coordInputs);
+    // Last in the controls row, so Tab reaches it after colour, width, insert and delete.
+    expect(coordInputs.parentElement?.lastElementChild).toBe(coordInputs);
   });
 });
 

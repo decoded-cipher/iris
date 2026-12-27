@@ -1,0 +1,67 @@
+/* Dial: dots slide under a fixed centre reading. */
+
+.kalotyp-dial {
+  position: relative;
+  width: min(360px, 100%);
+  height: 40px;
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+}
+
+/* Keyboard and screen readers use the range input; the pointer drags the ruler. */
+.kalotyp-dial-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kalotyp-dial-track {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  will-change: transform;
+}
+
+.kalotyp-dial-dot {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  border-radius: 50%;
+  background: rgba(var(--color-foreground), 0.6);
+}
+
+.kalotyp-dial-dot[data-major] {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  background: rgb(var(--color-foreground));
+}
+
+.kalotyp-dial-readout {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 56px;
+  padding: 2px 8px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: rgb(var(--color-background));
+  font-size: var(--kalotyp-text-size);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+
+.kalotyp-dial-input:focus-visible ~ .kalotyp-dial-readout {
+  outline: 2px solid var(--kalotyp-focus-ring);
+  outline-offset: -2px;
+}

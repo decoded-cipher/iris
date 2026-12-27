@@ -1,25 +1,3 @@
-/* Crop UI.
- *
- * DOM contract:
- *
- *  - Each corner is a `.kalotyp-corner-anchor` div positioned at the
- *    rect corner. Inside the anchor, a `<button>` carries the class
- *    `.kalotyp-handle` and the attributes `data-shape="circle"` and
- *    `data-direction="tl|tr|bl|br"`.
- *  - Edge handles use the same class with `data-shape="edge"` and
- *    `data-direction="t|r|b|l"`.
- *
- * Kalotyp default visuals — what the playground (and any non-Ghost
- * embed) renders:
- *
- *  - Corner handle: a small filled disc centred on the rect corner.
- *    Reads as a knob; aligns with Ghost's Shade design idiom (round-
- *    cornered, low-chrome controls).
- *  - Edge handle: a 6 px line along the side, shortened in JS so the
- *    corner disc doesn't overlap. Same chrome tokens as the rest of
- *    Kalotyp's UI.
- */
-
 .kalotyp-stage-container {
   position: absolute;
   inset: 0;
@@ -52,6 +30,12 @@
   display: block;
 }
 
+/* The dimmed part of the picture fades out instead of stopping at the stage edge. */
+.kalotyp-stage-image:has(~ .kalotyp-handles) {
+  -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
 .kalotyp-stage-overlay {
   z-index: 1;
 }
@@ -59,8 +43,12 @@
 .kalotyp-stage-body {
   position: absolute;
   z-index: 2;
-  cursor: move;
+  cursor: grab;
   touch-action: none;
+}
+
+.kalotyp-stage-body:active {
+  cursor: grabbing;
 }
 
 .kalotyp-handles {
@@ -90,21 +78,55 @@
   touch-action: none;
 }
 
-/* Corner handle — Kalotyp default. A 12 px filled disc centred on
- * the rect corner via negative offsets. The fill follows
- * `--color-foreground` so the handle reads on a dark or a light
- * stage; a 2 px ring in `--color-background` keeps it visible
- * against busy image content; a soft shadow gives it weight without
- * looking heavy. */
+/* Corner brackets, drawn inside a 28px target. */
 .kalotyp-handle[data-shape="circle"] {
-  width: 12px;
-  height: 12px;
-  left: -6px;
-  top: -6px;
-  border-radius: 50%;
-  background: rgb(var(--color-foreground));
-  border: 2px solid rgb(var(--color-background));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  width: 28px;
+  height: 28px;
+}
+
+.kalotyp-handle[data-shape="circle"]::after {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 0 solid rgb(var(--color-foreground));
+}
+
+.kalotyp-handle[data-direction="tl"] {
+  left: -5px;
+  top: -5px;
+}
+.kalotyp-handle[data-direction="tl"]::after {
+  left: 3px;
+  top: 3px;
+  border-width: 4px 0 0 4px;
+}
+.kalotyp-handle[data-direction="tr"] {
+  left: -23px;
+  top: -5px;
+}
+.kalotyp-handle[data-direction="tr"]::after {
+  right: 3px;
+  top: 3px;
+  border-width: 4px 4px 0 0;
+}
+.kalotyp-handle[data-direction="bl"] {
+  left: -5px;
+  top: -23px;
+}
+.kalotyp-handle[data-direction="bl"]::after {
+  left: 3px;
+  bottom: 3px;
+  border-width: 0 0 4px 4px;
+}
+.kalotyp-handle[data-direction="br"] {
+  left: -23px;
+  top: -23px;
+}
+.kalotyp-handle[data-direction="br"]::after {
+  right: 3px;
+  bottom: 3px;
+  border-width: 0 4px 4px 0;
 }
 
 /* Cursor direction follows the standard browser convention for
@@ -118,17 +140,17 @@
   cursor: nesw-resize;
 }
 
-/* Edge: 6px-thick line centred on the rect stroke via negative margin. */
+/* Edges are invisible: the overlay draws the line, these are what you grab. */
 .kalotyp-handle[data-shape="edge"][data-direction="t"],
 .kalotyp-handle[data-shape="edge"][data-direction="b"] {
-  height: 6px;
-  margin-top: -3px;
+  height: 12px;
+  margin-top: -6px;
   cursor: ns-resize;
 }
 .kalotyp-handle[data-shape="edge"][data-direction="l"],
 .kalotyp-handle[data-shape="edge"][data-direction="r"] {
-  width: 6px;
-  margin-left: -3px;
+  width: 12px;
+  margin-left: -6px;
   cursor: ew-resize;
 }
 
@@ -138,29 +160,64 @@
   box-shadow: 0 0 0 4px var(--kalotyp-focus-halo);
 }
 
-/* Vertical container for the crop panel — preset row above, numeric
- * dimension inputs below. The util-main slot's `display: flex;
- * align-items: center` lays out children horizontally; wrapping
- * both rows in this column keeps them stacked. */
+.kalotyp-recenter {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(var(--color-foreground));
+  color: rgb(var(--color-background));
+  cursor: pointer;
+}
+
+.kalotyp-recenter:focus-visible {
+  outline: none;
+  box-shadow: var(--kalotyp-focus-shadow);
+}
+
+.kalotyp-crop-toolbar {
+  display: flex;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
 .kalotyp-crop-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   width: 100%;
 }
 
-.kalotyp-preset-row {
+.kalotyp-nested-surface:has(.kalotyp-shape-popover-body) {
+  width: 340px;
+}
+
+.kalotyp-shape-popover-body {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kalotyp-preset-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: 6px;
-  align-items: center;
-  justify-content: center;
 }
 
 .kalotyp-preset-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   height: var(--kalotyp-control-height);
   padding: 0 12px;
   border: 1px solid var(--kalotyp-border);
@@ -190,18 +247,10 @@
   color: rgb(var(--color-background));
 }
 
-/* Numeric crop-region inputs. The row
- * shows below the preset row in the panel; same control rhythm as
- * the Phase 2 resize panel (labelled inputs in 4 fields).
- */
 .kalotyp-crop-dims {
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
-  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .kalotyp-crop-dims-field {
@@ -217,7 +266,8 @@
 }
 
 .kalotyp-crop-dims-input {
-  width: 80px;
+  width: 100%;
+  min-width: 0;
   height: var(--kalotyp-control-height);
   padding: 0 10px;
   border: 1px solid var(--kalotyp-border);

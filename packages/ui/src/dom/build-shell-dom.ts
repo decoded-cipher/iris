@@ -7,8 +7,12 @@ export interface ShellDom {
   readonly main: HTMLElement;
   readonly stage: HTMLElement;
   readonly navTools: HTMLElement;
+  /** Left end of the top bar, after Close. */
+  readonly barStart: HTMLElement;
+  readonly barCenter: HTMLElement;
+  /** Row above the image for the open tool's actions. Hidden while empty. */
+  readonly utilToolbar: HTMLElement;
   readonly utilMain: HTMLElement;
-  readonly utilFooter: HTMLElement;
   readonly closeButton: HTMLButtonElement;
   /** Gear icon — opens the Preferences modal. */
   readonly prefsButton: HTMLButtonElement;
@@ -73,7 +77,7 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   closeButton.type = 'button';
   closeButton.title = 'Close';
   closeButton.setAttribute('aria-label', 'Close image editor');
-  closeButton.className = 'kalotyp-button-close';
+  closeButton.className = 'kalotyp-bar-button kalotyp-button-close';
   closeButton.innerHTML = icon('close');
 
   const prefsButton = document.createElement('button');
@@ -81,7 +85,7 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   prefsButton.title = 'Preferences';
   prefsButton.setAttribute('aria-label', 'Open editor preferences');
   prefsButton.setAttribute('aria-haspopup', 'dialog');
-  prefsButton.className = 'kalotyp-button-prefs';
+  prefsButton.className = 'kalotyp-bar-button kalotyp-button-prefs';
   prefsButton.innerHTML = icon('settings');
 
   const root = document.createElement('div');
@@ -105,8 +109,17 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   const navTools = document.createElement('div');
   navTools.className = 'kalotyp-nav-tools';
 
-  const utilFooter = document.createElement('div');
-  utilFooter.className = 'kalotyp-util-footer';
+  const topBar = document.createElement('div');
+  topBar.className = 'kalotyp-top-bar';
+  const barStart = document.createElement('div');
+  barStart.className = 'kalotyp-bar-start';
+  const barCenter = document.createElement('div');
+  barCenter.className = 'kalotyp-bar-center';
+  const barEnd = document.createElement('div');
+  barEnd.className = 'kalotyp-bar-end';
+
+  const utilToolbar = document.createElement('div');
+  utilToolbar.className = 'kalotyp-util-toolbar';
 
   const exportGroup = document.createElement('div');
   exportGroup.className = 'kalotyp-export-group';
@@ -130,7 +143,9 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
 
   exportGroup.appendChild(exportButton);
   exportGroup.appendChild(outputSettingsButton);
-  utilFooter.appendChild(exportGroup);
+  barStart.appendChild(closeButton);
+  barEnd.append(prefsButton, exportGroup);
+  topBar.append(barStart, barCenter, barEnd);
 
   // aria-atomic so screen readers read the whole message, not just diffed tokens.
   const liveRegion = document.createElement('div');
@@ -139,16 +154,13 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   liveRegion.setAttribute('aria-live', 'polite');
   liveRegion.setAttribute('aria-atomic', 'true');
 
+  main.appendChild(utilToolbar);
   main.appendChild(stage);
   main.appendChild(utilMain);
 
-  root.appendChild(navTools);
-  root.appendChild(main);
-  root.appendChild(utilFooter);
+  root.append(topBar, navTools, main);
 
   modal.appendChild(title);
-  modal.appendChild(prefsButton);
-  modal.appendChild(closeButton);
   modal.appendChild(root);
   modal.appendChild(liveRegion);
 
@@ -161,8 +173,10 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
     main,
     stage,
     navTools,
+    barStart,
+    barCenter,
+    utilToolbar,
     utilMain,
-    utilFooter,
     closeButton,
     prefsButton,
     exportButton,

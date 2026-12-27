@@ -73,9 +73,7 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   const styleRow = document.createElement('div');
   styleRow.className = 'kalotyp-redact-style-row';
 
-  // Colour picker for the `solid` mode. We always render the controls
-  // and disable them when the mode isn't `solid`, instead of hiding,
-  // so the panel layout doesn't reflow as the user switches modes.
+  // Only Solid fill has a colour; CSS hides these while they are disabled.
   const colorInput = document.createElement('input');
   colorInput.type = 'color';
   colorInput.className = 'kalotyp-redact-color';
@@ -120,23 +118,10 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   deleteButton.disabled = !options.canDelete;
   deleteButton.addEventListener('click', () => options.onDeleteSelected());
 
-  // Group colour controls so they wrap together as a unit (Phase 6.6
-  // mobile-layout fix: previously the row could split with the hint
-  // floating alone). The Insert/Delete pair is its own group so they
-  // also stay together.
   const colorGroup = document.createElement('div');
   colorGroup.className = 'kalotyp-redact-color-group';
   colorGroup.appendChild(colorInput);
   colorGroup.appendChild(hexInput);
-
-  // Helper text that explains why the colour controls are disabled
-  // outside Solid fill mode. Hidden when the mode is `solid` (the
-  // controls are usable). `aria-live` so screen-reader users hear
-  // the explanation when they switch modes.
-  const colorHint = document.createElement('span');
-  colorHint.className = 'kalotyp-redact-color-hint';
-  colorHint.textContent = 'Colour applies to Solid fill only.';
-  colorHint.setAttribute('aria-live', 'polite');
 
   const buttonGroup = document.createElement('div');
   buttonGroup.className = 'kalotyp-redact-button-group';
@@ -144,12 +129,12 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   buttonGroup.appendChild(deleteButton);
 
   styleRow.appendChild(colorGroup);
-  styleRow.appendChild(colorHint);
   styleRow.appendChild(buttonGroup);
 
-  container.appendChild(toolbar);
-  container.appendChild(styleRow);
-  container.appendChild(options.coordInputs);
+  const controls = document.createElement('div');
+  controls.className = 'kalotyp-panel-controls';
+  controls.append(styleRow, options.coordInputs);
+  container.append(controls, toolbar);
 
   function setActiveMode(mode: RedactMode): void {
     for (const [id, button] of modeButtons) {
@@ -159,7 +144,6 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
     const isSolid = mode === 'solid';
     colorInput.disabled = !isSolid;
     hexInput.disabled = !isSolid;
-    colorHint.hidden = isSolid;
   }
 
   function setColor(color: string): void {

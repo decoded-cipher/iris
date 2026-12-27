@@ -17,6 +17,10 @@ export interface CropInteractionElements {
 
 export interface CropInteractionContext {
   getViewport(): Viewport;
+  /** True while a handle or the picture is held. */
+  onDragChange?: (active: boolean) => void;
+  /** The crop moved by this much, in image pixels, because the picture was dragged. */
+  onTranslate?: (dx: number, dy: number) => void;
   /** Called once on pointerup so editor history can snapshot. Optional for tests. */
   onCommit?: () => void;
 }
@@ -52,7 +56,7 @@ function attachResizeGesture(
   store: Store<CropState>,
   ctx: CropInteractionContext,
 ): () => void {
-  return attachPointerDrag(element, () => {
+  return attachPointerDrag(element, ctx, () => {
     const viewport = ctx.getViewport();
     const initial = store.get();
     const bounds: Rect = {
@@ -88,7 +92,7 @@ function attachTranslateGesture(
   store: Store<CropState>,
   ctx: CropInteractionContext,
 ): () => void {
-  return attachPointerDrag(element, (event) => {
+  return attachPointerDrag(element, ctx, (event) => {
     const viewport = ctx.getViewport();
     const initial = store.get();
     const bounds: Rect = {
@@ -98,20 +102,25 @@ function attachTranslateGesture(
       height: initial.imageSize.height,
     };
     const originStage = clientToStage(element, event.clientX, event.clientY);
+    const moveTo = (rect: Rect): void => {
+      const from = store.get().rect;
+      ctx.onTranslate?.(rect.x - from.x, rect.y - from.y);
+      store.set({ rect });
+    };
 
     return {
       onMove(point) {
         const here = clientToStage(element, point.clientX, point.clientY);
-        const dxImage = (here.x - originStage.x) / viewport.scale;
-        const dyImage = (here.y - originStage.y) / viewport.scale;
-        const next = translateClampedRect(initial.rect, dxImage, dyImage, bounds);
-        store.set({ rect: next });
+        // The picture follows the pointer, so the crop moves the other way.
+        const dx = (originStage.x - here.x) / viewport.scale;
+        const dy = (originStage.y - here.y) / viewport.scale;
+        moveTo(translateClampedRect(initial.rect, dx, dy, bounds));
       },
       onCommit() {
         ctx.onCommit?.();
       },
       onCancel() {
-        store.set({ rect: initial.rect });
+        moveTo(initial.rect);
       },
     };
   });
@@ -126,6 +135,7 @@ interface DragHandlers {
 /** rAF-coalesced pointer-drag attach. Factory runs on pointerdown. */
 function attachPointerDrag(
   element: HTMLElement,
+  ctx: CropInteractionContext,
   factory: (start: PointerEvent) => DragHandlers,
 ): () => void {
   const onPointerDown = (event: PointerEvent): void => {
@@ -134,6 +144,7 @@ function attachPointerDrag(
     event.stopPropagation();
 
     const handlers = factory(event);
+    ctx.onDragChange?.(true);
     element.setPointerCapture(event.pointerId);
 
     let pendingPoint: { clientX: number; clientY: number } | undefined;
@@ -171,6 +182,7 @@ function attachPointerDrag(
         pendingPoint = undefined;
         handlers.onMove(final);
       }
+      ctx.onDragChange?.(false);
       if (committed) handlers.onCommit();
       else handlers.onCancel();
     };
