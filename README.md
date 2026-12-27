@@ -17,7 +17,7 @@ Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.
 - **Sticker**: emoji, AI-content labels, and your own images.
 - **Resize**: set the width, height or a percentage.
 
-It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 87 KB compressed and sends no usage data.
+It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 93 KB compressed and sends no usage data.
 
 ## Install
 
