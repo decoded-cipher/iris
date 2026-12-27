@@ -19,6 +19,8 @@ export interface NestedModalOptions {
   readonly host: HTMLElement;
   /** When supplied, the overlay positions as a popover next to this element instead of centred. */
   readonly anchor?: HTMLElement;
+  /** Which side of the anchor to try first. Default `below`. */
+  readonly placement?: 'above' | 'below';
   readonly title: string;
   readonly body: HTMLElement;
   /** CSS class added to the overlay container. */
@@ -40,6 +42,8 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
 
   const overlay = document.createElement('div');
   overlay.className = 'iris-nested-overlay';
+  // The canvas shortcuts (Delete, arrows, Esc) stay off while it's open.
+  overlay.dataset.irisOwnKeys = '';
   if (options.variant) overlay.classList.add(options.variant);
 
   const surface = document.createElement('div');
@@ -83,9 +87,9 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
 
   if (options.anchor) {
     overlay.classList.add('iris-nested-overlay--popover');
-    positionAnchored(overlay, surface, options.anchor);
-    const reposition = (): void =>
-      positionAnchored(overlay, surface, options.anchor as HTMLElement);
+    const { anchor, placement = 'below' } = options;
+    const reposition = (): void => positionAnchored(overlay, surface, anchor, placement);
+    reposition();
     window.addEventListener('resize', reposition);
     overlay.dataset.resizeListenerAttached = '1';
     overlay.addEventListener('iris-nested-cleanup', () => {
@@ -136,9 +140,11 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   const onClickOutside = (event: MouseEvent): void => {
     const target = event.target as Node | null;
     if (!target) return;
-    if (!surface.contains(target)) {
-      requestClose();
-    }
+    if (surface.contains(target)) return;
+    // Removing a focused field skips its `change`, which would drop a typed value.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && surface.contains(active)) active.blur();
+    requestClose();
   };
   // Listen on overlay (dimming layer) not document, so other editor clicks pass through normally.
   overlay.addEventListener('mousedown', onClickOutside);
@@ -167,7 +173,12 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   };
 }
 
-function positionAnchored(overlay: HTMLElement, surface: HTMLElement, anchor: HTMLElement): void {
+function positionAnchored(
+  overlay: HTMLElement,
+  surface: HTMLElement,
+  anchor: HTMLElement,
+  placement: 'above' | 'below',
+): void {
   const anchorRect = anchor.getBoundingClientRect();
   const hostRect = overlay.parentElement?.getBoundingClientRect() ?? {
     left: 0,
@@ -175,11 +186,14 @@ function positionAnchored(overlay: HTMLElement, surface: HTMLElement, anchor: HT
     right: window.innerWidth,
     bottom: window.innerHeight,
   };
-  // Below the anchor when it fits, otherwise above; centred on it and kept inside the editor.
-  const { width, height } = surface.getBoundingClientRect();
+  // On the preferred side when it fits, otherwise the other; centred and kept inside the editor.
+  // Layout size: the opening animation scales the surface.
+  const { offsetWidth: width, offsetHeight: height } = surface;
   const below = anchorRect.bottom - hostRect.top + 8;
   const above = anchorRect.top - hostRect.top - height - 8;
-  const top = below + height + 8 <= hostRect.bottom - hostRect.top ? below : above;
+  const fitsBelow = below + height + 8 <= hostRect.bottom - hostRect.top;
+  const top = placement === 'above' ? (above >= 8 ? above : below) : fitsBelow ? below : above;
+  surface.dataset.side = top === above ? 'above' : 'below';
   const center = anchorRect.left + anchorRect.width / 2 - hostRect.left;
   const maxLeft = hostRect.right - hostRect.left - width - 8;
   const left = Math.min(center - width / 2, maxLeft);
