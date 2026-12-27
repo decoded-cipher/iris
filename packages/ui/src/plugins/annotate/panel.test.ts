@@ -10,6 +10,8 @@ const initialStyle = {
   fontWeight: 'normal' as const,
   fontStyle: 'normal' as const,
   textAlign: 'left' as const,
+  arrowStart: 'none' as const,
+  arrowEnd: 'arrow' as const,
 };
 
 function build(
@@ -25,7 +27,6 @@ function build(
   const events: Record<string, unknown[]> = {
     color: [],
     stroke: [],
-    delete: [],
     tool: [],
     insert: [],
     fontFamily: [],
@@ -34,12 +35,9 @@ function build(
     italic: [],
     align: [],
   };
-  const coordInputs = document.createElement('div');
   const panel = buildAnnotatePanel({
     initialTool,
     initialStyle,
-    canDelete: false,
-    coordInputs,
     onSelectTool: (tool) => events.tool?.push(tool),
     onColorChange: (color) => events.color?.push(color),
     onStrokeWidthChange: (w) => events.stroke?.push(w),
@@ -48,27 +46,22 @@ function build(
     onToggleBold: () => events.bold?.push(true),
     onToggleItalic: () => events.italic?.push(true),
     onAlignChange: (a) => events.align?.push(a),
-    onDeleteSelected: () => events.delete?.push(true),
+    onArrowEndChange: () => {},
     onInsertAtCenter: () => events.insert?.push(true),
   });
   return { panel, events };
 }
 
 describe('annotate panel — hex code input', () => {
-  it('mounts a single hex code input as the only typed colour control', () => {
+  it('shows the current colour in the hex field', () => {
     const { panel } = build();
-    const hex = panel.container.querySelector('.iris-annotate-hex') as HTMLInputElement | null;
-    expect(hex).not.toBeNull();
-    expect(hex?.getAttribute('aria-label')).toBe('Color hex code');
-    expect(hex?.value.toLowerCase()).toBe('#34c759');
-    // The native `<input type="color">` was dropped (Phase 6.6) — it
-    // duplicated the swatches' role and crowded the row.
-    expect(panel.container.querySelector('.iris-annotate-color')).toBeNull();
+    expect(panel.hexInput.getAttribute('aria-label')).toBe('Color hex code');
+    expect(panel.hexInput.value.toLowerCase()).toBe('#34c759');
   });
 
   it('commits a typed valid #rrggbb value via the change event', () => {
     const { panel, events } = build();
-    const hex = panel.container.querySelector('.iris-annotate-hex') as HTMLInputElement;
+    const hex = panel.hexInput;
     hex.value = '#ff3300';
     hex.dispatchEvent(new Event('change'));
     expect(events.color).toEqual(['#ff3300']);
@@ -76,7 +69,7 @@ describe('annotate panel — hex code input', () => {
 
   it('expands #rgb shorthand to #rrggbb on commit', () => {
     const { panel, events } = build();
-    const hex = panel.container.querySelector('.iris-annotate-hex') as HTMLInputElement;
+    const hex = panel.hexInput;
     hex.value = '#abc';
     hex.dispatchEvent(new Event('change'));
     expect(events.color).toEqual(['#aabbcc']);
@@ -93,8 +86,25 @@ describe('annotate panel — hex code input', () => {
   });
 });
 
+describe('annotate panel — colour button', () => {
+  it('opens a popover of colours, marks the current one, and applies a pick', () => {
+    const { panel, events } = build('rect');
+    document.body.append(panel.container);
+    panel.colorButton.click();
+    const popover = document.querySelector('.iris-color-popover');
+    const checked = popover?.querySelector('[aria-checked="true"]');
+    expect(checked?.getAttribute('aria-label')).toBe('Green');
+    popover?.querySelector<HTMLButtonElement>('[aria-label="Red"]')?.click();
+    expect(events.color).toEqual(['#ff3b30']);
+    expect(panel.colorButton.getAttribute('aria-label')).toBe('Colour, Red');
+    panel.closePopovers();
+    expect(document.querySelector('.iris-color-popover')).toBeNull();
+    panel.container.remove();
+  });
+});
+
 describe('annotate panel — keyboard placement Insert button', () => {
-  it('mounts a labelled Insert button in the style row', () => {
+  it('has a labelled Insert button', () => {
     const { panel } = build('rect');
     const insert = panel.insertButton;
     expect(insert).toBeTruthy();
@@ -137,42 +147,17 @@ describe('annotate panel — keyboard placement Insert button', () => {
     panel.insertButton.click();
     expect(events.insert).toEqual([true]);
   });
-
-  it('hosts the coordinate-inputs slot inside the panel container', () => {
-    const coordInputs = document.createElement('div');
-    coordInputs.dataset.testTag = 'slot';
-    const panel = buildAnnotatePanel({
-      initialTool: 'rect',
-      initialStyle,
-      canDelete: false,
-      coordInputs,
-      onSelectTool: () => {},
-      onColorChange: () => {},
-      onStrokeWidthChange: () => {},
-      onFontFamilyChange: () => {},
-      onFontSizeChange: () => {},
-      onToggleBold: () => {},
-      onToggleItalic: () => {},
-      onAlignChange: () => {},
-      onDeleteSelected: () => {},
-      onInsertAtCenter: () => {},
-    });
-    expect(panel.container.contains(coordInputs)).toBe(true);
-    // Last in the controls row, so Tab reaches it after colour, width, insert and delete.
-    expect(coordInputs.parentElement?.lastElementChild).toBe(coordInputs);
-  });
 });
 
 describe('annotate panel — emoji/sticker selection mode', () => {
   it('emoji mode hides the colour, stroke, and text controls', () => {
     const { panel } = build('select');
     panel.setControlsMode({ text: false, emoji: true });
-    const swatches = panel.container.querySelector<HTMLElement>('.iris-annotate-swatches');
-    const strokeWrap = panel.container.querySelector<HTMLElement>('.iris-annotate-stroke-wrap');
+    const colour = panel.colorButton.parentElement;
+    const width = panel.strokeRange.parentElement;
     const textRow = panel.container.querySelector<HTMLElement>('.iris-annotate-text-row');
-    expect(swatches?.style.display).toBe('none');
-    expect(panel.hexInput.style.display).toBe('none');
-    expect(strokeWrap?.style.display).toBe('none');
+    expect(colour?.style.display).toBe('none');
+    expect(width?.style.display).toBe('none');
     expect(textRow?.style.display).toBe('none');
   });
 
@@ -180,11 +165,10 @@ describe('annotate panel — emoji/sticker selection mode', () => {
     const { panel } = build('rect');
     panel.setControlsMode({ text: false, emoji: true });
     panel.setControlsMode({ text: false, emoji: false });
-    const swatches = panel.container.querySelector<HTMLElement>('.iris-annotate-swatches');
-    const strokeWrap = panel.container.querySelector<HTMLElement>('.iris-annotate-stroke-wrap');
-    expect(swatches?.style.display).not.toBe('none');
-    expect(panel.hexInput.style.display).not.toBe('none');
-    expect(strokeWrap?.style.display).not.toBe('none');
+    const colour = panel.colorButton.parentElement;
+    const width = panel.strokeRange.parentElement;
+    expect(colour?.style.display).not.toBe('none');
+    expect(width?.style.display).not.toBe('none');
   });
 });
 

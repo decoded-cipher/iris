@@ -11,6 +11,7 @@ export type ShapeKind =
   | 'rect'
   | 'ellipse'
   | 'arrow'
+  | 'path'
   | 'freehand'
   | 'highlight'
   | 'emoji'
@@ -20,7 +21,10 @@ export type ShapeKind =
  * Tools the annotation plugin exposes. `select` is the picker. Stickers are
  * placed from the Sticker tab's library, not drawn with a tool.
  */
-export type AnnotateTool = Exclude<ShapeKind, 'emoji' | 'sticker'> | 'select';
+export type AnnotateTool = Exclude<ShapeKind, 'emoji' | 'sticker'> | 'select' | 'line' | 'eraser';
+
+/** What an arrow or line draws at one of its ends. */
+export type ArrowEnd = 'none' | 'arrow' | 'arrow-outline' | 'circle' | 'square' | 'bar';
 
 interface ShapeBase {
   /** Stable per-session id; survives undo/redo. */
@@ -75,13 +79,25 @@ export interface EllipseShape extends ShapeBase {
   readonly fillColor: string | null;
 }
 
+/** A straight segment. The Line tool makes one with `none` at both ends. */
 export interface ArrowShape extends ShapeBase {
   readonly kind: 'arrow';
   readonly x1: number;
   readonly y1: number;
-  /** Arrowhead is drawn at (x2, y2). */
   readonly x2: number;
   readonly y2: number;
+  readonly color: string;
+  readonly strokeWidth: number;
+  /** Drawn at (x1, y1); defaults to `none`. */
+  readonly startCap?: ArrowEnd;
+  /** Drawn at (x2, y2); defaults to `arrow`. */
+  readonly endCap?: ArrowEnd;
+}
+
+/** Straight segments through two or more placed points. */
+export interface PathShape extends ShapeBase {
+  readonly kind: 'path';
+  readonly points: ReadonlyArray<Point>;
   readonly color: string;
   readonly strokeWidth: number;
 }
@@ -139,6 +155,7 @@ export type Shape =
   | RectShape
   | EllipseShape
   | ArrowShape
+  | PathShape
   | FreehandShape
   | HighlightShape
   | EmojiShape
@@ -156,12 +173,17 @@ export interface StylePalette {
   readonly fontWeight: TextFontWeight;
   readonly fontStyle: TextFontStyle;
   readonly textAlign: TextAlign;
+  /** Ends for new shapes drawn with the Arrow tool. */
+  readonly arrowStart: ArrowEnd;
+  readonly arrowEnd: ArrowEnd;
 }
 
 export interface AnnotateState {
   readonly shapes: ReadonlyArray<Shape>;
   readonly selectedId: string | null;
   readonly activeTool: AnnotateTool;
+  /** Path still taking points; kept here so undo can step back into it. */
+  readonly draftPathId?: string | null;
   readonly currentStyle: StylePalette;
   /** Image-space dimensions of the upstream-baked source the plugin was mounted on. */
   readonly imageSize: { readonly width: number; readonly height: number };
@@ -290,6 +312,8 @@ export function defaultStylePalette(): StylePalette {
     fontWeight: 'normal',
     fontStyle: 'normal',
     textAlign: 'left',
+    arrowStart: 'none',
+    arrowEnd: 'arrow',
   };
 }
 
@@ -422,6 +446,7 @@ export function translateShape(shape: Shape, dx: number, dy: number): Shape {
         x2: shape.x2 + dx,
         y2: shape.y2 + dy,
       };
+    case 'path':
     case 'freehand':
     case 'highlight':
       return { ...shape, points: shape.points.map((p) => ({ x: p.x + dx, y: p.y + dy })) };
@@ -476,6 +501,7 @@ export function mirrorShape(
         };
       case 'arrow':
         return { ...shape, x1: dims.width - shape.x1, x2: dims.width - shape.x2 };
+      case 'path':
       case 'freehand':
       case 'highlight':
         return {
@@ -504,6 +530,7 @@ export function mirrorShape(
       };
     case 'arrow':
       return { ...shape, y1: dims.height - shape.y1, y2: dims.height - shape.y2 };
+    case 'path':
     case 'freehand':
     case 'highlight':
       return {
@@ -591,6 +618,7 @@ export function rotateShape(
       const p2 = rotatePoint(shape.x2, shape.y2);
       return { ...shape, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
     }
+    case 'path':
     case 'freehand':
     case 'highlight':
       return { ...shape, points: shape.points.map((p) => rotatePoint(p.x, p.y)) };
@@ -609,20 +637,33 @@ export function transformShapes(
 }
 
 /**
- * Kinds placeable from the keyboard. Freehand / highlight are excluded;
+ * Tools placeable from the keyboard. Path / freehand / highlight are excluded;
  * a "default at centre" instance has no honest shape for those.
  */
-export type KeyboardPlaceableKind = 'text' | 'rect' | 'ellipse' | 'arrow';
+export type KeyboardPlaceableKind = 'text' | 'rect' | 'ellipse' | 'arrow' | 'line';
 
 export const KEYBOARD_PLACEABLE_KINDS: ReadonlyArray<KeyboardPlaceableKind> = [
   'text',
   'rect',
   'ellipse',
   'arrow',
+  'line',
 ];
 
-export function isKeyboardPlaceableKind(kind: ShapeKind): kind is KeyboardPlaceableKind {
-  return kind === 'text' || kind === 'rect' || kind === 'ellipse' || kind === 'arrow';
+export function isKeyboardPlaceableKind(
+  kind: ShapeKind | AnnotateTool,
+): kind is KeyboardPlaceableKind {
+  return (KEYBOARD_PLACEABLE_KINDS as ReadonlyArray<string>).includes(kind);
+}
+
+/** The ends a shape drawn with the Arrow or Line tool starts with. */
+export function arrowEndsFor(
+  tool: 'arrow' | 'line',
+  style: StylePalette,
+): { startCap: ArrowEnd; endCap: ArrowEnd } {
+  return tool === 'line'
+    ? { startCap: 'none', endCap: 'none' }
+    : { startCap: style.arrowStart, endCap: style.arrowEnd };
 }
 
 export interface CreateCenteredShapeContext {
@@ -674,7 +715,8 @@ export function createCenteredShape(
         fillColor: style.fillColor,
       };
     }
-    case 'arrow': {
+    case 'arrow':
+    case 'line': {
       const length = Math.max(100, Math.round(shortEdge * 0.3));
       const x1 = Math.round(cx - length / 2);
       const x2 = x1 + length;
@@ -688,6 +730,7 @@ export function createCenteredShape(
         y2: y,
         color: style.color,
         strokeWidth: style.strokeWidth,
+        ...arrowEndsFor(kind, style),
       };
     }
     case 'text': {

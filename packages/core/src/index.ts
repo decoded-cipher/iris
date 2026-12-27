@@ -74,6 +74,11 @@ export {
 export { copyJpegExif } from './pipeline/exif.js';
 export { type ChainLink, runUtilityChain } from './pipeline/run-chain.js';
 export {
+  bringShapeToFront,
+  duplicateShape,
+  eraseShapesAlong,
+} from './plugins/annotate/arrange.js';
+export {
   type AnnotateBakeInput,
   bakeAnnotate,
   paintShape,
@@ -107,8 +112,10 @@ export {
 export {
   type AnnotateState,
   type AnnotateTool,
+  type ArrowEnd,
   type ArrowShape,
   addShape,
+  arrowEndsFor,
   assertNever,
   type CreateCenteredShapeContext,
   createCenteredEmoji,
@@ -140,6 +147,7 @@ export {
   normaliseRectExtent,
   normalizeAngle,
   normalizeTextShape,
+  type PathShape,
   type RectShape,
   replaceShape,
   rotateShape,

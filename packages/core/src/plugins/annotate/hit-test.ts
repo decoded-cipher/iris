@@ -14,7 +14,8 @@ export function pickShape(shapes: ReadonlyArray<Shape>, point: Point): Shape | u
   return undefined;
 }
 
-export function hitTest(shape: Shape, point: Point): boolean {
+/** `pickTolerance` widens stroked shapes; the eraser passes its radius. */
+export function hitTest(shape: Shape, point: Point, pickTolerance = PICK_TOLERANCE): boolean {
   switch (shape.kind) {
     case 'text':
       // Picks anywhere inside the (filled) box.
@@ -41,8 +42,8 @@ export function hitTest(shape: Shape, point: Point): boolean {
       const inside = pointInRect(point, normaliseBox(shape));
       // Filled rects pick anywhere inside; outline-only picks on the stroke (with tolerance).
       if (shape.fillColor !== null) return inside;
-      const outer = expandRect(normaliseBox(shape), shape.strokeWidth / 2 + PICK_TOLERANCE);
-      const inner = expandRect(normaliseBox(shape), -(shape.strokeWidth / 2 + PICK_TOLERANCE));
+      const outer = expandRect(normaliseBox(shape), shape.strokeWidth / 2 + pickTolerance);
+      const inner = expandRect(normaliseBox(shape), -(shape.strokeWidth / 2 + pickTolerance));
       return pointInRect(point, outer) && !pointInRect(point, inner);
     }
     case 'ellipse': {
@@ -55,23 +56,24 @@ export function hitTest(shape: Shape, point: Point): boolean {
       const nx = (point.x - cx) / rx;
       const ny = (point.y - cy) / ry;
       const r2 = nx * nx + ny * ny;
-      const tolerance = (shape.strokeWidth / 2 + PICK_TOLERANCE) / Math.min(rx, ry);
+      const tolerance = (shape.strokeWidth / 2 + pickTolerance) / Math.min(rx, ry);
       if (shape.fillColor !== null) return r2 <= (1 + tolerance) ** 2;
-      return r2 <= (1 + tolerance) ** 2 && r2 >= (1 - tolerance) ** 2;
+      return r2 <= (1 + tolerance) ** 2 && r2 >= Math.max(0, 1 - tolerance) ** 2;
     }
     case 'arrow':
       return pointNearSegment(
         point,
         { x: shape.x1, y: shape.y1 },
         { x: shape.x2, y: shape.y2 },
-        shape.strokeWidth / 2 + PICK_TOLERANCE,
+        shape.strokeWidth / 2 + pickTolerance,
       );
+    case 'path':
     case 'freehand':
     case 'highlight': {
       const box = boundingBoxOf(shape);
-      const expanded = expandRect(box, shape.strokeWidth / 2 + PICK_TOLERANCE);
+      const expanded = expandRect(box, shape.strokeWidth / 2 + pickTolerance);
       if (!pointInRect(point, expanded)) return false;
-      const tolerance = shape.strokeWidth / 2 + PICK_TOLERANCE;
+      const tolerance = shape.strokeWidth / 2 + pickTolerance;
       for (let i = 1; i < shape.points.length; i++) {
         const a = shape.points[i - 1];
         const b = shape.points[i];

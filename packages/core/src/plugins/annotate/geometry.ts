@@ -34,6 +34,7 @@ export function boundingBoxOf(shape: Shape): Rect {
         height: Math.abs(shape.y2 - shape.y1),
       };
     }
+    case 'path':
     case 'freehand':
     case 'highlight': {
       const head = shape.points[0];

@@ -81,7 +81,7 @@ export type ShapeCoordEdit =
       readonly rotation: number;
     };
 
-type CoordKind = Exclude<Shape['kind'], 'freehand' | 'highlight'>;
+type CoordKind = Exclude<Shape['kind'], 'path' | 'freehand' | 'highlight'>;
 
 export interface CoordInputsHandle {
   readonly container: HTMLDivElement;
@@ -237,7 +237,7 @@ export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle
         return;
       }
       default:
-        // freehand / highlight don't expose coordinate inputs (they're
+        // path / freehand / highlight don't expose coordinate inputs (they're
         // pointer-only per ). The mount layer hides the row
         // before reaching this branch; keeping the case exhaustive
         // means adding a new keyboard-placeable kind shows up as a
@@ -338,10 +338,10 @@ export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle
         inputs.clear();
         return;
       }
-      // Freehand / highlight aren't keyboard-placeable; their
+      // Path / freehand / highlight aren't keyboard-placeable; their
       // selection still works (Delete to remove; arrow keys to
       // nudge), but no coordinate inputs are shown.
-      if (shape.kind === 'freehand' || shape.kind === 'highlight') {
+      if (shape.kind === 'path' || shape.kind === 'freehand' || shape.kind === 'highlight') {
         activeShape = shape;
         activeKind = null;
         container.hidden = true;

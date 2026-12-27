@@ -31,6 +31,7 @@ import {
   selectionHandlePositions,
   type Viewport,
 } from 'inovus-iris-core';
+import { buildPathHandles } from './path-handles.js';
 import type { DragHandlers } from './pointer-drag.js';
 import { attachPointerDrag } from './pointer-drag.js';
 import type { ToolGestureContext } from './tools.js';
@@ -112,7 +113,10 @@ export function buildSelectionLayer(options: SelectionLayerOptions): SelectionLa
   host.appendChild(rotateHandle);
   cleanups.push(attachPointerDrag(rotateHandle, (event) => startRotateGesture(toolContext, event)));
 
+  const pathHandles = buildPathHandles(host, toolContext);
+
   function update(shape: Shape | null, viewport: Viewport): void {
+    pathHandles.update(shape?.kind === 'path' ? shape : null, viewport);
     // The rotate handle is emoji/sticker-only; hide it unless that branch re-shows it.
     rotateHandle.style.display = 'none';
     if (!shape) {
@@ -130,6 +134,10 @@ export function buildSelectionLayer(options: SelectionLayerOptions): SelectionLa
       if (br) {
         positionHandle(br, imageToDisplay({ x: shape.x2, y: shape.y2 }, viewport));
       }
+      return;
+    }
+    if (shape.kind === 'path') {
+      hideAll(handleEls);
       return;
     }
     if (shape.kind === 'text') {
@@ -155,12 +163,8 @@ export function buildSelectionLayer(options: SelectionLayerOptions): SelectionLa
         { x: box.x + box.width / 2, y: box.y + box.height / 2 },
         viewport,
       );
-      const radius = (box.height / 2) * viewport.scale + ROTATE_HANDLE_OFFSET;
-      const theta = (shape.rotation * Math.PI) / 180;
-      positionHandle(rotateHandle, {
-        x: center.x + radius * Math.sin(theta),
-        y: center.y - radius * Math.cos(theta),
-      });
+      const offset = rotateHandleOffset(box.height, shape.rotation, viewport.scale);
+      positionHandle(rotateHandle, { x: center.x + offset.x, y: center.y + offset.y });
       return;
     }
     const box = boundingBoxOf(shape);
@@ -174,12 +178,24 @@ export function buildSelectionLayer(options: SelectionLayerOptions): SelectionLa
 
   function destroy(): void {
     for (const cleanup of cleanups) cleanup();
+    pathHandles.destroy();
     for (const [, button] of handleEls) button.remove();
     handleEls.clear();
     rotateHandle.remove();
   }
 
   return { update, destroy };
+}
+
+/** Display-pixel vector from a box's centre to its rotate handle. */
+export function rotateHandleOffset(
+  boxHeight: number,
+  rotation: number,
+  scale: number,
+): { x: number; y: number } {
+  const radius = (boxHeight / 2) * scale + ROTATE_HANDLE_OFFSET;
+  const theta = (rotation * Math.PI) / 180;
+  return { x: radius * Math.sin(theta), y: -radius * Math.cos(theta) };
 }
 
 function imageToDisplay(
@@ -313,6 +329,9 @@ export function applyHandleDrag(
       if (direction === 'br') return { ...arrow, x2: image.x, y2: image.y };
       return shape;
     }
+    case 'path':
+      // Paths are edited point by point; see path-handles.ts.
+      return shape;
     case 'text':
       // Text isn't handle-resizable (its size is the panel's font-size
       // control). The selection layer hides text handles, so this is

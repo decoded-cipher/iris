@@ -19,12 +19,13 @@
 import {
   type AnnotateState,
   type AnnotateTool,
+  type ArrowEnd,
   addShape,
   boundingBoxOf,
-  computeViewport,
   createCenteredShape,
   deleteShape,
   isKeyboardPlaceableKind,
+  type KeyboardPlaceableKind,
   mintShapeId,
   onStickerImageReady,
   type Point,
@@ -43,13 +44,18 @@ import {
   type Viewport,
   type ViewportController,
 } from 'inovus-iris-core';
+import { stageViewport } from '../../canvas/preview-canvas.js';
+import { buildPositionPopover } from '../../dom/position-popover.js';
 import { buildCoordInputs } from './coord-inputs.js';
+import { startEraseGesture } from './eraser.js';
 import { ensureAnnotateFontsLoaded } from './fonts-loader.js';
 import { type AnnotatePanel, buildAnnotatePanel } from './panel.js';
+import { buildPathTool, draftPathOf } from './path-tool.js';
 import { attachPointerDrag, clientToElement, type DragHandlers } from './pointer-drag.js';
 import { paintImageLayer, paintLiveLayer, paintMarqueeLayer, paintShapesLayer } from './render.js';
 import { buildSelectionLayer, selectedShapeOf } from './selection.js';
 import { attachShapeKeyboard } from './shape-keyboard.js';
+import { buildShapeToolbar } from './shape-toolbar.js';
 import { buildAnnotateStage } from './stage.js';
 import { buildTextEditor } from './text-editor.js';
 import {
@@ -60,8 +66,6 @@ import {
   startRectGesture,
   type ToolGestureContext,
 } from './tools.js';
-
-const STAGE_PADDING_PX = 32;
 
 export interface MountAnnotateOptions {
   readonly stageHost: HTMLElement;
@@ -93,20 +97,14 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   const stage = buildAnnotateStage();
   stageHost.appendChild(stage.container);
 
-  let viewport: Viewport = computeViewport(
-    { width: 1, height: 1, padding: STAGE_PADDING_PX },
-    { width: source.width, height: source.height },
-  );
+  let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
   let liveShape: Shape | null = null;
   let liveMarquee: { x: number; y: number; width: number; height: number } | null = null;
 
   function recomputeViewport(): void {
     const rect = stage.container.getBoundingClientRect();
-    const stageDims = { width: rect.width, height: rect.height, padding: STAGE_PADDING_PX };
     const imageSize = { width: source.width, height: source.height };
-    viewport = controller
-      ? controller.computeViewport(stageDims, imageSize)
-      : computeViewport(stageDims, imageSize);
+    viewport = stageViewport(rect, imageSize, controller);
   }
 
   function paintAll(): void {
@@ -115,7 +113,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     paintImageLayer(stage.imageCanvas, source, rect.width, rect.height, viewport);
     paintShapesLayer(stage.shapesCanvas, store.get().shapes, rect.width, rect.height, viewport);
     paintLiveLayer(stage.liveCanvas, liveShape, rect.width, rect.height, viewport);
-    selectionLayer.update(shapeForHandles(store.get()), viewport);
+    updateSelection(store.get());
     repositionOpenEditor();
   }
 
@@ -139,8 +137,15 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
    * overlay is transparent), and we don't want a handle frame around it.
    */
   function shapeForHandles(state: AnnotateState): Shape | null {
-    if (editingTextId !== null) return null;
+    // Handles would sit in the way of the next point while a path is open.
+    if (editingTextId !== null || draftPathOf(state)) return null;
     return selectedShapeOf(state);
+  }
+
+  function updateSelection(state: AnnotateState): void {
+    const shape = shapeForHandles(state);
+    selectionLayer.update(shape, viewport);
+    shapeToolbar.update(shape, viewport);
   }
 
   function paintShapes(): void {
@@ -195,6 +200,23 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     getViewport: () => viewport,
   });
 
+  const shapeToolbar = buildShapeToolbar({
+    stage: stage.container,
+    store,
+    commit,
+    announce,
+    onPosition: (anchor) => positionPopover.open(anchor, true),
+    moveFocusOut: () => panel.toolButtons.get(store.get().activeTool)?.focus(),
+  });
+
+  const pathTool = buildPathTool({
+    ctx: toolContext,
+    hitArea: stage.hitArea,
+    getScale: () => viewport.scale,
+    onFinish: () => updateSelection(store.get()),
+    announce,
+  });
+
   // ----- Inline text editor -----
   // Id of the text shape currently open in the inline editor, or null. While
   // editing, that shape is NOT painted on the shapes canvas and its selection
@@ -246,7 +268,12 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       case 'ellipse':
         return startEllipseGesture(toolContext, event);
       case 'arrow':
-        return startArrowGesture(toolContext, event);
+      case 'line':
+        return startArrowGesture(toolContext, event, state.activeTool);
+      case 'path':
+        return pathTool.start(event);
+      case 'eraser':
+        return startEraseGesture(toolContext, event, viewport.scale);
       case 'freehand':
         return startFreehandGesture(toolContext, event, { kind: 'freehand' });
       case 'highlight':
@@ -362,7 +389,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   function openTextEditor(shape: TextShape): void {
     editingTextId = shape.id;
     textEditor.open(shape, viewport, source);
-    selectionLayer.update(null, viewport);
+    updateSelection(store.get());
   }
 
   /**
@@ -375,7 +402,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
    * naturally. For rect / ellipse / arrow the shape is selected and
    * the coordinate inputs become available below the style row.
    */
-  function insertDefaultAtCenter(): void {
+  function insertDefaultAtCenter(viaKeyboard: boolean): void {
     const state = store.get();
     const tool: AnnotateTool = state.activeTool;
     if (tool === 'select' || !isKeyboardPlaceableKind(tool)) return;
@@ -386,7 +413,8 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       id,
     });
     store.update((current) => ({ ...addShape(current, shape), nextShapeNumber }));
-    if (shape.kind === 'text') {
+    if (tool === 'text' || shape.kind === 'text') {
+      if (shape.kind !== 'text') return;
       // Open the inline editor immediately so the user can start
       // typing. Without this the user would have to find another
       // affordance to enter the text — defeats the point.
@@ -394,22 +422,9 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       announce('Text annotation placed at centre. Type to enter text.');
       return;
     }
-    announce(
-      `${labelForKind(shape.kind)} placed at centre. Use arrow keys to nudge, or edit coordinates below.`,
-    );
-    // Move keyboard focus straight into the first coordinate input
-    // so a keyboard-only user doesn't have to hunt for the next
-    // affordance after Insert. The store-subscription update has
-    // already painted the inputs by the time the click handler
-    // returns, but the layout pass may not be settled — defer one
-    // animation frame so the input is hit-testable before we focus.
-    requestAnimationFrame(() => {
-      const firstInput = coordInputs.container.querySelector<HTMLInputElement>(
-        '.iris-annotate-coords-input',
-      );
-      firstInput?.focus();
-      firstInput?.select();
-    });
+    commit();
+    announce(`${labelForTool(tool)} placed at centre. Move it with the arrow keys.`);
+    if (viaKeyboard) positionPopover.open(shapeToolbar.positionButton, true);
   }
 
   /** The selected shape if it's a text shape, else `undefined`. */
@@ -433,6 +448,10 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     // Emoji and stickers carry their own colours, so both hide the colour row.
     const showEmoji = selected?.kind === 'emoji' || selected?.kind === 'sticker';
     panel.setControlsMode({ text: showText, emoji: showEmoji });
+    if (state.activeTool === 'eraser') panel.setHint('Drag over a drawing to erase it');
+    else if (state.activeTool === 'select' && !selected)
+      panel.setHint('Select a drawing to edit it');
+    else panel.setHint(null);
     if (selectedText) {
       panel.setStyle({
         ...state.currentStyle,
@@ -446,6 +465,44 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     } else {
       panel.setStyle(state.currentStyle);
     }
+  }
+
+  /** Show the ends of the selected line or arrow, or of the next one to be drawn. */
+  function syncArrowEnds(state: AnnotateState): void {
+    const selected = selectedShapeOf(state);
+    if (selected?.kind === 'arrow') {
+      panel.setArrowEnds({ start: selected.startCap ?? 'none', end: selected.endCap ?? 'arrow' });
+    } else if (state.activeTool === 'arrow' && !selected) {
+      const { arrowStart, arrowEnd } = state.currentStyle;
+      panel.setArrowEnds({ start: arrowStart, end: arrowEnd });
+    } else {
+      panel.setArrowEnds(null);
+    }
+  }
+
+  function applyStrokeWidth(width: number): void {
+    store.update((current) => {
+      const next = setStyle(current, { strokeWidth: width });
+      const selected = selectedShapeOf(current);
+      return selected ? replaceShape(next, applyStrokeWidthToShape(selected, width)) : next;
+    });
+  }
+
+  function applyArrowEnd(side: 'start' | 'end', value: ArrowEnd): void {
+    store.update((current) => {
+      // Editing an existing line shouldn't change what the Arrow tool draws next.
+      const next =
+        current.activeTool === 'arrow'
+          ? setStyle(current, side === 'start' ? { arrowStart: value } : { arrowEnd: value })
+          : current;
+      const selected = selectedShapeOf(current);
+      if (selected?.kind !== 'arrow') return next;
+      return replaceShape(next, {
+        ...selected,
+        ...(side === 'start' ? { startCap: value } : { endCap: value }),
+      });
+    });
+    commit();
   }
 
   /**
@@ -476,11 +533,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     commit();
   }
 
-  // ----- Coordinate inputs (keyboard-only positioning) -----
-  // Built first so the panel can host the row in its DOM rhythm. The
-  // row is store-free; each typed value commit hands the new shape
-  // back to the mount layer, which writes it via replaceShape and
-  // emits a history-commit.
+  // ----- Exact position (keyboard and precise work) -----
   const coordInputs = buildCoordInputs({
     onShapeChanged: (shape) => {
       store.update((current) => replaceShape(current, shape));
@@ -488,31 +541,15 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     },
   });
 
-  // A pointer interaction on the stage — selecting, placing, moving, or
-  // dragging a resize/rotate handle — means the user is done typing in the
-  // coordinate inputs. Blur a focused coord input so: (a) its typed value
-  // commits, (b) the gesture's live geometry syncs back into the field (the
-  // sync skips a *focused* input to avoid clobbering mid-typing, so a still-
-  // focused field would otherwise freeze at its last typed value while the
-  // shape resizes underneath it), and (c) Delete/Backspace target the shape
-  // again instead of editing the number field. Capture-phase so it runs
-  // before the selection/tool pointerdown handlers act on the same event.
-  const blurCoordInputOnStagePointer = (): void => {
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && coordInputs.container.contains(active)) {
-      active.blur();
-    }
-  };
-  stage.container.addEventListener('pointerdown', blurCoordInputOnStagePointer, true);
+  const positionPopover = buildPositionPopover(coordInputs.container);
 
   // ----- Panel -----
   const initialState = store.get();
   const panel: AnnotatePanel = buildAnnotatePanel({
     initialTool: initialState.activeTool,
     initialStyle: initialState.currentStyle,
-    canDelete: initialState.selectedId !== null,
-    coordInputs: coordInputs.container,
     onSelectTool: (tool) => {
+      pathTool.finish();
       store.update((current) => setActiveTool(current, tool));
     },
     onColorChange: (color) => {
@@ -524,13 +561,9 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       });
       commit();
     },
+    onStrokeWidthPreview: (width) => applyStrokeWidth(width),
     onStrokeWidthChange: (width) => {
-      store.update((current) => {
-        let next = setStyle(current, { strokeWidth: width });
-        const selected = selectedShapeOf(current);
-        if (selected) next = replaceShape(next, applyStrokeWidthToShape(selected, width));
-        return next;
-      });
+      applyStrokeWidth(width);
       commit();
     },
     onFontFamilyChange: (fontFamily) => applyTextStyle({ fontFamily }),
@@ -546,22 +579,20 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       applyTextStyle({ fontStyle: base === 'italic' ? 'normal' : 'italic' });
     },
     onAlignChange: (textAlign) => applyTextStyle({ textAlign }),
-    onDeleteSelected: () => {
-      const id = store.get().selectedId;
-      if (!id) return;
-      store.update((current) => deleteShape(current, id));
-      commit();
-    },
-    onInsertAtCenter: () => insertDefaultAtCenter(),
+    onArrowEndChange: applyArrowEnd,
+    onInsertAtCenter: (viaKeyboard) => insertDefaultAtCenter(viaKeyboard),
   });
   utilHost.appendChild(panel.container);
+  panel.revealActiveTool();
   // Load the annotation web fonts (idempotent; Ghost may have them already) and
   // repaint when faces arrive — a web font swaps in async with different
   // metrics, so without this the committed text renders with a fallback face
   // and only corrects (appears to "jump") on the next interaction.
   const stopFontWatch = ensureAnnotateFontsLoaded(() => paintShapes());
+  coordInputs.updateForShape(selectedShapeOf(initialState));
   // Reflect the initial tool/selection in the per-mode control visibility.
   syncToolControls(initialState);
+  syncArrowEnds(initialState);
   // Seed the per-tool hit-area cursor (see annotate.css).
   stage.container.dataset.tool = initialState.activeTool;
 
@@ -607,7 +638,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     }
     if (selectionChanged) {
       lastSelected = next.selectedId;
-      panel.setCanDelete(next.selectedId !== null);
+      if (next.selectedId === null) positionPopover.close();
     }
     if (toolChanged) {
       lastTool = next.activeTool;
@@ -623,8 +654,9 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     if (selectionChanged || toolChanged) {
       syncToolControls(next);
     }
-    selectionLayer.update(shapeForHandles(next), viewport);
-    // Keep the per-selection coordinate inputs in sync.
+    syncArrowEnds(next);
+    updateSelection(next);
+    // Keep the position fields in sync.
     // We update on either selection or geometry change so a pointer
     // drag updates the typed values too — the keyboard and pointer
     // paths see the same source of truth, in both directions.
@@ -633,6 +665,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     }
   });
 
+  // After the path tool's own handler, so Esc and Enter finish an open path first.
   const detachKeyboard = attachShapeKeyboard({ store, commit, announce });
   // Stickers decode asynchronously; repaint once each image is ready.
   const stopStickerWatch = onStickerImageReady(paintShapes);
@@ -646,8 +679,12 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       unsubscribe();
       unsubscribeViewport?.();
       resizeObserver.disconnect();
-      stage.container.removeEventListener('pointerdown', blurCoordInputOnStagePointer, true);
+      positionPopover.close();
+      panel.closePopovers();
+      coordInputs.destroy();
       textEditor.destroy();
+      pathTool.destroy();
+      shapeToolbar.destroy();
       selectionLayer.destroy();
       stage.container.remove();
       panel.container.remove();
@@ -670,6 +707,7 @@ function applyColorToShape(shape: Shape, color: string): Shape {
     case 'ellipse':
       return { ...shape, strokeColor: color };
     case 'arrow':
+    case 'path':
     case 'freehand':
     case 'highlight':
       return { ...shape, color };
@@ -691,6 +729,7 @@ function applyStrokeWidthToShape(shape: Shape, strokeWidth: number): Shape {
     case 'rect':
     case 'ellipse':
     case 'arrow':
+    case 'path':
     case 'freehand':
     case 'highlight':
       return { ...shape, strokeWidth };
@@ -755,13 +794,15 @@ function rectsIntersect(
  * announcement. Each kind reads as a noun in the announcement
  * sentence — "Rectangle placed at centre. Use arrow keys…".
  */
-function labelForKind(kind: 'rect' | 'ellipse' | 'arrow'): string {
-  switch (kind) {
+function labelForTool(tool: Exclude<KeyboardPlaceableKind, 'text'>): string {
+  switch (tool) {
     case 'rect':
       return 'Rectangle';
     case 'ellipse':
       return 'Ellipse';
     case 'arrow':
       return 'Arrow';
+    case 'line':
+      return 'Line';
   }
 }

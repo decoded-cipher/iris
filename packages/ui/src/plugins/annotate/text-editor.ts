@@ -117,7 +117,7 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (editor.contains(target)) return;
-    if (target.closest('.iris-annotate-panel')) return;
+    if (target.closest('.iris-annotate-panel, .iris-nested-overlay')) return;
     options.onCommit();
   };
 

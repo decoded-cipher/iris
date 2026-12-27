@@ -11,11 +11,14 @@ import {
   ArrowRight,
   Blend,
   Bold as BoldIcon,
+  BringToFront,
   Check as CheckIcon,
   ChevronDown,
   Circle as CircleIcon,
   X as CloseIcon,
+  CopyPlus,
   Crop as CropIcon,
+  Eraser as EraserIcon,
   FlipHorizontal2,
   FlipVertical2,
   Focus as FocusIcon,
@@ -35,9 +38,11 @@ import {
   Proportions,
   Redo2,
   RotateCcwSquare,
+  Ruler,
   Scaling,
   Search as SearchIcon,
   Settings as SettingsIcon,
+  Slash,
   SlidersVertical,
   Smile as SmileIcon,
   Square,
@@ -46,6 +51,7 @@ import {
   Type as TypeIcon,
   Undo2,
   Upload as UploadIcon,
+  Waypoints,
 } from 'lucide';
 
 type IconNode = ReadonlyArray<readonly [string, Record<string, string | number>]>;
@@ -86,6 +92,12 @@ export type IconName =
   | 'rect'
   | 'ellipse'
   | 'arrow'
+  | 'line'
+  | 'path'
+  | 'eraser'
+  | 'duplicate'
+  | 'bringToFront'
+  | 'position'
   | 'freehand'
   | 'highlight'
   | 'undo'
@@ -138,6 +150,18 @@ function resolve(name: IconName): IconNode {
       return CircleIcon as IconNode;
     case 'arrow':
       return ArrowRight as IconNode;
+    case 'line':
+      return Slash as IconNode;
+    case 'path':
+      return Waypoints as IconNode;
+    case 'eraser':
+      return EraserIcon as IconNode;
+    case 'duplicate':
+      return CopyPlus as IconNode;
+    case 'bringToFront':
+      return BringToFront as IconNode;
+    case 'position':
+      return Ruler as IconNode;
     case 'freehand':
       return Pencil as IconNode;
     case 'highlight':

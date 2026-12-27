@@ -12,7 +12,7 @@ Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.
 - **Filter**: six ready-made looks.
 - **Finetune**: brightness, contrast, saturation, exposure, clarity and gamma.
 - **Redact**: hide parts of a picture with pixels, blur or a solid block.
-- **Annotate**: text, rectangles, ellipses, arrows, freehand and highlighter.
+- **Annotate**: freehand, highlighter, eraser, paths, lines, arrows, rectangles, ellipses and text.
 - **Frame**: ready-made borders in any colour.
 - **Sticker**: emoji, AI-content labels, and your own images.
 - **Resize**: set the width, height or a percentage.

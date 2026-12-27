@@ -5,44 +5,44 @@
 
 import {
   type AnnotateTool,
+  type ArrowEnd,
   isKeyboardPlaceableKind,
   type StylePalette,
   TEXT_FONTS,
   type TextAlign,
 } from 'inovus-iris-core';
+import { buildField, trackFill } from '../../dom/field.js';
+import { revealIn } from '../../dom/reveal.js';
 import { icon } from '../../icons.js';
+import { type ArrowEndsValue, buildArrowEnds } from './arrow-ends.js';
+import { buildColorButton } from './color-button.js';
 
 export interface AnnotatePanelOptions {
   readonly initialTool: AnnotateTool;
   readonly initialStyle: StylePalette;
-  readonly canDelete: boolean;
-  /**
-   * Where the per-selection coordinate-input row mounts. The mount layer owns the row's lifecycle and just
-   * needs the panel to expose the slot so the inputs render in the
-   * panel rhythm rather than as a free-floating bar.
-   */
-  readonly coordInputs: HTMLElement;
   onSelectTool(tool: AnnotateTool): void;
   onColorChange(color: string): void;
   onStrokeWidthChange(width: number): void;
+  /** The width slider is still being dragged. */
+  onStrokeWidthPreview?(width: number): void;
   onFontFamilyChange(fontFamily: string): void;
   onFontSizeChange(fontSize: number): void;
   onToggleBold(): void;
   onToggleItalic(): void;
   onAlignChange(align: TextAlign): void;
-  onDeleteSelected(): void;
+  /** One of the arrow ends was picked. */
+  onArrowEndChange(side: 'start' | 'end', value: ArrowEnd): void;
   /**
-   * Insert the active drawing tool's default shape at image centre
-   * (Phase 6.3). The panel disables the button when the active tool
-   * is `select`, `freehand`, or `highlight` — see
-   * `isKeyboardPlaceableKind` in core.
+   * Insert the active drawing tool's default shape at image centre. The panel
+   * offers it only for tools with a default shape (`isKeyboardPlaceableKind`).
    */
-  onInsertAtCenter(): void;
+  onInsertAtCenter(viaKeyboard: boolean): void;
 }
 
 export interface AnnotatePanel {
   readonly container: HTMLDivElement;
   readonly toolButtons: ReadonlyMap<AnnotateTool, HTMLButtonElement>;
+  readonly colorButton: HTMLButtonElement;
   readonly hexInput: HTMLInputElement;
   readonly colorSwatches: ReadonlyArray<HTMLButtonElement>;
   readonly strokeRange: HTMLInputElement;
@@ -51,17 +51,22 @@ export interface AnnotatePanel {
   readonly boldButton: HTMLButtonElement;
   readonly italicButton: HTMLButtonElement;
   readonly alignButtons: ReadonlyMap<TextAlign, HTMLButtonElement>;
-  readonly deleteButton: HTMLButtonElement;
   readonly insertButton: HTMLButtonElement;
   setActiveTool(tool: AnnotateTool): void;
   setStyle(style: StylePalette): void;
-  setCanDelete(canDelete: boolean): void;
+  /** Show a line of guidance in place of the controls; `null` brings them back. */
+  setHint(text: string | null): void;
+  /** Show the Start/End pickers with these values, or hide them. */
+  setArrowEnds(ends: ArrowEndsValue | null): void;
   /**
    * Show the per-mode controls for the active tool / selection. `text` reveals
    * the font/size/bold/italic/align row; `emoji` hides the colour + stroke
    * controls (an emoji carries its own colour). Stroke width hides for both.
    */
   setControlsMode(mode: { readonly text: boolean; readonly emoji: boolean }): void;
+  closePopovers(): void;
+  /** Scroll the active tool into the strip. Call once the panel is on the page. */
+  revealActiveTool(): void;
 }
 
 /**
@@ -77,27 +82,15 @@ const TOOL_DEFS: ReadonlyArray<{ id: AnnotateTool; label: string; icon: string }
     label: 'Select',
     icon: icon('select', { fill: 'currentColor', 'stroke-width': 1 }),
   },
-  { id: 'text', label: 'Text', icon: icon('text') },
-  { id: 'rect', label: 'Rectangle', icon: icon('rect') },
-  { id: 'ellipse', label: 'Ellipse', icon: icon('ellipse') },
-  { id: 'arrow', label: 'Arrow', icon: icon('arrow') },
   { id: 'freehand', label: 'Freehand', icon: icon('freehand') },
   { id: 'highlight', label: 'Highlight', icon: icon('highlight') },
-];
-
-/**
- * Compact preset swatch palette. Six colours covering bright (red,
- * yellow, green, blue) plus white and black for outlines on either
- * background. The custom-colour `<input type="color">` lets the user
- * override; the swatches just save them a click for the common cases.
- */
-const PRESET_COLORS: readonly string[] = [
-  '#ff3b30',
-  '#ffcc00',
-  '#34c759',
-  '#007aff',
-  '#ffffff',
-  '#000000',
+  { id: 'eraser', label: 'Eraser', icon: icon('eraser') },
+  { id: 'path', label: 'Path', icon: icon('path') },
+  { id: 'line', label: 'Line', icon: icon('line') },
+  { id: 'arrow', label: 'Arrow', icon: icon('arrow') },
+  { id: 'rect', label: 'Rectangle', icon: icon('rect') },
+  { id: 'ellipse', label: 'Ellipse', icon: icon('ellipse') },
+  { id: 'text', label: 'Text', icon: icon('text') },
 ];
 
 /** Font-size bounds in image-space px; the single source for the input's
@@ -136,64 +129,8 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   const styleRow = document.createElement('div');
   styleRow.className = 'iris-annotate-style-row';
 
-  const swatches: HTMLButtonElement[] = [];
-  const swatchGroup = document.createElement('div');
-  swatchGroup.className = 'iris-annotate-swatches';
-  swatchGroup.setAttribute('role', 'radiogroup');
-  swatchGroup.setAttribute('aria-label', 'Color');
-  for (const color of PRESET_COLORS) {
-    const swatch = document.createElement('button');
-    swatch.type = 'button';
-    swatch.className = 'iris-annotate-swatch';
-    swatch.setAttribute('role', 'radio');
-    swatch.setAttribute('aria-label', `Use color ${color}`);
-    swatch.dataset.color = color;
-    swatch.style.setProperty('--iris-swatch', color);
-    swatch.addEventListener('click', () => options.onColorChange(color));
-    swatchGroup.appendChild(swatch);
-    swatches.push(swatch);
-  }
-
-  // Single hex code input. The native `<input type="color">` was
-  // dropped (Phase 6.6 polish) — it duplicated the swatches' role
-  // and crowded the row. The hex input is the keyboard-accessible
-  // path; swatches cover the common-colour quick-pick path. Power
-  // users with a custom palette type the hex.
-  let lastValidHex = normaliseColorForInput(options.initialStyle.color);
-  const hexInput = document.createElement('input');
-  hexInput.type = 'text';
-  hexInput.className = 'iris-annotate-hex';
-  hexInput.value = lastValidHex;
-  hexInput.maxLength = 7;
-  hexInput.spellcheck = false;
-  hexInput.autocomplete = 'off';
-  hexInput.setAttribute('aria-label', 'Color hex code');
-  hexInput.setAttribute('placeholder', '#000000');
-  hexInput.style.setProperty('--iris-hex-swatch', lastValidHex);
-  hexInput.addEventListener('change', () => {
-    const value = hexInput.value.trim();
-    const normalised = normaliseHexInput(value);
-    if (normalised) {
-      hexInput.value = normalised;
-      lastValidHex = normalised;
-      hexInput.style.setProperty('--iris-hex-swatch', normalised);
-      options.onColorChange(normalised);
-    } else {
-      // Restore to the last valid colour. The colour swatches and
-      // state still reflect the last accepted value; the input
-      // visibly resets so the user sees their bad input cleared.
-      hexInput.value = lastValidHex;
-    }
-  });
-
-  // Stroke "Width" control, wrapped so it can be hidden for text (text has no
-  // stroke; its size is the font-size stepper in the text row).
-  const strokeWrap = document.createElement('span');
-  strokeWrap.className = 'iris-annotate-stroke-wrap';
-
-  const strokeLabel = document.createElement('label');
-  strokeLabel.className = 'iris-annotate-stroke-label';
-  strokeLabel.textContent = 'Width';
+  const color = buildColorButton(options.initialStyle.color, options.onColorChange);
+  const colorField = buildField('Colour', color.button);
 
   const strokeRange = document.createElement('input');
   strokeRange.type = 'range';
@@ -203,41 +140,29 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   strokeRange.step = '1';
   strokeRange.value = String(options.initialStyle.strokeWidth);
   strokeRange.setAttribute('aria-label', 'Stroke width');
+  strokeRange.addEventListener('input', () =>
+    options.onStrokeWidthPreview?.(strokeRange.valueAsNumber),
+  );
   strokeRange.addEventListener('change', () =>
     options.onStrokeWidthChange(strokeRange.valueAsNumber),
   );
-  strokeLabel.appendChild(strokeRange);
-  strokeWrap.appendChild(strokeLabel);
+  const syncStrokeFill = trackFill(strokeRange);
+  const strokeField = buildField('Width', strokeRange);
 
-  const deleteButton = document.createElement('button');
-  deleteButton.type = 'button';
-  deleteButton.className = 'iris-annotate-delete';
-  deleteButton.innerHTML = `${icon('delete')}<span>Delete</span>`;
-  deleteButton.setAttribute('aria-label', 'Delete selected annotation');
-  deleteButton.title = 'Delete (Del)';
-  deleteButton.disabled = !options.canDelete;
-  deleteButton.addEventListener('click', () => options.onDeleteSelected());
-
-  // Insert-at-centre button. The keyboard-only
-  // path for placing a shape: pick a tool, press this, get a default
-  // shape at image centre, then position via the coordinate inputs.
-  // Pointer users can ignore it — the canvas drag still works for
-  // them. The button is disabled for tools that can't be placed
-  // without a path (freehand, highlight) and for `select`.
+  // The keyboard's way to place a shape: a default one at the centre, then its
+  // exact position. Hidden for tools that have no default shape.
   const insertButton = document.createElement('button');
   insertButton.type = 'button';
   insertButton.className = 'iris-annotate-insert';
-  insertButton.innerHTML = `${icon('plus')}<span>Insert at centre</span>`;
+  insertButton.innerHTML = `${icon('plus')}<span>Insert</span>`;
   insertButton.setAttribute('aria-label', 'Insert annotation at image centre');
   insertButton.title = 'Insert at centre';
   insertButton.disabled = !canInsertForTool(options.initialTool);
-  insertButton.addEventListener('click', () => options.onInsertAtCenter());
+  // A key press reports no click count.
+  insertButton.addEventListener('click', (event) => options.onInsertAtCenter(event.detail === 0));
 
-  styleRow.appendChild(swatchGroup);
-  styleRow.appendChild(hexInput);
-  styleRow.appendChild(strokeWrap);
-  styleRow.appendChild(insertButton);
-  styleRow.appendChild(deleteButton);
+  const arrowEnds = buildArrowEnds(options.onArrowEndChange);
+  styleRow.append(colorField, strokeField, arrowEnds.container);
 
   // ----- Text controls (font family / size / bold / italic / align) -----
   const textRow = document.createElement('div');
@@ -330,15 +255,22 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
     alignButtons.set(def.id, button);
   }
 
-  textRow.appendChild(fontSelect);
-  textRow.appendChild(fontSizeInput);
-  textRow.appendChild(boldButton);
-  textRow.appendChild(italicButton);
-  textRow.appendChild(alignGroup);
+  const styleGroup = document.createElement('div');
+  styleGroup.className = 'iris-annotate-text-styles';
+  styleGroup.append(boldButton, italicButton, alignGroup);
+  textRow.append(
+    buildField('Font', fontSelect),
+    buildField('Size', fontSizeInput),
+    buildField('Style', styleGroup),
+  );
+
+  const hint = document.createElement('p');
+  hint.className = 'iris-panel-hint';
+  hint.hidden = true;
 
   const controls = document.createElement('div');
   controls.className = 'iris-panel-controls';
-  controls.append(styleRow, textRow, options.coordInputs);
+  controls.append(hint, styleRow, textRow, insertButton);
   container.append(controls, toolbar);
 
   function setActiveTool(tool: AnnotateTool): void {
@@ -346,20 +278,16 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
       button.setAttribute('aria-pressed', id === tool ? 'true' : 'false');
     }
     insertButton.disabled = !canInsertForTool(tool);
+    const active = toolButtons.get(tool);
+    if (active) revealIn(toolbar, active);
   }
 
   function setStyle(style: StylePalette): void {
-    const targetColor = normaliseColorForInput(style.color);
-    if (hexInput.value.toLowerCase() !== targetColor.toLowerCase()) hexInput.value = targetColor;
-    lastValidHex = targetColor;
-    hexInput.style.setProperty('--iris-hex-swatch', targetColor);
+    color.set(style.color);
     if (strokeRange.valueAsNumber !== style.strokeWidth) {
       strokeRange.value = String(style.strokeWidth);
     }
-    for (const swatch of swatches) {
-      const matches = swatch.dataset.color?.toLowerCase() === style.color.toLowerCase();
-      swatch.setAttribute('aria-checked', matches ? 'true' : 'false');
-    }
+    syncStrokeFill();
     // Text controls reflect the same palette (current style for new shapes, or
     // the selected text shape's attributes, both threaded through here).
     if (fontSelect.value !== style.fontFamily) fontSelect.value = style.fontFamily;
@@ -374,40 +302,48 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
     }
   }
 
-  function setCanDelete(canDelete: boolean): void {
-    deleteButton.disabled = !canDelete;
+  function setHint(text: string | null): void {
+    hint.hidden = text === null;
+    hint.textContent = text ?? '';
+    styleRow.hidden = text !== null;
   }
 
   function setControlsMode(mode: { readonly text: boolean; readonly emoji: boolean }): void {
     textRow.style.display = mode.text ? '' : 'none';
-    // An emoji sticker carries its own colour, so the colour controls don't
-    // apply — hide the swatches + hex input while emoji is in play.
-    swatchGroup.style.display = mode.emoji ? 'none' : '';
-    hexInput.style.display = mode.emoji ? 'none' : '';
+    // An emoji or sticker carries its own colour.
+    colorField.style.display = mode.emoji ? 'none' : '';
+    if (mode.emoji) color.close();
     // Stroke width is meaningless for both text (font-size drives it) and emoji;
     // swap it out so the relevant row owns sizing.
-    strokeWrap.style.display = mode.text || mode.emoji ? 'none' : '';
+    strokeField.style.display = mode.text || mode.emoji ? 'none' : '';
   }
 
+  setActiveTool(options.initialTool);
   setStyle(options.initialStyle);
 
   return {
     container,
     toolButtons,
-    hexInput,
-    colorSwatches: swatches,
+    colorButton: color.button,
+    hexInput: color.hexInput,
+    colorSwatches: color.swatches,
     strokeRange,
     fontSelect,
     fontSizeInput,
     boldButton,
     italicButton,
     alignButtons,
-    deleteButton,
     insertButton,
     setActiveTool,
     setStyle,
-    setCanDelete,
+    setHint,
+    setArrowEnds: arrowEnds.set,
     setControlsMode,
+    closePopovers: color.close,
+    revealActiveTool() {
+      const active = toolbar.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (active) revealIn(toolbar, active, 'auto');
+    },
   };
 }
 
@@ -420,40 +356,4 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
 function canInsertForTool(tool: AnnotateTool): boolean {
   if (tool === 'select') return false;
   return isKeyboardPlaceableKind(tool);
-}
-
-/**
- * `<input type="color">` only accepts `#rrggbb`. Our default palette
- * stores colours in the same form, but state writes from elsewhere
- * (e.g. the highlight default) might use rgba — those just leave the
- * native picker showing the previous valid colour, which is fine.
- */
-function normaliseColorForInput(color: string): string {
-  if (/^#[0-9a-fA-F]{6}$/.test(color)) return color;
-  if (/^#[0-9a-fA-F]{3}$/.test(color)) {
-    // Expand short hex to full hex so the input accepts it.
-    const r = color[1];
-    const g = color[2];
-    const b = color[3];
-    return `#${r}${r}${g}${g}${b}${b}`;
-  }
-  return '#000000';
-}
-
-/**
- * Accept hex codes the user types into the keyboard-accessible
- * colour input. Tolerant of upper/lower case and
- * missing `#` prefix; returns the canonical `#rrggbb` form for
- * accepted input or `null` if the input isn't a valid hex code.
- */
-function normaliseHexInput(value: string): string | null {
-  const cleaned = value.startsWith('#') ? value.slice(1) : value;
-  if (/^[0-9a-fA-F]{6}$/.test(cleaned)) return `#${cleaned.toLowerCase()}`;
-  if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
-    const r = cleaned[0];
-    const g = cleaned[1];
-    const b = cleaned[2];
-    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
-  }
-  return null;
 }

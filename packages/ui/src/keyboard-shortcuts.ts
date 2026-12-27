@@ -56,6 +56,16 @@ export const KEYBOARD_SHORTCUTS: ReadonlyArray<KeyboardShortcut> = [
     context: 'annotate',
   },
   {
+    keys: ['Ctrl', 'D'],
+    description: 'Duplicate the selected shape',
+    context: 'annotate',
+  },
+  {
+    keys: ['Enter'],
+    description: 'Finish the path being drawn',
+    context: 'annotate',
+  },
+  {
     keys: ['Arrow keys'],
     description: 'Nudge the selected shape by 1 px',
     context: 'annotate',
@@ -74,6 +84,11 @@ export const KEYBOARD_SHORTCUTS: ReadonlyArray<KeyboardShortcut> = [
   {
     keys: ['Delete'],
     description: 'Delete the selected sticker',
+    context: 'sticker',
+  },
+  {
+    keys: ['Ctrl', 'D'],
+    description: 'Duplicate the selected sticker',
     context: 'sticker',
   },
   {

@@ -205,7 +205,13 @@ describe('annotate state', () => {
     const style = defaultStylePalette();
 
     it('lists the keyboard-placeable kinds and excludes freehand/highlight/emoji', () => {
-      expect([...KEYBOARD_PLACEABLE_KINDS].sort()).toEqual(['arrow', 'ellipse', 'rect', 'text']);
+      expect([...KEYBOARD_PLACEABLE_KINDS].sort()).toEqual([
+        'arrow',
+        'ellipse',
+        'line',
+        'rect',
+        'text',
+      ]);
       expect(isKeyboardPlaceableKind('rect')).toBe(true);
       expect(isKeyboardPlaceableKind('text')).toBe(true);
       expect(isKeyboardPlaceableKind('emoji')).toBe(false);

@@ -20,6 +20,7 @@ import {
   type AnnotateState,
   type ArrowShape,
   addShape,
+  arrowEndsFor,
   decimatePoints,
   type EllipseShape,
   type FreehandShape,
@@ -61,7 +62,7 @@ function constrainSquare(start: Point, end: Point): Point {
   return { x: start.x + sx * size, y: start.y + sy * size };
 }
 
-function constrainAxisOrDiagonal(start: Point, end: Point): Point {
+export function constrainAxisOrDiagonal(start: Point, end: Point): Point {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const len = Math.sqrt(dx * dx + dy * dy);
@@ -190,9 +191,14 @@ export function startEllipseGesture(ctx: ToolGestureContext, origin: PointerEven
   };
 }
 
-export function startArrowGesture(ctx: ToolGestureContext, origin: PointerEvent): DragHandlers {
+export function startArrowGesture(
+  ctx: ToolGestureContext,
+  origin: PointerEvent,
+  tool: 'arrow' | 'line',
+): DragHandlers {
   const startImage = ctx.toImageSpace(origin);
   const state = ctx.store.get();
+  const ends = arrowEndsFor(tool, state.currentStyle);
   const { id, nextShapeNumber } = mintShapeId(state);
   let lastImage = startImage;
   return {
@@ -210,6 +216,7 @@ export function startArrowGesture(ctx: ToolGestureContext, origin: PointerEvent)
         y2: lastImage.y,
         color: state.currentStyle.color,
         strokeWidth: state.currentStyle.strokeWidth,
+        ...ends,
       };
       ctx.setLiveShape(draft);
     },
@@ -229,6 +236,7 @@ export function startArrowGesture(ctx: ToolGestureContext, origin: PointerEvent)
         y2: lastImage.y,
         color: state.currentStyle.color,
         strokeWidth: state.currentStyle.strokeWidth,
+        ...ends,
       };
       ctx.store.update((current) => ({ ...addShape(current, shape), nextShapeNumber }));
       ctx.commit();

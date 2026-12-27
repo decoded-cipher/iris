@@ -1,5 +1,6 @@
 import { createBakeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js';
 import type { SourceImage } from '../utility.js';
+import { paintArrow } from './arrow.js';
 import { cssFontString, EMOJI_FONT_STACK } from './fonts.js';
 import { tracePath } from './smooth.js';
 import { assertNever, normalizeTextShape, type Shape, type StickerShape } from './state.js';
@@ -99,6 +100,9 @@ export function paintShape(
       return;
     case 'arrow':
       paintArrow(ctx, shape);
+      return;
+    case 'path':
+      paintPath(ctx, shape);
       return;
     case 'freehand':
       paintFreehand(ctx, shape);
@@ -285,46 +289,21 @@ function paintEllipse(
   ctx.restore();
 }
 
-function paintArrow(
+function paintPath(
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  shape: Shape & { kind: 'arrow' },
+  shape: Shape & { kind: 'path' },
 ): void {
-  const dx = shape.x2 - shape.x1;
-  const dy = shape.y2 - shape.y1;
-  const length = Math.sqrt(dx * dx + dy * dy);
-  if (length < 0.5) return;
-
+  const [head, ...rest] = shape.points;
+  if (!head) return;
   ctx.save();
   ctx.strokeStyle = shape.color;
-  ctx.fillStyle = shape.color;
   ctx.lineWidth = shape.strokeWidth;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-
-  // Floor on head size so thin strokes still get a readable head.
-  const headLength = Math.min(Math.max(shape.strokeWidth * 5, 28), length * 0.6);
-  const headWidth = Math.max(shape.strokeWidth * 4, 18);
-  const ux = dx / length;
-  const uy = dy / length;
-  // Shaft stops short of the tip so the head's base sits flush with the cap.
-  const shaftEndX = shape.x2 - ux * headLength * 0.6;
-  const shaftEndY = shape.y2 - uy * headLength * 0.6;
-
   ctx.beginPath();
-  ctx.moveTo(shape.x1, shape.y1);
-  ctx.lineTo(shaftEndX, shaftEndY);
+  ctx.moveTo(head.x, head.y);
+  for (const point of rest) ctx.lineTo(point.x, point.y);
   ctx.stroke();
-
-  const baseX = shape.x2 - ux * headLength;
-  const baseY = shape.y2 - uy * headLength;
-  const px = -uy;
-  const py = ux;
-  ctx.beginPath();
-  ctx.moveTo(shape.x2, shape.y2);
-  ctx.lineTo(baseX + (px * headWidth) / 2, baseY + (py * headWidth) / 2);
-  ctx.lineTo(baseX - (px * headWidth) / 2, baseY - (py * headWidth) / 2);
-  ctx.closePath();
-  ctx.fill();
   ctx.restore();
 }
 

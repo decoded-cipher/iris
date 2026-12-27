@@ -1,12 +1,13 @@
 /**
  * Document-level keyboard handling for a selected shape: Esc deselects,
- * Delete/Backspace removes, arrow keys nudge (Shift = 10px). Shared by the
+ * Delete/Backspace removes, Cmd/Ctrl+D duplicates, arrow keys nudge (Shift = 10px). Shared by the
  * Annotate and Sticker tabs, which edit the same shape store.
  */
 
 import {
   type AnnotateState,
   deleteShape,
+  duplicateShape,
   replaceShape,
   type Store,
   selectShape,
@@ -52,6 +53,15 @@ export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
       const id = state.selectedId;
       store.update((current) => deleteShape(current, id));
       commit();
+      return;
+    }
+    if (event.key.toLowerCase() === 'd' && (event.ctrlKey || event.metaKey)) {
+      const id = state.selectedId;
+      if (id === null || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      store.update((current) => duplicateShape(current, id));
+      commit();
+      announce('Copy added and selected.');
       return;
     }
     if (
