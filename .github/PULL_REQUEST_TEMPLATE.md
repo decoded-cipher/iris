@@ -1,4 +1,4 @@
-<!-- Thanks for contributing to Kalotyp! Keep PRs small and focused. -->
+<!-- Thanks for contributing to Iris! Keep PRs small and focused. -->
 
 ## What & why
 

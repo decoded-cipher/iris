@@ -46,7 +46,7 @@ jobs:
         run: pnpm size
 
       - name: Install Playwright Chromium
-        run: pnpm --filter @magicpages/kalotyp-ghost-test exec playwright install --with-deps chromium
+        run: pnpm --filter inovus-iris-ghost-test exec playwright install --with-deps chromium
 
       - name: Accessibility gate (axe-core desktop + mobile + keyboard-only flow)
         # Two axe projects run here. The desktop project verifies the
@@ -57,12 +57,12 @@ jobs:
         # fail CI alongside desktop ones. A single engine suffices
         # because axe findings are about DOM/ARIA shape, not
         # engine-specific rendering.
-        run: pnpm --filter @magicpages/kalotyp-ghost-test test:axe
+        run: pnpm --filter inovus-iris-ghost-test test:axe
 
       - name: Upload bundle build
         uses: actions/upload-artifact@v5
         with:
-          name: kalotyp-dist
+          name: iris-dist
           path: packages/ghost/dist
           if-no-files-found: error
           retention-days: 7

@@ -22,8 +22,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Kalotyp version
-      description: The `@magicpages/kalotyp` version (or the CDN URL you loaded).
+      label: Iris version
+      description: The `inovus-iris` version (or the CDN URL you loaded).
     validations:
       required: true
   - type: input
