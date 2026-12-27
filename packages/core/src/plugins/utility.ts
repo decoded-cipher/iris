@@ -1,6 +1,8 @@
 import type { ViewportController } from '../canvas/viewport-controller.js';
 import type { EventBus } from '../events/event-bus.js';
 import type { Store } from '../state/store.js';
+import type { FlipState } from './flip/state.js';
+import type { RotateState } from './rotate/state.js';
 
 /**
  * Internal utility id taxonomy. Includes the ids Ghost enumerates in
@@ -59,6 +61,11 @@ export interface UtilityContext {
    * readable). Resolves `null` when baking `state` on `source` is accurate.
    */
   readonly previewCommit?: (state: object) => Promise<SourceImage | null>;
+  /** Flip and rotate state, for the Crop screen, which edits all three together. */
+  readonly geometry?: {
+    readonly flip: Store<FlipState>;
+    readonly rotate: Store<RotateState>;
+  };
 }
 
 export interface UtilityPlugin<TState extends object> {

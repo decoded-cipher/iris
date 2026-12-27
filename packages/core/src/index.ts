@@ -181,6 +181,15 @@ export {
 } from './plugins/crop/aspect-ratio.js';
 export { bakeCrop, type CropBakeInput } from './plugins/crop/bake.js';
 export {
+  type CropGeometry,
+  cropScale,
+  mirrorCrop,
+  scaleRect,
+  setCropScale,
+  straightenCrop,
+  turnCropLeft,
+} from './plugins/crop/geometry.js';
+export {
   type CropPreset,
   type CropPresetFilter,
   filterPresets,
@@ -300,6 +309,7 @@ export {
 } from './plugins/resize/state.js';
 export { bakeRotate } from './plugins/rotate/bake.js';
 export { largestInscribedRect } from './plugins/rotate/inscribe.js';
+export { rotatedOutputSize } from './plugins/rotate/output-size.js';
 export {
   effectiveAngleDeg,
   FREE_ANGLE_MAX,
