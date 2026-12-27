@@ -231,3 +231,182 @@ test('undo goes back one edit at a time across tools, and Save respects it', asy
   ]);
   expect(pixels.map(isBlue)).toEqual([true, true]);
 });
+
+/** A picture this big is filtered in several steps, so the user can act in between. */
+async function openBigFiltered(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.waitForFunction(() => 'openEditor' in window);
+  await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 4000;
+    canvas.height = 3000;
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    ctx.fillStyle = '#4a90d9';
+    ctx.fillRect(0, 0, 4000, 3000);
+    const w = window as unknown as FixtureWindow & { __editor: unknown };
+    w.__editor = w.openEditor({ src: canvas.toDataURL('image/png') });
+  });
+  await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).toBeEnabled();
+  await goTo(page, 'filter');
+  await page.locator('.iris-filter-thumb').nth(2).click(); // Mono
+}
+
+/** Goes to Redact and, while its picture is still being made, does the rest. */
+async function whileBaking(page: Page, then: (string | null)[]): Promise<void> {
+  const early = await page.evaluate(async (then) => {
+    document.querySelector<HTMLElement>('[data-utility-id="redact"]')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const baking = !document.querySelector('.iris-redact-stage');
+    for (const selector of then) {
+      if (selector) document.querySelector<HTMLElement>(selector)?.click();
+      else (window as unknown as { __editor: { destroy(): void } }).__editor.destroy();
+    }
+    return baking;
+  }, then);
+  expect(early).toBe(true);
+}
+
+const isGrey = ([r = 0, g = 0, b = 0]: number[] = []): boolean =>
+  Math.max(r, g, b) - Math.min(r, g, b) < 6;
+
+test.describe('acting while a big picture is being worked on', () => {
+  test('undo takes the filter off again', async ({ page }) => {
+    await openBigFiltered(page);
+    await whileBaking(page, ['.iris-history-undo']);
+    await expect(page.locator('.iris-history-undo')).toBeDisabled();
+    await expect(page.locator('[data-utility-id="filter"]')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.locator('.iris-redact-stage')).toHaveCount(0);
+    const { pixels } = await save(page, [[2000, 2900]]);
+    expect(pixels.map(isGrey)).toEqual([false]);
+  });
+
+  test('the tool picked last is the one that opens', async ({ page }) => {
+    await openBigFiltered(page);
+    await whileBaking(page, ['[data-utility-id="frame"]', '[data-utility-id="resize"]']);
+    await expect(page.locator('[data-utility-id="resize"]')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.locator('.iris-redact-stage')).toHaveCount(0);
+  });
+
+  test('Save keeps the filter in every part of the picture', async ({ page }) => {
+    await openBigFiltered(page);
+    await whileBaking(page, ['.iris-button-export']);
+    await page.waitForFunction(() => (window as unknown as FixtureWindow).__lastProcess);
+    const file = await page.evaluate(async () => {
+      const bitmap = await createImageBitmap(
+        (window as unknown as FixtureWindow).__lastProcess as File,
+      );
+      const canvas = new OffscreenCanvas(1, bitmap.height);
+      const ctx = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D;
+      ctx.drawImage(bitmap, -2000, 0);
+      const { data } = ctx.getImageData(0, 0, 1, bitmap.height);
+      return { height: bitmap.height, tones: new Set(new Uint32Array(data.buffer)).size };
+    });
+    expect(file).toEqual({ height: 3000, tones: 1 });
+    await expect(page.locator('.pintura-editor')).toHaveCount(0);
+  });
+
+  test('closing leaves nothing behind', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await openBigFiltered(page);
+    await whileBaking(page, ['.iris-history-undo', '[data-utility-id="crop"]', null]);
+    await page.waitForTimeout(600);
+    await expect(page.locator('.pintura-editor, [data-iris-host]')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});
+
+test('Tab works on the page again after closing with Settings open', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => 'openEditor' in window);
+  const editor = await page.evaluateHandle(
+    () => (window as unknown as FixtureWindow).openEditor() as unknown as { destroy(): void },
+  );
+  await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).toBeEnabled();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await editor.evaluate((instance) => instance.destroy());
+  await expect(page.locator('.pintura-editor')).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#open')).toBeFocused();
+});
+
+test('clear areas turn white in a JPEG', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 300;
+    canvas.height = 200;
+    canvas.getContext('2d')?.fillRect(0, 0, 150, 200);
+    document.querySelector('.pintura-editor')?.remove();
+    (window as unknown as FixtureWindow).openEditor({ src: canvas.toDataURL('image/png') });
+  });
+  await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).toBeEnabled();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.locator('.iris-settings-format').selectOption('image/jpeg');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.iris-settings')).toHaveCount(0);
+  await expect(page.locator('.pintura-editor')).toBeVisible();
+  const { pixels } = await save(page, [
+    [75, 100],
+    [225, 100],
+  ]);
+  expect(pixels[0]?.[0]).toBeLessThan(10);
+  expect(pixels[1]?.slice(0, 3).every((value) => value > 245)).toBe(true);
+});
+
+test('Escape closes only the panel on top', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.keyboard.press('Shift+?');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.pintura-editor')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.pintura-editor')).toBeVisible();
+  await expect(page.locator('.iris-nested-overlay')).toHaveCount(0);
+});
+
+test('text fonts are fetched only once text is used', async ({ page }) => {
+  const fonts: string[] = [];
+  await page.route(/fonts\.bunny\.net/, (route) => {
+    fonts.push(route.request().url());
+    return route.abort();
+  });
+  await open(page);
+  await drawBox(page, [200, 100], [400, 250]);
+  expect(fonts).toEqual([]);
+  await page.locator('.iris-annotate-tool[data-tool="text"]').click();
+  await expect.poll(() => fonts.length).toBeGreaterThan(0);
+});
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('a pinch on the crop box zooms without moving the crop', async ({ page }) => {
+    await open(page);
+    const [x, y] = await at(page, [600, 400]);
+    const cdp = await page.context().newCDPSession(page);
+    const fingers = (gap: number) => [
+      { x: x - gap, y, id: 0 },
+      { x: x + gap, y, id: 1 },
+    ];
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: object[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: touchPoints as [] });
+    const picture = page.locator('.iris-stage-image');
+    const look = () => picture.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
+    const before = await look();
+    await touch('touchStart', fingers(20).slice(0, 1));
+    await touch('touchStart', fingers(20));
+    for (const gap of [40, 60, 90]) await touch('touchMove', fingers(gap));
+    await touch('touchEnd', []);
+    await expect.poll(look).not.toBe(before);
+    await expect(page.locator('.iris-history-undo')).toBeDisabled();
+    const { width, height } = await save(page);
+    expect([width, height]).toEqual([1200, 800]);
+  });
+});

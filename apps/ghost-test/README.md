@@ -2,7 +2,7 @@
 
 ## Run without Ghost
 
-These use the page in `tests/fixtures/axe-host`. All but the last also run on GitHub.
+These use the page in `tests/fixtures/axe-host`. `test:axe` runs all of them except `crop-svg`.
 
 - `axe.spec.ts`: accessibility of every tool, on desktop and phone sizes
 - `keyboard-only.spec.ts`: a full edit and save with only a keyboard
@@ -10,6 +10,7 @@ These use the page in `tests/fixtures/axe-host`. All but the last also run on Gi
 - `motion.spec.ts`: the picture glides between tools, and stays still under reduced motion
 - `crop-svg.spec.ts`: cropping an SVG
 - `redact.spec.ts`: redacted text can't be read in the saved picture
+- `editing.spec.ts`: edits stay editable, follow the picture and undo across tools
 
 ```bash
 pnpm build
