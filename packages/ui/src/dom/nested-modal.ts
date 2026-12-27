@@ -1,19 +1,13 @@
 /**
- * Nested overlay (modal or anchored popover) used for the Output popover, Preferences modal,
- * and Keyboard cheatsheet. Lives inside the editor host so the editor's click-capture scope
- * and Ghost's modal-service allowlist still cover it. Traps Tab in capture phase so it wins
- * over the editor's outer trap.
+ * Nested overlay (modal or anchored popover) such as the Settings panel
+ * and the keyboard cheatsheet. Lives inside the editor host so the editor's click-capture scope
+ * and Ghost's modal-service allowlist still cover it. Keeps Tab inside.
  */
 
-const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-  '[contenteditable="true"]',
-].join(', ');
+import { wrapTab } from './focusable.js';
+
+/** Open overlays, the newest last. Only that one listens to keys. */
+const stack: HTMLElement[] = [];
 
 export interface NestedModalOptions {
   readonly host: HTMLElement;
@@ -104,38 +98,21 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   });
 
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (stack.at(-1) !== overlay) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      event.stopPropagation();
+      event.stopImmediatePropagation();
       requestClose();
       return;
     }
     if (event.key !== 'Tab') return;
-    const focusable = Array.from(surface.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-    if (focusable.length === 0) {
-      event.preventDefault();
-      surface.focus();
-      return;
-    }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (!first || !last) return;
-    const active = document.activeElement as HTMLElement | null;
-    if (event.shiftKey) {
-      if (active === first || !surface.contains(active)) {
-        event.preventDefault();
-        last.focus();
-      }
-    } else {
-      if (active === last || !surface.contains(active)) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
+    wrapTab(event, surface);
+    // The editor's own trap would move the focus again.
+    event.stopImmediatePropagation();
   };
 
-  // Capture phase so we win over the editor's outer Tab trap.
   document.addEventListener('keydown', onKeyDown, true);
+  stack.push(overlay);
 
   const onClickOutside = (event: MouseEvent): void => {
     const target = event.target as Node | null;
@@ -153,6 +130,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   function requestClose(): void {
     if (closing) return;
     closing = true;
+    stack.splice(stack.indexOf(overlay), 1);
     document.removeEventListener('keydown', onKeyDown, true);
     overlay.removeEventListener('mousedown', onClickOutside);
     overlay.dispatchEvent(new Event('iris-nested-cleanup'));
