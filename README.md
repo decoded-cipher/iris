@@ -4,16 +4,15 @@
 > *From Greek* kalos *(beautiful) +* typos *(impression). Pronounced* /kaˈloʊ.tɪp/
 
 Kalotyp is a focused, MIT-licensed image editor that drops into Ghost CMS.
-Self-hosted Ghost users can install it through **Settings → Integrations → Pintura** by uploading the Kalotyp JS and CSS files — no changes to Ghost itself.
+This is a fork of [magicpages/kalotyp](https://github.com/magicpages/kalotyp) with its own layout. The name and look are placeholders until it is ready to release.
 
-![The Kalotyp editor open on the crop tool, following Ghost admin's dark mode](docs/kalotyp-editor.png)
+Self-hosted Ghost users can install it through **Settings → Integrations → Pintura** by uploading the Kalotyp JS and CSS files — no changes to Ghost itself.
 
 ## Features
 
-Nine tools, matching Ghost admin's look and feel:
+Eight tools:
 
-- **Crop** — drag handles or pick a ratio (Square, 16:9, 4:3, and more), with exact pixel inputs.
-- **Rotate** & **Flip** — straighten or mirror the image.
+- **Crop** — drag the handles or the picture, pick a ratio (Square, 16:9, 4:3, and more) or type exact pixels. Rotate, flip, straighten and scale are here too.
 - **Filter** & **Finetune** — one-click looks plus brightness/contrast/saturation/sharpen adjustments.
 - **Annotate** — text (web fonts, bold/italic, alignment), rectangles, ellipses, arrows, freehand and highlighter.
 - **Sticker** — the EU AI-content labels ("AI", "AI generated", "AI modified") in four colourways, emoji from a searchable picker, and your own logos or images, saved in the browser. Stickers move, resize and rotate. The browser keys your uploads by where the edited image is served from (its origin plus the Ghost root), so images on another host, such as a CDN, get a separate library even on the same site.
@@ -22,10 +21,11 @@ Nine tools, matching Ghost admin's look and feel:
 
 Plus:
 
-- **Follows Ghost's light/dark mode** automatically — it mirrors the admin's Night Shift setting with no configuration.
+- **Always dark**, whatever the admin's Night Shift setting.
+- **Undo, redo and revert** across all tools.
 - **WYSIWYG** — the on-screen preview is byte-for-byte what the saved image bakes.
 - **Keyboard-accessible** — every tool can be placed, nudged, and sized without a mouse.
-- **Tiny and private** — ~69 KB gzipped, no telemetry, no third-party calls beyond the optional web fonts.
+- **Tiny and private** — ~87 KB gzipped, no telemetry, no third-party calls beyond the optional web fonts.
 
 ## Install
 

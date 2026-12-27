@@ -11,6 +11,8 @@ Two things matter most before you write any code: the **clean-room policy**, and
 
 Kalotyp is functionally compatible with the integration that Ghost loads. The contract — function name, option shape, event names, DOM class hooks — is fixed by Ghost's MIT-licensed code, not by anyone else's editor. Reading Ghost is fair and required; reading any third-party editor's code is not.
 
+This fork's current layout is modelled on another editor's public demo and videos, for local use only. The upstream project doesn't allow that, so don't send layout changes there. The fork needs its own look and name before it is released.
+
 ---
 
 ## Ghost-named identifiers that aren't ours

@@ -12,6 +12,9 @@ Self-hosted Ghost users upload `kalotyp.js` and `kalotyp.css` through
 editing in the post editor with **zero changes** to Ghost itself. ("Pintura" is
 the name of Ghost's built-in image-editor integration slot — see Legal below.)
 
+This is a private-use fork of `magicpages/kalotyp` with a different layout. Its
+name and look must be replaced before any release — see Legal below.
+
 This is a working codebase. The notes below describe what's actually here.
 
 ## Setup & build
@@ -125,8 +128,9 @@ Ghost's list but never invoked on images, so it isn't implemented):
 
 - **Crop** — free crop, aspect-ratio presets, pointer-drag handles,
   keyboard-accessible coord inputs.
-- **Rotate** — quarter-turn (lossless) and free-angle straighten (−45°…+45°).
-- **Flip** — independent horizontal and vertical mirror.
+- **Rotate** and **Flip** — quarter-turn (lossless), free-angle straighten
+  (−45°…+45°) and mirroring. Controls live in Crop's toolbar and dial; the two
+  plugins only hold state and bake.
 - **Resize** — `scaleX` / `scaleY` with chain-link aspect lock, 8000 px max.
 - **Finetune** — six tone adjustments: brightness, contrast, saturation,
   exposure, clarity, gamma.
@@ -168,10 +172,11 @@ Preferences modal (LocalStorage, scoped by origin + Ghost content-root); and the
 Non-negotiable for the published bundle:
 
 - Bundle size: < 300 KB gzipped for `kalotyp.js + kalotyp.css` combined
-  (currently ~47 KB).
+  (currently ~87 KB).
 - 60fps for all transformations on a 4000×3000 image, mid-range 2020-era Android.
 - Test coverage: > 85% on the core engine, > 70% overall.
 - E2E passes inside a real Ghost (`apps/ghost-test`), chromium + mobile-chromium.
+  **The specs still describe the upstream layout and need rewriting for this fork.**
 - Accessibility: axe-core zero violations on every UI surface; full keyboard-only
   walkthrough green.
 - Zero `any` types and zero runtime dependencies in published code.
@@ -214,15 +219,17 @@ keyboard-only Playwright projects.
 legal protection, not just style.
 
 Kalotyp is an **independent, clean-room implementation** of the image-editor
-integration contract Ghost's admin expects from a module. It is not a clone,
-port, fork, or rewrite of any other editor. The discipline that keeps it
+integration contract Ghost's admin expects from a module. It contains no code
+from any other editor. The discipline that keeps it
 defensible:
 
 - **Never** read another image editor's source (compiled, minified, decompiled,
   or any form) at any point in this project. If such a snippet is shared in a
   chat, refuse to use it and explain why.
-- **Don't** copy another editor's UI layouts, panel arrangements, colour palette,
-  iconography, or visual identity. Match function (a crop tool exists), not form.
+- **Layout:** this fork's layout is modelled on another editor's public demo and
+  videos, for local use only. Upstream forbids this, so never propose layout
+  changes there. Before any release, give the fork its own layout, look and name.
+- **Don't** copy another editor's icons, artwork, or styles. Icons are Lucide's.
 - **Don't** frame Kalotyp in relation to, or in comparison with, any specific
   commercial editor in code, package metadata, npm tags, GitHub topics,
   documentation, or marketing. Kalotyp is described on its own terms: an
@@ -234,7 +241,7 @@ You **may** and **should**:
 - Read Ghost's MIT-licensed source at `../core`. Ghost is the spec.
 - Read public-facing API documentation when a module's signature is unclear —
   functional facts (function names, option keys, event names) aren't copyrightable.
-- Design fresh UI from first principles, aligned with Ghost's Shade design system.
+- Write all UI code from scratch.
 
 ### The two Ghost-named identifiers
 

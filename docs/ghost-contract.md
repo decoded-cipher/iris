@@ -211,20 +211,7 @@ on, Ghost toggles a `dark` class on the document root:
 document.documentElement.classList.toggle('dark', nightShift ?? false);
 ```
 
-Kalotyp follows that signal directly — there is no API call. Its stylesheet keys
-the editor's two themeable tokens off the class, out-specifying Ghost's
-`pintura.css` (which otherwise forces dark unconditionally):
-
-```css
-html:not(.dark) .pintura-editor { --color-background: 255,255,255; --color-foreground: 21,23,26;  color-scheme: light; }
-html.dark      .pintura-editor { --color-background: 21,23,26;  --color-foreground: 244,245,246; color-scheme: dark; }
-```
-
-Every internal chrome colour derives from those two tokens via alpha overlays,
-so the whole editor inverts; the dark values match Ghost admin's own `#15171A`
-chrome (`services/ui.js`). Because it is pure CSS, toggling Night Shift while the
-editor is open re-themes it instantly. Outside Ghost (e.g. the playground) the
-root carries no `dark` class, so the editor stays light by default.
+The editor ignores that signal and is always dark.
 
 ## Emoji
 
