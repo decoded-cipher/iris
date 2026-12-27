@@ -47,9 +47,11 @@
   transition: var(--iris-transition);
 }
 
-.iris-resize-lock:hover {
-  background: var(--iris-soft);
-  color: rgb(var(--color-foreground));
+@media (hover: hover) {
+  .iris-resize-lock:hover {
+    background: var(--iris-soft);
+    color: rgb(var(--color-foreground));
+  }
 }
 
 .iris-resize-lock:focus-visible {

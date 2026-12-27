@@ -59,9 +59,11 @@
   height: 16px;
 }
 
-.iris-sticker-emoji-close:hover {
-  color: rgb(var(--color-foreground));
-  background: var(--iris-soft);
+@media (hover: hover) {
+  .iris-sticker-emoji-close:hover {
+    color: rgb(var(--color-foreground));
+    background: var(--iris-soft);
+  }
 }
 
 .iris-sticker-emoji-close:focus-visible {
@@ -130,8 +132,10 @@
   cursor: pointer;
 }
 
-.iris-sticker-emoji-tab:hover {
-  background: var(--iris-soft);
+@media (hover: hover) {
+  .iris-sticker-emoji-tab:hover {
+    background: var(--iris-soft);
+  }
 }
 
 .iris-sticker-emoji-tab:focus-visible {
@@ -171,8 +175,10 @@
   cursor: pointer;
 }
 
-.iris-sticker-emoji-cell:hover {
-  background: var(--iris-soft);
+@media (hover: hover) {
+  .iris-sticker-emoji-cell:hover {
+    background: var(--iris-soft);
+  }
 }
 
 .iris-sticker-emoji-cell:focus-visible {

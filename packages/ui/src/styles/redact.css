@@ -122,8 +122,10 @@
   transition: var(--iris-transition);
 }
 
-.iris-redact-mode:hover {
-  background: var(--iris-soft);
+@media (hover: hover) {
+  .iris-redact-mode:hover {
+    background: var(--iris-soft);
+  }
 }
 
 .iris-redact-mode:focus-visible {

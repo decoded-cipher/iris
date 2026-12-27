@@ -174,8 +174,10 @@
   cursor: pointer;
 }
 
-.iris-shape-toolbar-button:hover:not([aria-disabled="true"]) {
-  background: var(--iris-soft);
+@media (hover: hover) {
+  .iris-shape-toolbar-button:hover:not([aria-disabled="true"]) {
+    background: var(--iris-soft);
+  }
 }
 
 .iris-shape-toolbar-button:focus-visible {
@@ -269,8 +271,10 @@
   transition: var(--iris-transition);
 }
 
-.iris-annotate-tool:hover {
-  background: var(--iris-soft);
+@media (hover: hover) {
+  .iris-annotate-tool:hover {
+    background: var(--iris-soft);
+  }
 }
 
 .iris-annotate-tool:focus-visible {
@@ -338,9 +342,11 @@
   height: 18px;
 }
 
-.iris-annotate-text-toggle:hover,
-.iris-annotate-align-button:hover {
-  color: rgb(var(--color-foreground));
+@media (hover: hover) {
+  .iris-annotate-text-toggle:hover,
+  .iris-annotate-align-button:hover {
+    color: rgb(var(--color-foreground));
+  }
 }
 
 .iris-annotate-text-toggle:focus-visible,
@@ -380,8 +386,10 @@
   transition: var(--iris-transition);
 }
 
-.iris-annotate-swatch:hover {
-  transform: scale(1.08);
+@media (hover: hover) {
+  .iris-annotate-swatch:hover {
+    transform: scale(1.08);
+  }
 }
 
 .iris-annotate-swatch:focus-visible {

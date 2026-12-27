@@ -29,9 +29,13 @@
   transition: var(--iris-transition);
 }
 
-.iris-editor
-  :is(select, input[type="number"], input[type="text"], input[type="search"]):hover:not(:disabled) {
-  background-color: var(--iris-active);
+@media (hover: hover) {
+  .iris-editor
+    :is(select, input[type="number"], input[type="text"], input[type="search"]):hover:not(
+      :disabled
+    ) {
+    background-color: var(--iris-active);
+  }
 }
 
 .iris-editor
@@ -157,9 +161,14 @@
   border-radius: 50%;
 }
 
-.iris-color-button:hover,
 .iris-color-button[aria-expanded="true"] {
   box-shadow: inset 0 0 0 2px rgb(var(--color-foreground));
+}
+
+@media (hover: hover) {
+  .iris-color-button:hover {
+    box-shadow: inset 0 0 0 2px rgb(var(--color-foreground));
+  }
 }
 
 .iris-color-button:focus-visible,
@@ -251,14 +260,16 @@
   transition: var(--iris-transition);
 }
 
-:is(
-  .iris-annotate-insert,
-  .iris-redact-insert,
-  .iris-redact-position,
-  .iris-redact-delete,
-  .iris-preset-button
-):hover {
-  background: var(--iris-active);
+@media (hover: hover) {
+  :is(
+    .iris-annotate-insert,
+    .iris-redact-insert,
+    .iris-redact-position,
+    .iris-redact-delete,
+    .iris-preset-button
+  ):hover {
+    background: var(--iris-active);
+  }
 }
 
 :is(

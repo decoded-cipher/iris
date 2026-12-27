@@ -136,8 +136,10 @@
   transition: var(--iris-transition);
 }
 
-.iris-bar-button:hover:not(:disabled) {
-  background: var(--iris-soft);
+@media (hover: hover) {
+  .iris-bar-button:hover:not(:disabled) {
+    background: var(--iris-soft);
+  }
 }
 
 .iris-bar-button:focus-visible {
@@ -179,8 +181,10 @@
   transition: var(--iris-transition);
 }
 
-.iris-button-export:hover {
-  background: rgba(var(--color-foreground), 0.88);
+@media (hover: hover) {
+  .iris-button-export:hover {
+    background: rgba(var(--color-foreground), 0.88);
+  }
 }
 
 .iris-button-export:focus-visible {
@@ -237,8 +241,10 @@
   transition: var(--iris-transition);
 }
 
-.iris-util-nav-button:hover:not(:disabled) {
-  background: var(--iris-soft);
+@media (hover: hover) {
+  .iris-util-nav-button:hover:not(:disabled) {
+    background: var(--iris-soft);
+  }
 }
 
 .iris-stage:focus {
@@ -337,9 +343,11 @@
   transition: var(--iris-transition);
 }
 
-.iris-action:hover,
-.iris-choice:hover:not(:disabled) {
-  background: var(--iris-soft);
+@media (hover: hover) {
+  .iris-action:hover,
+  .iris-choice:hover:not(:disabled) {
+    background: var(--iris-soft);
+  }
 }
 
 .iris-action[aria-expanded="true"],
@@ -457,9 +465,11 @@
   transition: var(--iris-transition);
 }
 
-.iris-nested-close:hover {
-  background: var(--iris-soft);
-  color: rgb(var(--color-foreground));
+@media (hover: hover) {
+  .iris-nested-close:hover {
+    background: var(--iris-soft);
+    color: rgb(var(--color-foreground));
+  }
 }
 
 .iris-nested-close:focus-visible {

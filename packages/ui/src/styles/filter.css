@@ -44,8 +44,10 @@
   transition: var(--iris-transition);
 }
 
-.iris-filter-thumb:hover {
-  background: var(--iris-soft);
+@media (hover: hover) {
+  .iris-filter-thumb:hover {
+    background: var(--iris-soft);
+  }
 }
 
 .iris-filter-thumb:focus-visible {

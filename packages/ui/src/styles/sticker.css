@@ -64,8 +64,10 @@
   transition: var(--iris-transition);
 }
 
-.iris-sticker-tile:hover:not(:disabled) {
-  background: rgb(130, 130, 136);
+@media (hover: hover) {
+  .iris-sticker-tile:hover:not(:disabled) {
+    background: rgb(130, 130, 136);
+  }
 }
 
 .iris-sticker-tile:focus-visible {
@@ -134,8 +136,10 @@
   cursor: pointer;
 }
 
-.iris-sticker-remove:hover {
-  border-color: var(--iris-border-strong);
+@media (hover: hover) {
+  .iris-sticker-remove:hover {
+    border-color: var(--iris-border-strong);
+  }
 }
 
 .iris-sticker-remove:focus-visible {

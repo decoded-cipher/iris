@@ -105,9 +105,11 @@
   transition: var(--iris-transition);
 }
 
-.iris-settings-reset:hover {
-  background: var(--iris-soft);
-  color: rgb(var(--color-foreground));
+@media (hover: hover) {
+  .iris-settings-reset:hover {
+    background: var(--iris-soft);
+    color: rgb(var(--color-foreground));
+  }
 }
 
 .iris-settings-done {
@@ -116,8 +118,10 @@
   font-weight: 600;
 }
 
-.iris-settings-done:hover {
-  background: rgba(var(--color-foreground), 0.88);
+@media (hover: hover) {
+  .iris-settings-done:hover {
+    background: rgba(var(--color-foreground), 0.88);
+  }
 }
 
 .iris-settings-reset:focus-visible,
