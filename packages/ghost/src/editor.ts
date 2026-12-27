@@ -44,6 +44,10 @@ import { createTaskQueue } from './task-queue.js';
 import { createTools, hasEdits, type Tool } from './tools.js';
 import { buildHistoryControls, buildZoomControls } from './top-bar.js';
 
+/** Past these, browsers hand out blank canvases instead of an error. */
+const MAX_SIDE = 16_384;
+const MAX_PIXELS = 120_000_000;
+
 interface Opened extends Session {
   readonly pictures: Pictures;
   readonly cropPicture: () => SourceImage;
@@ -141,6 +145,9 @@ export function openDefaultEditor(
     const file = await dependencies.sourceToFile(options.src);
     const { element, width, height } = await dependencies.loadImage(file);
     if (destroyed) return;
+    if (Math.max(width, height) > MAX_SIDE || width * height > MAX_PIXELS) {
+      throw new Error(`It is too large to edit here (${width} × ${height} pixels).`);
+    }
     const source = { bitmap: element, width, height, mimeType: file.type || 'image/png' };
     const plugins = createPlugins(dependencies, options, {
       panel: shell.utilMain,
