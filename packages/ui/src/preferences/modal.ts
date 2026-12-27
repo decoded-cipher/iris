@@ -12,6 +12,7 @@
  */
 
 import type { OutputMimeChoice } from 'inovus-iris-core';
+import { trackFill } from '../dom/field.js';
 import { openNestedModal } from '../dom/nested-modal.js';
 import { DEFAULT_PREFERENCES, type IrisPreferences } from './storage.js';
 
@@ -89,6 +90,7 @@ export function openPreferencesModal(options: OpenPreferencesModalOptions): Pref
   qualityReadout.className = 'iris-output-quality-readout';
   qualityReadout.textContent = String(Math.round(state.outputQuality * 100));
   qualityReadout.setAttribute('aria-hidden', 'true');
+  const syncQualityFill = trackFill(qualitySlider);
   qualityRow.appendChild(qualitySlider);
   qualityRow.appendChild(qualityReadout);
   outputSection.appendChild(qualityRow);
@@ -162,6 +164,7 @@ export function openPreferencesModal(options: OpenPreferencesModalOptions): Pref
   function syncControls(s: IrisPreferences): void {
     formatSelect.value = s.outputMimeChoice;
     qualitySlider.value = String(Math.round(s.outputQuality * 100));
+    syncQualityFill();
     qualityReadout.textContent = String(Math.round(s.outputQuality * 100));
     syncToggle(stripToggle, s.outputStripMetadata);
     syncToggle(annotateToggle, s.rememberAnnotationStyle);

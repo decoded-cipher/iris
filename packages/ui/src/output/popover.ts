@@ -13,6 +13,7 @@ import {
   setOutputQuality,
   setStripMetadata,
 } from 'inovus-iris-core';
+import { trackFill } from '../dom/field.js';
 import { openNestedModal } from '../dom/nested-modal.js';
 
 export interface OpenOutputPopoverOptions {
@@ -122,6 +123,7 @@ export function openOutputPopover(options: OpenOutputPopoverOptions): OutputPopo
   qualitySlider.addEventListener('input', () => {
     store.update((current) => setOutputQuality(current, qualitySlider.valueAsNumber / 100));
   });
+  const syncQualityFill = trackFill(qualitySlider);
   qualityLabel.appendChild(qualitySlider);
 
   const qualityReadout = document.createElement('span');
@@ -205,6 +207,7 @@ export function openOutputPopover(options: OpenOutputPopoverOptions): OutputPopo
     if (formatSelect.value !== state.mimeChoice) formatSelect.value = state.mimeChoice;
     const percent = Math.round(state.quality * 100);
     if (qualitySlider.valueAsNumber !== percent) qualitySlider.value = String(percent);
+    syncQualityFill();
     qualityReadout.textContent = String(percent);
     const choice = FORMAT_CHOICES.find((c) => c.value === state.mimeChoice);
     formatHint.textContent = choice?.description ?? '';
