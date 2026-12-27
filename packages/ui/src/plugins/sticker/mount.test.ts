@@ -201,13 +201,12 @@ describe('sticker mount', () => {
     expect(document.activeElement?.classList.contains('iris-sticker-upload')).toBe(true);
   });
 
-  it('moves focus off the Delete button once the selection is gone', () => {
+  it('moves focus to the sticker sets once the selection is deleted', () => {
     mount();
     tile('AI').click();
-    const deleteButton = utilHost.querySelector<HTMLButtonElement>('.iris-annotate-delete');
+    const deleteButton = stageHost.querySelector<HTMLButtonElement>('[data-action="delete"]');
     deleteButton?.focus();
     deleteButton?.click();
-    expect(deleteButton?.disabled).toBe(true);
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Add AI sticker');
+    expect(document.activeElement?.classList.contains('iris-sticker-set')).toBe(true);
   });
 });

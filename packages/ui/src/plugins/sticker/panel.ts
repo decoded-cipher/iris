@@ -1,7 +1,6 @@
 /**
- * Sticker tab panel: a set switcher (EU AI labels / Emoji / Yours), a
- * horizontally scrolling strip of tiles for the active set, and the
- * selection row (coordinate inputs + delete). Clicking a tile places that
+ * Sticker tab panel: a scrolling strip of tiles for the active set, and the
+ * set switcher (AI labels / Emoji / Yours). Clicking a tile places that
  * sticker; the Emoji set's tile opens the emoji picker. Every action is a
  * plain button, so the whole tab is keyboard-usable.
  */
@@ -28,13 +27,11 @@ export interface StickerPanelOptions {
     set: ImageStickerSet,
     variant: EuLabelVariant,
   ) => ReadonlyArray<LibrarySticker>;
-  readonly coordInputs: HTMLElement;
   readonly onPick: (sticker: LibrarySticker) => void;
   /** The Emoji set's "Choose emoji" tile was pressed. */
   readonly onChooseEmoji: () => void;
   readonly onUpload: (file: File) => void;
   readonly onRemoveCustom: (sticker: LibrarySticker) => void;
-  readonly onDeleteSelected: () => void;
   readonly onSetChange: (set: StickerSet) => void;
   readonly onVariantChange: (variant: EuLabelVariant) => void;
 }
@@ -43,12 +40,13 @@ export interface StickerPanel {
   readonly container: HTMLDivElement;
   /** Re-render the tiles (after an upload or removal). */
   refresh(): void;
-  setCanDelete(canDelete: boolean): void;
   setBusy(busy: boolean): void;
   /** Show an upload problem under the tiles; `null` clears it. */
   setNotice(message: string | null): void;
   /** Return focus to the "Choose emoji" tile (after the picker closes). */
   focusEmojiTile(): void;
+  /** Focus the chosen set's button, which is always on screen. */
+  focusActiveSet(): void;
 }
 
 export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
@@ -62,14 +60,14 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   header.className = 'iris-sticker-header';
 
   const setGroup = document.createElement('div');
-  setGroup.className = 'iris-annotate-toolbar iris-sticker-sets';
+  setGroup.className = 'iris-choice-row';
   setGroup.setAttribute('role', 'group');
   setGroup.setAttribute('aria-label', 'Sticker set');
   const setButtons = new Map<StickerSet, HTMLButtonElement>();
   for (const set of SETS) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'iris-sticker-set';
+    button.className = 'iris-choice iris-sticker-set';
     button.dataset.set = set.id;
     button.textContent = set.label;
     button.addEventListener('click', () => {
@@ -96,6 +94,7 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
     el.textContent = option.label;
     variantSelect.appendChild(el);
   }
+  variantSelect.setAttribute('aria-label', 'Style');
   variantSelect.value = variant;
   variantSelect.addEventListener('change', () => {
     const next = EU_LABEL_VARIANTS.find((v) => v.id === variantSelect.value);
@@ -136,27 +135,11 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   emojiButton.setAttribute('aria-label', 'Choose an emoji');
   emojiButton.addEventListener('click', () => options.onChooseEmoji());
 
-  const selectionRow = document.createElement('div');
-  selectionRow.className = 'iris-sticker-selection';
-  const deleteButton = document.createElement('button');
-  deleteButton.type = 'button';
-  deleteButton.className = 'iris-annotate-delete';
-  deleteButton.innerHTML = `${icon('delete')}<span>Delete</span>`;
-  deleteButton.setAttribute('aria-label', 'Delete selected sticker');
-  deleteButton.disabled = true;
-  deleteButton.addEventListener('click', () => {
-    options.onDeleteSelected();
-    // The button disables itself once nothing is selected; move focus to the
-    // tiles so it isn't left on a disabled control.
-    if (deleteButton.disabled) strip.querySelector('button')?.focus();
-  });
-  selectionRow.append(options.coordInputs, deleteButton);
-
   const notice = document.createElement('p');
   notice.className = 'iris-sticker-notice';
   notice.hidden = true;
 
-  container.append(header, strip, notice, selectionRow, fileInput);
+  container.append(strip, notice, header, fileInput);
 
   function setNotice(message: string | null): void {
     notice.textContent = message ?? '';
@@ -238,14 +221,12 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   return {
     container,
     refresh: render,
-    setCanDelete(canDelete) {
-      deleteButton.disabled = !canDelete;
-    },
     setBusy(busy) {
       uploadButton.disabled = busy;
       uploadButton.setAttribute('aria-busy', String(busy));
     },
     setNotice,
+    focusActiveSet: () => setButtons.get(activeSet)?.focus(),
     focusEmojiTile() {
       if (emojiButton.isConnected) emojiButton.focus();
     },

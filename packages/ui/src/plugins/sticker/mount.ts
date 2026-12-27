@@ -8,10 +8,8 @@
 import {
   type AnnotateState,
   addShape,
-  computeViewport,
   createCenteredEmoji,
   createCenteredSticker,
-  deleteShape,
   mintShapeId,
   onStickerImageReady,
   type Point,
@@ -26,19 +24,20 @@ import {
   type Viewport,
   type ViewportController,
 } from 'inovus-iris-core';
+import { stageViewport } from '../../canvas/preview-canvas.js';
+import { buildPositionPopover } from '../../dom/position-popover.js';
 import { buildCoordInputs } from '../annotate/coord-inputs.js';
 import { attachPointerDrag, clientToElement } from '../annotate/pointer-drag.js';
 import { paintImageLayer, paintShapesLayer } from '../annotate/render.js';
 import { buildSelectionLayer, selectedShapeOf } from '../annotate/selection.js';
 import { attachShapeKeyboard } from '../annotate/shape-keyboard.js';
+import { buildShapeToolbar } from '../annotate/shape-toolbar.js';
 import { buildAnnotateStage } from '../annotate/stage.js';
 import { startBodyMoveGesture, type ToolGestureContext } from '../annotate/tools.js';
 import type { LibrarySticker } from './assets.js';
 import { buildEmojiPicker } from './emoji-picker.js';
 import type { StickerLibrary } from './library.js';
 import { buildStickerPanel } from './panel.js';
-
-const STAGE_PADDING_PX = 32;
 
 export interface MountStickerOptions {
   readonly stageHost: HTMLElement;
@@ -66,17 +65,11 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   stage.container.dataset.tool = 'select';
   stageHost.appendChild(stage.container);
 
-  let viewport: Viewport = computeViewport(
-    { width: 1, height: 1, padding: STAGE_PADDING_PX },
-    imageSize,
-  );
+  let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
 
   function recomputeViewport(): void {
     const rect = stage.container.getBoundingClientRect();
-    const stageDims = { width: rect.width, height: rect.height, padding: STAGE_PADDING_PX };
-    viewport = controller
-      ? controller.computeViewport(stageDims, imageSize)
-      : computeViewport(stageDims, imageSize);
+    viewport = stageViewport(rect, imageSize, controller);
   }
 
   function paintShapes(): void {
@@ -90,7 +83,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     if (rect.width <= 0 || rect.height <= 0) return;
     paintImageLayer(stage.imageCanvas, source, rect.width, rect.height, viewport);
     paintShapes();
-    selectionLayer.update(selectedShapeOf(store.get()), viewport);
+    updateSelection(store.get());
   }
 
   function toImageSpace(point: { clientX: number; clientY: number }): Point {
@@ -114,6 +107,20 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     toolContext,
     getViewport: () => viewport,
   });
+  const shapeToolbar = buildShapeToolbar({
+    stage: stage.container,
+    store,
+    commit,
+    announce,
+    onPosition: (anchor) => positionPopover.open(anchor, true),
+    moveFocusOut: () => panel.focusActiveSet(),
+  });
+
+  function updateSelection(state: AnnotateState): void {
+    const shape = selectedShapeOf(state);
+    selectionLayer.update(shape, viewport);
+    shapeToolbar.update(shape, viewport);
+  }
 
   const removeHitDrag = attachPointerDrag(stage.hitArea, (event) => {
     const picked = pickShape(store.get().shapes, toImageSpace(event));
@@ -135,13 +142,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
       commit();
     },
   });
-  // A pointer gesture on the stage ends typing: blur so the typed value
-  // commits and the gesture's geometry syncs back (see annotate mount).
-  const blurCoordInputOnStagePointer = (): void => {
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && coordInputs.container.contains(active)) active.blur();
-  };
-  stage.container.addEventListener('pointerdown', blurCoordInputOnStagePointer, true);
+  const positionPopover = buildPositionPopover(coordInputs.container);
 
   function addCentred(create: (id: string) => Shape, label: string): void {
     store.update((current) => {
@@ -149,7 +150,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
       return { ...addShape(current, create(id)), nextShapeNumber };
     });
     commit();
-    announce(`${label} placed at centre. Use arrow keys to nudge, or edit coordinates below.`);
+    announce(`${label} placed at centre. Move it with the arrow keys.`);
   }
 
   function place(sticker: LibrarySticker): void {
@@ -180,7 +181,6 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     initialSet: library.set,
     initialVariant: library.variant,
     stickersFor: (set, variant) => library.stickersFor(set, variant),
-    coordInputs: coordInputs.container,
     onPick: place,
     onChooseEmoji: () => emojiPicker.show(),
     onUpload: (file) => {
@@ -202,12 +202,6 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
       panel.setNotice(result.status === 'saved' ? null : result.message);
       announce(result.message);
     },
-    onDeleteSelected: () => {
-      const id = store.get().selectedId;
-      if (!id) return;
-      store.update((current) => deleteShape(current, id));
-      commit();
-    },
     onSetChange: (set) => {
       library.set = set;
       if (set === 'emoji') emojiPicker.show();
@@ -220,7 +214,6 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   let disposed = false;
   const unsubscribeLibrary = library.subscribe(() => panel.refresh());
   utilHost.appendChild(panel.container);
-  panel.setCanDelete(store.get().selectedId !== null);
   coordInputs.updateForShape(selectedShapeOf(store.get()));
 
   recomputeViewport();
@@ -254,9 +247,9 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     }
     if (selectionChanged) {
       lastSelected = next.selectedId;
-      panel.setCanDelete(next.selectedId !== null);
+      if (next.selectedId === null) positionPopover.close();
     }
-    selectionLayer.update(selectedShapeOf(next), viewport);
+    updateSelection(next);
     if (selectionChanged || shapesChanged) coordInputs.updateForShape(selectedShapeOf(next));
   });
 
@@ -273,9 +266,10 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
       unsubscribe();
       unsubscribeViewport?.();
       resizeObserver.disconnect();
-      stage.container.removeEventListener('pointerdown', blurCoordInputOnStagePointer, true);
+      positionPopover.close();
       coordInputs.destroy();
       emojiPicker.destroy();
+      shapeToolbar.destroy();
       selectionLayer.destroy();
       stage.container.remove();
       panel.container.remove();
