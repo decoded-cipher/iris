@@ -63,10 +63,6 @@
     height: 40px;
   }
 
-  .iris-export-group {
-    height: 44px;
-  }
-
   .iris-color-button,
   .iris-editor input[type="color"] {
     width: 40px;
@@ -124,8 +120,12 @@
     display: none;
   }
 
-  .iris-button-export {
-    padding-left: 12px;
+  .iris-export-label {
+    display: none;
+  }
+
+  .iris-export-label-short {
+    display: inline;
   }
 
   .iris-util-toolbar {
@@ -212,10 +212,6 @@
 }
 
 @media (max-width: 380px) {
-  .iris-button-prefs {
-    display: none;
-  }
-
   .iris-resize-input {
     width: 74px;
   }

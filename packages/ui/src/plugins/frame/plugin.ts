@@ -31,6 +31,7 @@ export function createFramePlugin(options: FramePluginOptions): UtilityPlugin<Fr
         source: ctx.source,
         store,
         viewport: ctx.viewport,
+        later: ctx.later,
         labels: options.labels,
         onCommit: () => ctx.bus.emit('commit', { utility: 'frame' }),
       });

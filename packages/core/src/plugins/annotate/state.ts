@@ -4,7 +4,6 @@
  */
 
 import type { Point } from '../../geometry/rect.js';
-import { estimateLineWidth, layoutTextLines } from './text-layout.js';
 
 export type ShapeKind =
   | 'text'
@@ -113,7 +112,7 @@ export interface FreehandShape extends ShapeBase {
 export interface HighlightShape extends ShapeBase {
   readonly kind: 'highlight';
   readonly points: ReadonlyArray<Point>;
-  /** Default semi-transparent yellow, drawn with `multiply` blend mode. */
+  /** Opaque hex; drawn at `HIGHLIGHT_ALPHA` with `multiply` blending. */
   readonly color: string;
   readonly strokeWidth: number;
 }
@@ -163,6 +162,8 @@ export type Shape =
 
 export interface StylePalette {
   readonly color: string;
+  /** Marker colour for the Highlight tool, as an opaque hex. */
+  readonly highlightColor: string;
   readonly strokeWidth: number;
   /** Used for new rect/ellipse fills; `null` = unfilled. */
   readonly fillColor: string | null;
@@ -185,14 +186,17 @@ export interface AnnotateState {
   /** Path still taking points; kept here so undo can step back into it. */
   readonly draftPathId?: string | null;
   readonly currentStyle: StylePalette;
+  /** Image pixels per size step, so text and strokes look the same on any photo. Defaults to 1. */
+  readonly unit?: number;
   /** Image-space dimensions of the upstream-baked source the plugin was mounted on. */
   readonly imageSize: { readonly width: number; readonly height: number };
   /** Monotonic counter used to mint shape ids. Never decreases. */
   readonly nextShapeNumber: number;
 }
 
-/** Yellow @ 35% alpha; the highlight bake uses `multiply` blending. */
-export const HIGHLIGHT_DEFAULT_COLOR = 'rgba(255, 235, 59, 0.35)';
+export const DEFAULT_HIGHLIGHT_COLOR = '#ffeb3b';
+/** Highlights are drawn at this strength with `multiply` blending. */
+export const HIGHLIGHT_ALPHA = 0.35;
 export const HIGHLIGHT_DEFAULT_STROKE = 18;
 export const FREEHAND_DEFAULT_STROKE = 6;
 export const TEXT_DEFAULT_FONT_SIZE = 32;
@@ -205,26 +209,33 @@ export const DEFAULT_FONT_KEY = 'system';
 /** Smallest emoji sticker edge in image-space pixels (floor for handle resize). */
 export const EMOJI_MIN_SIZE = 8;
 /**
- * Largest emoji sticker edge in image-space pixels. Emoji render with the OS
- * colour-emoji font, which is bitmap on macOS/iOS (Apple Color Emoji, strikes up
- * to ~160px) and Android/Linux (Noto). Drawing a glyph larger than its native
- * strike just upscales the bitmap and blurs, so capping the box at the strike
- * size keeps system-font emoji crisp. 160 matches Apple's largest strike (the
- * common creator platform). See issue #31.
+ * Largest emoji edge, in drawing units (see `drawingUnit`). Apple's emoji font is a
+ * bitmap of 160px at most, so a larger glyph would look blurred when the picture is
+ * shown at its usual width.
  */
 export const EMOJI_MAX_SIZE = 160;
 
-/**
- * Default edge length for a freshly placed emoji, scaled to the image so it
- * reads at a sensible size on both tiny and huge sources, but never past
- * `EMOJI_MAX_SIZE`, so it stays crisp on large images.
- */
+/** Image width that sizes are chosen for; larger photos scale them up. */
+const REFERENCE_SIDE = 1200;
+
+/** Image pixels in one step of the size controls. Never below 1. */
+export function drawingUnit(imageSize: {
+  readonly width: number;
+  readonly height: number;
+}): number {
+  return Math.max(1, Math.max(imageSize.width, imageSize.height) / REFERENCE_SIDE);
+}
+
+/** Default edge length for a freshly placed emoji. */
 export function defaultEmojiSize(imageSize: {
   readonly width: number;
   readonly height: number;
 }): number {
   const shortEdge = Math.min(imageSize.width, imageSize.height);
-  return Math.min(EMOJI_MAX_SIZE, Math.max(64, Math.round(shortEdge * 0.2)));
+  return Math.min(
+    EMOJI_MAX_SIZE * drawingUnit(imageSize),
+    Math.max(64, Math.round(shortEdge * 0.2)),
+  );
 }
 
 /** Wrap an angle in degrees into the [0, 360) range. */
@@ -302,12 +313,13 @@ export function createCenteredSticker(
   };
 }
 
-export function defaultStylePalette(): StylePalette {
+export function defaultStylePalette(unit = 1): StylePalette {
   return {
     color: DEFAULT_PALETTE_COLOR,
-    strokeWidth: DEFAULT_STROKE_WIDTH,
+    strokeWidth: DEFAULT_STROKE_WIDTH * unit,
+    highlightColor: DEFAULT_HIGHLIGHT_COLOR,
     fillColor: null,
-    fontSize: TEXT_DEFAULT_FONT_SIZE,
+    fontSize: TEXT_DEFAULT_FONT_SIZE * unit,
     fontFamily: DEFAULT_FONT_KEY,
     fontWeight: 'normal',
     fontStyle: 'normal',
@@ -344,11 +356,13 @@ export interface InitialAnnotateStateInput {
 }
 
 export function initialAnnotateState(input: InitialAnnotateStateInput): AnnotateState {
+  const unit = drawingUnit(input.imageSize);
   return {
     shapes: [],
     selectedId: null,
     activeTool: 'select',
-    currentStyle: defaultStylePalette(),
+    currentStyle: defaultStylePalette(unit),
+    unit,
     imageSize: input.imageSize,
     nextShapeNumber: 1,
   };
@@ -458,182 +472,6 @@ export function translateShape(shape: Shape, dx: number, dy: number): Shape {
 /** Type-narrowing helper for exhaustive switches over `Shape`. */
 export function assertNever(value: never): never {
   throw new Error(`Unhandled annotation shape kind: ${JSON.stringify(value)}`);
-}
-
-/**
- * Mirror a shape across an axis of `dims`. Rect/ellipse top-left is
- * remapped so the visible rectangle straddles the same pixels; arrow
- * endpoints and freehand points mirror independently. Text, emoji and
- * stickers move to the mirrored spot but stay readable: their artwork is not
- * flipped, the spin direction reverses on either axis, and text alignment
- * swaps left and right so a paragraph's ragged edge mirrors too.
- *
- * `measureLine` gives text its real rendered width; without it a font-metric
- * estimate places the block.
- */
-export function mirrorShape(
-  shape: Shape,
-  axis: 'horizontal' | 'vertical',
-  dims: { readonly width: number; readonly height: number },
-  measureLine?: (line: string, shape: TextShape) => number,
-): Shape {
-  if (shape.kind === 'text') return mirrorText(shape, axis, dims, measureLine);
-  if (axis === 'horizontal') {
-    switch (shape.kind) {
-      case 'rect':
-      case 'ellipse':
-        return { ...shape, x: dims.width - shape.x - shape.width };
-      case 'emoji':
-        // Reposition the box so it straddles the mirrored pixels; the glyph
-        // itself is not flipped (a flipped emoji reads as broken). Reflection
-        // reverses the spin direction.
-        return {
-          ...shape,
-          x: dims.width - shape.x - shape.size,
-          rotation: normalizeAngle(-shape.rotation),
-        };
-      case 'sticker':
-        // Like emoji: the artwork isn't flipped (mirrored text reads as broken).
-        return {
-          ...shape,
-          x: dims.width - shape.x - shape.width,
-          rotation: normalizeAngle(-shape.rotation),
-        };
-      case 'arrow':
-        return { ...shape, x1: dims.width - shape.x1, x2: dims.width - shape.x2 };
-      case 'path':
-      case 'freehand':
-      case 'highlight':
-        return {
-          ...shape,
-          points: shape.points.map((p) => ({ x: dims.width - p.x, y: p.y })),
-        };
-      default:
-        return assertNever(shape);
-    }
-  }
-  switch (shape.kind) {
-    case 'rect':
-    case 'ellipse':
-      return { ...shape, y: dims.height - shape.y - shape.height };
-    case 'emoji':
-      return {
-        ...shape,
-        y: dims.height - shape.y - shape.size,
-        rotation: normalizeAngle(-shape.rotation),
-      };
-    case 'sticker':
-      return {
-        ...shape,
-        y: dims.height - shape.y - shape.height,
-        rotation: normalizeAngle(-shape.rotation),
-      };
-    case 'arrow':
-      return { ...shape, y1: dims.height - shape.y1, y2: dims.height - shape.y2 };
-    case 'path':
-    case 'freehand':
-    case 'highlight':
-      return {
-        ...shape,
-        points: shape.points.map((p) => ({ x: p.x, y: dims.height - p.y })),
-      };
-    default:
-      return assertNever(shape);
-  }
-}
-
-function mirrorText(
-  shape: TextShape,
-  axis: 'horizontal' | 'vertical',
-  dims: { readonly width: number; readonly height: number },
-  measureLine: ((line: string, shape: TextShape) => number) | undefined,
-): TextShape {
-  const block = layoutTextLines(normalizeTextShape(shape), (line) =>
-    measureLine ? measureLine(line, shape) : estimateLineWidth(line, shape.fontSize),
-  );
-  if (axis === 'vertical') return { ...shape, y: dims.height - shape.y - block.height };
-  const textAlign: TextAlign =
-    shape.textAlign === 'left' ? 'right' : shape.textAlign === 'right' ? 'left' : 'center';
-  return { ...shape, x: dims.width - shape.x - block.width, textAlign };
-}
-
-/**
- * Rotate a shape `turns × 90°` CW around the centre of `oldDims`. Returns
- * coordinates in the post-rotation image's coord space (dims swap on odd turns).
- */
-export function rotateShape(
-  shape: Shape,
-  turns: 0 | 1 | 2 | 3,
-  oldDims: { readonly width: number; readonly height: number },
-): Shape {
-  if (turns === 0) return shape;
-  const rotatePoint = (x: number, y: number): { x: number; y: number } => {
-    if (turns === 1) return { x: oldDims.height - y, y: x };
-    if (turns === 2) return { x: oldDims.width - x, y: oldDims.height - y };
-    return { x: y, y: oldDims.width - x };
-  };
-  switch (shape.kind) {
-    case 'rect':
-    case 'ellipse': {
-      // Rotated TL + BR become two corners of the new axis-aligned box.
-      const corners = [
-        rotatePoint(shape.x, shape.y),
-        rotatePoint(shape.x + shape.width, shape.y + shape.height),
-      ];
-      const newX = Math.min(corners[0].x, corners[1].x);
-      const newY = Math.min(corners[0].y, corners[1].y);
-      const newW = Math.abs(corners[1].x - corners[0].x);
-      const newH = Math.abs(corners[1].y - corners[0].y);
-      return { ...shape, x: newX, y: newY, width: newW, height: newH };
-    }
-    case 'emoji': {
-      // Rotating a square box yields a square box of the same edge; only the
-      // top-left corner moves, so keep `size` and re-derive x/y from the
-      // rotated corners. The glyph's own rotation advances with the image.
-      const corners = [
-        rotatePoint(shape.x, shape.y),
-        rotatePoint(shape.x + shape.size, shape.y + shape.size),
-      ];
-      const newX = Math.min(corners[0].x, corners[1].x);
-      const newY = Math.min(corners[0].y, corners[1].y);
-      return { ...shape, x: newX, y: newY, rotation: normalizeAngle(shape.rotation + turns * 90) };
-    }
-    case 'sticker': {
-      // A non-square box keeps its own width/height and spins with the image:
-      // move its centre, then advance the rotation.
-      const centre = rotatePoint(shape.x + shape.width / 2, shape.y + shape.height / 2);
-      return {
-        ...shape,
-        x: centre.x - shape.width / 2,
-        y: centre.y - shape.height / 2,
-        rotation: normalizeAngle(shape.rotation + turns * 90),
-      };
-    }
-    case 'text': {
-      const p = rotatePoint(shape.x, shape.y);
-      return { ...shape, x: p.x, y: p.y };
-    }
-    case 'arrow': {
-      const p1 = rotatePoint(shape.x1, shape.y1);
-      const p2 = rotatePoint(shape.x2, shape.y2);
-      return { ...shape, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
-    }
-    case 'path':
-    case 'freehand':
-    case 'highlight':
-      return { ...shape, points: shape.points.map((p) => rotatePoint(p.x, p.y)) };
-    default:
-      return assertNever(shape);
-  }
-}
-
-/** Apply a transformation to every shape in `state.shapes`. */
-export function transformShapes(
-  state: AnnotateState,
-  transformer: (shape: Shape) => Shape,
-): AnnotateState {
-  if (state.shapes.length === 0) return state;
-  return { ...state, shapes: state.shapes.map(transformer) };
 }
 
 /**

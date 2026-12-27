@@ -36,7 +36,7 @@ export function createStickerPlugin(options: StickerPluginOptions): UtilityPlugi
         store,
         library,
         viewport: ctx.viewport,
-        onCommit: () => ctx.bus.emit('commit', { utility: 'sticker' }),
+        onCommit: (merge) => ctx.bus.emit('commit', { utility: 'sticker', merge }),
         onAnnounce: (message) => ctx.bus.emit('announce', { message }),
       });
       return { destroy: () => handle.destroy() };

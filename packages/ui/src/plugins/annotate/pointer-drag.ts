@@ -57,6 +57,7 @@ export function attachPointerDrag(
     }
 
     let pendingPoint: DragPoint | undefined;
+    let last = { clientX: event.clientX, clientY: event.clientY };
     let rafScheduled = false;
     // Track the latest shift state so a key-up/key-down between
     // pointer moves still flushes a frame with the new constraint.
@@ -81,6 +82,7 @@ export function attachPointerDrag(
     const onPointerMove = (moveEvent: PointerEvent): void => {
       if (moveEvent.pointerId !== event.pointerId) return;
       lastShiftKey = moveEvent.shiftKey;
+      last = { clientX: moveEvent.clientX, clientY: moveEvent.clientY };
       schedule({
         clientX: moveEvent.clientX,
         clientY: moveEvent.clientY,
@@ -94,13 +96,7 @@ export function attachPointerDrag(
       if (keyEvent.key !== 'Shift') return;
       if (keyEvent.shiftKey === lastShiftKey) return;
       lastShiftKey = keyEvent.shiftKey;
-      // Use the last committed/pending pointer position; if neither
-      // exists yet (no pointermove since pointerdown), use the
-      // pointerdown coords.
-      const last = pendingPoint;
-      const x = last?.clientX ?? event.clientX;
-      const y = last?.clientY ?? event.clientY;
-      schedule({ clientX: x, clientY: y, shiftKey: keyEvent.shiftKey });
+      schedule({ ...last, shiftKey: keyEvent.shiftKey });
     };
 
     const finish = (committed: boolean): void => {
@@ -147,6 +143,11 @@ export function attachPointerDrag(
 
   element.addEventListener('pointerdown', onPointerDown);
   return () => element.removeEventListener('pointerdown', onPointerDown);
+}
+
+/** How near a press must be to a thin shape to pick it, in display pixels. */
+export function pickReach(event: PointerEvent): number {
+  return event.pointerType === 'touch' ? 14 : 6;
 }
 
 /** Convert a client-space point to the bounding-rect-local coords of `element`. */

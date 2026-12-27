@@ -18,12 +18,12 @@ describe('History', () => {
   it('commits push the previous shadow onto the undo stack', () => {
     const history = new History(snap([['crop', { v: 0 }]]));
     history.commit(snap([['crop', { v: 1 }]]));
-    history.commit(snap([['crop', { v: 2 }]]));
+    history.commit(snap([['crop', { v: 2 }]]), { tool: 'crop' });
     expect(history.size()).toEqual({ undo: 2, redo: 0 });
 
     const result = history.undo(snap([['crop', { v: 2 }]]));
     expect(result?.snapshot.get('crop')).toEqual({ v: 1 });
-    expect(result?.changed).toEqual(new Set(['crop']));
+    expect(result?.tool).toBe('crop');
   });
 
   it('skips no-op commits (state unchanged from shadow)', () => {
@@ -62,43 +62,33 @@ describe('History', () => {
     expect(history.canRedo()).toBe(false);
   });
 
-  it('reports which utilities changed across an undo', () => {
-    const history = new History(
-      snap([
-        ['crop', { v: 0 }],
-        ['rotate', { angle: 0 }],
-      ]),
-    );
-    history.commit(
-      snap([
-        ['crop', { v: 0 }],
-        ['rotate', { angle: 30 }],
-      ]),
-    );
-    const result = history.undo(
-      snap([
-        ['crop', { v: 0 }],
-        ['rotate', { angle: 30 }],
-      ]),
-    );
-    expect(result?.changed).toEqual(new Set(['rotate']));
+  it('names the tool of the step again on redo', () => {
+    const history = new History(snap([['crop', { v: 0 }]]));
+    history.commit(snap([['crop', { v: 1 }]]), { tool: 'crop' });
+    history.undo(snap([['crop', { v: 1 }]]));
+    expect(history.redo(snap([['crop', { v: 0 }]]))?.tool).toBe('crop');
   });
 
-  it('reports utilities removed or added across an undo', () => {
-    const history = new History(snap([['crop', { v: 0 }]]));
-    history.commit(
-      snap([
-        ['crop', { v: 0 }],
-        ['annotate', { shapes: [] }],
-      ]),
+  it('merges steps in a row that share a name', () => {
+    const history = new History(snap([['annotate', { x: 0 }]]));
+    history.commit(snap([['annotate', { x: 1 }]]), { merge: 'nudge a' });
+    history.commit(snap([['annotate', { x: 2 }]]), { merge: 'nudge a' });
+    history.commit(snap([['annotate', { x: 3 }]]), { merge: 'nudge b' });
+    expect(history.size().undo).toBe(2);
+    const undo = history.undo(snap([['annotate', { x: 3 }]]));
+    expect(undo?.snapshot.get('annotate')).toEqual({ x: 2 });
+  });
+
+  it('ignores changes that are not edits, and keeps redo', () => {
+    const history = new History(
+      snap([['annotate', { shapes: [], tool: 'select' }]]),
+      (_id, state) => (state as { shapes: unknown }).shapes,
     );
-    const result = history.undo(
-      snap([
-        ['crop', { v: 0 }],
-        ['annotate', { shapes: [] }],
-      ]),
-    );
-    expect(result?.changed).toEqual(new Set(['annotate']));
+    history.commit(snap([['annotate', { shapes: ['a'], tool: 'select' }]]));
+    history.undo(snap([['annotate', { shapes: ['a'], tool: 'select' }]]));
+    history.commit(snap([['annotate', { shapes: [], tool: 'text' }]]));
+    expect(history.canUndo()).toBe(false);
+    expect(history.canRedo()).toBe(true);
   });
 
   it('clones captured snapshots so live mutations cannot bleed in', () => {

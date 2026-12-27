@@ -27,13 +27,13 @@ import {
 import { stageViewport } from '../../canvas/preview-canvas.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
 import { buildCoordInputs } from '../annotate/coord-inputs.js';
-import { attachPointerDrag, clientToElement } from '../annotate/pointer-drag.js';
+import { attachPointerDrag, clientToElement, pickReach } from '../annotate/pointer-drag.js';
 import { paintImageLayer, paintShapesLayer } from '../annotate/render.js';
 import { buildSelectionLayer, selectedShapeOf } from '../annotate/selection.js';
 import { attachShapeKeyboard } from '../annotate/shape-keyboard.js';
 import { buildShapeToolbar } from '../annotate/shape-toolbar.js';
 import { buildAnnotateStage } from '../annotate/stage.js';
-import { startBodyMoveGesture, type ToolGestureContext } from '../annotate/tools.js';
+import { onScreen, startBodyMoveGesture, type ToolGestureContext } from '../annotate/tools.js';
 import type { LibrarySticker } from './assets.js';
 import { buildEmojiPicker } from './emoji-picker.js';
 import type { StickerLibrary } from './library.js';
@@ -46,7 +46,8 @@ export interface MountStickerOptions {
   readonly store: Store<AnnotateState>;
   readonly library: StickerLibrary;
   readonly viewport?: ViewportController;
-  readonly onCommit?: () => void;
+  /** `merge` joins this step to the last one with the same name. */
+  readonly onCommit?: (merge?: string) => void;
   readonly onAnnounce?: (message: string) => void;
 }
 
@@ -75,7 +76,14 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   function paintShapes(): void {
     const rect = stage.container.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    paintShapesLayer(stage.shapesCanvas, store.get().shapes, rect.width, rect.height, viewport);
+    paintShapesLayer(
+      stage.shapesCanvas,
+      source,
+      store.get().shapes,
+      rect.width,
+      rect.height,
+      viewport,
+    );
   }
 
   function paintAll(): void {
@@ -99,6 +107,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     // No drawing tools on this tab, so nothing paints to the live layer.
     setLiveShape: () => {},
     commit,
+    getScale: () => viewport.scale,
   };
 
   const selectionLayer = buildSelectionLayer({
@@ -123,7 +132,8 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   }
 
   const removeHitDrag = attachPointerDrag(stage.hitArea, (event) => {
-    const picked = pickShape(store.get().shapes, toImageSpace(event));
+    const reach = onScreen(toolContext, pickReach(event));
+    const picked = pickShape(store.get().shapes, toImageSpace(event), reach);
     if (!picked) {
       if (store.get().selectedId !== null) store.update((current) => selectShape(current, null));
       return null;
@@ -137,6 +147,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   });
 
   const coordInputs = buildCoordInputs({
+    unit: store.get().unit ?? 1,
     onShapeChanged: (shape) => {
       store.update((current) => replaceShape(current, shape));
       commit();

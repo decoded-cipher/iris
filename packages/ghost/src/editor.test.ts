@@ -1,7 +1,6 @@
 /* @vitest-environment jsdom */
 import type {
   AnnotateState,
-  ChainLink,
   CropPreset,
   CropPresetFilter,
   CropState,
@@ -20,7 +19,7 @@ import type {
   UtilityPlugin,
 } from 'inovus-iris-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EditorDependencies } from './editor.js';
+import type { EditorDependencies } from './dependencies.js';
 import { openDefaultEditor } from './editor.js';
 
 const sourceFile = new File([new Uint8Array([137, 80, 78, 71])], 'unedited.png', {
@@ -106,6 +105,7 @@ function makeStubDeps(overrides: Partial<EditorDependencies> = {}): EditorDepend
       currentStyle: {
         color: '#000',
         strokeWidth: 4,
+        highlightColor: '#ff0',
         fillColor: null,
         fontSize: 32,
         fontFamily: 'system',
@@ -172,11 +172,6 @@ function makeStubDeps(overrides: Partial<EditorDependencies> = {}): EditorDepend
     createRedactPlugin: () => stubRedact,
     createResizePlugin: () => stubResize,
     createFramePlugin: () => stubFrame,
-    runUtilityChain: async (links: readonly ChainLink[], source: SourceImage) => {
-      let current = source;
-      for (const link of links) current = await link.plugin.bake(link.state, current);
-      return current;
-    },
     ...overrides,
   };
 }
@@ -195,6 +190,22 @@ function trackCropGeometry(onMount: (ctx: UtilityContext) => void): UtilityPlugi
       return { destroy: () => {} };
     },
   };
+}
+
+const STICKER = {
+  id: 's_1',
+  kind: 'sticker',
+  x: 100,
+  y: 60,
+  width: 100,
+  height: 20,
+  src: 'data:image/png;base64,',
+  label: 'AI generated',
+  rotation: 0,
+} as const;
+
+function navButton(id: string): HTMLButtonElement | null {
+  return document.querySelector(`.iris-util-nav-button[data-utility-id="${id}"]`);
 }
 
 function activeTab(): string | undefined {
@@ -478,253 +489,249 @@ describe('openDefaultEditor (Ghost contract)', () => {
     expect(active?.dataset.utilityId).toBe('redact');
   });
 
-  it('save bakes the active plugin on top of the committed chain', async () => {
-    // Bake-on-switch destructive-edit model: each tab switch with
-    // dirty state bakes the leaving plugin into the working image
-    // and appends it to the user-action chain. On Save, the chain
-    // is already baked into the working image; only the active
-    // plugin's bake (if dirty) runs on top. With no edits and no
-    // tab switches, only the initial active plugin (`crop`) would
-    // bake if its state were dirty — and crop's initial state is a
-    // no-op, so nothing bakes at all.
-    const order: string[] = [];
-    const recordingPlugin = <
-      Id extends
-        | 'crop'
-        | 'rotate'
-        | 'flip'
-        | 'finetune'
-        | 'filter'
-        | 'annotate'
-        | 'sticker'
-        | 'redact'
-        | 'resize'
-        | 'frame',
-    >(
-      id: Id,
-    ): UtilityPlugin<object> => ({
-      id,
-      init: () => ({}),
-      mount: () => ({ destroy: () => {} }),
-      bake: async (_state, source: SourceImage) => {
-        order.push(id);
-        return source;
-      },
-    });
-    const deps = makeStubDeps({
-      createCropPlugin: () => recordingPlugin('crop') as UtilityPlugin<CropState>,
-      createRotatePlugin: () => recordingPlugin('rotate') as UtilityPlugin<RotateState>,
-      createFlipPlugin: () => recordingPlugin('flip') as UtilityPlugin<FlipState>,
-      createFinetunePlugin: () => recordingPlugin('finetune') as UtilityPlugin<FinetuneState>,
-      createFilterPlugin: () => recordingPlugin('filter') as UtilityPlugin<FinetuneState>,
-      createAnnotatePlugin: () => recordingPlugin('annotate') as UtilityPlugin<AnnotateState>,
-      createStickerPlugin: () => recordingPlugin('sticker') as UtilityPlugin<AnnotateState>,
-      createRedactPlugin: () => recordingPlugin('redact') as UtilityPlugin<RedactState>,
-      createResizePlugin: () => recordingPlugin('resize') as UtilityPlugin<ResizeState>,
-      createFramePlugin: () => recordingPlugin('frame') as UtilityPlugin<FrameState>,
-    });
-    openDefaultEditor({ src: sourceFile }, deps);
-
-    await vi.waitFor(() => {
-      const btn = document.querySelector<HTMLButtonElement>('.iris-button-export');
-      expect(btn?.disabled).toBe(false);
-    });
-    order.length = 0;
-    document.querySelector<HTMLButtonElement>('.iris-button-export')?.click();
-
-    // Active plugin has `{}` state, which `pluginStateIsNoOp`
-    // treats as "non-no-op" via its defensive false-default for
-    // unrecognised shapes. The Crop screen edits flip, rotate and
-    // crop, so each bakes exactly once, in that order.
-    await vi.waitFor(() => {
-      expect(order).toEqual(['flip', 'rotate', 'crop']);
-    });
-  });
-
-  it('filter and finetune share the same store so a click on Filter updates Finetune sliders', async () => {
-    const captured: {
-      filterStore?: Store<FinetuneState>;
-      finetuneStore?: Store<FinetuneState>;
-      filterBus?: EventBus<EditorEvents>;
+  it('saves every edit in a fixed order, whatever order they were made in', async () => {
+    // Each stub bake adds its name to the picture's type, so the type tells the order.
+    let order = '';
+    const base = makeStubDeps();
+    const host = { panelHost: document.body };
+    const stores: {
+      frame?: Store<FrameState>;
+      redact?: Store<RedactState>;
+      finetune?: Store<FinetuneState>;
+      flip?: Store<FlipState> | undefined;
     } = {};
-    const trackingFilter: UtilityPlugin<FinetuneState> = {
-      id: 'filter',
-      init: () => ({
-        brightness: 0,
-        contrast: 0,
-        saturation: 0,
-        exposure: 0,
-        clarity: 0,
-        gamma: 0,
-      }),
+    const track = <T extends object>(
+      plugin: UtilityPlugin<T>,
+      onMount: (ctx: UtilityContext, store: Store<T>) => void,
+    ): UtilityPlugin<T> => ({
+      ...plugin,
       mount: (_host, ctx, store) => {
-        captured.filterStore = store;
-        captured.filterBus = ctx.bus;
+        onMount(ctx, store);
         return { destroy: () => {} };
       },
-      bake: async (_state, source: SourceImage) => source,
-    };
-    const trackingFinetune: UtilityPlugin<FinetuneState> = {
-      id: 'finetune',
-      init: () => ({
-        brightness: 0,
-        contrast: 0,
-        saturation: 0,
-        exposure: 0,
-        clarity: 0,
-        gamma: 0,
+      bake: async (_state, source) => ({ ...source, mimeType: `${source.mimeType} ${plugin.id}` }),
+    });
+    const editor = openDefaultEditor(
+      { src: sourceFile },
+      makeStubDeps({
+        encodeSourceImage: async (picture) => {
+          order = picture.mimeType;
+          return sourceFile;
+        },
+        createCropPlugin: (options) =>
+          track(base.createCropPlugin(options), (ctx) => {
+            stores.flip = ctx.geometry?.flip;
+          }),
+        createFlipPlugin: () => track(base.createFlipPlugin(), () => {}),
+        createFramePlugin: () =>
+          track(base.createFramePlugin(host), (_ctx, store) => {
+            stores.frame = store;
+          }),
+        createRedactPlugin: () =>
+          track(base.createRedactPlugin(host), (_ctx, store) => {
+            stores.redact = store;
+          }),
+        createFinetunePlugin: () =>
+          track(base.createFinetunePlugin(host), (_ctx, store) => {
+            stores.finetune = store;
+          }),
       }),
-      mount: (_host, _ctx, store) => {
-        captured.finetuneStore = store;
+    );
+    const saved = vi.fn();
+    editor.on('process', saved);
+
+    await vi.waitFor(() => expect(stores.flip).toBeDefined());
+    stores.flip?.set({ horizontal: true });
+    navButton('frame')?.click();
+    await vi.waitFor(() => expect(stores.frame).toBeDefined());
+    stores.frame?.set({ presetId: 'hook' });
+    navButton('redact')?.click();
+    await vi.waitFor(() => expect(stores.redact).toBeDefined());
+    stores.redact?.set({
+      regions: [{ id: 'r', x: 1, y: 1, width: 9, height: 9, mode: 'solid', color: '#000000' }],
+    });
+    navButton('finetune')?.click();
+    await vi.waitFor(() => expect(stores.finetune).toBeDefined());
+    stores.finetune?.set({ brightness: 20 });
+    document.querySelector<HTMLButtonElement>('.iris-button-export')?.click();
+    await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(order).toBe('image/png flip finetune redact frame');
+  });
+
+  it('keeps Filter and Finetune apart, and shows each what the other does', async () => {
+    const contexts: Partial<Record<string, UtilityContext>> = {};
+    const stores: Partial<Record<string, Store<FinetuneState>>> = {};
+    const base = makeStubDeps().createFinetunePlugin({ panelHost: document.body });
+    const track = (id: 'filter' | 'finetune'): UtilityPlugin<FinetuneState> => ({
+      ...base,
+      id,
+      mount: (_host, ctx, store) => {
+        contexts[id] = ctx;
+        stores[id] = store;
         return { destroy: () => {} };
       },
-      bake: async (_state, source: SourceImage) => source,
-    };
-    const deps = makeStubDeps({
-      createFinetunePlugin: () => trackingFinetune,
-      createFilterPlugin: () => trackingFilter,
     });
-    openDefaultEditor({ src: sourceFile, util: 'filter' }, deps);
-
-    await vi.waitFor(() => {
-      expect(captured.filterStore).toBeDefined();
-    });
-
-    // Switch to finetune so its mount captures the store reference.
-    document
-      .querySelector<HTMLButtonElement>('.iris-util-nav-button[data-utility-id="finetune"]')
-      ?.click();
-    await vi.waitFor(() => {
-      expect(captured.finetuneStore).toBeDefined();
-    });
-
-    const filterStore = captured.filterStore;
-    const finetuneStore = captured.finetuneStore;
-    if (!filterStore || !finetuneStore) throw new Error('plugin mounts did not capture stores');
-
-    expect(filterStore).toBe(finetuneStore);
-
-    // Writing through the filter store updates the finetune store —
-    // because they're the same object.
-    filterStore.update(() => ({
-      brightness: 5,
-      contrast: 10,
-      saturation: 40,
-      exposure: 0,
-      clarity: 5,
-      gamma: 0,
-    }));
-    expect(finetuneStore.get().saturation).toBe(40);
+    openDefaultEditor(
+      { src: sourceFile, util: 'filter' },
+      makeStubDeps({
+        createFilterPlugin: () => track('filter'),
+        createFinetunePlugin: () => track('finetune'),
+      }),
+    );
+    await vi.waitFor(() => expect(stores.filter).toBeDefined());
+    stores.filter?.set({ saturation: 40 });
+    navButton('finetune')?.click();
+    await vi.waitFor(() => expect(stores.finetune).toBeDefined());
+    expect(stores.finetune?.get().saturation).toBe(0);
+    expect(contexts.finetune?.tones?.before).toEqual([expect.objectContaining({ saturation: 40 })]);
   });
 
-  it('the Sticker tab edits the annotate store and commits through its own bake', async () => {
-    const captured: { stickerStore?: Store<AnnotateState>; annotateStore?: Store<AnnotateState> } =
-      {};
-    const baked: Array<{ id: string; shapeCount: number }> = [];
-    const recording = (
-      id: 'annotate' | 'sticker',
-      key: 'annotateStore' | 'stickerStore',
-    ): UtilityPlugin<AnnotateState> => {
-      const base = makeStubDeps().createAnnotatePlugin({ panelHost: document.body });
-      return {
-        ...base,
-        id,
-        mount: (_host, _ctx, store) => {
-          captured[key] = store;
-          return { destroy: () => {} };
-        },
-        bake: async (state, source: SourceImage) => {
-          baked.push({ id, shapeCount: state.shapes.length });
-          return source;
-        },
-      };
-    };
-    const deps = makeStubDeps({
-      createAnnotatePlugin: () => recording('annotate', 'annotateStore'),
-      createStickerPlugin: () => recording('sticker', 'stickerStore'),
+  it('keeps drawings editable after leaving, and moves them with a crop', async () => {
+    let drawings: Store<AnnotateState> | undefined;
+    let crop: Store<CropState> | undefined;
+    const base = makeStubDeps();
+    openDefaultEditor(
+      { src: sourceFile, util: 'annotate' },
+      makeStubDeps({
+        createAnnotatePlugin: (options) => ({
+          ...base.createAnnotatePlugin(options),
+          mount: (_host, _ctx, store) => {
+            drawings = store;
+            return { destroy: () => {} };
+          },
+        }),
+        createCropPlugin: (options) => ({
+          ...base.createCropPlugin(options),
+          mount: (_host, _ctx, store) => {
+            crop = store;
+            return { destroy: () => {} };
+          },
+        }),
+      }),
+    );
+    await vi.waitFor(() => expect(drawings).toBeDefined());
+    drawings?.set({ shapes: [STICKER], selectedId: STICKER.id });
+    navButton('crop')?.click();
+    await vi.waitFor(() => expect(crop).toBeDefined());
+    crop?.set({ rect: { x: 50, y: 20, width: 400, height: 300 } });
+    navButton('annotate')?.click();
+    await vi.waitFor(() => expect(activeTab()).toBe('annotate'));
+    expect(drawings?.get()).toMatchObject({
+      shapes: [{ id: STICKER.id, x: STICKER.x - 50, y: STICKER.y - 20 }],
+      selectedId: null,
+      imageSize: { width: 400, height: 300 },
     });
-    openDefaultEditor({ src: sourceFile, util: 'sticker' }, deps);
-    await vi.waitFor(() => expect(captured.stickerStore).toBeDefined());
-    const stickerStore = captured.stickerStore;
-    if (!stickerStore) throw new Error('sticker mount did not capture its store');
 
-    stickerStore.update((current) => ({
-      ...current,
-      shapes: [
-        {
-          id: 's_1',
-          kind: 'sticker',
-          x: 10,
-          y: 10,
-          width: 100,
-          height: 20,
-          src: 'data:image/png;base64,',
-          label: 'AI generated',
-          rotation: 0,
-        },
-      ],
-    }));
-
-    // Leaving the tab commits the sticker through the sticker slot's bake…
-    document
-      .querySelector<HTMLButtonElement>('.iris-util-nav-button[data-utility-id="annotate"]')
-      ?.click();
-    await vi.waitFor(() => expect(captured.annotateStore).toBeDefined());
-    expect(baked).toEqual([{ id: 'sticker', shapeCount: 1 }]);
-    // …and Annotate mounts on the same, now reset, store.
-    expect(captured.annotateStore).toBe(stickerStore);
-    expect(stickerStore.get().shapes).toEqual([]);
+    // The crop is one step, and undoing it moves the drawing back.
+    document.querySelector<HTMLButtonElement>('.iris-history-undo')?.click();
+    await vi.waitFor(() => expect(activeTab()).toBe('crop'));
+    expect(drawings?.get().shapes).toEqual([STICKER]);
   });
 
-  it('commits a slow bake once when the user clicks two tabs while it runs', async () => {
-    let stickerStore: Store<AnnotateState> | undefined;
+  it('bakes once when two tabs are clicked while it runs, and keeps the shape', async () => {
+    let store: Store<AnnotateState> | undefined;
     let releaseBake: () => void = () => {};
     let bakes = 0;
     const base = makeStubDeps().createAnnotatePlugin({ panelHost: document.body });
-    const slowSticker: UtilityPlugin<AnnotateState> = {
-      ...base,
-      id: 'sticker',
-      mount: (_host, _ctx, store) => {
-        stickerStore = store;
-        return { destroy: () => {} };
-      },
-      bake: (_state, source: SourceImage) => {
-        bakes += 1;
-        return new Promise((resolve) => {
-          releaseBake = () => resolve(source);
-        });
-      },
-    };
     openDefaultEditor(
       { src: sourceFile, util: 'sticker' },
-      makeStubDeps({ createStickerPlugin: () => slowSticker }),
+      makeStubDeps({
+        createStickerPlugin: () => ({
+          ...base,
+          id: 'sticker',
+          mount: (_host, _ctx, shared) => {
+            store = shared;
+            return { destroy: () => {} };
+          },
+        }),
+        createAnnotatePlugin: () => ({
+          ...base,
+          bake: (_state, source: SourceImage) => {
+            bakes += 1;
+            return new Promise((resolve) => {
+              releaseBake = () => resolve({ ...source });
+            });
+          },
+        }),
+      }),
     );
-    await vi.waitFor(() => expect(stickerStore).toBeDefined());
-    stickerStore?.update((current) => ({
-      ...current,
-      shapes: [
-        {
-          id: 's_1',
-          kind: 'sticker',
-          x: 10,
-          y: 10,
-          width: 100,
-          height: 20,
-          src: 'data:image/png;base64,',
-          label: 'AI generated',
-          rotation: 0,
-        },
-      ],
-    }));
-
-    const navButton = (id: string) =>
-      document.querySelector<HTMLButtonElement>(`.iris-util-nav-button[data-utility-id="${id}"]`);
-    navButton('annotate')?.click();
+    await vi.waitFor(() => expect(store).toBeDefined());
+    store?.set({ shapes: [STICKER] });
+    navButton('resize')?.click();
     navButton('crop')?.click();
     releaseBake();
-
-    await vi.waitFor(() => expect(navButton('crop')?.getAttribute('aria-selected')).toBe('true'));
+    await vi.waitFor(() => expect(activeTab()).toBe('crop'));
     expect(bakes).toBe(1);
+    expect(store?.get().shapes).toEqual([STICKER]);
+  });
+
+  it('says so when a save fails, and stays open', async () => {
+    openDefaultEditor(
+      { src: sourceFile },
+      makeStubDeps({
+        encodeSourceImage: async () => {
+          throw new Error('Out of memory');
+        },
+      }),
+    );
+    const save = document.querySelector<HTMLButtonElement>('.iris-button-export');
+    await vi.waitFor(() => expect(save?.disabled).toBe(false));
+    save?.click();
+    expect(save?.textContent).toContain('Saving');
+    await vi.waitFor(() =>
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain('Out of memory'),
+    );
+    expect(save?.getAttribute('aria-disabled')).toBe('false');
+    expect(save?.textContent).toContain('Save and close');
+  });
+
+  it('never delivers a picture after it was closed mid-save', async () => {
+    let finish: (file: File) => void = () => {};
+    const editor = openDefaultEditor(
+      { src: sourceFile },
+      makeStubDeps({
+        encodeSourceImage: () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      }),
+    );
+    const saved = vi.fn();
+    editor.on('process', saved);
+    const save = document.querySelector<HTMLButtonElement>('.iris-button-export');
+    await vi.waitFor(() => expect(save?.disabled).toBe(false));
+    save?.click();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    editor.destroy();
+    finish(sourceFile);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it('asks before Close throws edits away, and before telling Ghost', async () => {
+    let geometry: UtilityContext['geometry'];
+    const willClose = vi.fn(() => true);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    openDefaultEditor(
+      { src: sourceFile, willClose },
+      makeStubDeps({
+        createCropPlugin: () =>
+          trackCropGeometry((ctx) => {
+            geometry = ctx.geometry;
+          }),
+      }),
+    );
+    await vi.waitFor(() => expect(geometry).toBeDefined());
+    geometry?.rotate.set({ quarterTurns: 1 });
+    const closeButton = document.querySelector<HTMLButtonElement>('.iris-button-close');
+    closeButton?.click();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(willClose).not.toHaveBeenCalled();
+    expect(document.querySelector('.pintura-editor')).not.toBeNull();
+    confirm.mockReturnValue(true);
+    closeButton?.click();
+    expect(document.querySelector('.pintura-editor')).toBeNull();
+    confirm.mockRestore();
   });
 
   it('honours `util`, and opens Crop for rotate and flip', async () => {
@@ -733,33 +740,6 @@ describe('openDefaultEditor (Ghost contract)', () => {
     document.body.replaceChildren();
     openDefaultEditor({ src: sourceFile, util: 'rotate' }, makeStubDeps());
     expect(activeTab()).toBe('crop');
-  });
-
-  it('saves a filter picked and saved without leaving the Filter tab', async () => {
-    const bake = vi.fn(async (_state: FinetuneState, source: SourceImage) => source);
-    let store: Store<FinetuneState> | undefined;
-    const base = makeStubDeps().createFinetunePlugin({ panelHost: document.body });
-    const editor = openDefaultEditor(
-      { src: sourceFile, util: 'filter' },
-      makeStubDeps({
-        createFinetunePlugin: () => ({ ...base, bake }),
-        createFilterPlugin: () => ({
-          ...base,
-          id: 'filter',
-          mount: (_host, _ctx, s) => {
-            store = s;
-            return { destroy: () => {} };
-          },
-        }),
-      }),
-    );
-    const saved = vi.fn();
-    editor.on('process', saved);
-    await vi.waitFor(() => expect(store).toBeDefined());
-    store?.set({ saturation: -100 });
-    document.querySelector<HTMLButtonElement>('.iris-button-export')?.click();
-    await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce());
-    expect(bake).toHaveBeenCalledOnce();
   });
 
   it('reverts every change, and undo brings them back', async () => {
@@ -866,38 +846,13 @@ describe('openDefaultEditor (Ghost contract)', () => {
     rotateStore.set({ quarterTurns: 2 });
     bus.emit('commit', { utility: 'rotate' });
 
-    // Switch the user to the filter tab. Bake-on-switch commits the
-    // rotate edit into the chain and resets rotate's store; that
-    // also captures a history snapshot, so the rotate edit and the
-    // tab switch are two distinct undo steps in the new model.
-    document
-      .querySelector<HTMLButtonElement>('.iris-util-nav-button[data-utility-id="filter"]')
-      ?.click();
-    await vi.waitFor(() => {
-      const active = document.querySelector<HTMLButtonElement>(
-        '.iris-util-nav-button[aria-selected="true"]',
-      );
-      expect(active?.dataset.utilityId).toBe('filter');
-    });
+    navButton('filter')?.click();
+    await vi.waitFor(() => expect(activeTab()).toBe('filter'));
 
-    // First undo: revert the tab-switch commit. Crop, where
-    // rotate is edited, becomes active because rotate's state is
-    // what changed (its store is restored to q:2).
+    // Switching tabs is no step of its own: one undo takes the turn back, on its own screen.
     document.querySelector<HTMLButtonElement>('.iris-history-undo')?.click();
-
-    await vi.waitFor(() => {
-      const active = document.querySelector<HTMLButtonElement>(
-        '.iris-util-nav-button[aria-selected="true"]',
-      );
-      expect(active?.dataset.utilityId).toBe('crop');
-    });
-    expect(rotateStore.get().quarterTurns).toBe(2);
-
-    // Second undo: revert the rotate edit itself.
-    document.querySelector<HTMLButtonElement>('.iris-history-undo')?.click();
-    await vi.waitFor(() => {
-      expect(rotateStore.get().quarterTurns).toBe(0);
-    });
+    await vi.waitFor(() => expect(activeTab()).toBe('crop'));
+    expect(rotateStore.get().quarterTurns).toBe(0);
   });
 
   it('keyboard shortcut Ctrl+Z triggers undo', async () => {

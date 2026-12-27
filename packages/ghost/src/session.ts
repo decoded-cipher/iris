@@ -1,112 +1,182 @@
+/** One picture being edited: every tool's state, its history, and what follows the picture. */
+
 import {
-  type AnnotateState,
-  type CropState,
-  type FinetuneState,
-  type FlipState,
-  type FrameState,
-  type History,
-  isFinetuneNoOp,
-  isFlipNoOp,
-  isFrameNoOp,
-  isResizeNoOp,
-  isRotateNoOp,
-  type RedactState,
-  type ResizeState,
-  type RotateState,
+  type Followed,
+  followPlacement,
+  History,
+  moveRegion,
+  moveShape,
+  type Placement,
+  placementOf,
+  type RedactRegion,
   type SessionSnapshot,
+  type Shape,
   type SourceImage,
-  type Store,
-  type UtilityHandle,
+  type UtilityContext,
   type UtilityId,
-  type UtilityPlugin,
 } from 'inovus-iris-core';
-import type { ChainEntry } from './flip-placement.js';
+import {
+  EDIT_ORDER,
+  editsOf,
+  type ToolId,
+  type ToolStates,
+  type Tools,
+  visibleShapes,
+} from './tools.js';
 
-export interface PluginSlot<TState extends object> {
-  readonly id: UtilityId;
-  readonly plugin: UtilityPlugin<TState>;
-  readonly store: Store<TState>;
+interface Placements {
+  /** Redactions are placed on the cropped picture, drawings on the framed one. */
+  readonly redactions: Followed<RedactRegion>;
+  readonly drawings: Followed<Shape>;
+  /** Whether the picture is on its side, which swaps the resize scales. */
+  readonly sideways: boolean;
 }
 
-export interface SessionState {
-  slots: Map<UtilityId, PluginSlot<object>>;
-  sourceImage: SourceImage | undefined;
-  sourceName: string | undefined;
-  /** Original source File retained for the encoder's EXIF preservation path. */
-  sourceFile: File | undefined;
-  active: { id: UtilityId; handle: UtilityHandle } | undefined;
-  statusElement: HTMLElement | undefined;
-  history: History | undefined;
-  committedChain: ChainEntry[];
-  workingImage: SourceImage | undefined;
+export interface Session {
+  readonly source: SourceImage;
+  /** The original file, for its name and its EXIF data. */
+  readonly file: File;
+  readonly tools: Tools;
+  readonly history: History;
+  placements: Placements;
 }
 
-// The `History` class's `Map<UtilityId, unknown>` shape is reused for the
-// chain entry by casting. Image bytes are not stored in the snapshot —
-// the working image is recomputed by replaying the chain on the source.
-export const CHAIN_SNAPSHOT_KEY = '__committedChain__' as UtilityId;
+// Kept in the snapshot beside the tools' states, though it isn't a tool.
+const PLACEMENTS_KEY = '__placements__' as UtilityId;
 
-export function captureSnapshot(session: SessionState): SessionSnapshot {
-  const snapshot = new Map<UtilityId, unknown>();
-  for (const [id, slot] of session.slots) {
-    snapshot.set(id, slot.store.get());
+export function createSession(source: SourceImage, file: File, tools: Tools): Session {
+  const placements = initialPlacements(source, tools);
+  const history = new History(snapshotOf(tools, placements), (id, state) =>
+    id === PLACEMENTS_KEY ? null : editsOf(id as ToolId, state as ToolStates[ToolId]),
+  );
+  return { source, file, tools, history, placements };
+}
+
+/** Where the picture sits now: cropped, and cropped with its frame. */
+export function currentPlacements(
+  source: SourceImage,
+  tools: Tools,
+): { readonly picture: Placement; readonly framed: Placement } {
+  const input = {
+    source,
+    flip: tools.flip.store.get(),
+    rotate: tools.rotate.store.get(),
+    crop: tools.crop.store.get().rect,
+  };
+  return {
+    picture: placementOf(input),
+    framed: placementOf({ ...input, frame: tools.frame.store.get() }),
+  };
+}
+
+function initialPlacements(source: SourceImage, tools: Tools): Placements {
+  const { picture, framed } = currentPlacements(source, tools);
+  return {
+    redactions: { placement: picture, origins: {} },
+    drawings: { placement: framed, origins: {} },
+    sideways: false,
+  };
+}
+
+/** Bring redactions, drawings and the resize scales along after a crop, turn or frame change. */
+export function followPicture(session: Session): void {
+  const { source, tools, placements } = session;
+  const { picture, framed } = currentPlacements(source, tools);
+  const redactions = followPlacement(
+    tools.redact.store.get().regions,
+    placements.redactions,
+    picture,
+    moveRegion,
+  );
+  if (redactions.followed !== placements.redactions) {
+    const { width, height } = picture.size;
+    tools.redact.store.set({ regions: redactions.items, imageSize: { width, height } });
   }
-  snapshot.set(CHAIN_SNAPSHOT_KEY, session.committedChain);
+  const drawings = followPlacement(
+    tools.annotate.store.get().shapes,
+    placements.drawings,
+    framed,
+    moveShape,
+  );
+  if (drawings.followed !== placements.drawings) {
+    const { width, height } = framed.size;
+    tools.annotate.store.set({ shapes: drawings.items, imageSize: { width, height } });
+  }
+  const sideways = tools.rotate.store.get().quarterTurns % 2 === 1;
+  if (sideways !== placements.sideways) {
+    const { scaleX, scaleY } = tools.resize.store.get();
+    if (scaleX !== scaleY) tools.resize.store.set({ scaleX: scaleY, scaleY: scaleX });
+  }
+  session.placements = {
+    redactions: redactions.followed,
+    drawings: drawings.followed,
+    sideways,
+  };
+}
+
+function snapshotOf(tools: Tools, placements: Placements): SessionSnapshot {
+  const snapshot = new Map<UtilityId, unknown>();
+  for (const id of EDIT_ORDER) snapshot.set(id, tools[id].store.get());
+  snapshot.set(PLACEMENTS_KEY, placements);
   return snapshot;
 }
 
-export function pluginStateIsNoOp(id: UtilityId, state: object): boolean {
-  // Each branch is defensive: when a stub or partial state lacks the
-  // expected shape we return `false` (treat as "has effect") so the
-  // bake still runs. A false negative is an unnecessary identity bake;
-  // a false positive would silently drop a user edit.
-  switch (id) {
-    case 'crop': {
-      const s = state as Partial<CropState>;
-      if (!s.rect || !s.imageSize) return false;
-      return (
-        s.rect.x === 0 &&
-        s.rect.y === 0 &&
-        s.rect.width === s.imageSize.width &&
-        s.rect.height === s.imageSize.height
-      );
-    }
-    case 'rotate': {
-      const s = state as Partial<RotateState>;
-      if (typeof s.quarterTurns !== 'number' || typeof s.freeAngle !== 'number') return false;
-      return isRotateNoOp(s as RotateState);
-    }
-    case 'flip': {
-      const s = state as Partial<FlipState>;
-      if (typeof s.horizontal !== 'boolean' || typeof s.vertical !== 'boolean') return false;
-      return isFlipNoOp(s as FlipState);
-    }
-    case 'finetune':
-    case 'filter': {
-      const s = state as FinetuneState | undefined;
-      if (!s) return false;
-      return isFinetuneNoOp(s);
-    }
-    case 'annotate':
-    case 'sticker': {
-      const shapes = (state as Partial<AnnotateState>).shapes;
-      return Array.isArray(shapes) && shapes.length === 0;
-    }
-    case 'redact': {
-      const regions = (state as Partial<RedactState>).regions;
-      return Array.isArray(regions) && regions.length === 0;
-    }
-    case 'resize': {
-      const s = state as Partial<ResizeState>;
-      if (typeof s.scaleX !== 'number' || typeof s.scaleY !== 'number') return false;
-      return isResizeNoOp(s as ResizeState);
-    }
-    case 'frame': {
-      const s = state as Partial<FrameState>;
-      if (!s.presetId) return false;
-      return isFrameNoOp(s as FrameState);
-    }
-    default:
-      return true;
+export function takeSnapshot(session: Session): SessionSnapshot {
+  return snapshotOf(session.tools, session.placements);
+}
+
+/** Go back to a snapshot. The chosen tool, colours and sizes stay as they are now. */
+export function restoreSnapshot(session: Session, snapshot: SessionSnapshot): void {
+  const { tools } = session;
+  // Snapshots only ever come from `snapshotOf`.
+  const saved = <K extends ToolId>(id: K): ToolStates[K] => snapshot.get(id) as ToolStates[K];
+  for (const id of ['crop', 'rotate', 'flip', 'filter', 'finetune', 'frame', 'resize'] as const) {
+    restoreWhole(tools, id, saved(id));
   }
+  const { shapes, selectedId, draftPathId, imageSize } = saved('annotate');
+  tools.annotate.store.update(({ activeTool }) => ({
+    shapes,
+    selectedId,
+    draftPathId: draftPathId ?? null,
+    imageSize,
+    activeTool: draftPathId ? 'path' : activeTool,
+  }));
+  const redact = saved('redact');
+  tools.redact.store.set({
+    regions: redact.regions,
+    selectedId: redact.selectedId,
+    imageSize: redact.imageSize,
+  });
+  session.placements = snapshot.get(PLACEMENTS_KEY) as Placements;
+}
+
+function restoreWhole<K extends ToolId>(tools: Tools, id: K, state: ToolStates[K]): void {
+  tools[id].store.update(() => state);
+}
+
+/** Drop every edit. The chosen drawing and redaction settings stay. */
+export function resetSession(session: Session, ctx: UtilityContext): void {
+  const { source, tools } = session;
+  for (const id of ['crop', 'rotate', 'flip', 'filter', 'finetune', 'frame', 'resize'] as const) {
+    resetTool(tools, id, ctx);
+  }
+  const imageSize = { width: source.width, height: source.height };
+  tools.annotate.store.set({ shapes: [], selectedId: null, draftPathId: null, imageSize });
+  tools.redact.store.set({ regions: [], selectedId: null, imageSize });
+  session.placements = initialPlacements(source, tools);
+}
+
+function resetTool<K extends ToolId>(tools: Tools, id: K, ctx: UtilityContext): void {
+  restoreWhole(tools, id, tools[id].plugin.init(ctx));
+}
+
+/** Clear what only matters while a tool is open: the selection, an open path, an empty text box. */
+export function tidyTool(tools: Tools, id: ToolId): void {
+  if (id === 'redact') tools.redact.store.set({ selectedId: null });
+  if (id !== 'annotate' && id !== 'sticker') return;
+  tools.annotate.store.update((state) => ({
+    shapes: visibleShapes(state),
+    selectedId: null,
+    draftPathId: null,
+  }));
 }

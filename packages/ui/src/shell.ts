@@ -1,13 +1,15 @@
 import type { UtilityId } from 'inovus-iris-core';
 import { buildShellDom, type ShellDom } from './dom/build-shell-dom.js';
+import { icon } from './icons.js';
+
+const NOTICE_MS = 12_000;
 
 export interface ShellOptions {
   host: HTMLElement;
   exportLabel: string;
   onExportClick: () => void;
   onCloseClick: () => void;
-  onOutputSettingsClick: () => void;
-  onPrefsClick: () => void;
+  onSettingsClick: () => void;
 }
 
 export interface ShellHandle {
@@ -15,10 +17,7 @@ export interface ShellHandle {
   readonly modal: HTMLElement;
   readonly root: HTMLElement;
   readonly exportButton: HTMLButtonElement;
-  /** Caret button next to Save — opens the output-format popover. */
-  readonly outputSettingsButton: HTMLButtonElement;
-  /** Gear button next to close — opens the Preferences modal. */
-  readonly prefsButton: HTMLButtonElement;
+  readonly settingsButton: HTMLButtonElement;
   readonly closeButton: HTMLButtonElement;
   readonly stage: HTMLElement;
   readonly utilMain: HTMLElement;
@@ -32,6 +31,10 @@ export interface ShellHandle {
   showEntrance(): void;
   /** Polite live-region announcer; identical messages re-announce via a trailing-space flip (NVDA/JAWS suppress duplicate text). */
   announce(message: string): void;
+  /** Show a problem on screen until it is dismissed or a while has passed. */
+  warn(message: string): void;
+  /** While a picture is being saved only Close responds. */
+  setSaving(saving: boolean): void;
   destroy(): void;
 }
 
@@ -40,12 +43,10 @@ export function mountShell(options: ShellOptions): ShellHandle {
 
   const onExport = () => options.onExportClick();
   const onClose = () => options.onCloseClick();
-  const onOutputSettings = () => options.onOutputSettingsClick();
-  const onPrefs = () => options.onPrefsClick();
+  const onSettings = () => options.onSettingsClick();
   dom.exportButton.addEventListener('click', onExport);
   dom.closeButton.addEventListener('click', onClose);
-  dom.outputSettingsButton.addEventListener('click', onOutputSettings);
-  dom.prefsButton.addEventListener('click', onPrefs);
+  dom.settingsButton.addEventListener('click', onSettings);
 
   options.host.appendChild(dom.editor);
 
@@ -66,13 +67,52 @@ export function mountShell(options: ShellOptions): ShellHandle {
     }, 600);
   }
 
+  let notice: HTMLElement | undefined;
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  function dismissNotice(): void {
+    clearTimeout(noticeTimer);
+    notice?.remove();
+    notice = undefined;
+  }
+  function warn(message: string): void {
+    dismissNotice();
+    notice = document.createElement('div');
+    notice.className = 'iris-notice';
+    notice.setAttribute('role', 'alert');
+    const text = document.createElement('span');
+    text.textContent = message;
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'iris-bar-button';
+    dismiss.setAttribute('aria-label', 'Dismiss');
+    dismiss.innerHTML = icon('close', { width: 16, height: 16 });
+    dismiss.addEventListener('click', dismissNotice);
+    notice.append(text, dismiss);
+    dom.modal.appendChild(notice);
+    noticeTimer = setTimeout(dismissNotice, NOTICE_MS);
+  }
+
+  const labels = [...dom.exportButton.children].map((label) => ({
+    label,
+    text: label.textContent ?? '',
+  }));
+  function setSaving(saving: boolean): void {
+    if (saving) dismissNotice();
+    for (const { label, text } of labels) label.textContent = saving ? 'Saving…' : text;
+    // Stays focusable, so keyboard users are not thrown out of the editor.
+    dom.exportButton.setAttribute('aria-disabled', String(saving));
+    const others = [...dom.barStart.children].filter((child) => child !== dom.closeButton);
+    for (const element of [dom.barCenter, dom.navTools, dom.main, dom.settingsButton, ...others]) {
+      element.toggleAttribute('inert', saving);
+    }
+  }
+
   return {
     editor: dom.editor,
     modal: dom.modal,
     root: dom.root,
     exportButton: dom.exportButton,
-    outputSettingsButton: dom.outputSettingsButton,
-    prefsButton: dom.prefsButton,
+    settingsButton: dom.settingsButton,
     closeButton: dom.closeButton,
     stage: dom.stage,
     utilMain: dom.utilMain,
@@ -85,12 +125,14 @@ export function mountShell(options: ShellOptions): ShellHandle {
     },
     showEntrance,
     announce,
+    warn,
+    setSaving,
     destroy() {
       clearTimeout(entranceTimer);
+      clearTimeout(noticeTimer);
       dom.exportButton.removeEventListener('click', onExport);
       dom.closeButton.removeEventListener('click', onClose);
-      dom.outputSettingsButton.removeEventListener('click', onOutputSettings);
-      dom.prefsButton.removeEventListener('click', onPrefs);
+      dom.settingsButton.removeEventListener('click', onSettings);
       dom.editor.remove();
     },
   };

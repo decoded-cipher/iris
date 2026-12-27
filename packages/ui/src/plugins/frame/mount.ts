@@ -1,14 +1,6 @@
 /**
- * Mount the frame plugin: a preset thumbnail strip (six entries
- * matching Ghost's `frameOptions` order) plus a colour picker for the
- * presets that accept colour customisation. The stage shows the
- * upstream-baked source with the active frame composited on top.
- *
- * frame is the chain's tail link, so the live preview
- * is conceptually "what the user gets on Save." We render the source
- * + frame composite into a single preview canvas; clicking a
- * thumbnail updates the store, the preview re-renders, and the
- * editor's history captures the commit.
+ * The Frame screen: a strip of presets in Ghost's `frameOptions` order, a
+ * colour picker, and a live preview of the framed picture.
  */
 
 import {
@@ -16,8 +8,11 @@ import {
   type FramePreset,
   type FramePresetId,
   type FrameState,
+  frameInsets,
   frameOutputSize,
-  paintInsideFrame,
+  type LaterEdits,
+  onStickerImageReady,
+  paintFrame,
   type SourceImage,
   type Store,
   setFrameColor,
@@ -27,6 +22,7 @@ import {
 } from 'inovus-iris-core';
 import { stageViewport } from '../../canvas/preview-canvas.js';
 import { expandHex, parseHex } from '../../dom/hex.js';
+import { revealIn } from '../../dom/reveal.js';
 
 export interface MountFrameOptions {
   readonly stageHost: HTMLElement;
@@ -34,6 +30,7 @@ export interface MountFrameOptions {
   readonly source: SourceImage;
   readonly store: Store<FrameState>;
   readonly viewport?: ViewportController | undefined;
+  readonly later?: LaterEdits | undefined;
   /**
    * Optional locale callbacks Ghost passes via `frameOptions[i][1]`.
    * The factory wires this from the Ghost adapter; the playground
@@ -49,7 +46,7 @@ export interface MountFrameHandle {
 }
 
 export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle {
-  const { stageHost, utilHost, source, store, viewport: controller } = options;
+  const { stageHost, utilHost, source, store, viewport: controller, later } = options;
   const commit = options.onCommit ?? (() => {});
 
   // Stage: a preview canvas the same shape the finetune/filter
@@ -91,6 +88,7 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
   stripContainer.append(strip.container, colorRow.container);
 
   utilHost.appendChild(stripContainer);
+  strip.revealActive();
 
   let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
 
@@ -132,36 +130,17 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
     const dw = Math.round(displayRect.width);
     const dh = Math.round(displayRect.height);
 
-    // For polaroid we need to draw the polaroid border first then
-    // the source image inset by its inner-edge thickness. For the
-    // other presets we draw the source full-size then paint the
-    // frame on top.
-    if (state.presetId === 'polaroid') {
-      // Border colour fills the entire output rect.
-      ctx.fillStyle = state.color;
-      ctx.fillRect(dx, dy, dw, dh);
-      // Compute the inset proportions (matching bake.ts). The inner
-      // image lives at (top/left, top/top) of the output, sized so
-      // its aspect ratio matches the source.
-      const innerW = source.width * (dw / out.width);
-      const innerH = source.height * (dh / out.height);
-      const shorter = Math.min(source.width, source.height);
-      const inset = Math.round(shorter * 0.05);
-      const innerOffsetX = dx + (inset * dw) / out.width;
-      const innerOffsetY = dy + (inset * dh) / out.height;
-      ctx.drawImage(source.bitmap, innerOffsetX, innerOffsetY, innerW, innerH);
-    } else {
-      // Draw the source filling the displayRect.
-      ctx.drawImage(source.bitmap, dx, dy, dw, dh);
-      if (state.presetId !== 'none') {
-        // Paint the frame in display-pixel space at the displayRect's
-        // dimensions. Translate so frame coordinates start at (dx, dy).
-        ctx.save();
-        ctx.translate(dx, dy);
-        paintInsideFrame(ctx, state.presetId, state.color, dw, dh);
-        ctx.restore();
-      }
-    }
+    const inset = frameInsets(state.presetId, source.width, source.height);
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.scale(dw / out.width, dh / out.height);
+    ctx.save();
+    ctx.translate(inset.left, inset.top);
+    ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
+    paintFrame(ctx, state, source.width, source.height);
+    ctx.restore();
+    later?.paint(ctx);
+    ctx.restore();
   }
 
   recomputeViewport();
@@ -173,34 +152,33 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
   });
   resizeObserver.observe(previewContainer);
 
-  let viewportRafScheduled = false;
-  const unsubscribeViewport = controller?.subscribe(() => {
-    if (viewportRafScheduled) return;
-    viewportRafScheduled = true;
+  let scheduled = false;
+  let destroyed = false;
+  function schedule(): void {
+    if (scheduled) return;
+    scheduled = true;
     requestAnimationFrame(() => {
-      viewportRafScheduled = false;
+      scheduled = false;
+      if (destroyed) return;
       recomputeViewport();
       repaint();
     });
-  });
+  }
+  const unsubscribeViewport = controller?.subscribe(schedule);
 
-  let rafScheduled = false;
+  const stopStickerWatch = later ? onStickerImageReady(schedule) : undefined;
   const unsubscribe = store.subscribe((next) => {
     strip.setActive(next.presetId);
     colorRow.setColor(next.color);
     colorRow.setEnabled(next.presetId !== 'none');
-    if (rafScheduled) return;
-    rafScheduled = true;
-    requestAnimationFrame(() => {
-      rafScheduled = false;
-      recomputeViewport();
-      repaint();
-    });
+    schedule();
   });
 
   return {
     destroy() {
+      destroyed = true;
       unsubscribe();
+      stopStickerWatch?.();
       unsubscribeViewport?.();
       resizeObserver.disconnect();
       previewContainer.remove();
@@ -221,6 +199,8 @@ interface FrameStripOptions {
 interface FrameStrip {
   readonly container: HTMLDivElement;
   setActive(id: FramePresetId): void;
+  /** Scroll the active frame into view. */
+  revealActive(): void;
 }
 
 function buildFrameStrip(options: FrameStripOptions): FrameStrip {
@@ -247,7 +227,8 @@ function buildFrameStrip(options: FrameStripOptions): FrameStrip {
 
     const thumbWrap = document.createElement('span');
     thumbWrap.className = 'iris-frame-thumb-image';
-    const canvas = renderFrameThumbnail(preset, options.source, options.initialState.color);
+    const { color } = setFramePreset(options.initialState, preset.id);
+    const canvas = renderFrameThumbnail(preset, options.source, color);
     canvas.classList.add('iris-frame-thumb-canvas');
     thumbWrap.appendChild(canvas);
 
@@ -279,7 +260,12 @@ function buildFrameStrip(options: FrameStripOptions): FrameStrip {
 
   setActive(options.initialActiveId);
 
-  return { container, setActive };
+  function revealActive(): void {
+    const active = list.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (active) revealIn(list, active, 'auto');
+  }
+
+  return { container, setActive, revealActive };
 }
 
 interface ColourRowOptions {
@@ -348,20 +334,7 @@ function buildColourRow(options: ColourRowOptions): ColourRow {
   return { container, setColor, setEnabled };
 }
 
-/**
- * Render a small preview canvas of the source under a given frame
- * preset. The thumbnails fit inside an 80×60 box (matching the filter
- * strip's max), and the source is downscaled to fit. The bake we
- * use here is the same path the chain uses on Save — `bakeFrame` is
- * synchronous-shaped (Promise-returning but resolves immediately),
- * so we render synchronously by reading the resulting canvas
- * bitmap into the thumbnail.
- *
- * For Polaroid the bake output is larger than the input, so the
- * thumbnail's aspect ratio differs from the other presets. We
- * re-letterbox the polaroid output into the same 80×60 box so the
- * strip's row height stays consistent.
- */
+/** The picture in a frame, fitted to 80×60 so every row of the strip is as tall. */
 function renderFrameThumbnail(
   preset: FramePreset,
   source: SourceImage,
@@ -385,25 +358,11 @@ function renderFrameThumbnail(
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  // Render the source + frame at the thumbnail's display size. We
-  // can't reuse `bakeFrame` directly because the bake produces an
-  // output at the frame's full output dimensions; the thumbnail is
-  // a downscale of that. So we approximate by drawing inline.
-  if (preset.id === 'polaroid') {
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, w, h);
-    const shorter = Math.min(source.width, source.height);
-    const innerOffsetX = Math.round(((shorter * 0.05) / out.width) * w);
-    const innerOffsetY = Math.round(((shorter * 0.05) / out.height) * h);
-    const innerW = Math.round((source.width / out.width) * w);
-    const innerH = Math.round((source.height / out.height) * h);
-    ctx.drawImage(source.bitmap, innerOffsetX, innerOffsetY, innerW, innerH);
-  } else {
-    ctx.drawImage(source.bitmap, 0, 0, w, h);
-    if (preset.id !== 'none') {
-      paintInsideFrame(ctx, preset.id, color, w, h);
-    }
-  }
+  const { left, top } = frameInsets(preset.id, source.width, source.height);
+  ctx.scale(w / out.width, h / out.height);
+  ctx.translate(left, top);
+  ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
+  paintFrame(ctx, { presetId: preset.id, color }, source.width, source.height);
 
   return canvas;
 }

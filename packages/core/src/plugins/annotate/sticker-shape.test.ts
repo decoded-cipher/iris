@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { pickShape } from './hit-test.js';
 import {
   createCenteredSticker,
-  mirrorShape,
-  rotateShape,
   STICKER_MIN_SIZE,
   type StickerShape,
   translateShape,
@@ -53,27 +51,6 @@ describe('createCenteredSticker', () => {
 describe('sticker transforms', () => {
   it('translates the box', () => {
     expect(translateShape(makeSticker(), 5, -5)).toMatchObject({ x: 105, y: 45 });
-  });
-
-  it('mirrors the box without flipping the artwork, reversing the spin', () => {
-    const dims = { width: 1000, height: 500 };
-    expect(mirrorShape(makeSticker({ rotation: 30 }), 'horizontal', dims)).toMatchObject({
-      x: 700,
-      y: 50,
-      rotation: 330,
-    });
-    // Upright stays upright after a vertical flip, so a label stays readable.
-    expect(mirrorShape(makeSticker({ rotation: 30 }), 'vertical', dims)).toMatchObject({
-      x: 100,
-      y: 410,
-      rotation: 330,
-    });
-  });
-
-  it('rotates a non-square box about its centre, keeping its own width and height', () => {
-    // Centre (200, 70) in a 1000×500 image; a 90° CW turn maps it to (500-70, 200).
-    const turned = rotateShape(makeSticker(), 1, { width: 1000, height: 500 });
-    expect(turned).toMatchObject({ x: 330, y: 180, width: 200, height: 40, rotation: 90 });
   });
 });
 

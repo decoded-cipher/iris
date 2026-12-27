@@ -1,5 +1,8 @@
 import {
   computeViewport,
+  type Insets,
+  type LaterEdits,
+  NO_INSETS,
   type Size,
   type SourceImage,
   type Viewport,
@@ -11,13 +14,46 @@ export function stagePadding(stage: Size): number {
   return Math.min(32, Math.max(12, Math.round(Math.min(stage.width, stage.height) * 0.06)));
 }
 
-/** Fit an image to the stage and note where it landed (see `ViewportController.shown`). */
-export function stageViewport(stage: Size, image: Size, controller?: ViewportController): Viewport {
+/**
+ * Fit an image and the space around it to the stage; the result is where the image
+ * itself goes. The whole area is noted in `ViewportController.shown`.
+ */
+export function stageViewport(
+  stage: Size,
+  image: Size,
+  controller?: ViewportController,
+  margins: Insets = NO_INSETS,
+): Viewport {
   const dims = { width: stage.width, height: stage.height, padding: stagePadding(stage) };
-  if (!controller) return computeViewport(dims, image);
-  const viewport = controller.computeViewport(dims, image);
-  controller.shown = viewport.displayRect;
-  return viewport;
+  const outer = {
+    width: image.width + margins.left + margins.right,
+    height: image.height + margins.top + margins.bottom,
+  };
+  const { scale, displayRect } = computeViewport(dims, outer, controller?.getTransform());
+  if (controller) controller.shown = displayRect;
+  return {
+    scale,
+    displayRect: {
+      x: displayRect.x + margins.left * scale,
+      y: displayRect.y + margins.top * scale,
+      width: image.width * scale,
+      height: image.height * scale,
+    },
+  };
+}
+
+/** Let the later tools paint over a picture drawn at `viewport`. */
+export function paintLater(
+  ctx: CanvasRenderingContext2D,
+  later: LaterEdits | undefined,
+  { displayRect, scale }: Viewport,
+): void {
+  if (!later || scale <= 0) return;
+  ctx.save();
+  ctx.translate(displayRect.x, displayRect.y);
+  ctx.scale(scale, scale);
+  later.paint(ctx);
+  ctx.restore();
 }
 
 export interface PreviewCanvas {
@@ -42,10 +78,11 @@ export function previewViewportFor(
   container: HTMLElement,
   intrinsic: { width: number; height: number },
   controller?: ViewportController,
+  margins?: Insets,
 ): { viewport: Viewport; stageWidth: number; stageHeight: number } | undefined {
   const rect = container.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return undefined;
-  const viewport = stageViewport(rect, intrinsic, controller);
+  const viewport = stageViewport(rect, intrinsic, controller, margins);
   return { viewport, stageWidth: rect.width, stageHeight: rect.height };
 }
 

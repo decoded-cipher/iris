@@ -1,0 +1,233 @@
+import { expect, type Page, test } from '@playwright/test';
+
+/** Edits made in one tool must survive, follow and stay editable while others are used. */
+
+test.use({
+  baseURL: 'http://localhost:5175',
+  contextOptions: { reducedMotion: 'reduce' },
+});
+
+const IMAGE = { width: 1200, height: 800 };
+type Point = readonly [number, number];
+type FixtureWindow = { openEditor: (o?: object) => void; __lastProcess: File | null };
+
+/** Opens a blue picture with a red patch from (500, 350) to (700, 450). */
+async function open(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.waitForFunction(() => 'openEditor' in window);
+  await page.evaluate(({ width, height }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    ctx.fillStyle = '#4a90d9';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#ff0000';
+    ctx.fillRect(500, 350, 200, 100);
+    (window as unknown as FixtureWindow).openEditor({ src: canvas.toDataURL('image/png') });
+  }, IMAGE);
+  await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).toBeEnabled();
+}
+
+async function goTo(page: Page, tool: string): Promise<void> {
+  const tab = page.locator(`.iris-util-nav-button[data-utility-id="${tool}"]`);
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+}
+
+/** Page position of a pixel of the picture, which fills the stage up to its margin. */
+async function at(page: Page, [x, y]: Point, image = IMAGE): Promise<[number, number]> {
+  const box = await page.locator('.iris-stage').boundingBox();
+  if (!box) throw new Error('no stage');
+  // The same margin as `stagePadding` in packages/ui.
+  const margin = Math.min(32, Math.max(12, Math.round(Math.min(box.width, box.height) * 0.06)));
+  const scale = Math.min(
+    (box.width - margin * 2) / image.width,
+    (box.height - margin * 2) / image.height,
+  );
+  return [
+    box.x + box.width / 2 + (x - image.width / 2) * scale,
+    box.y + box.height / 2 + (y - image.height / 2) * scale,
+  ];
+}
+
+async function drag(page: Page, from: Point, to: Point): Promise<void> {
+  await page.mouse.move(...(await at(page, from)));
+  await page.mouse.down();
+  await page.mouse.move(...(await at(page, to)), { steps: 5 });
+  await page.mouse.up();
+}
+
+async function drawBox(page: Page, from: Point, to: Point): Promise<void> {
+  await goTo(page, 'annotate');
+  await page.locator('.iris-annotate-tool[data-tool="rect"]').click();
+  await drag(page, from, to);
+}
+
+async function redactPatch(page: Page): Promise<void> {
+  await goTo(page, 'redact');
+  await page.locator('.iris-redact-mode[data-mode="solid"]').click();
+  await drag(page, [470, 320], [730, 480]);
+}
+
+interface Saved {
+  readonly width: number;
+  readonly height: number;
+  readonly pixels: number[][];
+  /** How many pixels are still the red of the patch. */
+  readonly red: number;
+}
+
+async function save(page: Page, points: readonly Point[] = []): Promise<Saved> {
+  await page.locator('.iris-button-export').click();
+  await page.waitForFunction(() => (window as unknown as FixtureWindow).__lastProcess);
+  return page.evaluate(async (points) => {
+    const file = (window as unknown as FixtureWindow).__lastProcess as File;
+    const bitmap = await createImageBitmap(file);
+    const { width, height } = bitmap;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    ctx.drawImage(bitmap, 0, 0);
+    const { data } = ctx.getImageData(0, 0, width, height);
+    let red = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const [r = 0, g = 0, b = 0] = [data[i], data[i + 1], data[i + 2]];
+      if (r > 180 && g < 60 && b < 60) red++;
+    }
+    const pixels = points.map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data));
+    return { width, height, pixels, red };
+  }, points);
+}
+
+const isBlue = ([r = 0, , b = 0]: number[] = []): boolean => b > r;
+
+test('a drawing turns with the picture and can still be edited', async ({ page }) => {
+  await open(page);
+  await drawBox(page, [200, 100], [400, 250]);
+  await goTo(page, 'crop');
+  await page.getByRole('button', { name: 'Rotate left' }).click();
+  await goTo(page, 'annotate');
+  await expect(page.locator('.iris-annotate-handle').first()).toBeHidden();
+
+  // Turned left, its centre (300, 175) is at (175, 900) and it is 150 by 200.
+  const turned = { width: 800, height: 1200 };
+  await page.locator('.iris-annotate-tool[data-tool="select"]').click();
+  await page.mouse.click(...(await at(page, [100, 900], turned)));
+  await expect(page.locator('.iris-annotate-handle').first()).toBeVisible();
+
+  const { width, height, pixels } = await save(page, [
+    [100, 900],
+    [250, 900],
+    [175, 800],
+    [175, 900],
+  ]);
+  expect([width, height]).toEqual([800, 1200]);
+  expect(pixels.map(isBlue)).toEqual([false, false, false, true]);
+});
+
+test('text stays text after using other tools', async ({ page }) => {
+  await open(page);
+  await goTo(page, 'annotate');
+  await page.locator('.iris-annotate-tool[data-tool="text"]').click();
+  await page.mouse.click(...(await at(page, [200, 200])));
+  const editor = page.locator('.iris-annotate-text-editor');
+  await expect(editor).toBeFocused();
+  await page.keyboard.type('Hello there');
+  await goTo(page, 'resize');
+  await goTo(page, 'annotate');
+  await page.locator('.iris-annotate-tool[data-tool="text"]').click();
+  await page.mouse.click(...(await at(page, [240, 215])));
+  await expect(editor).toHaveValue('Hello there');
+});
+
+test('a redaction still hides after the picture is flipped and straightened', async ({ page }) => {
+  await open(page);
+  await redactPatch(page);
+  await goTo(page, 'crop');
+  await page.getByRole('button', { name: 'Flip horizontal' }).click();
+  const dial = page.locator('.iris-dial').first();
+  const box = await dial.boundingBox();
+  if (!box) throw new Error('no dial');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 70, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  const { width, red } = await save(page);
+  expect(width).toBeLessThan(IMAGE.width);
+  expect(red).toBe(0);
+});
+
+test('a redaction that was cropped off still hides when the crop is widened again', async ({
+  page,
+}) => {
+  await open(page);
+  await redactPatch(page);
+  await goTo(page, 'crop');
+  await drag(page, [1200, 800], [420, 280]);
+  await goTo(page, 'redact');
+  await goTo(page, 'crop');
+  await page.locator('.iris-history-undo').click();
+  await goTo(page, 'filter');
+  const { width, height, red } = await save(page);
+  expect([width, height]).toEqual([1200, 800]);
+  expect(red).toBe(0);
+});
+
+test('choosing another filter replaces the first one', async ({ page }) => {
+  const pick = (index: number) => page.locator('.iris-filter-thumb').nth(index).click();
+  await open(page);
+  await goTo(page, 'filter');
+  await pick(2);
+  const alone = (await save(page, [[50, 50]])).pixels;
+  await open(page);
+  await goTo(page, 'filter');
+  await pick(4);
+  await goTo(page, 'finetune');
+  await goTo(page, 'filter');
+  await expect(page.locator('.iris-filter-thumb').nth(4)).toHaveAttribute('aria-checked', 'true');
+  await pick(2);
+  expect((await save(page, [[50, 50]])).pixels).toEqual(alone);
+});
+
+test('looking at every tool changes nothing, and nothing carries over', async ({ page }) => {
+  await open(page);
+  await goTo(page, 'frame');
+  await page.locator('.iris-frame-thumb[data-preset-id="polaroid"]').click();
+  await goTo(page, 'filter');
+  await page.locator('.iris-filter-thumb').nth(3).click();
+  const framed = await save(page);
+  expect(framed.height).toBeGreaterThan(IMAGE.height);
+
+  await open(page);
+  for (const tool of ['filter', 'finetune', 'redact', 'annotate', 'frame', 'sticker', 'resize']) {
+    await goTo(page, tool);
+  }
+  await expect(page.locator('.iris-history-undo')).toBeDisabled();
+  await expect(page.locator('.iris-history-revert')).toBeDisabled();
+  const { width, height, pixels } = await save(page, [[50, 50]]);
+  expect([width, height]).toEqual([1200, 800]);
+  expect(pixels).toEqual([[74, 144, 217, 255]]);
+});
+
+test('undo goes back one edit at a time across tools, and Save respects it', async ({ page }) => {
+  await open(page);
+  await drawBox(page, [200, 100], [400, 250]);
+  await goTo(page, 'frame');
+  await page.locator('.iris-frame-thumb[data-preset-id="solidSharp"]').click();
+  await goTo(page, 'crop');
+  const undo = page.locator('.iris-history-undo');
+  await undo.click();
+  await expect(page.locator('.iris-util-nav-button[data-utility-id="frame"]')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await undo.click();
+  await expect(undo).toBeDisabled();
+  const { pixels } = await save(page, [
+    [3, 3],
+    [200, 175],
+  ]);
+  expect(pixels.map(isBlue)).toEqual([true, true]);
+});

@@ -43,6 +43,8 @@ export interface CoordInputsOptions {
    * via `replaceShape` and emits a commit. Keeping the helper
    * store-free means the row's tests don't need to thread a store.
    */
+  /** See `AnnotateState.unit`. */
+  readonly unit?: number;
   onShapeChanged(shape: Shape): void;
 }
 
@@ -169,7 +171,7 @@ export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle
       input.step = '1';
       input.inputMode = 'numeric';
       if (spec.min !== undefined) input.min = String(spec.min);
-      if (spec.max !== undefined) input.max = String(spec.max);
+      if (spec.max !== undefined) input.max = String(Math.round(spec.max * (options.unit ?? 1)));
       input.setAttribute('aria-label', `${spec.label} (${spec.unit ?? 'pixels'})`);
       input.addEventListener('change', onAnyInputChange);
       input.addEventListener('keydown', onInputKeyDown);
@@ -256,7 +258,7 @@ export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle
     if (!activeShape || !activeKind) return;
     const edit = readCurrentEdit(activeShape);
     if (edit) {
-      const updated = applyCoordEdit(activeShape, edit);
+      const updated = applyCoordEdit(activeShape, edit, options.unit);
       if (!isSameShape(updated, activeShape)) {
         activeShape = updated;
         options.onShapeChanged(updated);
@@ -386,7 +388,7 @@ function fieldsFor(kind: CoordKind): ReadonlyArray<FieldSpec> {
  * before writing to the store. The function is total over the shape
  * union so the caller doesn't need to re-narrow.
  */
-export function applyCoordEdit(shape: Shape, edit: ShapeCoordEdit): Shape {
+export function applyCoordEdit(shape: Shape, edit: ShapeCoordEdit, unit = 1): Shape {
   switch (shape.kind) {
     case 'rect': {
       if (edit.kind !== 'rect') return shape;
@@ -394,8 +396,8 @@ export function applyCoordEdit(shape: Shape, edit: ShapeCoordEdit): Shape {
         ...shape,
         x: edit.x,
         y: edit.y,
-        width: edit.width,
-        height: edit.height,
+        width: Math.max(1, edit.width),
+        height: Math.max(1, edit.height),
       };
       return next;
     }
@@ -405,8 +407,8 @@ export function applyCoordEdit(shape: Shape, edit: ShapeCoordEdit): Shape {
         ...shape,
         x: edit.x,
         y: edit.y,
-        width: edit.width,
-        height: edit.height,
+        width: Math.max(1, edit.width),
+        height: Math.max(1, edit.height),
       };
       return next;
     }
@@ -426,7 +428,7 @@ export function applyCoordEdit(shape: Shape, edit: ShapeCoordEdit): Shape {
         ...shape,
         x: edit.x,
         y: edit.y,
-        size: Math.min(EMOJI_MAX_SIZE, Math.max(EMOJI_MIN_SIZE, edit.size)),
+        size: Math.min(EMOJI_MAX_SIZE * unit, Math.max(EMOJI_MIN_SIZE, edit.size)),
         rotation: normalizeAngle(edit.rotation),
       };
       return next;

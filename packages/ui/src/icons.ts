@@ -13,7 +13,6 @@ import {
   Bold as BoldIcon,
   BringToFront,
   Check as CheckIcon,
-  ChevronDown,
   Circle as CircleIcon,
   X as CloseIcon,
   CopyPlus,
@@ -110,7 +109,6 @@ export type IconName =
   | 'plus'
   | 'flipHorizontal'
   | 'flipVertical'
-  | 'chevronDown'
   | 'settings'
   | 'keyboard'
   | 'bold'
@@ -186,8 +184,6 @@ function resolve(name: IconName): IconNode {
       return FlipHorizontal2 as IconNode;
     case 'flipVertical':
       return FlipVertical2 as IconNode;
-    case 'chevronDown':
-      return ChevronDown as IconNode;
     case 'settings':
       return SettingsIcon as IconNode;
     case 'keyboard':

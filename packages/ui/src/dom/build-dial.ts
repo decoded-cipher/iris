@@ -97,7 +97,8 @@ export function buildDial(options: DialOptions): Dial {
       container.removeEventListener('pointermove', onMove);
       container.removeEventListener('pointerup', onEnd);
       container.removeEventListener('pointercancel', onEnd);
-      if (value !== from) options.onCommit();
+      // Even when the drag ends where it began: the caller tracks each drag's start.
+      options.onCommit();
     };
     container.addEventListener('pointermove', onMove);
     container.addEventListener('pointerup', onEnd);

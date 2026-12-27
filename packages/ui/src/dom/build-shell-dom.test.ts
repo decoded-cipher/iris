@@ -21,11 +21,14 @@ describe('buildShellDom', () => {
     expect(match).toBe(dom.closeButton);
   });
 
-  it('places the export button + inner span pair inside the export group', () => {
+  it('gives the export button its full label, and a short one for phones', () => {
     const dom = buildShellDom({ exportLabel: 'Save and close' });
     expect(dom.exportButton.classList.contains('iris-button-export')).toBe(true);
-    const inner = dom.exportButton.querySelector('.iris-button-inner');
-    expect(inner?.textContent).toBe('Save and close');
+    expect(dom.exportButton.getAttribute('aria-label')).toBe('Save and close');
+    expect(dom.exportButton.querySelector('.iris-export-label')?.textContent).toBe(
+      'Save and close',
+    );
+    expect(dom.exportButton.querySelector('.iris-export-label-short')?.textContent).toBe('Save');
   });
 
   it('emits the layout containers under the iris-root', () => {
@@ -84,14 +87,9 @@ describe('buildShellDom', () => {
     expect(a.titleId).not.toBe(b.titleId);
   });
 
-  it('pairs the export button with an output-settings caret', () => {
-    const dom = buildShellDom({ exportLabel: 'Save and close' });
-    expect(dom.outputSettingsButton.classList.contains('iris-button-output-settings')).toBe(true);
-    expect(dom.outputSettingsButton.getAttribute('aria-haspopup')).toBe('dialog');
-    expect(dom.outputSettingsButton.getAttribute('aria-expanded')).toBe('false');
-    // Both buttons share the same group container so they read as a split button.
-    const group = dom.exportButton.parentElement;
-    expect(group?.classList.contains('iris-export-group')).toBe(true);
-    expect(group?.contains(dom.outputSettingsButton)).toBe(true);
+  it('announces that the gear opens a panel', () => {
+    const { settingsButton } = buildShellDom({ exportLabel: 'Save' });
+    expect(settingsButton.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(settingsButton.getAttribute('aria-expanded')).toBe('false');
   });
 });

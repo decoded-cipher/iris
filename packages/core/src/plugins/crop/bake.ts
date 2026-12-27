@@ -1,5 +1,5 @@
-import { createBakeCanvas } from '../../canvas/bake-canvas.js';
-import { type Rect, roundRect } from '../../geometry/rect.js';
+import { createBakeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js';
+import { type Rect, roundRect, type Size } from '../../geometry/rect.js';
 import type { SourceImage } from '../utility.js';
 
 export interface CropBakeInput {
@@ -7,29 +7,25 @@ export interface CropBakeInput {
   readonly rect: Rect;
 }
 
-/**
- * Apply a crop and return a SourceImage at the crop's pixel size. The
- * rect is rounded and clamped against the source so an oversized rect
- * doesn't crash — we draw what fits.
- */
-export function bakeCrop(source: SourceImage, input: CropBakeInput): SourceImage {
-  const rounded = roundRect(input.rect);
-  const x = clamp(rounded.x, 0, source.width);
-  const y = clamp(rounded.y, 0, source.height);
-  const w = clamp(rounded.width, 1, source.width - x);
-  const h = clamp(rounded.height, 1, source.height - y);
+/** The whole pixels a crop keeps of an image of size `bounds`. */
+export function cropPixels(rect: Rect, bounds: Size): Rect {
+  const rounded = roundRect(rect);
+  const x = clamp(rounded.x, 0, bounds.width);
+  const y = clamp(rounded.y, 0, bounds.height);
+  return {
+    x,
+    y,
+    width: clamp(rounded.width, 1, bounds.width - x),
+    height: clamp(rounded.height, 1, bounds.height - y),
+  };
+}
 
-  const bake = createBakeCanvas(w, h);
-  if (bake.kind === 'offscreen') {
-    const ctx = bake.canvas.getContext('2d');
-    if (!ctx) throw new Error('2D canvas context is not available');
-    ctx.drawImage(source.bitmap, x, y, w, h, 0, 0, w, h);
-    return { bitmap: bake.canvas, width: w, height: h, mimeType: source.mimeType };
-  }
-  const ctx = bake.canvas.getContext('2d');
-  if (!ctx) throw new Error('2D canvas context is not available');
-  ctx.drawImage(source.bitmap, x, y, w, h, 0, 0, w, h);
-  return { bitmap: bake.canvas, width: w, height: h, mimeType: source.mimeType };
+export function bakeCrop(source: SourceImage, input: CropBakeInput): SourceImage {
+  const { x, y, width, height } = cropPixels(input.rect, source);
+  const bake = createBakeCanvas(width, height);
+  const ctx = getBakeContext2D(bake);
+  ctx.drawImage(source.bitmap, x, y, width, height, 0, 0, width, height);
+  return { bitmap: bake.canvas, width, height, mimeType: source.mimeType };
 }
 
 function clamp(n: number, lo: number, hi: number): number {

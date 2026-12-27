@@ -49,6 +49,7 @@ export {
   translateClampedRect,
 } from './geometry/rect.js';
 export {
+  type EditsOf,
   HISTORY_MAX_ENTRIES,
   History,
   type SessionSnapshot,
@@ -72,7 +73,16 @@ export {
   resolveOutputMime,
 } from './pipeline/encode.js';
 export { copyJpegExif } from './pipeline/exif.js';
-export { type ChainLink, runUtilityChain } from './pipeline/run-chain.js';
+export { type Followed, followPlacement } from './placement/follow.js';
+export {
+  isOnFrame,
+  moveRegion,
+  moveShape,
+  type Placement,
+  type PlacementInput,
+  placementOf,
+  samePlacement,
+} from './placement/placement.js';
 export {
   bringShapeToFront,
   duplicateShape,
@@ -122,11 +132,13 @@ export {
   createCenteredShape,
   createCenteredSticker,
   DEFAULT_FONT_KEY,
+  DEFAULT_HIGHLIGHT_COLOR,
   DEFAULT_PALETTE_COLOR,
   DEFAULT_STROKE_WIDTH,
   defaultEmojiSize,
   defaultStylePalette,
   deleteShape,
+  drawingUnit,
   type EllipseShape,
   EMOJI_MAX_SIZE,
   EMOJI_MIN_SIZE,
@@ -134,7 +146,7 @@ export {
   FREEHAND_DEFAULT_STROKE,
   type FreehandShape,
   findShape,
-  HIGHLIGHT_DEFAULT_COLOR,
+  HIGHLIGHT_ALPHA,
   HIGHLIGHT_DEFAULT_STROKE,
   type HighlightShape,
   initialAnnotateState,
@@ -143,14 +155,12 @@ export {
   type KeyboardPlaceableKind,
   type KeyboardPlaceableShape,
   mintShapeId,
-  mirrorShape,
   normaliseRectExtent,
   normalizeAngle,
   normalizeTextShape,
   type PathShape,
   type RectShape,
   replaceShape,
-  rotateShape,
   type Shape,
   type ShapeKind,
   STICKER_MIN_SIZE,
@@ -165,7 +175,6 @@ export {
   type TextFontStyle,
   type TextFontWeight,
   type TextShape,
-  transformShapes,
   translateShape,
 } from './plugins/annotate/state.js';
 export {
@@ -178,6 +187,7 @@ export {
   layoutTextLines,
   lineOffset,
   type MeasureLine,
+  measureTextLine,
   TEXT_LINE_HEIGHT,
   type TextLayout,
   textLines,
@@ -228,8 +238,9 @@ export {
   applyClarity,
   applyFinetuneLutAndSaturation,
   applyFinetuneToImageData,
-  boxBlur3x3,
+  boxBlur,
   buildFinetuneLut,
+  clarityRadius,
   type RasterImage,
 } from './plugins/finetune/math.js';
 export {
@@ -253,7 +264,14 @@ export {
   isFlipNoOp,
   toggleFlip,
 } from './plugins/flip/state.js';
-export { bakeFrame, frameOutputSize, paintInsideFrame } from './plugins/frame/bake.js';
+export {
+  bakeFrame,
+  frameInsets,
+  frameOutputSize,
+  type Insets,
+  NO_INSETS,
+  paintFrame,
+} from './plugins/frame/bake.js';
 export {
   DEFAULT_FRAME_STATE,
   FRAME_PRESET_IDS,
@@ -284,23 +302,18 @@ export {
   type InitialRedactStateInput,
   initialRedactState,
   mintRegionId,
-  mirrorRegions as mirrorRedactRegions,
   normaliseRegionExtent as normaliseRedactExtent,
   REDACT_MODES,
   type RedactMode,
   type RedactRegion,
   type RedactState,
-  regionBoundingBox,
   replaceRegion as replaceRedactRegion,
-  revalidateAgainstBounds as revalidateRedactAgainstBounds,
-  rotateRegions as rotateRedactRegions,
   selectedRegionOf as selectedRedactRegionOf,
   selectRegion as selectRedactRegion,
   setCurrentColor as setRedactCurrentColor,
   setCurrentMode as setRedactCurrentMode,
   setRegionColor as setRedactRegionColor,
   setRegionMode as setRedactRegionMode,
-  translateRegions as translateRedactRegions,
 } from './plugins/redact/state.js';
 export { bakeResize } from './plugins/resize/bake.js';
 export {
@@ -333,6 +346,7 @@ export {
 } from './plugins/rotate/state.js';
 export type {
   EditorEvents,
+  LaterEdits,
   SourceImage,
   UtilityContext,
   UtilityHandle,

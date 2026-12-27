@@ -1,0 +1,127 @@
+.iris-settings-popover .iris-nested-surface {
+  width: 320px;
+}
+
+.iris-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: var(--iris-text-size);
+}
+
+.iris-settings-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--iris-control-height);
+}
+
+.iris-settings-label {
+  color: var(--iris-muted);
+  font-weight: 500;
+}
+
+.iris-settings-format {
+  height: var(--iris-control-height);
+  padding: 0 8px;
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
+  background: rgb(var(--color-background));
+  color: rgb(var(--color-foreground));
+  font: inherit;
+}
+
+.iris-settings-format:focus-visible {
+  outline: none;
+  border-color: rgb(var(--color-foreground));
+  box-shadow: var(--iris-focus-shadow);
+}
+
+.iris-settings-quality {
+  width: 100%;
+}
+
+.iris-settings-readout {
+  min-width: 26px;
+  color: var(--iris-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.iris-settings-hint {
+  margin: -8px 0 0;
+  color: var(--iris-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.iris-settings-row + .iris-settings-hint {
+  padding-left: 68px;
+}
+
+.iris-settings-toggle + .iris-settings-hint {
+  padding-left: 26px;
+}
+
+.iris-settings-hint:empty {
+  display: none;
+}
+
+.iris-settings-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.iris-settings-toggle input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: rgb(var(--color-foreground));
+}
+
+.iris-settings-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--iris-border);
+}
+
+.iris-settings-reset,
+.iris-settings-done {
+  height: var(--iris-control-height);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--iris-radius);
+  background: transparent;
+  color: var(--iris-muted);
+  font: inherit;
+  cursor: pointer;
+  transition: var(--iris-transition);
+}
+
+.iris-settings-reset:hover {
+  background: var(--iris-soft);
+  color: rgb(var(--color-foreground));
+}
+
+.iris-settings-done {
+  background: rgb(var(--color-foreground));
+  color: rgb(var(--color-background));
+  font-weight: 600;
+}
+
+.iris-settings-done:hover {
+  background: rgba(var(--color-foreground), 0.88);
+}
+
+.iris-settings-reset:focus-visible,
+.iris-settings-done:focus-visible {
+  outline: none;
+  box-shadow: var(--iris-focus-shadow);
+}

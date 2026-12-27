@@ -24,7 +24,6 @@ import {
   decimatePoints,
   type EllipseShape,
   type FreehandShape,
-  HIGHLIGHT_DEFAULT_COLOR,
   HIGHLIGHT_DEFAULT_STROKE,
   type HighlightShape,
   mintShapeId,
@@ -88,7 +87,17 @@ export interface ToolGestureContext {
   setLiveShape(shape: Shape | null): void;
   /** Emit the editor's history-commit signal. */
   commit(): void;
+  /** Display pixels per image pixel. */
+  getScale?(): number;
 }
+
+/** `pixels` on screen as a distance in the image; 1:1 while the stage has no size. */
+export function onScreen(ctx: ToolGestureContext, pixels: number): number {
+  return pixels / (ctx.getScale?.() || 1);
+}
+
+/** A drag shorter than this, in display pixels, is a click. */
+export const CLICK_SLOP = 3;
 
 export function startRectGesture(ctx: ToolGestureContext, origin: PointerEvent): DragHandlers {
   const startImage = ctx.toImageSpace(origin);
@@ -123,7 +132,8 @@ export function startRectGesture(ctx: ToolGestureContext, origin: PointerEvent):
       });
       ctx.setLiveShape(null);
       // Drop zero-extent gestures (a click that didn't drag).
-      if (extent.width < 2 || extent.height < 2) return;
+      const slop = onScreen(ctx, CLICK_SLOP);
+      if (extent.width < slop || extent.height < slop) return;
       const shape: RectShape = {
         id,
         kind: 'rect',
@@ -173,7 +183,8 @@ export function startEllipseGesture(ctx: ToolGestureContext, origin: PointerEven
         height: lastImage.y - startImage.y,
       });
       ctx.setLiveShape(null);
-      if (extent.width < 2 || extent.height < 2) return;
+      const slop = onScreen(ctx, CLICK_SLOP);
+      if (extent.width < slop || extent.height < slop) return;
       const shape: EllipseShape = {
         id,
         kind: 'ellipse',
@@ -224,9 +235,7 @@ export function startArrowGesture(
       ctx.setLiveShape(null);
       const dx = lastImage.x - startImage.x;
       const dy = lastImage.y - startImage.y;
-      // Arrow needs at least a few image-space pixels of length to
-      // be meaningful; otherwise it's a click.
-      if (dx * dx + dy * dy < 16) return;
+      if (Math.hypot(dx, dy) < onScreen(ctx, CLICK_SLOP)) return;
       const shape: ArrowShape = {
         id,
         kind: 'arrow',
@@ -274,8 +283,10 @@ export function startFreehandGesture(
   let lastWasShift = false;
   let lastConstrainedEnd: Point = startImage;
   const isHighlight = options.kind === 'highlight';
-  const color = isHighlight ? HIGHLIGHT_DEFAULT_COLOR : state.currentStyle.color;
-  const strokeWidth = isHighlight ? HIGHLIGHT_DEFAULT_STROKE : state.currentStyle.strokeWidth;
+  const color = isHighlight ? state.currentStyle.highlightColor : state.currentStyle.color;
+  const strokeWidth = isHighlight
+    ? HIGHLIGHT_DEFAULT_STROKE * (state.unit ?? 1)
+    : state.currentStyle.strokeWidth;
 
   function paint(points: ReadonlyArray<Point>): void {
     const draft: FreehandShape | HighlightShape = {
@@ -315,7 +326,7 @@ export function startFreehandGesture(
         if (a && b) {
           const dx = b.x - a.x;
           const dy = b.y - a.y;
-          if (dx * dx + dy * dy < 4) return;
+          if (Math.hypot(dx, dy) < onScreen(ctx, CLICK_SLOP)) return;
         }
       }
       const shape: FreehandShape | HighlightShape = {
@@ -351,14 +362,18 @@ export function startBodyMoveGesture(
 ): DragHandlers {
   const startImage = ctx.toImageSpace(origin);
   ctx.store.update((current) => selectShape(current, shapeId));
+  let dragged = false;
   return {
     onMove(point) {
       const here = ctx.toImageSpace(point);
+      const distance = Math.hypot(here.x - startImage.x, here.y - startImage.y);
+      dragged ||= distance >= onScreen(ctx, CLICK_SLOP);
+      if (!dragged) return;
       const moved = translate(initialShape, here.x - startImage.x, here.y - startImage.y);
       replace(moved);
     },
     onCommit() {
-      ctx.commit();
+      if (dragged) ctx.commit();
     },
     onCancel() {
       replace(initialShape);

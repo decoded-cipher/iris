@@ -21,6 +21,7 @@ import {
   type ArrowShape,
   boundingBoxOf,
   type EmojiShape,
+  normaliseRectExtent,
   normalizeAngle,
   type Rect,
   rectFromHandleDrag,
@@ -285,7 +286,7 @@ function startHandleResizeGesture(
   return {
     onMove(point) {
       const image = ctx.toImageSpace(point);
-      const next = applyHandleDrag(initial, direction, image);
+      const next = applyHandleDrag(initial, direction, image, state.unit);
       if (next) ctx.store.update((cur) => replaceShape(cur, next));
     },
     onCommit() {
@@ -305,6 +306,7 @@ export function applyHandleDrag(
   shape: Shape,
   direction: SelectionHandle,
   image: { x: number; y: number },
+  unit = 1,
 ): Shape | null {
   switch (shape.kind) {
     case 'rect':
@@ -315,11 +317,14 @@ export function applyHandleDrag(
         width: shape.width,
         height: shape.height,
       };
-      const next = rectFromHandleDrag(box, direction, image);
-      // We allow negative width/height during the drag; the next
-      // commit normalises. Keeping it un-normalised mid-drag makes
-      // the live preview match what the user is doing on screen.
-      return { ...shape, x: next.x, y: next.y, width: next.width, height: next.height };
+      const next = normaliseRectExtent(rectFromHandleDrag(box, direction, image));
+      return {
+        ...shape,
+        x: next.x,
+        y: next.y,
+        width: Math.max(1, next.width),
+        height: Math.max(1, next.height),
+      };
     }
     case 'arrow': {
       const arrow = shape as ArrowShape;
@@ -338,7 +343,7 @@ export function applyHandleDrag(
       // unreachable; return unchanged for exhaustiveness.
       return shape;
     case 'emoji':
-      return resizeEmojiFromCorner(shape, direction, image);
+      return resizeEmojiFromCorner(shape, direction, image, unit);
     case 'sticker':
       return resizeStickerFromCorner(shape, direction, image);
     case 'freehand':

@@ -14,11 +14,8 @@ export interface ShellDom {
   readonly utilToolbar: HTMLElement;
   readonly utilMain: HTMLElement;
   readonly closeButton: HTMLButtonElement;
-  /** Gear icon — opens the Preferences modal. */
-  readonly prefsButton: HTMLButtonElement;
+  readonly settingsButton: HTMLButtonElement;
   readonly exportButton: HTMLButtonElement;
-  /** Caret next to Save — opens the output-format popover; the Save button itself bypasses it. */
-  readonly outputSettingsButton: HTMLButtonElement;
   /** Visually-hidden polite live region for one-shot announcements. */
   readonly liveRegion: HTMLElement;
   readonly titleId: string;
@@ -80,13 +77,14 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   closeButton.className = 'iris-bar-button iris-button-close';
   closeButton.innerHTML = icon('close');
 
-  const prefsButton = document.createElement('button');
-  prefsButton.type = 'button';
-  prefsButton.title = 'Preferences';
-  prefsButton.setAttribute('aria-label', 'Open editor preferences');
-  prefsButton.setAttribute('aria-haspopup', 'dialog');
-  prefsButton.className = 'iris-bar-button iris-button-prefs';
-  prefsButton.innerHTML = icon('settings');
+  const settingsButton = document.createElement('button');
+  settingsButton.type = 'button';
+  settingsButton.title = 'Settings';
+  settingsButton.setAttribute('aria-label', 'Settings');
+  settingsButton.setAttribute('aria-haspopup', 'dialog');
+  settingsButton.setAttribute('aria-expanded', 'false');
+  settingsButton.className = 'iris-bar-button iris-button-settings';
+  settingsButton.innerHTML = icon('settings');
 
   const root = document.createElement('div');
   root.className = 'iris-root';
@@ -121,30 +119,23 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   const utilToolbar = document.createElement('div');
   utilToolbar.className = 'iris-util-toolbar';
 
-  const exportGroup = document.createElement('div');
-  exportGroup.className = 'iris-export-group';
-
   const exportButton = document.createElement('button');
   exportButton.type = 'button';
   exportButton.className = 'iris-button-export';
-  const exportInner = document.createElement('span');
-  exportInner.className = 'iris-button-inner';
-  exportInner.textContent = options.exportLabel;
-  exportButton.appendChild(exportInner);
+  exportButton.setAttribute('aria-label', options.exportLabel);
+  // Phones show the short label (see mobile.css).
+  for (const [className, label] of [
+    ['iris-export-label', options.exportLabel],
+    ['iris-export-label-short', 'Save'],
+  ] as const) {
+    const span = document.createElement('span');
+    span.className = className;
+    span.textContent = label;
+    exportButton.appendChild(span);
+  }
 
-  const outputSettingsButton = document.createElement('button');
-  outputSettingsButton.type = 'button';
-  outputSettingsButton.className = 'iris-button-output-settings';
-  outputSettingsButton.title = 'Output settings';
-  outputSettingsButton.setAttribute('aria-label', 'Output settings (format and quality)');
-  outputSettingsButton.setAttribute('aria-haspopup', 'dialog');
-  outputSettingsButton.setAttribute('aria-expanded', 'false');
-  outputSettingsButton.innerHTML = icon('chevronDown');
-
-  exportGroup.appendChild(exportButton);
-  exportGroup.appendChild(outputSettingsButton);
   barStart.appendChild(closeButton);
-  barEnd.append(prefsButton, exportGroup);
+  barEnd.append(settingsButton, exportButton);
   topBar.append(barStart, barCenter, barEnd);
 
   // aria-atomic so screen readers read the whole message, not just diffed tokens.
@@ -178,9 +169,8 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
     utilToolbar,
     utilMain,
     closeButton,
-    prefsButton,
+    settingsButton,
     exportButton,
-    outputSettingsButton,
     liveRegion,
     titleId,
   };

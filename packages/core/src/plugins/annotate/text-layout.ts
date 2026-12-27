@@ -10,6 +10,7 @@
  * where `measureText` returns 0.
  */
 
+import { cssFontString } from './fonts.js';
 import type { TextShape } from './state.js';
 
 /** Line-height multiple of the font size. Shared by layout and bake. */
@@ -53,6 +54,19 @@ export function layoutTextLines(shape: TextShape, measure: MeasureLine): TextLay
  */
 export function estimateLineWidth(line: string, fontSize: number): number {
   return line.length * fontSize * 0.55;
+}
+
+let measuringContext: OffscreenCanvasRenderingContext2D | null | undefined;
+
+/** Rendered width of a line, or the estimate where there is no canvas (jsdom). */
+export function measureTextLine(line: string, shape: TextShape): number {
+  if (measuringContext === undefined) {
+    measuringContext =
+      typeof OffscreenCanvas === 'undefined' ? null : new OffscreenCanvas(1, 1).getContext('2d');
+  }
+  if (!measuringContext) return estimateLineWidth(line, shape.fontSize);
+  measuringContext.font = cssFontString(shape);
+  return measuringContext.measureText(line).width;
 }
 
 /**

@@ -5,22 +5,25 @@ import {
   type FilterPresetId,
   type FinetuneState,
   findActivePreset,
+  type LaterEdits,
   type SourceImage,
   type Store,
+  type UtilityContext,
   type ViewportController,
 } from 'inovus-iris-core';
-import { buildPreviewCanvas, previewViewportFor } from '../../canvas/preview-canvas.js';
-import { buildFinetunePreviewPipeline } from '../finetune/preview.js';
+import { revealIn } from '../../dom/reveal.js';
+import { mountToneStage } from '../finetune/tone-stage.js';
 import { buildThumbnailCache, computeThumbnailDims, type ThumbnailCache } from './thumbnails.js';
 
 export interface MountFilterOptions {
   readonly stageHost: HTMLElement;
   readonly utilHost: HTMLElement;
-  /** Upstream-baked source (same input as the finetune tab — filter shares finetune's slot). */
   readonly source: SourceImage;
-  /** Shared store with finetune; clicking a thumbnail writes here. */
+  /** Holds the chosen preset's adjustments. */
   readonly store: Store<FinetuneState>;
   readonly viewport?: ViewportController;
+  readonly later?: LaterEdits | undefined;
+  readonly tones?: UtilityContext['tones'];
   readonly onCommit?: () => void;
 }
 
@@ -29,24 +32,22 @@ export interface MountFilterHandle {
 }
 
 export function mountFilterUtility(options: MountFilterOptions): MountFilterHandle {
-  const { stageHost, utilHost, source, store, viewport: controller } = options;
+  const { stageHost, utilHost, source, store, later, tones } = options;
   const commit = options.onCommit ?? noop;
 
-  // Mirror of the finetune-tab preview so switching tabs doesn't change what's on screen.
-  const preview = buildPreviewCanvas();
-  stageHost.appendChild(preview.container);
-  const pipeline = buildFinetunePreviewPipeline({
-    canvas: preview.canvas,
-    sourceBitmap: source.bitmap,
+  const stage = mountToneStage({
+    stageHost,
+    source,
+    viewport: options.viewport,
+    later,
+    states: () => [...(tones?.before ?? []), store.get(), ...(tones?.after ?? [])],
   });
 
-  // Upstream-baked source is fixed for this mount, so the seven thumbnails generate once.
   const dims = computeThumbnailDims({ width: source.width, height: source.height });
-  const dpr = Math.max(1, window.devicePixelRatio || 1);
   const thumbnailCache = buildThumbnailCache({
     source: source.bitmap,
     dims,
-    dpr,
+    dpr: Math.max(1, window.devicePixelRatio || 1),
   });
 
   const strip = buildFilterStrip({
@@ -54,89 +55,27 @@ export function mountFilterUtility(options: MountFilterOptions): MountFilterHand
     thumbnailCache,
     dims,
     onPresetClick: (preset) => {
-      const current = store.get();
-      const isActiveNow = findActivePreset(current)?.id === preset.id;
-      if (isActiveNow && preset.id !== 'none') {
-        // Click-to-deselect → all-zeros. Without it, clearing a filter requires dragging sliders back.
-        store.update(() => DEFAULT_FINETUNE_STATE);
-        commit();
-        return;
-      }
-      store.update(() => preset.state);
+      // Pressing the active filter again turns it off.
+      const active = findActivePreset(store.get())?.id === preset.id;
+      store.update(() => (active ? DEFAULT_FINETUNE_STATE : preset.state));
       commit();
     },
   });
   utilHost.appendChild(strip.container);
 
-  let upstreamSize = { width: 0, height: 0 };
-
-  function repaint(): void {
-    const v = previewViewportFor(
-      preview.container,
-      { width: source.width, height: source.height },
-      controller,
-    );
-    if (!v) return;
-    const display = v.viewport.displayRect;
-    const pxW = Math.max(1, Math.round(display.width * dpr));
-    const pxH = Math.max(1, Math.round(display.height * dpr));
-
-    preview.canvas.style.width = `${display.width}px`;
-    preview.canvas.style.height = `${display.height}px`;
-    preview.canvas.style.position = 'absolute';
-    preview.canvas.style.left = `${display.x}px`;
-    preview.canvas.style.top = `${display.y}px`;
-
-    // Skip the heavy pixel-grid rebuild during a pinch; CSS interp covers it, post-gesture repaint sharpens.
-    const pinching = controller?.getPinching() ?? false;
-    if (!pinching && (upstreamSize.width !== pxW || upstreamSize.height !== pxH)) {
-      upstreamSize = { width: pxW, height: pxH };
-      pipeline.rebuild(pxW, pxH);
-    }
-
-    pipeline.paint(store.get());
-  }
-
-  function syncStripActive(state: FinetuneState): void {
-    const activeId = findActivePreset(state)?.id;
-    strip.setActive(activeId);
-  }
-
-  syncStripActive(store.get());
-  repaint();
-
-  const resizeObserver = new ResizeObserver(() => repaint());
-  resizeObserver.observe(preview.container);
-
-  let viewportRafScheduled = false;
-  const unsubscribeViewport = controller?.subscribe(() => {
-    if (viewportRafScheduled) return;
-    viewportRafScheduled = true;
-    requestAnimationFrame(() => {
-      viewportRafScheduled = false;
-      repaint();
-    });
-  });
-
-  let rafScheduled = false;
+  const syncActive = (state: FinetuneState): void => strip.setActive(findActivePreset(state)?.id);
+  syncActive(store.get());
+  strip.revealActive();
   const unsubscribe = store.subscribe((next) => {
-    syncStripActive(next);
-    if (rafScheduled) return;
-    rafScheduled = true;
-    requestAnimationFrame(() => {
-      rafScheduled = false;
-      pipeline.paint(store.get());
-    });
+    syncActive(next);
+    stage.schedule();
   });
 
   return {
     destroy() {
       unsubscribe();
-      unsubscribeViewport?.();
-      resizeObserver.disconnect();
-      pipeline.dispose();
+      stage.destroy();
       thumbnailCache.dispose();
-      preview.container.remove();
       strip.container.remove();
     },
   };
@@ -152,6 +91,8 @@ interface FilterStripOptions {
 interface FilterStrip {
   readonly container: HTMLDivElement;
   setActive(id: FilterPresetId | undefined): void;
+  /** Scroll the active filter into view. */
+  revealActive(): void;
 }
 
 function buildFilterStrip(options: FilterStripOptions): FilterStrip {
@@ -206,6 +147,10 @@ function buildFilterStrip(options: FilterStripOptions): FilterStrip {
 
   return {
     container,
+    revealActive() {
+      const active = list.querySelector<HTMLElement>('[aria-checked="true"]');
+      if (active) revealIn(list, active, 'auto');
+    },
     setActive(id) {
       for (const [presetId, button] of buttons) {
         const isActive = presetId === id;

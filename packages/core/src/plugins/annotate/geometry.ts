@@ -1,21 +1,17 @@
 import type { Rect } from '../../geometry/rect.js';
 import { assertNever, normalizeTextShape, type Shape } from './state.js';
-import { estimateLineWidth, layoutTextLines } from './text-layout.js';
+import { layoutTextLines, measureTextLine } from './text-layout.js';
 
 /**
  * Axis-aligned bounding box in image-space pixels. `shape.x, shape.y` is the
  * text block's top-left for every `textAlign` (alignment justifies lines within
- * the block, it doesn't move the origin), so the box origin is the anchor. A
- * font-metric estimate is used here (jsdom's `measureText` returns 0); the
- * renderer measures real text at paint time.
+ * the block, it doesn't move the origin), so the box origin is the anchor.
  */
 export function boundingBoxOf(shape: Shape): Rect {
   switch (shape.kind) {
     case 'text': {
       const text = normalizeTextShape(shape);
-      const { width, height } = layoutTextLines(text, (line) =>
-        estimateLineWidth(line, text.fontSize),
-      );
+      const { width, height } = layoutTextLines(text, (line) => measureTextLine(line, text));
       return { x: text.x, y: text.y, width, height };
     }
     case 'rect':

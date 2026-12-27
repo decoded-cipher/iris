@@ -106,15 +106,17 @@ export function resizeEmojiFromCorner(
   shape: EmojiShape,
   direction: SelectionHandle,
   image: Vec,
+  unit = 1,
 ): EmojiShape {
   if (!isCorner(direction)) return shape;
   const box = { x: shape.x, y: shape.y, width: shape.size, height: shape.size };
   const drag = cornerDrag(box, shape.rotation, direction, image);
   const dx = drag.dragSignX * drag.local.x;
   const dy = drag.dragSignY * drag.local.y;
-  // Clamp to [MIN, MAX]: the upper bound keeps the OS-font glyph within its
-  // native bitmap strike so it stays crisp rather than upscaled (see #31).
-  const size = Math.min(EMOJI_MAX_SIZE, Math.max(EMOJI_MIN_SIZE, Math.round(Math.max(dx, dy))));
+  const size = Math.min(
+    EMOJI_MAX_SIZE * unit,
+    Math.max(EMOJI_MIN_SIZE, Math.round(Math.max(dx, dy))),
+  );
   const origin = anchoredOrigin(drag, size, size, shape.rotation);
   return { ...shape, x: origin.x, y: origin.y, size };
 }

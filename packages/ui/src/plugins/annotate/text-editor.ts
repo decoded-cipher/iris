@@ -17,7 +17,7 @@
  * Lifecycle:
  *   - `open(shape, viewport)`: position over the shape, prefill, focus, caret at
  *     end. Each input reports `.value` via `onInput`. Enter inserts a newline
- *     (native); Cmd/Ctrl+Enter (or a click outside) commits; Escape cancels.
+ *     (native); Escape, Cmd/Ctrl+Enter or a click outside commits.
  *   - `close()`: hide the editor and blur it.
  *
  * The caller commits the shape into the store when the editor closes; the editor
@@ -36,7 +36,6 @@ export interface TextEditorOptions {
   readonly host: HTMLDivElement;
   onInput(text: string): void;
   onCommit(): void;
-  onCancel(): void;
 }
 
 export interface TextEditorHandle {
@@ -88,21 +87,14 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-      // Cmd/Ctrl+Enter commits; a plain Enter falls through to the textarea's
-      // native newline insertion.
-      event.preventDefault();
-      event.stopPropagation();
-      options.onCommit();
-      return;
-    }
-    if (event.key === 'Escape') {
-      // Stop propagation so the editor-level Esc-to-close handler
-      // doesn't fire while the user is actively editing text.
-      event.preventDefault();
-      event.stopPropagation();
-      options.onCancel();
-    }
+    // A plain Enter is left to the textarea, which adds a line.
+    const done =
+      event.key === 'Escape' || (event.key === 'Enter' && (event.metaKey || event.ctrlKey));
+    if (!done) return;
+    event.preventDefault();
+    // Escape would otherwise also close the editor window.
+    event.stopPropagation();
+    options.onCommit();
   };
 
   // Click outside the editor commits the edit — but NOT clicks on the

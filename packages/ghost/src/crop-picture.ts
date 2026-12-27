@@ -1,0 +1,70 @@
+import {
+  applyFinetuneToImageData,
+  createBakeCanvas,
+  type FinetuneState,
+  followPlacement,
+  getBakeContext2D,
+  initialFlipState,
+  initialRotateState,
+  isFinetuneNoOp,
+  moveRegion,
+  paintRedactRegion,
+  placementOf,
+  type RedactRegion,
+  type SourceImage,
+} from 'inovus-iris-core';
+import type { Session } from './session.js';
+
+/** Longest side of the copy that shows colours and redactions. */
+const MAX_SIDE = 2560;
+
+/**
+ * The picture for the Crop screen, which turns and crops it live: the original, or
+ * with colour changes or redactions a smaller copy that shows them. The copy
+ * reports the original's size, so the crop still counts in its pixels.
+ */
+export function createCropPicture(session: Session): () => SourceImage {
+  const { source, tools } = session;
+  let last: { key: string; picture: SourceImage } | undefined;
+  return () => {
+    const tones = [tools.filter.store.get(), tools.finetune.store.get()].filter(
+      (state) => !isFinetuneNoOp(state),
+    );
+    const regions = regionsOnSource(session);
+    if (tones.length === 0 && regions.length === 0) return source;
+    const key = JSON.stringify([tones, regions]);
+    if (last?.key !== key) last = { key, picture: paintCopy(source, tones, regions) };
+    return last.picture;
+  };
+}
+
+function regionsOnSource({ source, tools, placements }: Session): readonly RedactRegion[] {
+  const upright = placementOf({ source, flip: initialFlipState(), rotate: initialRotateState() });
+  const { regions } = tools.redact.store.get();
+  return followPlacement(regions, placements.redactions, upright, moveRegion).items;
+}
+
+function paintCopy(
+  source: SourceImage,
+  tones: readonly FinetuneState[],
+  regions: readonly RedactRegion[],
+): SourceImage {
+  const scale = Math.min(1, MAX_SIDE / Math.max(source.width, source.height));
+  const width = Math.max(1, Math.round(source.width * scale));
+  const height = Math.max(1, Math.round(source.height * scale));
+  const copy = createBakeCanvas(width, height);
+  const ctx = getBakeContext2D(copy);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source.bitmap, 0, 0, width, height);
+  if (tones.length > 0) {
+    let pixels = ctx.getImageData(0, 0, width, height);
+    for (const state of tones) {
+      const next = new ImageData(width, height);
+      applyFinetuneToImageData(state, pixels, next);
+      pixels = next;
+    }
+    ctx.putImageData(pixels, 0, 0);
+  }
+  for (const region of regions) paintRedactRegion(ctx, copy.canvas, region, source, scale);
+  return { ...source, bitmap: copy.canvas };
+}

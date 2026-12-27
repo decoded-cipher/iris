@@ -6,10 +6,14 @@ import { assertNever, type Shape } from './state.js';
 export const PICK_TOLERANCE = 4;
 
 /** Find the topmost shape under `point` (image-space). Iterates back-to-front. */
-export function pickShape(shapes: ReadonlyArray<Shape>, point: Point): Shape | undefined {
+export function pickShape(
+  shapes: ReadonlyArray<Shape>,
+  point: Point,
+  pickTolerance = PICK_TOLERANCE,
+): Shape | undefined {
   for (let i = shapes.length - 1; i >= 0; i--) {
     const shape = shapes[i];
-    if (shape && hitTest(shape, point)) return shape;
+    if (shape && hitTest(shape, point, pickTolerance)) return shape;
   }
   return undefined;
 }

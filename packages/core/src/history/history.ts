@@ -10,34 +10,53 @@ export const HISTORY_MAX_ENTRIES = 50;
 
 export interface UndoResult {
   readonly snapshot: SessionSnapshot;
-  /** Utility ids whose state changed between the prior and restored snapshot. */
-  readonly changed: ReadonlySet<UtilityId>;
+  /** The tool the undone or redone step was made in. */
+  readonly tool: UtilityId | undefined;
 }
+
+export interface CommitOptions {
+  /** The tool the step was made in. */
+  readonly tool?: UtilityId | undefined;
+  /** Steps in a row with the same name become one. */
+  readonly merge?: string | undefined;
+}
+
+interface Entry {
+  readonly snapshot: SessionSnapshot;
+  /** The tool used for the step between this snapshot and the next. */
+  readonly tool: UtilityId | undefined;
+}
+
+/** The part of a tool's state that counts as an edit. The rest, such as the selection, never adds a step. */
+export type EditsOf = (id: UtilityId, state: unknown) => unknown;
 
 /** Editor-wide undo/redo store using a snapshot stack. State-only; the editor decides when to commit. */
 export class History {
   private shadow: SessionSnapshot;
-  private undoStack: SessionSnapshot[] = [];
-  private redoStack: SessionSnapshot[] = [];
+  private shadowKey: string;
+  private undoStack: Entry[] = [];
+  private redoStack: Entry[] = [];
+  private lastMerge: string | undefined;
 
-  constructor(initial: SessionSnapshot) {
-    this.shadow = cloneSnapshot(initial);
+  constructor(
+    initial: SessionSnapshot,
+    private readonly editsOf: EditsOf = (_id, state) => state,
+  ) {
+    this.shadow = structuredClone(initial);
+    this.shadowKey = this.keyOf(initial);
   }
 
-  /**
-   * Capture a commit. Previous shadow → undo stack; `current` → shadow.
-   * Redo is cleared because a new commit branches the history. A commit
-   * structurally equal to the shadow is a no-op so duplicates (clicking
-   * the same preset twice) don't pollute the undo stack.
-   */
-  commit(current: SessionSnapshot): void {
-    if (snapshotsEqual(current, this.shadow)) return;
-    this.undoStack.push(this.shadow);
-    if (this.undoStack.length > HISTORY_MAX_ENTRIES) {
-      this.undoStack.shift();
+  /** Record a step. Nothing is recorded, and redo is kept, when no edit changed. */
+  commit(current: SessionSnapshot, { tool, merge }: CommitOptions = {}): void {
+    const key = this.keyOf(current);
+    if (key === this.shadowKey) return;
+    if (merge === undefined || merge !== this.lastMerge) {
+      this.push(this.undoStack, { snapshot: this.shadow, tool });
     }
-    this.shadow = cloneSnapshot(current);
+    this.lastMerge = merge;
     this.redoStack.length = 0;
+    this.shadow = structuredClone(current);
+    this.shadowKey = key;
   }
 
   canUndo(): boolean {
@@ -48,59 +67,40 @@ export class History {
     return this.redoStack.length > 0;
   }
 
-  /** Pop the most recent prior snapshot; `current` goes onto the redo stack. Returns null if undo is empty. */
+  /** Go back a step; `current` can be redone. Returns null if there is none. */
   undo(current: SessionSnapshot): UndoResult | null {
-    const previous = this.undoStack.pop();
-    if (!previous) return null;
-    this.redoStack.push(cloneSnapshot(current));
-    this.shadow = previous;
-    return { snapshot: previous, changed: diffSnapshots(current, previous) };
+    return this.step(this.undoStack, this.redoStack, current);
   }
 
-  /** Pop the most recent redo entry; `current` goes onto the undo stack. Returns null if redo is empty. */
+  /** Go forward a step. Returns null if there is none. */
   redo(current: SessionSnapshot): UndoResult | null {
-    const next = this.redoStack.pop();
-    if (!next) return null;
-    this.undoStack.push(cloneSnapshot(current));
-    if (this.undoStack.length > HISTORY_MAX_ENTRIES) {
-      this.undoStack.shift();
-    }
-    this.shadow = next;
-    return { snapshot: next, changed: diffSnapshots(current, next) };
+    return this.step(this.redoStack, this.undoStack, current);
   }
 
   /** Test/debug helpers; not part of the editor's runtime API. */
   size(): { undo: number; redo: number } {
     return { undo: this.undoStack.length, redo: this.redoStack.length };
   }
-}
 
-function snapshotsEqual(a: SessionSnapshot, b: SessionSnapshot): boolean {
-  if (a.size !== b.size) return false;
-  for (const [id, value] of a) {
-    if (!b.has(id)) return false;
-    if (stableJson(value) !== stableJson(b.get(id))) return false;
+  private step(from: Entry[], to: Entry[], current: SessionSnapshot): UndoResult | null {
+    const entry = from.pop();
+    if (!entry) return null;
+    this.push(to, { snapshot: structuredClone(current), tool: entry.tool });
+    this.shadow = entry.snapshot;
+    this.shadowKey = this.keyOf(entry.snapshot);
+    this.lastMerge = undefined;
+    return entry;
   }
-  return true;
-}
 
-function diffSnapshots(prev: SessionSnapshot, next: SessionSnapshot): Set<UtilityId> {
-  const changed = new Set<UtilityId>();
-  for (const [id, value] of next) {
-    if (stableJson(value) !== stableJson(prev.get(id))) changed.add(id);
+  private push(stack: Entry[], entry: Entry): void {
+    stack.push(entry);
+    if (stack.length > HISTORY_MAX_ENTRIES) stack.shift();
   }
-  for (const id of prev.keys()) {
-    if (!next.has(id)) changed.add(id);
-  }
-  return changed;
-}
 
-function cloneSnapshot(snapshot: SessionSnapshot): SessionSnapshot {
-  const next = new Map<UtilityId, unknown>();
-  for (const [id, value] of snapshot) {
-    next.set(id, structuredClone(value));
+  private keyOf(snapshot: SessionSnapshot): string {
+    const edits = [...snapshot].map(([id, state]) => [id, this.editsOf(id, state)]);
+    return stableJson(edits);
   }
-  return next;
 }
 
 /** Key-sorted JSON for structural equality regardless of insertion order. */

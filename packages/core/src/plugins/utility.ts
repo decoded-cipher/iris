@@ -1,7 +1,9 @@
 import type { ViewportController } from '../canvas/viewport-controller.js';
 import type { EventBus } from '../events/event-bus.js';
 import type { Store } from '../state/store.js';
+import type { FinetuneState } from './finetune/state.js';
 import type { FlipState } from './flip/state.js';
+import type { Insets } from './frame/bake.js';
 import type { RotateState } from './rotate/state.js';
 
 /**
@@ -41,9 +43,20 @@ export interface UtilityHandle {
  * announcement forwarded to the shell's screen-reader announcer.
  */
 export type EditorEvents = {
-  commit: { readonly utility: UtilityId };
+  /** `merge`: successive steps with the same name become one undo step. */
+  commit: { readonly utility: UtilityId; readonly merge?: string | undefined };
   announce: { readonly message: string };
 };
+
+/** Edits made in other tools that belong on top of this one, so the preview shows the whole result. */
+export interface LaterEdits {
+  /** Space they need around the picture, in its pixels. */
+  readonly margins: Insets;
+  /** Paint them. The context is scaled so that 1 unit is one pixel of this tool's picture. */
+  paint(ctx: CanvasRenderingContext2D): void;
+  /** Hide redacted areas on a canvas that holds only the picture, at `scale`. */
+  redact?(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, scale: number): void;
+}
 
 export interface UtilityContext {
   readonly source: SourceImage;
@@ -54,13 +67,13 @@ export interface UtilityContext {
    * the editor's gesture detector owns mutation.
    */
   readonly viewport: ViewportController;
-  /**
-   * Renders the image the host will produce if the user commits `state` from
-   * this tab, for hosts that don't simply bake `state` on top of `source`
-   * (the Ghost editor moves a flip in front of stickers and text so they stay
-   * readable). Resolves `null` when baking `state` on `source` is accurate.
-   */
-  readonly previewCommit?: (state: object) => Promise<SourceImage | null>;
+  /** What the tools after this one add. */
+  readonly later?: LaterEdits;
+  /** For Filter and Finetune: the adjustments made before and after this tool's own. */
+  readonly tones?: {
+    readonly before: readonly FinetuneState[];
+    readonly after: readonly FinetuneState[];
+  };
   /** Flip and rotate state, for the Crop screen, which edits all three together. */
   readonly geometry?: {
     readonly flip: Store<FlipState>;

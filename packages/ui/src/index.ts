@@ -9,8 +9,7 @@ import './styles/redact.css';
 import './styles/frame.css';
 import './styles/sticker.css';
 import './styles/sticker-emoji-picker.css';
-import './styles/output.css';
-import './styles/preferences.css';
+import './styles/settings.css';
 import './styles/cheatsheet.css';
 import './styles/mobile.css';
 
@@ -45,11 +44,6 @@ export {
   type KeyboardShortcut,
   type KeyboardShortcutContext,
 } from './keyboard-shortcuts.js';
-export {
-  type OpenOutputPopoverOptions,
-  type OutputPopoverHandle,
-  openOutputPopover,
-} from './output/popover.js';
 export type {
   MountAnnotateHandle,
   MountAnnotateOptions,
@@ -97,16 +91,12 @@ export { mountStickerUtility } from './plugins/sticker/mount.js';
 export type { StickerPluginOptions } from './plugins/sticker/plugin.js';
 export { createStickerPlugin } from './plugins/sticker/plugin.js';
 export {
-  type OpenPreferencesModalOptions,
-  openPreferencesModal,
-  type PreferencesModalHandle,
-} from './preferences/modal.js';
-export {
   DEFAULT_PREFERENCES,
   getSiteScope,
   type IrisPreferences,
   loadPreferences,
   savePreferences,
 } from './preferences/storage.js';
+export { type OpenSettingsOptions, openSettings, type SettingsHandle } from './settings/panel.js';
 export type { ShellHandle, ShellOptions } from './shell.js';
 export { mountShell } from './shell.js';

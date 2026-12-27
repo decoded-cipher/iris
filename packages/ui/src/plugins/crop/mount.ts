@@ -10,8 +10,9 @@ import {
   type FlipState,
   initialFlipState,
   initialRotateState,
-  isFlipNoOp,
+  type LaterEdits,
   mirrorCrop,
+  onStickerImageReady,
   type Rect,
   type RotateState,
   rectImageToDisplay,
@@ -50,8 +51,7 @@ export interface MountCropOptions {
   readonly store: Store<CropState>;
   /** Flip and rotate stores. Without them the screen keeps its own. */
   readonly geometry?: UtilityContext['geometry'];
-  /** The image a flip really produces when text or stickers must stay readable. */
-  readonly previewCommit?: UtilityContext['previewCommit'];
+  readonly later?: LaterEdits | undefined;
   /** Editor-level zoom + pan. Optional — falls back to fit-only viewports when absent. */
   readonly viewport?: ViewportController;
   readonly onCommit?: () => void;
@@ -62,11 +62,10 @@ export interface MountCropHandle {
 }
 
 const MOVE_MS = 260;
-const NO_FLIP: FlipState = { horizontal: false, vertical: false };
 
 /** Mount the crop UI. Expects the store pre-initialised via `initialCropState`. */
 export function mountCropUtility(options: MountCropOptions): MountCropHandle {
-  const { stageHost, utilHost, source, store, viewport: controller, previewCommit } = options;
+  const { stageHost, utilHost, source, store, viewport: controller, later } = options;
   const commit = options.onCommit ?? (() => {});
   const flip = options.geometry?.flip ?? createStore<FlipState>(initialFlipState());
   const rotate = options.geometry?.rotate ?? createStore<RotateState>(initialRotateState());
@@ -183,27 +182,6 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     });
   }
 
-  // Exact previews by flip state, for images whose text or stickers a plain mirror would reverse.
-  const flipPreviews = new Map<string, SourceImage | null>();
-  function flippedSource(): { image: SourceImage; flip: FlipState } {
-    const state = flip.get();
-    if (!previewCommit || isFlipNoOp(state)) return { image: source, flip: state };
-    const key = `${state.horizontal}|${state.vertical}`;
-    const exact = flipPreviews.get(key);
-    if (exact) return { image: exact, flip: NO_FLIP };
-    if (exact === undefined) {
-      flipPreviews.set(key, null);
-      previewCommit(state).then(
-        (image) => {
-          flipPreviews.set(key, image);
-          if (image) schedulePaint();
-        },
-        () => {}, // The plain mirror stays on screen; the save reports any real failure.
-      );
-    }
-    return { image: source, flip: state };
-  }
-
   let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
 
   function paint(): void {
@@ -212,8 +190,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     const size = { width, height };
     const { rect, imageSize } = store.get();
     viewport = focusedViewport(size, focus, imageSize, controller);
-    const shown = flippedSource();
-    paintTransformed(stage.imageCanvas, size, shown.image, viewport, shown.flip, rotate.get());
+    paintTransformed(stage.imageCanvas, size, source, viewport, flip.get(), rotate.get(), later);
     if (controller) controller.shown = rectImageToDisplay(rect, viewport);
     renderOverlayCanvas(stage.overlayCanvas, rect, width, height, viewport);
     positionHandles({
@@ -275,6 +252,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   resizeObserver.observe(stage.container);
   const unsubscribeViewport = controller?.subscribe(schedulePaint);
   const unsubscribeFlip = flip.subscribe(schedulePaint);
+  const stopStickerWatch = later ? onStickerImageReady(schedulePaint) : undefined;
   const syncPanel = (): void =>
     panel.sync({ angle: rotate.get().freeAngle, scale: cropScale(store.get()) });
   const unsubscribeRotate = rotate.subscribe(() => {
@@ -315,6 +293,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       interactions.destroy();
       unsubscribe();
       unsubscribeFlip();
+      stopStickerWatch?.();
       unsubscribeRotate();
       unsubscribeViewport?.();
       resizeObserver.disconnect();

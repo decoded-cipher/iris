@@ -71,6 +71,7 @@ export function paintImageLayer(
  */
 export function paintShapesLayer(
   canvas: HTMLCanvasElement,
+  source: SourceImage,
   shapes: ReadonlyArray<Shape>,
   stageWidth: number,
   stageHeight: number,
@@ -82,6 +83,11 @@ export function paintShapesLayer(
   ctx.save();
   ctx.translate(viewport.displayRect.x, viewport.displayRect.y);
   ctx.scale(viewport.scale, viewport.scale);
+  if (shapes.some(({ kind }) => kind === 'highlight')) {
+    // Highlights blend with what is under them on the same canvas.
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
+  }
   for (const shape of shapes) {
     paintShape(ctx, shape);
   }
@@ -102,6 +108,7 @@ export function paintLiveLayer(
 ): void {
   const ctx = prepareCanvas(canvas, stageWidth, stageHeight);
   if (!ctx) return;
+  canvas.style.mixBlendMode = shape?.kind === 'highlight' ? 'multiply' : '';
   if (shape === null) return;
   ctx.save();
   ctx.translate(viewport.displayRect.x, viewport.displayRect.y);

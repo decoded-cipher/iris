@@ -16,12 +16,10 @@ import {
   isKeyboardPlaceableKind,
   KEYBOARD_PLACEABLE_KINDS,
   mintShapeId,
-  mirrorShape,
   normaliseRectExtent,
   normalizeTextShape,
   type RectShape,
   replaceShape,
-  rotateShape,
   type Shape,
   selectShape,
   setActiveTool,
@@ -300,11 +298,9 @@ describe('annotate state', () => {
       expect(defaultEmojiSize({ width: 100, height: 80 })).toBe(64);
     });
 
-    it('defaultEmojiSize caps at EMOJI_MAX_SIZE on large images (stays crisp)', () => {
-      // 0.2 * 4000 = 800, but the OS emoji font's bitmap strike tops out ~160px,
-      // so a bigger box would just upscale and blur.
-      expect(defaultEmojiSize({ width: 4000, height: 3000 })).toBe(EMOJI_MAX_SIZE);
-      expect(EMOJI_MAX_SIZE).toBe(160);
+    it('defaultEmojiSize caps at EMOJI_MAX_SIZE, scaled up for large images', () => {
+      expect(defaultEmojiSize({ width: 1200, height: 1200 })).toBe(EMOJI_MAX_SIZE);
+      expect(defaultEmojiSize({ width: 4800, height: 4800 })).toBe(EMOJI_MAX_SIZE * 4);
     });
   });
 
@@ -317,147 +313,8 @@ describe('annotate state', () => {
       });
     });
 
-    it('mirrors an emoji box so it straddles the same pixels (glyph not flipped)', () => {
-      const dims = { width: 1000, height: 800 };
-      const h = mirrorShape(
-        makeEmoji('e', 100, 50, 80, '😀', 90),
-        'horizontal',
-        dims,
-      ) as EmojiShape;
-      // Reflection negates the spin direction on either axis; the box repositions.
-      expect(h).toMatchObject({ x: 1000 - 100 - 80, y: 50, size: 80, emoji: '😀', rotation: 270 });
-      const v = mirrorShape(makeEmoji('e', 100, 50, 80, '😀', 90), 'vertical', dims) as EmojiShape;
-      expect(v).toMatchObject({ x: 100, y: 800 - 50 - 80, size: 80, rotation: 270 });
-    });
-
-    it('rotates an emoji 90° CW keeping it square, advancing its angle', () => {
-      const oldDims = { width: 1000, height: 800 };
-      const next = rotateShape(makeEmoji('e', 100, 50, 80, '😀', 30), 1, oldDims) as EmojiShape;
-      expect(next.size).toBe(80);
-      // 90° CW maps the box corners (100,50)/(180,130) to a square; the new
-      // top-left is the min of the rotated corners.
-      expect(next.x).toBe(800 - 130);
-      expect(next.y).toBe(100);
-      // The glyph's own rotation advances with the image (30 + 90).
-      expect(next.rotation).toBe(120);
-    });
-
     it('exposes a non-zero minimum emoji size', () => {
       expect(EMOJI_MIN_SIZE).toBeGreaterThan(0);
-    });
-  });
-
-  describe('mirrorShape', () => {
-    const dims = { width: 1000, height: 800 };
-
-    it('mirrors a rect horizontally across the image centre', () => {
-      const rect = makeRect('r_1', 100, 50, 200, 100);
-      const next = mirrorShape(rect, 'horizontal', dims) as RectShape;
-      expect(next.x).toBe(1000 - 100 - 200);
-      expect(next.y).toBe(50);
-      expect(next.width).toBe(200);
-      expect(next.height).toBe(100);
-    });
-
-    it('mirrors an arrow vertically point-by-point', () => {
-      const arrow: ArrowShape = {
-        id: 'a_1',
-        kind: 'arrow',
-        x1: 100,
-        y1: 200,
-        x2: 400,
-        y2: 50,
-        color: '#000',
-        strokeWidth: 2,
-      };
-      const next = mirrorShape(arrow, 'vertical', dims) as ArrowShape;
-      expect(next.x1).toBe(100);
-      expect(next.y1).toBe(800 - 200);
-      expect(next.x2).toBe(400);
-      expect(next.y2).toBe(800 - 50);
-    });
-
-    it('mirrors freehand points across the requested axis', () => {
-      const shape: Shape = {
-        id: 'f_1',
-        kind: 'freehand',
-        color: '#000',
-        strokeWidth: 2,
-        points: [
-          { x: 100, y: 200 },
-          { x: 110, y: 210 },
-        ],
-      };
-      const next = mirrorShape(shape, 'horizontal', dims);
-      if (next.kind !== 'freehand') throw new Error('expected freehand');
-      expect(next.points[0]).toEqual({ x: 900, y: 200 });
-      expect(next.points[1]).toEqual({ x: 890, y: 210 });
-    });
-
-    it('moves a text block to the mirrored spot without reversing its lines', () => {
-      const text: TextShape = {
-        id: 't_1',
-        kind: 'text',
-        x: 100,
-        y: 50,
-        text: 'ab\nabcd',
-        fontSize: 20,
-        color: '#000',
-        textAlign: 'left',
-        fontFamily: 'inter',
-        fontWeight: 'normal',
-        fontStyle: 'normal',
-      };
-      const tenPerChar = (line: string) => line.length * 10;
-      // The block is 40 wide (widest line) and 2 × 20 × 1.2 = 48 tall.
-      expect(mirrorShape(text, 'horizontal', dims, tenPerChar)).toMatchObject({
-        x: 1000 - 100 - 40,
-        y: 50,
-        text: 'ab\nabcd',
-        textAlign: 'right',
-      });
-      expect(mirrorShape(text, 'vertical', dims, tenPerChar)).toMatchObject({
-        x: 100,
-        y: 800 - 50 - 48,
-        textAlign: 'left',
-      });
-    });
-  });
-
-  describe('rotateShape', () => {
-    const oldDims = { width: 1000, height: 800 };
-
-    it('rotates a rect 90° CW, swapping width and height', () => {
-      const rect = makeRect('r_1', 100, 50, 200, 100);
-      const next = rotateShape(rect, 1, oldDims) as RectShape;
-      expect(next.x).toBe(650);
-      expect(next.y).toBe(100);
-      expect(next.width).toBe(100);
-      expect(next.height).toBe(200);
-    });
-
-    it('rotates an arrow 180°', () => {
-      const arrow: ArrowShape = {
-        id: 'a_1',
-        kind: 'arrow',
-        x1: 100,
-        y1: 200,
-        x2: 400,
-        y2: 50,
-        color: '#000',
-        strokeWidth: 2,
-      };
-      const next = rotateShape(arrow, 2, oldDims) as ArrowShape;
-      expect(next.x1).toBe(900);
-      expect(next.y1).toBe(600);
-      expect(next.x2).toBe(600);
-      expect(next.y2).toBe(750);
-    });
-
-    it('rotates 0 turns is identity', () => {
-      const rect = makeRect('r_1', 100, 50, 200, 100);
-      const next = rotateShape(rect, 0, oldDims);
-      expect(next).toBe(rect);
     });
   });
 });

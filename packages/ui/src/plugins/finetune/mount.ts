@@ -1,14 +1,15 @@
 import {
   type FinetuneState,
+  type LaterEdits,
   resetAllFinetune,
   type SourceImage,
   type Store,
   setFinetune,
+  type UtilityContext,
   type ViewportController,
 } from 'inovus-iris-core';
-import { buildPreviewCanvas, previewViewportFor } from '../../canvas/preview-canvas.js';
 import { buildFinetunePanel } from './panel.js';
-import { buildFinetunePreviewPipeline } from './preview.js';
+import { mountToneStage } from './tone-stage.js';
 
 export interface MountFinetuneOptions {
   readonly stageHost: HTMLElement;
@@ -17,6 +18,8 @@ export interface MountFinetuneOptions {
   readonly store: Store<FinetuneState>;
   /** Editor-level zoom + pan controller. Optional in jsdom tests. */
   readonly viewport?: ViewportController;
+  readonly later?: LaterEdits | undefined;
+  readonly tones?: UtilityContext['tones'];
   /** Fires on slider `change` / number `change` / reset (one undo entry per drag, not per `input`). */
   readonly onCommit?: () => void;
 }
@@ -26,15 +29,15 @@ export interface MountFinetuneHandle {
 }
 
 export function mountFinetuneUtility(options: MountFinetuneOptions): MountFinetuneHandle {
-  const { stageHost, utilHost, source, store, viewport: controller } = options;
+  const { stageHost, utilHost, source, store, later, tones } = options;
   const commit = options.onCommit ?? noop;
 
-  const preview = buildPreviewCanvas();
-  stageHost.appendChild(preview.container);
-
-  const pipeline = buildFinetunePreviewPipeline({
-    canvas: preview.canvas,
-    sourceBitmap: source.bitmap,
+  const stage = mountToneStage({
+    stageHost,
+    source,
+    viewport: options.viewport,
+    later,
+    states: () => [...(tones?.before ?? []), store.get(), ...(tones?.after ?? [])],
   });
 
   const panel = buildFinetunePanel({
@@ -49,70 +52,15 @@ export function mountFinetuneUtility(options: MountFinetuneOptions): MountFinetu
   utilHost.appendChild(panel.container);
   panel.revealActive();
 
-  let upstreamSize = { width: 0, height: 0 };
-
-  function repaint(): void {
-    const v = previewViewportFor(
-      preview.container,
-      { width: source.width, height: source.height },
-      controller,
-    );
-    if (!v) return;
-    const display = v.viewport.displayRect;
-    const dpr = Math.max(1, window.devicePixelRatio || 1);
-    const pxW = Math.max(1, Math.round(display.width * dpr));
-    const pxH = Math.max(1, Math.round(display.height * dpr));
-
-    // Canvas is the math's surface (pipeline does getImageData/putImageData) — no transformed ctx, so paintPreview's DPR dance doesn't apply.
-    preview.canvas.style.width = `${display.width}px`;
-    preview.canvas.style.height = `${display.height}px`;
-    preview.canvas.style.position = 'absolute';
-    preview.canvas.style.left = `${display.x}px`;
-    preview.canvas.style.top = `${display.y}px`;
-
-    // Skip the CPU rebuild during pinch — CSS interp on the existing buffer is good enough; post-gesture repaint sharpens.
-    const pinching = controller?.getPinching() ?? false;
-    if (!pinching && (upstreamSize.width !== pxW || upstreamSize.height !== pxH)) {
-      upstreamSize = { width: pxW, height: pxH };
-      pipeline.rebuild(pxW, pxH);
-    }
-
-    pipeline.paint(store.get());
-  }
-
-  repaint();
-
-  const resizeObserver = new ResizeObserver(() => repaint());
-  resizeObserver.observe(preview.container);
-
-  let viewportRafScheduled = false;
-  const unsubscribeViewport = controller?.subscribe(() => {
-    if (viewportRafScheduled) return;
-    viewportRafScheduled = true;
-    requestAnimationFrame(() => {
-      viewportRafScheduled = false;
-      repaint();
-    });
-  });
-
-  let rafScheduled = false;
   const unsubscribe = store.subscribe((next) => {
     panel.sync(next);
-    if (rafScheduled) return;
-    rafScheduled = true;
-    requestAnimationFrame(() => {
-      rafScheduled = false;
-      pipeline.paint(store.get());
-    });
+    stage.schedule();
   });
 
   return {
     destroy() {
       unsubscribe();
-      unsubscribeViewport?.();
-      resizeObserver.disconnect();
-      pipeline.dispose();
-      preview.container.remove();
+      stage.destroy();
       panel.container.remove();
     },
   };

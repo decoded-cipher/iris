@@ -1,6 +1,7 @@
 import {
   effectiveAngleDeg,
   type FlipState,
+  type LaterEdits,
   type Rect,
   type RotateState,
   type Size,
@@ -8,7 +9,7 @@ import {
   type Viewport,
   type ViewportController,
 } from 'inovus-iris-core';
-import { paintPreview, stageViewport } from '../../canvas/preview-canvas.js';
+import { paintLater, paintPreview, stageViewport } from '../../canvas/preview-canvas.js';
 
 /** Viewport that fits `focus`, a part of the image, to the stage; the rest runs past the edges. */
 export function focusedViewport(
@@ -37,12 +38,17 @@ export function paintTransformed(
   viewport: Viewport,
   flip: FlipState,
   rotate: RotateState,
+  later?: LaterEdits,
 ): void {
   const { displayRect, scale } = viewport;
   paintPreview(canvas, stage.width, stage.height, (ctx) => {
+    ctx.save();
     ctx.translate(displayRect.x + displayRect.width / 2, displayRect.y + displayRect.height / 2);
     ctx.rotate((effectiveAngleDeg(rotate) * Math.PI) / 180);
     ctx.scale(flip.horizontal ? -scale : scale, flip.vertical ? -scale : scale);
-    ctx.drawImage(source.bitmap, -source.width / 2, -source.height / 2);
+    const { width, height } = source;
+    ctx.drawImage(source.bitmap, -width / 2, -height / 2, width, height);
+    ctx.restore();
+    paintLater(ctx, later, viewport);
   });
 }

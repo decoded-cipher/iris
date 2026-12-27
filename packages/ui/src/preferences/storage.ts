@@ -1,28 +1,7 @@
 /**
- * Per-site preferences for the editor. Persisted to `localStorage`
- * (browser-origin-scoped automatically); the `siteScope` derived from
- * the Ghost-passed `src` URL further namespaces same-origin-multi-site
- * installs by Ghost-content-root.
- *
- * What's persisted:
- *   - Output format and quality (always, no opt-out — saving the
- *     user's preferred output format is universally useful).
- *   - Annotation default style (colour + stroke width) — opt-in via
- *     `rememberAnnotationStyle`.
- *   - Last-used filter preset id — opt-in via `rememberFilter`.
- *   - Last-used frame preset id and colour — opt-in via
- *     `rememberFrame`.
- *
- * What's *not* persisted:
- *   - The current edit (transient session state — undo/redo handles
- *     in-session reverts).
- *   - The image source (Ghost passes a fresh `src` each open).
- *   - Anything that could leak identity across sessions (no telemetry,
- *     no usage counts).
- *
- * The total payload sits well under 1 KB; quota is not a concern, and
- * even repeated writes-on-commit don't approach `localStorage`'s 5–10 MB
- * per-origin budget.
+ * Preferences kept in `localStorage`, one set per site: how pictures are saved,
+ * and the last drawing colour and line width. Edits are never carried over from
+ * one picture to the next.
  */
 
 import type { OutputMimeChoice } from 'inovus-iris-core';
@@ -37,13 +16,9 @@ export interface IrisPreferences {
    */
   readonly outputStripMetadata: boolean;
   readonly rememberAnnotationStyle: boolean;
-  readonly rememberFilter: boolean;
-  readonly rememberFrame: boolean;
   readonly lastAnnotationColor: string;
+  /** In drawing units (see `drawingUnit`), so it suits a photo of any size. */
   readonly lastAnnotationStrokeWidth: number;
-  readonly lastFilterPresetId: string | null;
-  readonly lastFramePresetId: string | null;
-  readonly lastFrameColor: string;
 }
 
 export const DEFAULT_PREFERENCES: IrisPreferences = {
@@ -51,13 +26,8 @@ export const DEFAULT_PREFERENCES: IrisPreferences = {
   outputQuality: 0.85,
   outputStripMetadata: true,
   rememberAnnotationStyle: true,
-  rememberFilter: true,
-  rememberFrame: true,
   lastAnnotationColor: '#ff3b30',
   lastAnnotationStrokeWidth: 4,
-  lastFilterPresetId: null,
-  lastFramePresetId: null,
-  lastFrameColor: '#000000',
 };
 
 /**
@@ -157,14 +127,6 @@ function mergeWithDefaults(partial: Partial<IrisPreferences>): IrisPreferences {
     typeof partial.rememberAnnotationStyle === 'boolean'
       ? partial.rememberAnnotationStyle
       : DEFAULT_PREFERENCES.rememberAnnotationStyle;
-  const rememberFilter =
-    typeof partial.rememberFilter === 'boolean'
-      ? partial.rememberFilter
-      : DEFAULT_PREFERENCES.rememberFilter;
-  const rememberFrame =
-    typeof partial.rememberFrame === 'boolean'
-      ? partial.rememberFrame
-      : DEFAULT_PREFERENCES.rememberFrame;
   const lastAnnotationColor =
     typeof partial.lastAnnotationColor === 'string'
       ? partial.lastAnnotationColor
@@ -175,31 +137,14 @@ function mergeWithDefaults(partial: Partial<IrisPreferences>): IrisPreferences {
     40,
     DEFAULT_PREFERENCES.lastAnnotationStrokeWidth,
   );
-  const lastFilterPresetId =
-    partial.lastFilterPresetId === null || typeof partial.lastFilterPresetId === 'string'
-      ? partial.lastFilterPresetId
-      : DEFAULT_PREFERENCES.lastFilterPresetId;
-  const lastFramePresetId =
-    partial.lastFramePresetId === null || typeof partial.lastFramePresetId === 'string'
-      ? partial.lastFramePresetId
-      : DEFAULT_PREFERENCES.lastFramePresetId;
-  const lastFrameColor =
-    typeof partial.lastFrameColor === 'string'
-      ? partial.lastFrameColor
-      : DEFAULT_PREFERENCES.lastFrameColor;
 
   return {
     outputMimeChoice,
     outputQuality,
     outputStripMetadata,
     rememberAnnotationStyle,
-    rememberFilter,
-    rememberFrame,
     lastAnnotationColor,
     lastAnnotationStrokeWidth,
-    lastFilterPresetId,
-    lastFramePresetId,
-    lastFrameColor,
   };
 }
 

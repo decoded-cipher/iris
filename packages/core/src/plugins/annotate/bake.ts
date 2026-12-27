@@ -3,7 +3,13 @@ import type { SourceImage } from '../utility.js';
 import { paintArrow } from './arrow.js';
 import { cssFontString, EMOJI_FONT_STACK } from './fonts.js';
 import { tracePath } from './smooth.js';
-import { assertNever, normalizeTextShape, type Shape, type StickerShape } from './state.js';
+import {
+  assertNever,
+  HIGHLIGHT_ALPHA,
+  normalizeTextShape,
+  type Shape,
+  type StickerShape,
+} from './state.js';
 import { loadStickerImage, readyStickerImage } from './sticker-images.js';
 import { lineOffset, TEXT_LINE_HEIGHT, textLines } from './text-layout.js';
 
@@ -173,7 +179,7 @@ function paintEmoji(
   // Emoji render with the OS colour-emoji font — no bundled artwork. `shape.x,
   // shape.y` + `size` is the square box the selection handles + hit-test bound;
   // the glyph is centred and scaled to fill it. Size is clamped elsewhere
-  // (EMOJI_MAX_SIZE) so the OS font's bitmap strike never has to upscale.
+  // (EMOJI_MAX_SIZE) so the OS font's bitmap strike stays sharp.
   const cx = shape.x + shape.size / 2;
   const cy = shape.y + shape.size / 2;
   ctx.save();
@@ -331,6 +337,7 @@ function paintHighlight(
   ctx.save();
   // `multiply` tints pixels like a highlighter pen; engines without it fall back to alpha-blend.
   ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = HIGHLIGHT_ALPHA;
   ctx.strokeStyle = shape.color;
   ctx.lineWidth = shape.strokeWidth;
   ctx.lineCap = 'round';

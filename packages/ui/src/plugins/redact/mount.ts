@@ -6,23 +6,24 @@
  *   - the selection layer (corner handles + per-handle resize);
  *   - the per-region coordinate inputs (Phase 6.4 keyboard a11y);
  *   - keyboard shortcuts (Delete/Backspace removes selection; Esc
- *     deselects; arrow keys nudge the selected region);
- * - revalidation against upstream-bounds changes.
+ *     deselects; arrow keys nudge the selected region).
  */
 
 import {
   addRegion,
   createCenteredRedactRegion,
   deleteRedactRegion,
+  drawingUnit,
+  type LaterEdits,
   mintRegionId,
   normaliseRedactExtent,
+  onStickerImageReady,
   type Point,
   pointDisplayToImage,
   type RedactMode,
   type RedactRegion,
   type RedactState,
   replaceRedactRegion,
-  revalidateRedactAgainstBounds,
   type SourceImage,
   type Store,
   selectedRedactRegionOf,
@@ -37,9 +38,10 @@ import {
 import { stageViewport } from '../../canvas/preview-canvas.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
 import { attachPointerDrag, clientToElement, type DragHandlers } from '../annotate/pointer-drag.js';
+import { CLICK_SLOP } from '../annotate/tools.js';
 import { buildRedactCoordInputs } from './coord-inputs.js';
 import { buildRedactPanel, type RedactPanel } from './panel.js';
-import { paintRedactImageLayer, paintRedactLiveLayer, paintRedactRegionsLayer } from './render.js';
+import { paintRedactImageLayer, paintRedactLiveLayer, paintRedactOutlinesLayer } from './render.js';
 import { buildRedactSelectionLayer } from './selection.js';
 import { buildRedactStage } from './stage.js';
 
@@ -49,7 +51,9 @@ export interface MountRedactOptions {
   readonly source: SourceImage;
   readonly store: Store<RedactState>;
   readonly viewport?: ViewportController;
-  readonly onCommit?: () => void;
+  readonly later?: LaterEdits | undefined;
+  /** `merge` joins this step to the last one with the same name. */
+  readonly onCommit?: (merge?: string) => void;
   readonly onAnnounce?: (message: string) => void;
 }
 
@@ -58,19 +62,9 @@ export interface MountRedactHandle {
 }
 
 export function mountRedactUtility(options: MountRedactOptions): MountRedactHandle {
-  const { stageHost, utilHost, source, store, viewport: controller } = options;
+  const { stageHost, utilHost, source, store, viewport: controller, later } = options;
   const commit = options.onCommit ?? (() => {});
   const announce = options.onAnnounce ?? (() => {});
-
-  // First, revalidate against the upstream source's dimensions —
-  // entering redact after a re-crop may bring outdated regions.
-  const revalidated = revalidateRedactAgainstBounds(store.get(), {
-    width: source.width,
-    height: source.height,
-  });
-  if (revalidated !== store.get()) {
-    store.update(() => revalidated);
-  }
 
   const stage = buildRedactStage();
   stageHost.appendChild(stage.container);
@@ -88,7 +82,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
   function recomputeViewport(): void {
     const rect = stage.container.getBoundingClientRect();
     const imageSize = { width: source.width, height: source.height };
-    viewport = stageViewport(rect, imageSize, controller);
+    viewport = stageViewport(rect, imageSize, controller, later?.margins);
   }
 
   function paintImage(): void {
@@ -101,6 +95,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
       rect.width,
       rect.height,
       viewport,
+      later,
     );
   }
 
@@ -108,9 +103,8 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
     const rect = stage.container.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const state = store.get();
-    paintRedactRegionsLayer(
+    paintRedactOutlinesLayer(
       stage.regionsCanvas,
-      source,
       state.regions,
       state.selectedId,
       rect.width,
@@ -178,11 +172,14 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
 
   function startBodyMoveGesture(initial: RedactRegion, event: PointerEvent): DragHandlers {
     const startImage = toImageSpace(event);
+    let dragged = false;
     return {
       onMove(point) {
         const here = toImageSpace(point);
         const dx = here.x - startImage.x;
         const dy = here.y - startImage.y;
+        dragged ||= Math.hypot(dx, dy) * viewport.scale >= CLICK_SLOP;
+        if (!dragged) return;
         store.update((current) =>
           replaceRedactRegion(current, {
             ...initial,
@@ -192,7 +189,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
         );
       },
       onCommit() {
-        commit();
+        if (dragged) commit();
       },
       onCancel() {
         store.update((current) => replaceRedactRegion(current, initial));
@@ -236,7 +233,8 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
           height: lastImage.y - startImage.y,
         });
         // Drop zero-extent gestures (a click that didn't drag).
-        if (extent.width < 4 || extent.height < 4) return;
+        const slop = CLICK_SLOP / (viewport.scale || 1);
+        if (extent.width < slop || extent.height < slop) return;
         const { id, nextRegionNumber } = mintRegionId(state);
         const region: RedactRegion = {
           id,
@@ -358,6 +356,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
     }
     if (selectionChanged) {
       lastSelected = next.selectedId;
+      paintRegions();
       panel.setCanDelete(next.selectedId !== null);
       if (next.selectedId === null) positionPopover.close();
     }
@@ -409,7 +408,8 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
       const selected = selectedRedactRegionOf(state);
       if (!selected) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
-      const step = event.shiftKey ? 10 : 1;
+      const unit = Math.max(1, Math.round(drawingUnit(source)));
+      const step = (event.shiftKey ? 10 : 1) * unit;
       const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
       const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
       event.preventDefault();
@@ -420,15 +420,17 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
           y: selected.y + dy,
         }),
       );
-      commit();
+      commit(`nudge ${selected.id}`);
     }
   };
   document.addEventListener('keydown', onKeyDown, true);
+  const stopStickerWatch = later ? onStickerImageReady(paintImage) : undefined;
 
   return {
     destroy() {
       document.removeEventListener('keydown', onKeyDown, true);
       removeHitDrag();
+      stopStickerWatch?.();
       unsubscribe();
       unsubscribeViewport?.();
       resizeObserver.disconnect();

@@ -4,6 +4,7 @@ import { buildAnnotatePanel } from './panel.js';
 const initialStyle = {
   color: '#34c759',
   strokeWidth: 4,
+  highlightColor: '#ffeb3b',
   fillColor: 'transparent',
   fontSize: 24,
   fontFamily: 'system',

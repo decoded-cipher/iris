@@ -21,6 +21,8 @@ export function createFinetunePlugin(options: FinetunePluginOptions): UtilityPlu
         source: ctx.source,
         store,
         viewport: ctx.viewport,
+        later: ctx.later,
+        tones: ctx.tones,
         onCommit: () => ctx.bus.emit('commit', { utility: 'finetune' }),
       });
       return { destroy: () => handle.destroy() };

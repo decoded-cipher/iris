@@ -11,13 +11,7 @@ export interface RedactPluginOptions {
   readonly panelHost: HTMLElement;
 }
 
-/**
- * Build the redact `UtilityPlugin` instance for one editor session.
- * redact is the chain link between annotate and resize;
- * `bake` is called by the chain runner with the post-annotate
- * composite as input and returns a fresh `SourceImage` with each
- * region redacted.
- */
+/** Build the redact tool for one editor session. */
 export function createRedactPlugin(options: RedactPluginOptions): UtilityPlugin<RedactState> {
   return {
     id: 'redact',
@@ -30,7 +24,8 @@ export function createRedactPlugin(options: RedactPluginOptions): UtilityPlugin<
         source: ctx.source,
         store,
         viewport: ctx.viewport,
-        onCommit: () => ctx.bus.emit('commit', { utility: 'redact' }),
+        later: ctx.later,
+        onCommit: (merge) => ctx.bus.emit('commit', { utility: 'redact', merge }),
         onAnnounce: (message) => ctx.bus.emit('announce', { message }),
       });
       return { destroy: () => handle.destroy() };

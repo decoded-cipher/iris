@@ -18,7 +18,7 @@ import { selectedShapeOf } from './selection.js';
 export interface ShapeKeyboardOptions {
   readonly store: Store<AnnotateState>;
   /** Record a history step after a delete or nudge. */
-  readonly commit: () => void;
+  readonly commit: (merge?: string) => void;
   /** Polite live-region announcement. */
   readonly announce: (message: string) => void;
 }
@@ -74,13 +74,13 @@ export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
       if (!selected) return;
       // Leave Ctrl/Alt/Meta + Arrow to the OS and browser.
       if (event.ctrlKey || event.altKey || event.metaKey) return;
-      const step = event.shiftKey ? 10 : 1;
+      const step = (event.shiftKey ? 10 : 1) * Math.max(1, Math.round(state.unit ?? 1));
       const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
       const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
       event.preventDefault();
       const moved = translateShape(selected, dx, dy);
       store.update((current) => replaceShape(current, moved));
-      commit();
+      commit(`nudge ${selected.id}`);
     }
   };
   // Capture phase so the tab sees Esc / Delete before the editor's

@@ -39,10 +39,11 @@ export function installKeyboardShortcuts(handlers: {
   return () => document.removeEventListener('keydown', handler);
 }
 
+/** Fields that take typed text and have their own undo. Sliders and checkboxes do not. */
 function isEditableTarget(target: Element | null): boolean {
   if (!target) return false;
-  const tag = target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  const editable = (target as HTMLElement).isContentEditable;
-  return editable === true;
+  if (target instanceof HTMLInputElement) return !UNTYPED_INPUTS.has(target.type);
+  return target.tagName === 'TEXTAREA' || (target as HTMLElement).isContentEditable === true;
 }
+
+const UNTYPED_INPUTS = new Set(['range', 'checkbox', 'radio', 'color', 'file', 'button']);

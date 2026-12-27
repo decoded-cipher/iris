@@ -189,30 +189,18 @@ function paintCornerHooks(
   ctx.restore();
 }
 
-/** Polaroid: 5% top/left/right + 18% bottom border; output canvas is larger than input. */
 function bakePolaroid(color: string, source: SourceImage): SourceImage {
-  const shorter = Math.min(source.width, source.height);
-  const top = Math.round(shorter * 0.05);
-  const left = top;
-  const right = top;
-  const bottom = Math.round(shorter * 0.18);
+  const { left, top } = frameInsets('polaroid', source.width, source.height);
+  const { width, height } = frameOutputSize('polaroid', source.width, source.height);
 
-  const outW = source.width + left + right;
-  const outH = source.height + top + bottom;
-
-  const bake = createBakeCanvas(outW, outH);
+  const bake = createBakeCanvas(width, height);
   const ctx = getBakeContext2D(bake);
 
   ctx.fillStyle = color;
-  ctx.fillRect(0, 0, outW, outH);
+  ctx.fillRect(0, 0, width, height);
   ctx.drawImage(source.bitmap, left, top, source.width, source.height);
 
-  return {
-    bitmap: bake.canvas,
-    width: outW,
-    height: outH,
-    mimeType: source.mimeType,
-  };
+  return { bitmap: bake.canvas, width, height, mimeType: source.mimeType };
 }
 
 /** 4% of the shorter dimension, floored at 4px. */
@@ -220,20 +208,51 @@ function matThickness(width: number, height: number): number {
   return Math.max(4, Math.round(Math.min(width, height) * 0.04));
 }
 
-/** Output dimensions for a preset; equals input except for Polaroid. */
+export interface Insets {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** Space a frame adds around the picture. Only Polaroid adds any: 5%, and 18% below. */
+export function frameInsets(presetId: FramePresetId, width: number, height: number): Insets {
+  if (presetId !== 'polaroid') return NO_INSETS;
+  const shorter = Math.min(width, height);
+  const side = Math.round(shorter * 0.05);
+  return { top: side, right: side, bottom: Math.round(shorter * 0.18), left: side };
+}
+
+/** Size of a picture with its frame. */
 export function frameOutputSize(
   presetId: FramePresetId,
   inputWidth: number,
   inputHeight: number,
 ): { width: number; height: number } {
+  const { top, right, bottom, left } = frameInsets(presetId, inputWidth, inputHeight);
+  return { width: inputWidth + left + right, height: inputHeight + top + bottom };
+}
+
+/** Paint any frame over or around a picture already drawn at (0, 0). */
+export function paintFrame(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  { presetId, color }: FrameState,
+  width: number,
+  height: number,
+): void {
+  if (presetId === 'none') return;
   if (presetId !== 'polaroid') {
-    return { width: inputWidth, height: inputHeight };
+    paintInsideFrame(ctx, presetId, color, width, height);
+    return;
   }
-  const shorter = Math.min(inputWidth, inputHeight);
-  const top = Math.round(shorter * 0.05);
-  const bottom = Math.round(shorter * 0.18);
-  return {
-    width: inputWidth + 2 * top,
-    height: inputHeight + top + bottom,
-  };
+  const { top, right, bottom, left } = frameInsets(presetId, width, height);
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.fillRect(-left, -top, left + width + right, top);
+  ctx.fillRect(-left, height, left + width + right, bottom);
+  ctx.fillRect(-left, 0, left, height);
+  ctx.fillRect(width, 0, right, height);
+  ctx.restore();
 }

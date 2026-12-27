@@ -1,23 +1,7 @@
-/**
- * Render helpers for the redact plugin's three canvas layers. The
- * approach mirrors the annotate plugin's stacked layers exactly:
- *
- *  - `paintRedactImageLayer` draws the upstream-baked source onto the
- *    bottom canvas. Called once on mount and on stage resize.
- *  - `paintRedactRegionsLayer` draws every committed region's preview
- *    representation on top of the image. Pixelate/blur are baked
- *    into the layer here so the live stage matches the export. Solid
- *    regions are simple coloured rectangles.
- *  - `paintRedactLiveLayer` draws the in-progress region (during a
- *    drag) in display space — a dashed marquee with the current mode
- *    rendered as a translucent fill so the user gets a feel for what
- *    they'll get on commit.
- *
- * The regions layer reuses the core `paintRegion`, so the preview hides
- * what the saved picture hides.
- */
+/** Drawing for the redact screen: the redacted picture, the region outlines and the live drag. */
 
 import {
+  type LaterEdits,
   paintRedactRegion,
   type Rect,
   type RedactRegion,
@@ -25,6 +9,7 @@ import {
   type SourceImage,
   type Viewport,
 } from 'inovus-iris-core';
+import { paintLater } from '../../canvas/preview-canvas.js';
 
 /**
  * Resize the canvas's backing store to stage CSS pixels × DPR and
@@ -50,7 +35,7 @@ function prepareCanvas(
   return ctx;
 }
 
-/** The image with a hole at each region, so nothing shows through a see-through redaction. */
+/** The picture as it will be saved: redacted, then with whatever later tools add. */
 export function paintRedactImageLayer(
   canvas: HTMLCanvasElement,
   source: SourceImage,
@@ -58,22 +43,16 @@ export function paintRedactImageLayer(
   stageWidth: number,
   stageHeight: number,
   viewport: Viewport,
+  later?: LaterEdits,
 ): void {
   const ctx = prepareCanvas(canvas, stageWidth, stageHeight);
   if (!ctx) return;
+  const { x, y, width, height } = viewport.displayRect;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(
-    source.bitmap,
-    viewport.displayRect.x,
-    viewport.displayRect.y,
-    viewport.displayRect.width,
-    viewport.displayRect.height,
-  );
-  for (const region of regions) {
-    const rect = displayRectOf(region, source, viewport);
-    if (rect) ctx.clearRect(rect.x, rect.y, rect.width, rect.height);
-  }
+  ctx.drawImage(source.bitmap, x, y, width, height);
+  paintRegions(ctx, source, regions, viewport);
+  paintLater(ctx, later, viewport);
 }
 
 function displayRectOf(region: RedactRegion, source: SourceImage, viewport: Viewport): Rect | null {
@@ -87,27 +66,20 @@ function displayRectOf(region: RedactRegion, source: SourceImage, viewport: View
   };
 }
 
-/** Longest side of the preview's working copy; zooming in must not grow it. */
+/** Longest side of the working copy; zooming in must not grow it. */
 const PREVIEW_MAX_SIDE = 2048;
 
 /**
- * Paint every region onto the regions canvas. They are
- * applied in order to a scaled copy of the image, as in the saved picture, and
- * only the redacted parts of that copy are shown.
+ * The regions are applied in order to a scaled copy of the image, as in the saved
+ * picture, and only the redacted parts of that copy are shown.
  */
-export function paintRedactRegionsLayer(
-  canvas: HTMLCanvasElement,
+function paintRegions(
+  ctx: CanvasRenderingContext2D,
   source: SourceImage,
   regions: ReadonlyArray<RedactRegion>,
-  selectedId: string | null,
-  stageWidth: number,
-  stageHeight: number,
   viewport: Viewport,
 ): void {
-  const ctx = prepareCanvas(canvas, stageWidth, stageHeight);
-  if (!ctx) return;
   if (regions.length === 0) return;
-
   const scale = Math.min(
     1,
     viewport.scale * Math.max(1, window.devicePixelRatio || 1),
@@ -127,7 +99,7 @@ export function paintRedactRegionsLayer(
     const area = redactedArea(region, source);
     const rect = displayRectOf(region, source, viewport);
     if (!area || !rect) continue;
-    // Overlapping regions share pixels of the finished copy.
+    // Clear first: a see-through redaction must not show the picture under it.
     ctx.clearRect(rect.x, rect.y, rect.width, rect.height);
     ctx.drawImage(
       copy,
@@ -141,27 +113,29 @@ export function paintRedactRegionsLayer(
       rect.height,
     );
   }
+}
 
-  // Draw a thin outline around every region so the user can see
-  // where the redaction sits. The selected region gets a brighter
-  // accent stroke (the selection-handle layer adds the corner
-  // handles on top of this).
+/** A thin outline around every region, stronger on the selected one. */
+export function paintRedactOutlinesLayer(
+  canvas: HTMLCanvasElement,
+  regions: ReadonlyArray<RedactRegion>,
+  selectedId: string | null,
+  stageWidth: number,
+  stageHeight: number,
+  viewport: Viewport,
+): void {
+  const ctx = prepareCanvas(canvas, stageWidth, stageHeight);
+  if (!ctx) return;
+  ctx.setLineDash([4, 3]);
   for (const region of regions) {
     const x = viewport.displayRect.x + region.x * viewport.scale;
     const y = viewport.displayRect.y + region.y * viewport.scale;
     const w = region.width * viewport.scale;
     const h = region.height * viewport.scale;
-    ctx.save();
-    if (region.id === selectedId) {
-      ctx.strokeStyle = 'rgba(99, 102, 241, 0.9)';
-      ctx.lineWidth = 1.5;
-    } else {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-      ctx.lineWidth = 1;
-    }
-    ctx.setLineDash([4, 3]);
+    const selected = region.id === selectedId;
+    ctx.strokeStyle = selected ? 'rgba(99, 102, 241, 0.9)' : 'rgba(255, 255, 255, 0.6)';
+    ctx.lineWidth = selected ? 1.5 : 1;
     ctx.strokeRect(x + 0.5, y + 0.5, Math.max(0, w - 1), Math.max(0, h - 1));
-    ctx.restore();
   }
 }
 

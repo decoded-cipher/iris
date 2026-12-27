@@ -8,20 +8,16 @@ import {
   findRegion,
   initialRedactState,
   mintRegionId,
-  mirrorRegions,
   normaliseRegionExtent,
   REDACT_MODES,
   type RedactRegion,
   replaceRegion,
-  revalidateAgainstBounds,
-  rotateRegions,
   selectedRegionOf,
   selectRegion,
   setCurrentColor,
   setCurrentMode,
   setRegionColor,
   setRegionMode,
-  translateRegions,
 } from './state.js';
 
 const IMAGE = { width: 800, height: 600 } as const;
@@ -163,110 +159,5 @@ describe('redact state', () => {
 
   it('REDACT_MODES enumerates exactly the three modes', () => {
     expect([...REDACT_MODES]).toEqual(['pixelate', 'blur', 'solid']);
-  });
-
-  describe('revalidateAgainstBounds', () => {
-    it('drops regions whose box is entirely outside the new bounds', () => {
-      const offscreen = makeRegion({ id: 'r_1', x: 1000, y: 1000, width: 100, height: 100 });
-      const inside = makeRegion({ id: 'r_2', x: 50, y: 50, width: 100, height: 100 });
-      let state = addRegion(initialRedactState({ imageSize: IMAGE }), offscreen);
-      state = addRegion(state, inside);
-      const next = revalidateAgainstBounds(state, { width: 500, height: 500 });
-      expect(next.regions.map((r) => r.id)).toEqual(['r_2']);
-      expect(next.imageSize).toEqual({ width: 500, height: 500 });
-    });
-
-    it('clamps regions that overlap the new bounds partially', () => {
-      const region = makeRegion({ x: 400, y: 400, width: 200, height: 200 });
-      let state = addRegion(initialRedactState({ imageSize: IMAGE }), region);
-      state = revalidateAgainstBounds(state, { width: 500, height: 500 });
-      const out = state.regions[0];
-      expect(out).toBeDefined();
-      expect(out?.x).toBe(400);
-      expect(out?.y).toBe(400);
-      expect(out?.width).toBe(100);
-      expect(out?.height).toBe(100);
-    });
-
-    it('clears selectedId if the selected region was dropped', () => {
-      const offscreen = makeRegion({ id: 'r_off', x: 1000, y: 1000, width: 50, height: 50 });
-      let state = addRegion(initialRedactState({ imageSize: IMAGE }), offscreen);
-      state = selectRegion(state, 'r_off');
-      const next = revalidateAgainstBounds(state, { width: 500, height: 500 });
-      expect(next.selectedId).toBeNull();
-    });
-
-    it('returns the same state when nothing changed', () => {
-      const state = initialRedactState({ imageSize: IMAGE });
-      const next = revalidateAgainstBounds(state, IMAGE);
-      expect(next).toBe(state);
-    });
-  });
-
-  describe('upstream cascade helpers', () => {
-    it('mirrorRegions horizontally flips each region around the image centre', () => {
-      let state = initialRedactState({ imageSize: IMAGE });
-      state = addRegion(state, makeRegion({ id: 'r_a', x: 100, y: 50, width: 200, height: 100 }));
-      const next = mirrorRegions(state, 'horizontal', IMAGE);
-      const region = next.regions[0];
-      expect(region?.x).toBe(800 - 100 - 200);
-      expect(region?.y).toBe(50);
-      expect(region?.width).toBe(200);
-      expect(region?.height).toBe(100);
-    });
-
-    it('mirrorRegions vertically flips each region around the image centre', () => {
-      let state = initialRedactState({ imageSize: IMAGE });
-      state = addRegion(state, makeRegion({ id: 'r_a', x: 100, y: 50, width: 200, height: 100 }));
-      const next = mirrorRegions(state, 'vertical', IMAGE);
-      const region = next.regions[0];
-      expect(region?.x).toBe(100);
-      expect(region?.y).toBe(600 - 50 - 100);
-    });
-
-    it('mirrorRegions is a no-op when there are no regions', () => {
-      const state = initialRedactState({ imageSize: IMAGE });
-      const next = mirrorRegions(state, 'horizontal', IMAGE);
-      expect(next.regions).toBe(state.regions);
-    });
-
-    it('translateRegions shifts every region by (dx, dy)', () => {
-      let state = initialRedactState({ imageSize: IMAGE });
-      state = addRegion(state, makeRegion({ id: 'r_a', x: 100, y: 100, width: 200, height: 150 }));
-      const next = translateRegions(state, -30, 10, { width: 770, height: 610 });
-      expect(next.regions[0]?.x).toBe(70);
-      expect(next.regions[0]?.y).toBe(110);
-      expect(next.imageSize).toEqual({ width: 770, height: 610 });
-    });
-
-    it('rotateRegions 90° CW remaps coords and swaps width/height', () => {
-      let state = initialRedactState({ imageSize: IMAGE });
-      state = addRegion(state, makeRegion({ id: 'r_a', x: 100, y: 50, width: 200, height: 100 }));
-      const next = rotateRegions(state, 1, { width: 600, height: 800 });
-      const r = next.regions[0];
-      expect(r?.x).toBe(450);
-      expect(r?.y).toBe(100);
-      expect(r?.width).toBe(100);
-      expect(r?.height).toBe(200);
-      expect(next.imageSize).toEqual({ width: 600, height: 800 });
-    });
-
-    it('rotateRegions 180° flips both axes', () => {
-      let state = initialRedactState({ imageSize: IMAGE });
-      state = addRegion(state, makeRegion({ id: 'r_a', x: 100, y: 50, width: 200, height: 100 }));
-      const next = rotateRegions(state, 2, IMAGE);
-      const r = next.regions[0];
-      expect(r?.x).toBe(800 - 100 - 200);
-      expect(r?.y).toBe(600 - 50 - 100);
-      expect(r?.width).toBe(200);
-      expect(r?.height).toBe(100);
-    });
-
-    it('rotateRegions 0 turns is a no-op for coords (only updates imageSize)', () => {
-      let state = initialRedactState({ imageSize: IMAGE });
-      state = addRegion(state, makeRegion({ id: 'r_a' }));
-      const next = rotateRegions(state, 0, IMAGE);
-      expect(next.regions).toBe(state.regions);
-    });
   });
 });

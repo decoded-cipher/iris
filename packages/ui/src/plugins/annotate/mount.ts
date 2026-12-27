@@ -35,10 +35,10 @@ import {
   type Shape,
   type SourceImage,
   type Store,
+  type StylePalette,
   selectShape,
   setActiveTool,
   setStyle,
-  TEXT_DEFAULT_FONT_SIZE,
   type TextShape,
   translateShape,
   type Viewport,
@@ -51,7 +51,12 @@ import { startEraseGesture } from './eraser.js';
 import { ensureAnnotateFontsLoaded } from './fonts-loader.js';
 import { type AnnotatePanel, buildAnnotatePanel } from './panel.js';
 import { buildPathTool, draftPathOf } from './path-tool.js';
-import { attachPointerDrag, clientToElement, type DragHandlers } from './pointer-drag.js';
+import {
+  attachPointerDrag,
+  clientToElement,
+  type DragHandlers,
+  pickReach,
+} from './pointer-drag.js';
 import { paintImageLayer, paintLiveLayer, paintMarqueeLayer, paintShapesLayer } from './render.js';
 import { buildSelectionLayer, selectedShapeOf } from './selection.js';
 import { attachShapeKeyboard } from './shape-keyboard.js';
@@ -59,6 +64,8 @@ import { buildShapeToolbar } from './shape-toolbar.js';
 import { buildAnnotateStage } from './stage.js';
 import { buildTextEditor } from './text-editor.js';
 import {
+  CLICK_SLOP,
+  onScreen,
   startArrowGesture,
   startBodyMoveGesture,
   startEllipseGesture,
@@ -75,7 +82,8 @@ export interface MountAnnotateOptions {
   /** Editor-level zoom + pan controller. Optional in jsdom tests. */
   readonly viewport?: ViewportController;
   /** Called after each user-meaningful annotation mutation. */
-  readonly onCommit?: () => void;
+  /** `merge` joins this step to the last one with the same name. */
+  readonly onCommit?: (merge?: string) => void;
   /**
    * Optional live-region announcer. The annotate plugin
    * uses it for state changes that don't move keyboard focus —
@@ -93,6 +101,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   const { stageHost, utilHost, source, store, viewport: controller } = options;
   const commit = options.onCommit ?? (() => {});
   const announce = options.onAnnounce ?? (() => {});
+  const unit = store.get().unit ?? 1;
 
   const stage = buildAnnotateStage();
   stageHost.appendChild(stage.container);
@@ -111,7 +120,14 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     const rect = stage.container.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     paintImageLayer(stage.imageCanvas, source, rect.width, rect.height, viewport);
-    paintShapesLayer(stage.shapesCanvas, store.get().shapes, rect.width, rect.height, viewport);
+    paintShapesLayer(
+      stage.shapesCanvas,
+      source,
+      store.get().shapes,
+      rect.width,
+      rect.height,
+      viewport,
+    );
     paintLiveLayer(stage.liveCanvas, liveShape, rect.width, rect.height, viewport);
     updateSelection(store.get());
     repositionOpenEditor();
@@ -151,7 +167,14 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   function paintShapes(): void {
     const rect = stage.container.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    paintShapesLayer(stage.shapesCanvas, store.get().shapes, rect.width, rect.height, viewport);
+    paintShapesLayer(
+      stage.shapesCanvas,
+      source,
+      store.get().shapes,
+      rect.width,
+      rect.height,
+      viewport,
+    );
   }
 
   function paintLive(): void {
@@ -190,6 +213,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     toImageSpace,
     setLiveShape,
     commit,
+    getScale: () => viewport.scale,
   };
 
   // ----- Selection layer (handles + per-handle resize) -----
@@ -244,17 +268,6 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       // shapes rather than spawning a fresh empty text.
       store.update((current) => setActiveTool(current, 'select'));
     },
-    onCancel: () => {
-      const selected = selectedShapeOf(store.get());
-      editingTextId = null;
-      textEditor.close();
-      // If the user cancelled an empty text (the click that created
-      // it), drop the shape so we don't pollute the list.
-      if (selected?.kind === 'text' && selected.text.length === 0) {
-        store.update((current) => deleteShape(current, selected.id));
-      }
-      store.update((current) => setActiveTool(current, 'select'));
-    },
   });
 
   // ----- Pointer dispatch on the hit area -----
@@ -290,7 +303,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
 
   function startSelectGesture(state: AnnotateState, event: PointerEvent): DragHandlers | null {
     const image = toImageSpace(event);
-    const picked = pickShape(state.shapes, image);
+    const picked = pickShape(state.shapes, image, onScreen(toolContext, pickReach(event)));
     if (!picked) {
       // Empty space → start a marquee. The marquee renders as a
       // dashed rectangle on the live canvas; on commit, it picks
@@ -328,7 +341,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
         // No-move click: just deselect.
         const dx = lastImage.x - startImage.x;
         const dy = lastImage.y - startImage.y;
-        if (Math.abs(dx) < 2 && Math.abs(dy) < 2) {
+        if (Math.hypot(dx, dy) < onScreen(toolContext, CLICK_SLOP)) {
           store.update((current) => selectShape(current, null));
           return;
         }
@@ -353,7 +366,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     // Clicking an existing text box re-opens its editor instead of spawning a
     // new one — so the text tool both creates and edits, and a click never
     // stacks a second box on top of an existing one.
-    const picked = pickShape(state.shapes, image);
+    const picked = pickShape(state.shapes, image, onScreen(toolContext, pickReach(event)));
     if (picked?.kind === 'text') {
       if (state.selectedId !== picked.id) {
         store.update((current) => selectShape(current, picked.id));
@@ -368,7 +381,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       x: image.x,
       y: image.y,
       text: '',
-      fontSize: state.currentStyle.fontSize ?? TEXT_DEFAULT_FONT_SIZE,
+      fontSize: state.currentStyle.fontSize,
       color: state.currentStyle.color,
       textAlign: state.currentStyle.textAlign,
       fontFamily: state.currentStyle.fontFamily,
@@ -453,7 +466,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       panel.setHint('Select a drawing to edit it');
     else panel.setHint(null);
     if (selectedText) {
-      panel.setStyle({
+      showStyle(state, {
         ...state.currentStyle,
         fontFamily: selectedText.fontFamily,
         fontSize: selectedText.fontSize,
@@ -463,8 +476,21 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
         color: selectedText.color,
       });
     } else {
-      panel.setStyle(state.currentStyle);
+      showStyle(state, state.currentStyle);
     }
+  }
+
+  const highlighting = (state: AnnotateState): boolean =>
+    state.activeTool === 'highlight' || selectedShapeOf(state)?.kind === 'highlight';
+
+  /** Fill in the panel: its sizes are in drawing units, and Highlight has a colour of its own. */
+  function showStyle(state: AnnotateState, style: StylePalette): void {
+    panel.setStyle({
+      ...style,
+      color: highlighting(state) ? style.highlightColor : style.color,
+      strokeWidth: Math.round(style.strokeWidth / unit),
+      fontSize: Math.round(style.fontSize / unit),
+    });
   }
 
   /** Show the ends of the selected line or arrow, or of the next one to be drawn. */
@@ -535,6 +561,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
 
   // ----- Exact position (keyboard and precise work) -----
   const coordInputs = buildCoordInputs({
+    unit,
     onShapeChanged: (shape) => {
       store.update((current) => replaceShape(current, shape));
       commit();
@@ -554,20 +581,20 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     },
     onColorChange: (color) => {
       store.update((current) => {
-        let next = setStyle(current, { color });
+        let next = setStyle(current, highlighting(current) ? { highlightColor: color } : { color });
         const selected = selectedShapeOf(current);
         if (selected) next = replaceShape(next, applyColorToShape(selected, color));
         return next;
       });
       commit();
     },
-    onStrokeWidthPreview: (width) => applyStrokeWidth(width),
+    onStrokeWidthPreview: (width) => applyStrokeWidth(width * unit),
     onStrokeWidthChange: (width) => {
-      applyStrokeWidth(width);
+      applyStrokeWidth(width * unit);
       commit();
     },
     onFontFamilyChange: (fontFamily) => applyTextStyle({ fontFamily }),
-    onFontSizeChange: (fontSize) => applyTextStyle({ fontSize }),
+    onFontSizeChange: (fontSize) => applyTextStyle({ fontSize: fontSize * unit }),
     onToggleBold: () => {
       const current = selectedTextShape() ?? null;
       const base = current ? current.fontWeight : store.get().currentStyle.fontWeight;
@@ -649,7 +676,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     }
     if (next.currentStyle !== lastStyle) {
       lastStyle = next.currentStyle;
-      panel.setStyle(next.currentStyle);
+      showStyle(next, next.currentStyle);
     }
     if (selectionChanged || toolChanged) {
       syncToolControls(next);

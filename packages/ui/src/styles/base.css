@@ -161,26 +161,15 @@
 }
 
 /* Save and its options arrow read as one button; the group owns the fill. */
-.iris-export-group {
-  display: inline-flex;
-  align-items: stretch;
-  height: 36px;
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-foreground));
-  overflow: hidden;
-}
-
-.iris-export-group:focus-within:has(:focus-visible) {
-  box-shadow: var(--iris-focus-shadow);
-}
-
-.iris-button-export,
-.iris-button-output-settings {
+.iris-button-export {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  height: 36px;
+  padding: 0 16px;
   border: 0;
-  background: transparent;
+  border-radius: var(--iris-radius);
+  background: rgb(var(--color-foreground));
   color: rgb(var(--color-background));
   font: inherit;
   font-size: var(--iris-text-size);
@@ -190,30 +179,23 @@
   transition: var(--iris-transition);
 }
 
-.iris-button-export {
-  padding: 0 6px 0 16px;
+.iris-button-export:hover {
+  background: rgba(var(--color-foreground), 0.88);
 }
 
-.iris-button-output-settings {
-  width: 30px;
-  padding: 0;
-}
-
-.iris-button-export:hover,
-.iris-button-output-settings:hover,
-.iris-button-output-settings[aria-expanded="true"] {
-  background: rgba(var(--color-background), 0.12);
-}
-
-.iris-button-export:focus-visible,
-.iris-button-output-settings:focus-visible {
+.iris-button-export:focus-visible {
   outline: none;
-  background: rgba(var(--color-background), 0.16);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.iris-button-export:disabled {
+.iris-button-export:disabled,
+.iris-button-export[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
+}
+
+.iris-export-label-short {
+  display: none;
 }
 
 /* ----- Tool rail ----- */
@@ -447,6 +429,8 @@
 
 .iris-nested-title {
   margin: 0;
+  /* Ghost colours every h3 itself. */
+  color: inherit;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
@@ -483,4 +467,30 @@
 .iris-nested-body {
   padding: 14px 16px 16px;
   overflow-y: auto;
+}
+
+/* ----- Problem message ----- */
+
+.iris-notice {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(480px, calc(100% - 32px));
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius-lg);
+  background: rgb(var(--iris-raised));
+  box-shadow: var(--iris-shadow);
+  color: rgb(var(--color-foreground));
+  font-size: var(--iris-text-size);
+  line-height: 1.4;
+  transform: translateX(-50%);
+}
+
+.iris-notice .iris-bar-button {
+  flex: none;
 }

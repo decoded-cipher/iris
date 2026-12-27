@@ -38,7 +38,7 @@ export function createCropPlugin(options: CropPluginOptions): UtilityPlugin<Crop
         source: ctx.source,
         ...(options.toolbarHost ? { toolbarHost: options.toolbarHost } : {}),
         ...(ctx.geometry ? { geometry: ctx.geometry } : {}),
-        ...(ctx.previewCommit ? { previewCommit: ctx.previewCommit } : {}),
+        later: ctx.later,
         presets: options.presets,
         presetFilter: options.presetFilter,
         store,

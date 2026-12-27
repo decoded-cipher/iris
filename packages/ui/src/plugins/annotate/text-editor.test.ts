@@ -33,7 +33,7 @@ describe('text editor — outside-click commit filtering', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const onCommit = vi.fn();
-    const editor = buildTextEditor({ host, onInput: () => {}, onCommit, onCancel: () => {} });
+    const editor = buildTextEditor({ host, onInput: () => {}, onCommit });
     editor.open(SHAPE, VIEWPORT, SOURCE);
 
     const elsewhere = document.createElement('div');
@@ -56,7 +56,7 @@ describe('text editor — outside-click commit filtering', () => {
     document.body.appendChild(panel);
 
     const onCommit = vi.fn();
-    const editor = buildTextEditor({ host, onInput: () => {}, onCommit, onCancel: () => {} });
+    const editor = buildTextEditor({ host, onInput: () => {}, onCommit });
     editor.open(SHAPE, VIEWPORT, SOURCE);
 
     fontSelect.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
@@ -70,7 +70,7 @@ describe('text editor — Enter inserts a newline, Cmd/Ctrl+Enter commits', () =
   function open(onCommit: () => void) {
     const host = document.createElement('div');
     document.body.appendChild(host);
-    const editor = buildTextEditor({ host, onInput: () => {}, onCommit, onCancel: () => {} });
+    const editor = buildTextEditor({ host, onInput: () => {}, onCommit });
     editor.open(SHAPE, VIEWPORT, SOURCE);
     // `open()` has appended the editor element; cast the `Element | null` from
     // querySelector to the concrete element the tests dispatch events on.
@@ -107,7 +107,6 @@ describe('text editor — multi-line round-trip (textarea)', () => {
       host,
       onInput: (t) => seen.push(t),
       onCommit: () => {},
-      onCancel: () => {},
     });
     editor.open(SHAPE, VIEWPORT, SOURCE);
     // The editor renders a <textarea>; cast to read `.value` / `.tagName`
@@ -132,7 +131,6 @@ describe('text editor — positioning (transparent input over the canvas)', () =
       host,
       onInput: () => {},
       onCommit: () => {},
-      onCancel: () => {},
     });
     editor.open(shape, viewport, SOURCE);
     const el = host.querySelector('.iris-annotate-text-editor') as HTMLElement;

@@ -1,4 +1,4 @@
-import { computeViewport, type SourceImage, type ViewportController } from 'inovus-iris-core';
+import { computeViewport, type Size, type ViewportController } from 'inovus-iris-core';
 import { icon, stagePadding } from 'inovus-iris-ui';
 
 export interface HistoryControls {
@@ -44,7 +44,8 @@ const ZOOM_STEP = 1.25;
 export function buildZoomControls(options: {
   stage: HTMLElement;
   viewport: ViewportController;
-  getImage: () => SourceImage | undefined;
+  /** Size of the picture on the stage, in its own pixels. */
+  getImage: () => Size | undefined;
 }): ZoomControls {
   const { stage, viewport, getImage } = options;
 
