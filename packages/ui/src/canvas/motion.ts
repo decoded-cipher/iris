@@ -1,0 +1,84 @@
+/** Movement of the picture itself: gliding between tools, turning and mirroring. */
+
+import type { Rect, ViewportController } from 'inovus-iris-core';
+import { reducedMotion } from '../dom/reveal.js';
+
+const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const GLIDE_MS = 360;
+const TURN_MS = 320;
+
+/** Where the picture is on the page right now. */
+export function pictureOnPage(stage: HTMLElement, controller: ViewportController): Rect | null {
+  const { shown } = controller;
+  if (!shown || shown.width <= 0) return null;
+  const { left, top } = stage.getBoundingClientRect();
+  return { ...shown, x: left + shown.x, y: top + shown.y };
+}
+
+/**
+ * Move the picture from where it was to where the new tool draws it. Only the
+ * canvases move, so pointer positions are right from the first moment. A picture
+ * whose shape changed fades in instead.
+ */
+export function glidePicture(
+  stage: HTMLElement,
+  controller: ViewportController,
+  from: Rect | null,
+): void {
+  if (!canAnimate(stage)) return;
+  // Runs after the tool's own resize observer and before the browser paints,
+  // so the picture's final place is known and never flashes up first.
+  const observer = new ResizeObserver(() => {
+    observer.disconnect();
+    const to = pictureOnPage(stage, controller);
+    if (!to) return;
+    const page = stage.getBoundingClientRect();
+    const x = to.x - page.left;
+    const y = to.y - page.top;
+    let start: Keyframe = { opacity: 0, transform: 'scale(0.985)' };
+    if (from && Math.abs((from.width * to.height) / (from.height * to.width) - 1) < 0.02) {
+      const scale = from.width / to.width;
+      const dx = from.x - page.left - x * scale;
+      const dy = from.y - page.top - y * scale;
+      if (Math.abs(from.x - to.x) + Math.abs(from.y - to.y) < 1 && Math.abs(scale - 1) < 0.002) {
+        return;
+      }
+      start = { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, transformOrigin: '0 0' };
+    }
+    run(stage, start, GLIDE_MS);
+  });
+  observer.observe(stage);
+}
+
+/** Animate the picture into its new orientation. `before` is the transform that undoes the change. */
+export function turnPicture(
+  stage: HTMLElement,
+  controller: ViewportController | undefined,
+  before: string,
+): void {
+  if (!canAnimate(stage)) return;
+  const shown = controller?.shown;
+  const transformOrigin = shown
+    ? `${shown.x + shown.width / 2}px ${shown.y + shown.height / 2}px`
+    : 'center';
+  run(stage, { transform: before, transformOrigin }, TURN_MS);
+}
+
+function canAnimate(stage: HTMLElement): boolean {
+  return typeof stage.animate === 'function' && !reducedMotion();
+}
+
+function run(stage: HTMLElement, start: Keyframe, duration: number): void {
+  const end: Keyframe = { opacity: 1, transform: 'none' };
+  if (start.transformOrigin) end.transformOrigin = start.transformOrigin;
+  for (const canvas of stage.querySelectorAll('canvas')) {
+    for (const running of canvas.getAnimations()) running.cancel();
+    canvas.animate([start, end], { duration, easing: EASE });
+  }
+  // Handles would point at the wrong place until the picture arrives.
+  for (const layer of stage.querySelectorAll(
+    '.iris-handles, .iris-annotate-handles, .iris-redact-handles',
+  )) {
+    layer.animate({ opacity: [0, 0, 1] }, { duration: duration + 120, easing: 'ease-out' });
+  }
+}

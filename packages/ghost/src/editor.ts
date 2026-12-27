@@ -48,6 +48,7 @@ import {
   createStickerPlugin,
   type FocusTrapHandle,
   getSiteScope,
+  glidePicture,
   type IrisPreferences,
   installFocusTrap,
   loadPreferences,
@@ -57,6 +58,7 @@ import {
   openOutputPopover,
   openPreferencesModal,
   type PreferencesModalHandle,
+  pictureOnPage,
   savePreferences,
   setActiveUtilityButton,
   type UtilityNavElements,
@@ -279,6 +281,8 @@ export function openDefaultEditor(
       shell.exportButton.disabled = false;
       for (const button of nav.buttons.values()) button.disabled = false;
       removeStatus(session);
+      shell.showEntrance();
+      glidePicture(shell.stage, viewportController, null);
       refreshHistoryControls();
       zoomControls.refresh();
       seedPluginsFromPreferences(session, preferences, applyPrefsPatch);
@@ -368,6 +372,7 @@ export function openDefaultEditor(
       await commitPending(session, dependencies.runUtilityChain, editorBus, viewportController);
     }
 
+    const from = pictureOnPage(shell.stage, viewportController);
     session.active?.handle.destroy();
     session.active = undefined;
     setActiveUtilityButton(nav, id, shell.utilMain);
@@ -382,6 +387,8 @@ export function openDefaultEditor(
     const ctx = mountContext(session, id, upstream, editorBus, viewportController, dependencies);
     const handle = slot.plugin.mount(shell.stage, ctx, slot.store);
     session.active = { id, handle };
+    shell.showEntrance();
+    glidePicture(shell.stage, viewportController, from);
     zoomControls.refresh();
 
     if (session.history) {
@@ -410,6 +417,7 @@ export function openDefaultEditor(
     const id = session.active?.id;
     const slot = id && session.slots.get(id);
     if (!id || !slot || !session.workingImage) return;
+    const from = pictureOnPage(shell.stage, viewportController);
     session.active?.handle.destroy();
     const ctx = mountContext(
       session,
@@ -420,6 +428,7 @@ export function openDefaultEditor(
       dependencies,
     );
     session.active = { id, handle: slot.plugin.mount(shell.stage, ctx, slot.store) };
+    glidePicture(shell.stage, viewportController, from);
     zoomControls.refresh();
   }
 

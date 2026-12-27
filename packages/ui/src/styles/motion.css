@@ -1,0 +1,157 @@
+/* One set of movements: quick, soft at the end, and never in the way. The
+ * picture's own glides and turns are in canvas/motion.ts. */
+
+@keyframes iris-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes iris-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes iris-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes iris-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.iris-editor {
+  animation: iris-fade-in 0.28s ease-out;
+}
+
+.iris-root[data-entering] .iris-util-main > * {
+  animation: iris-rise-in 0.36s var(--iris-ease) backwards;
+}
+
+.iris-root[data-entering] .iris-util-toolbar > * {
+  animation: iris-drop-in 0.36s var(--iris-ease) backwards;
+}
+
+.iris-nested-overlay--modal {
+  animation: iris-fade-in 0.2s ease-out;
+}
+
+.iris-nested-surface {
+  animation: iris-pop-in 0.22s var(--iris-ease);
+}
+
+.iris-nested-surface[data-side="above"] {
+  transform-origin: 50% 100%;
+}
+
+.iris-nested-surface[data-side="below"] {
+  transform-origin: 50% 0;
+}
+
+.iris-shape-toolbar,
+.iris-recenter {
+  animation: iris-pop-in 0.2s var(--iris-ease);
+}
+
+/* Buttons give a little when pressed. */
+:is(
+  .iris-bar-button,
+  .iris-util-nav-button,
+  .iris-action,
+  .iris-choice,
+  .iris-annotate-tool,
+  .iris-redact-mode,
+  .iris-annotate-insert,
+  .iris-redact-insert,
+  .iris-redact-position,
+  .iris-redact-delete,
+  .iris-preset-button,
+  .iris-shape-toolbar-button,
+  .iris-sticker-tile,
+  .iris-filter-thumb,
+  .iris-frame-thumb,
+  .iris-color-button,
+  .iris-annotate-swatch
+):active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(0.95);
+}
+
+/* ----- Strips that scroll sideways fade at an edge while there is more past it ----- */
+
+@property --iris-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --iris-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes iris-edge-fade {
+  0% {
+    --iris-fade-start: 0px;
+    --iris-fade-end: 32px;
+  }
+  12%,
+  88% {
+    --iris-fade-start: 32px;
+    --iris-fade-end: 32px;
+  }
+  100% {
+    --iris-fade-start: 32px;
+    --iris-fade-end: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  .iris-panel-controls,
+  .iris-annotate-toolbar,
+  .iris-finetune-choices,
+  .iris-filter-strip,
+  .iris-frame-strip,
+  .iris-sticker-strip {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--iris-fade-start),
+      #000 calc(100% - var(--iris-fade-end)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--iris-fade-start),
+      #000 calc(100% - var(--iris-fade-end)),
+      transparent
+    );
+    animation: iris-edge-fade linear;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iris-editor,
+  .iris-editor
+    :not(
+      .iris-panel-controls,
+      .iris-annotate-toolbar,
+      .iris-finetune-choices,
+      .iris-filter-strip,
+      .iris-frame-strip,
+      .iris-sticker-strip
+    ) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

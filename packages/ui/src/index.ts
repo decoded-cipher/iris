@@ -14,6 +14,7 @@ import './styles/preferences.css';
 import './styles/cheatsheet.css';
 import './styles/mobile.css';
 
+export { glidePicture, pictureOnPage } from './canvas/motion.js';
 export { stagePadding } from './canvas/preview-canvas.js';
 export { attachStageGestures, type StageGestureHandle } from './canvas/stage-gestures.js';
 export {

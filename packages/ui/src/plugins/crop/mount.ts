@@ -14,6 +14,7 @@ import {
   mirrorCrop,
   type Rect,
   type RotateState,
+  rectImageToDisplay,
   rectsEqual,
   type SourceImage,
   type Store,
@@ -25,10 +26,12 @@ import {
   type Viewport,
   type ViewportController,
 } from 'inovus-iris-core';
+import { turnPicture } from '../../canvas/motion.js';
 import { positionHandles } from '../../canvas/position-handles.js';
 import { renderOverlayCanvas } from '../../canvas/render-overlay.js';
 import { buildStageElements } from '../../dom/build-stage.js';
 import type { NestedModalHandle } from '../../dom/nested-modal.js';
+import { reducedMotion } from '../../dom/reveal.js';
 import { icon } from '../../icons.js';
 import { buildCropDialPanel } from './dial-panel.js';
 import { bindCropInteractions } from './interaction.js';
@@ -58,7 +61,7 @@ export interface MountCropHandle {
   destroy(): void;
 }
 
-const RECENTER_MS = 220;
+const MOVE_MS = 260;
 const NO_FLIP: FlipState = { horizontal: false, vertical: false };
 
 /** Mount the crop UI. Expects the store pre-initialised via `initialCropState`. */
@@ -83,6 +86,8 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   // picture holds still; the recentre button moves it back onto the crop.
   let focus: Rect = store.get().rect;
   let dragging = false;
+  let moving = false;
+  let moveCount = 0;
   let destroyed = false;
 
   const read = (): CropGeometry => ({
@@ -99,13 +104,22 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
 
   const toolbar = buildCropToolbar({
     onRotateLeft: () => {
+      const before = viewport.scale;
       const next = turnCropLeft(read());
       write(next, next.crop.rect);
+      paint();
+      turnPicture(
+        stage.container,
+        controller,
+        `rotate(90deg) scale(${before / viewport.scale || 1})`,
+      );
       commit();
     },
     onFlip: (axis) => {
       const next = mirrorCrop(read(), axis);
       write(next, next.crop.rect);
+      paint();
+      turnPicture(stage.container, controller, axis === 'horizontal' ? 'scaleX(-1)' : 'scaleY(-1)');
       commit();
     },
     onShape: () => toggleShapePopover(),
@@ -152,14 +166,15 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       presetFilter: options.presetFilter,
       onPreset: (index) => {
         const crop = applyPresetByIndex(store.get(), index);
-        write({ ...read(), crop }, crop.rect);
+        write({ ...read(), crop }, focus);
+        moveFocus(crop.rect);
         commit();
       },
       onRect: (rect) => {
         const { imageSize } = store.get();
         const next = clampRectInside(rect, { x: 0, y: 0, ...imageSize });
         store.set({ rect: next });
-        focus = next;
+        moveFocus(next);
         commit();
       },
       onClose: () => {
@@ -199,6 +214,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     viewport = focusedViewport(size, focus, imageSize, controller);
     const shown = flippedSource();
     paintTransformed(stage.imageCanvas, size, shown.image, viewport, shown.flip, rotate.get());
+    if (controller) controller.shown = rectImageToDisplay(rect, viewport);
     renderOverlayCanvas(stage.overlayCanvas, rect, width, height, viewport);
     positionHandles({
       cropRectImage: rect,
@@ -207,7 +223,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       edgeHandles: stage.handles,
       bodyHitArea: stage.bodyHitArea,
     });
-    recenter.hidden = dragging || isCentred(focus, rect, viewport.scale);
+    recenter.hidden = dragging || moving || isCentred(focus, rect, viewport.scale);
     recenter.style.left = `${viewport.displayRect.x + (rect.x + rect.width / 2) * viewport.scale}px`;
     recenter.style.top = `${viewport.displayRect.y + (rect.y + rect.height / 2) * viewport.scale}px`;
   }
@@ -222,31 +238,36 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     });
   }
 
-  recenter.addEventListener('click', () => {
+  /** Slide the view until `to` fills the stage. */
+  function moveFocus(to: Rect): void {
     const from = focus;
-    const to = store.get().rect;
     controller?.resetPan();
-    if (
-      typeof matchMedia === 'function' &&
-      matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
+    if (reducedMotion()) {
       focus = to;
       schedulePaint();
       return;
     }
+    const move = ++moveCount;
     const startedAt = performance.now();
     let last = from;
+    moving = true;
     const step = (now: number): void => {
+      if (move !== moveCount) return;
       // Any other change to the view wins over the animation.
-      if (destroyed || focus !== last) return;
-      const t = Math.min(1, Math.max(0, (now - startedAt) / RECENTER_MS));
+      if (destroyed || focus !== last) {
+        moving = false;
+        return;
+      }
+      const t = Math.min(1, Math.max(0, (now - startedAt) / MOVE_MS));
       last = t === 1 ? to : mixRects(from, to, 1 - (1 - t) ** 3);
       focus = last;
+      moving = t < 1;
       paint();
-      if (t < 1) requestAnimationFrame(step);
+      if (moving) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
-  });
+  }
+  recenter.addEventListener('click', () => moveFocus(store.get().rect));
 
   paint();
 

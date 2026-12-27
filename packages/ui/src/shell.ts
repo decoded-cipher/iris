@@ -28,6 +28,8 @@ export interface ShellHandle {
   readonly barCenter: HTMLElement;
   /** Record the open tab on the root, for per-tab styling. */
   setTab(id: UtilityId): void;
+  /** Play the short entrance of the panels a tool just put on screen. */
+  showEntrance(): void;
   /** Polite live-region announcer; identical messages re-announce via a trailing-space flip (NVDA/JAWS suppress duplicate text). */
   announce(message: string): void;
   destroy(): void;
@@ -54,6 +56,16 @@ export function mountShell(options: ShellOptions): ShellHandle {
     dom.liveRegion.textContent = announceFlip ? `${message} ` : message;
   }
 
+  // Only on a real tool change: undo rebuilds the same panel and must not replay it.
+  let entranceTimer: ReturnType<typeof setTimeout> | undefined;
+  function showEntrance(): void {
+    clearTimeout(entranceTimer);
+    dom.root.dataset.entering = '';
+    entranceTimer = setTimeout(() => {
+      delete dom.root.dataset.entering;
+    }, 600);
+  }
+
   return {
     editor: dom.editor,
     modal: dom.modal,
@@ -71,8 +83,10 @@ export function mountShell(options: ShellOptions): ShellHandle {
     setTab(id) {
       dom.root.dataset.tab = id;
     },
+    showEntrance,
     announce,
     destroy() {
+      clearTimeout(entranceTimer);
       dom.exportButton.removeEventListener('click', onExport);
       dom.closeButton.removeEventListener('click', onClose);
       dom.outputSettingsButton.removeEventListener('click', onOutputSettings);
