@@ -81,9 +81,14 @@ export function openDefaultEditor(
     onSettingsClick: toggleSettings,
   });
 
-  const run = createTaskQueue((error) => {
+  const queue = createTaskQueue((error) => {
     if (!destroyed) shell.warn(`That didn’t work. ${messageOf(error)}`);
   });
+  /** Do it once everything asked for before is done, unless the editor closes first. */
+  const run = (task: () => Promise<void>): void =>
+    queue(async () => {
+      if (!destroyed) await task();
+    });
 
   const firstScreen = screenFor(options.util);
   const nav = buildUtilityNav(
