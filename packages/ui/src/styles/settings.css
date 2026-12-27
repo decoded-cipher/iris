@@ -17,13 +17,13 @@
   min-height: var(--iris-control-height);
 }
 
+.iris-settings-format {
+  grid-column: 2 / -1;
+}
+
 .iris-settings-label {
   color: var(--iris-muted);
   font-weight: 500;
-}
-
-.iris-settings-format {
-  grid-column: 2 / -1;
 }
 
 .iris-settings-quality {
@@ -48,10 +48,6 @@
   padding-left: 68px;
 }
 
-.iris-settings-toggle + .iris-settings-hint {
-  padding-left: 26px;
-}
-
 .iris-settings-hint:empty {
   display: none;
 }
@@ -59,17 +55,48 @@
 .iris-settings-toggle {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 24px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--iris-control-height);
   cursor: pointer;
 }
 
 .iris-settings-toggle input[type="checkbox"] {
+  position: relative;
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 36px;
+  height: 22px;
   margin: 0;
-  accent-color: rgb(var(--color-foreground));
+  border: 0;
+  border-radius: 11px;
+  appearance: none;
+  background: rgba(var(--color-foreground), 0.26);
+  cursor: pointer;
+  transition: var(--iris-transition);
+}
+
+.iris-settings-toggle input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 16px;
+  border-radius: 50%;
+  background: rgb(var(--color-foreground));
+  transition: transform 0.18s var(--iris-ease);
+}
+
+.iris-settings-toggle input[type="checkbox"]:checked {
+  background: rgb(var(--color-foreground));
+}
+
+.iris-settings-toggle input[type="checkbox"]:checked::after {
+  background: rgb(var(--iris-raised));
+  transform: translateX(14px);
+}
+
+.iris-settings-toggle input[type="checkbox"]:focus-visible {
+  outline: none;
+  box-shadow: var(--iris-focus-shadow);
 }
 
 .iris-settings-footer {

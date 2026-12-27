@@ -161,10 +161,11 @@ function toggle(
   element.className = 'iris-settings-toggle';
   const input = document.createElement('input');
   input.type = 'checkbox';
+  input.setAttribute('role', 'switch');
   input.addEventListener('change', () => onChange(input.checked));
   const text = document.createElement('span');
   text.textContent = label;
-  element.append(input, text);
+  element.append(text, input);
   return { row: element, input };
 }
 
