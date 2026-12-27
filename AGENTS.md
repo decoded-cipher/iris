@@ -175,7 +175,8 @@ Non-negotiable for the published bundle:
   walkthrough green.
 - Zero `any` types and zero runtime dependencies in published code.
 
-CI enforces lint, typecheck, test, build, bundle-size budget, and `test:axe`.
+CI checks lint, typecheck, test, build, bundle-size budget, and `test:axe`. It only
+runs when started by hand from the Actions tab, so run them locally before a push.
 
 ### What "done" looks like
 
