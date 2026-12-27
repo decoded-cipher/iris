@@ -4,8 +4,9 @@
   "private": true,
   "description": "Open-source image editor for Ghost CMS.",
   "license": "MIT",
-  "author": "Inovus Labs",
+  "author": "Arjun Krishna",
   "contributors": [
+    "Arjun Krishna",
     "Jannis Fedoruk-Betschki <jannis@magicpages.co>"
   ],
   "homepage": "https://github.com/decoded-cipher/iris#readme",
