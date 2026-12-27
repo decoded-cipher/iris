@@ -1,12 +1,5 @@
-/* Sticker tab: set switcher + colourway select, a scrolling strip of tiles,
- * and the selection row (coordinate inputs + delete). The stage reuses the
- * annotate stage styles. */
-
-/* Tall enough for the row that appears with a selection, so the stage keeps its size. */
-.iris-util-main:has(.iris-sticker-panel) {
-  min-height: 212px;
-  align-items: flex-start;
-}
+/* Sticker tab: a scrolling strip of tiles, and the sets under it. The stage reuses
+ * the annotate stage styles. */
 
 .iris-sticker-panel {
   display: flex;
@@ -26,32 +19,8 @@
   gap: 8px 12px;
 }
 
-.iris-sticker-set {
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--iris-muted);
-  font: inherit;
-  font-size: var(--iris-text-size);
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--iris-transition);
-}
-
-.iris-sticker-set:hover {
-  color: rgb(var(--color-foreground));
-}
-
-.iris-sticker-set:focus-visible {
-  outline: none;
-  box-shadow: var(--iris-focus-shadow);
-}
-
 .iris-sticker-set[aria-pressed="true"] {
   background: var(--iris-active);
-  color: rgb(var(--color-foreground));
 }
 
 .iris-sticker-variant {
@@ -63,10 +32,6 @@
   font-weight: 500;
 }
 
-.iris-sticker-variant[hidden] {
-  display: none;
-}
-
 .iris-sticker-strip {
   display: flex;
   align-items: center;
@@ -75,7 +40,7 @@
   padding: 4px;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -89,21 +54,10 @@
   height: 56px;
   min-width: 56px;
   padding: 4px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  /* Checkerboard so white and translucent artwork stays visible on any theme. */
-  background-color: rgb(120, 120, 124);
-  background-image:
-    linear-gradient(45deg, var(--iris-track) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--iris-track) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--iris-track) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--iris-track) 75%);
-  background-size: 12px 12px;
-  background-position:
-    0 0,
-    0 6px,
-    6px -6px,
-    -6px 0;
+  border: 0;
+  border-radius: 8px;
+  /* Mid grey, so black and white artwork both show. */
+  background: rgb(112, 112, 118);
   color: rgb(var(--color-foreground));
   font: inherit;
   cursor: pointer;
@@ -111,7 +65,7 @@
 }
 
 .iris-sticker-tile:hover:not(:disabled) {
-  border-color: var(--iris-border-strong);
+  background: rgb(130, 130, 136);
 }
 
 .iris-sticker-tile:focus-visible {
@@ -137,10 +91,10 @@
   max-width: 44px;
 }
 
-.iris-sticker-action {
-  background: transparent;
-  border-style: dashed;
-  color: var(--iris-muted);
+.iris-sticker-action,
+.iris-sticker-action:hover:not(:disabled) {
+  padding-inline: 14px;
+  background: var(--iris-soft);
 }
 
 .iris-sticker-action .iris-sticker-tile-art {
@@ -205,12 +159,4 @@
   font-size: 12px;
   line-height: 1.4;
   text-align: center;
-}
-
-.iris-sticker-selection {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: center;
-  gap: 8px 12px;
 }

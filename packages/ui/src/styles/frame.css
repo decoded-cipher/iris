@@ -1,15 +1,15 @@
 .iris-frame-panel {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   width: 100%;
-  max-width: 100%;
-  margin: 0 auto;
   font-size: var(--iris-text-size);
 }
 
 .iris-frame-strip-wrap {
-  display: block;
+  min-width: 0;
 }
 
 .iris-frame-strip {
@@ -18,7 +18,7 @@
   padding: 4px 16px;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   justify-content: flex-start;
 }
@@ -123,10 +123,9 @@
 
 .iris-frame-color-row {
   display: flex;
+  flex: 0 0 auto;
   gap: 8px;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
 }
 
 .iris-frame-color-label {
@@ -135,49 +134,23 @@
   font-weight: 500;
 }
 
-/* No colour without a frame. The row keeps its height so the stage does too. */
+/* No colour without a frame. */
 .iris-frame-color-row:has(:disabled) {
-  visibility: hidden;
+  display: none;
 }
 
-.iris-frame-color {
-  width: 36px;
-  height: var(--iris-control-height);
-  padding: 0;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: transparent;
-  cursor: pointer;
-}
-
-.iris-frame-color:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+/* Beside the strip, so the strip stays centred and the picture keeps its height. */
+@media (min-width: 1100px) {
+  .iris-frame-color-row {
+    position: absolute;
+    right: 0;
+  }
 }
 
 .iris-frame-hex {
-  width: 100px;
-  height: var(--iris-control-height);
+  width: 92px;
   padding: 0 10px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
   font-variant-numeric: tabular-nums;
-  text-align: left;
-}
-
-.iris-frame-hex:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.iris-frame-hex:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
 }
 
 /* ----- Preview canvas ----- */

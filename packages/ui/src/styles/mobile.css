@@ -1,7 +1,13 @@
 /* Fingers: grow small controls to a 44px target without changing how they look. */
 @media (pointer: coarse) {
+  .pintura-editor {
+    --iris-control-height: 44px;
+  }
+
   .iris-bar-button::before,
   .iris-annotate-swatch::before,
+  .iris-color-button::before,
+  .iris-shape-toolbar-button::before,
   .iris-annotate-handle::before {
     content: "";
     position: absolute;
@@ -12,6 +18,10 @@
     position: relative;
     width: 32px;
     height: 32px;
+  }
+
+  .iris-color-popover .iris-nested-surface {
+    width: 288px;
   }
 
   .iris-annotate-handle::before {
@@ -39,7 +49,6 @@
   .iris-annotate-tool,
   .iris-redact-mode,
   .iris-preset-button,
-  .iris-resize-input,
   .iris-resize-lock {
     height: 44px;
   }
@@ -48,27 +57,55 @@
     width: 44px;
   }
 
+  .iris-shape-toolbar-button {
+    position: relative;
+    width: 40px;
+    height: 40px;
+  }
+
   .iris-export-group {
     height: 44px;
+  }
+
+  .iris-color-button,
+  .iris-editor input[type="color"] {
+    width: 40px;
+    height: 40px;
+  }
+
+  .iris-color-button {
+    position: relative;
+    margin-block: 2px;
+  }
+
+  .iris-color-button::before,
+  .iris-shape-toolbar-button::before {
+    inset: -2px;
+  }
+
+  .iris-annotate-text-toggle,
+  .iris-annotate-align-button {
+    width: 40px;
+  }
+
+  .iris-panel-controls {
+    min-height: 70px;
   }
 
   .iris-dial {
     height: 48px;
   }
 
-  .iris-annotate-stroke {
-    height: 44px;
-  }
-
   /* iOS zooms the page when a focused field is under 16px. */
   .pintura-editor input:not([type="range"]),
-  .pintura-editor select {
+  .pintura-editor.iris-editor select {
+    /* Beats the 13px in controls.css. */
     font-size: 16px;
   }
 }
 
 /* Narrow screens: the rail becomes a strip along the bottom. */
-@media (max-width: 768px) {
+@media (max-width: 768px) and (min-height: 501px) {
   .iris-root {
     grid-template: "bar" auto "main" minmax(0, 1fr) "rail" auto / minmax(0, 1fr);
   }
@@ -110,26 +147,67 @@
   }
 
   .iris-util-main {
-    min-height: 100px;
+    min-height: 136px;
     padding: 4px 10px;
   }
 
+  /* Colour, width and both arrow ends fit side by side on a 360px screen. */
+  .iris-panel-controls,
+  .iris-annotate-style-row,
+  .iris-annotate-text-row,
+  .iris-annotate-ends {
+    gap: 8px;
+  }
+
+  .iris-annotate-stroke {
+    width: 56px;
+  }
+
+  .iris-annotate-font {
+    width: 112px;
+  }
+
+  .iris-annotate-ends .iris-annotate-font {
+    width: 78px;
+    padding-right: 22px;
+  }
+
+  .iris-annotate-insert span,
+  .iris-redact-position span,
+  .iris-redact-delete span,
+  .iris-redact-hex,
+  .iris-sticker-variant > span,
+  .iris-frame-color-label,
+  .iris-frame-hex {
+    display: none;
+  }
+
+  .iris-sticker-header {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .iris-sticker-variant-select {
+    width: 100px;
+  }
+
   .iris-nav-tools {
-    padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--iris-border);
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
   }
 
   .iris-util-nav {
     flex-direction: row;
-    gap: 2px;
+    gap: 0;
     overflow: auto hidden;
   }
 
   .iris-util-nav-button {
-    flex: 1 0 58px;
+    flex: 1 1 0;
     width: auto;
+    min-width: 40px;
     height: 52px;
-    font-size: 11px;
+    font-size: 10px;
+    letter-spacing: -0.01em;
   }
 }
 
@@ -137,16 +215,43 @@
   .iris-button-prefs {
     display: none;
   }
+
+  .iris-resize-input {
+    width: 74px;
+  }
+
+  .iris-resize-field:last-child {
+    margin-left: 6px;
+  }
 }
 
 /* Phones on their side: give the height back to the image. */
 @media (max-height: 500px) {
   .iris-top-bar {
-    padding-block: 6px 2px;
+    padding: 6px 12px 2px;
   }
 
   .iris-nav-tools {
-    padding-block: 4px;
+    padding: 2px 0 4px 12px;
+  }
+
+  .iris-util-nav {
+    gap: 0;
+  }
+
+  /* Icons alone; the name stays for screen readers. */
+  .iris-util-nav-button {
+    width: 44px;
+    height: 40px;
+  }
+
+  .iris-util-nav-button span,
+  .iris-panel-controls .iris-field-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .iris-util-toolbar {
@@ -158,9 +263,42 @@
     padding-block: 2px 6px;
   }
 
+  .iris-panel-controls,
+  .iris-annotate-style-row,
+  .iris-annotate-text-row,
+  .iris-annotate-ends {
+    gap: 12px;
+  }
+
+  .iris-panel-controls {
+    min-height: 46px;
+  }
+
+  .iris-annotate-panel,
+  .iris-redact-panel {
+    gap: 0;
+  }
+
   .iris-crop-panel,
-  .iris-finetune-panel {
+  .iris-finetune-panel,
+  .iris-sticker-panel,
+  .iris-redact-panel,
+  .iris-resize-panel {
     flex-direction: row;
     justify-content: center;
+    gap: 16px;
+  }
+
+  .iris-redact-panel .iris-panel-controls {
+    width: auto;
+  }
+
+  .iris-redact-position span,
+  .iris-redact-delete span {
+    display: none;
+  }
+
+  .iris-sticker-header {
+    flex-wrap: nowrap;
   }
 }

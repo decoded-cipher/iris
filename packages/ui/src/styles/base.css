@@ -24,11 +24,15 @@
   --iris-soft: rgba(var(--color-foreground), 0.1);
   --iris-track: rgba(var(--color-foreground), 0.1);
   --iris-active: rgba(var(--color-foreground), 0.16);
-  --iris-radius: 6px;
-  --iris-radius-lg: 10px;
+  --iris-radius: 8px;
+  --iris-radius-lg: 14px;
+  --iris-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --iris-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
   --iris-control-height: 32px;
   --iris-text-size: 13px;
-  --iris-transition: all 0.2s ease;
+  --iris-transition:
+    background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease,
+    opacity 0.18s ease, transform 0.18s var(--iris-ease);
   --iris-focus-ring: rgb(var(--color-foreground));
   --iris-focus-halo: rgb(var(--color-background));
   --iris-focus-shadow: 0 0 0 2px var(--iris-focus-halo), 0 0 0 4px var(--iris-focus-ring);
@@ -183,7 +187,7 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.18s ease;
+  transition: var(--iris-transition);
 }
 
 .iris-button-export {
@@ -248,7 +252,7 @@
   font-size: 12px;
   line-height: 1.2;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: var(--iris-transition);
 }
 
 .iris-util-nav-button:hover:not(:disabled) {
@@ -301,7 +305,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 112px;
+  min-height: 124px;
   padding: 8px 24px 16px;
 }
 
@@ -313,11 +317,12 @@
 /* One line that scrolls sideways, so showing or hiding controls never resizes the image. */
 .iris-panel-controls {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: safe center;
-  gap: 12px;
+  gap: 20px;
+  padding: 3px;
   width: 100%;
-  min-height: 48px;
+  min-height: 56px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -343,7 +348,7 @@
   font-size: var(--iris-text-size);
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: var(--iris-transition);
 }
 
 .iris-action:hover,
@@ -419,9 +424,7 @@
   color: rgb(var(--color-foreground));
   border: 1px solid var(--iris-border);
   border-radius: var(--iris-radius-lg);
-  box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.18),
-    0 2px 6px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--iris-shadow);
   min-width: 280px;
   max-width: min(520px, calc(100% - 32px));
   max-height: calc(100% - 32px);
@@ -439,8 +442,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--iris-border);
+  padding: 14px 16px 0;
 }
 
 .iris-nested-title {
@@ -479,6 +481,6 @@
 }
 
 .iris-nested-body {
-  padding: 16px 14px;
+  padding: 14px 16px 16px;
   overflow-y: auto;
 }

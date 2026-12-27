@@ -62,6 +62,12 @@
 .iris-annotate-stage[data-tool="text"] .iris-annotate-hit {
   cursor: text;
 }
+.iris-annotate-stage[data-tool="eraser"] .iris-annotate-hit {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none'%3E%3Ccircle cx='12' cy='12' r='10' stroke='%23000' stroke-width='3'/%3E%3Ccircle cx='12' cy='12' r='10' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E")
+    12 12,
+    crosshair;
+}
 
 .iris-annotate-handles {
   position: absolute;
@@ -110,8 +116,7 @@
   cursor: ew-resize;
 }
 
-/* Emoji rotate handle — orbits above the sticker box. Indigo to distinguish it
- * from the (foreground-coloured) resize handles. */
+/* Rotate handle, above the box. */
 .iris-annotate-rotate-handle {
   position: absolute;
   width: 14px;
@@ -120,7 +125,7 @@
   margin-top: -7px;
   border: 2px solid rgb(var(--color-background));
   border-radius: 50%;
-  background: rgb(99, 102, 241);
+  background: rgb(var(--color-foreground));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   cursor: grab;
   pointer-events: auto;
@@ -137,6 +142,50 @@
   outline: 2px solid var(--iris-focus-ring);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--iris-focus-halo);
+}
+
+.iris-shape-toolbar {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgb(var(--iris-raised));
+  box-shadow:
+    0 0 0 1px var(--iris-border),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.iris-shape-toolbar[hidden] {
+  display: none;
+}
+
+.iris-shape-toolbar-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: rgb(var(--color-foreground));
+  cursor: pointer;
+}
+
+.iris-shape-toolbar-button:hover:not([aria-disabled="true"]) {
+  background: var(--iris-soft);
+}
+
+.iris-shape-toolbar-button:focus-visible {
+  outline: 2px solid var(--iris-focus-ring);
+  outline-offset: -2px;
+}
+
+.iris-shape-toolbar-button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .iris-annotate-text-overlay {
@@ -217,7 +266,7 @@
   font-size: var(--iris-text-size);
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: var(--iris-transition);
 }
 
 .iris-annotate-tool:hover {
@@ -233,53 +282,37 @@
   background: var(--iris-active);
 }
 
-.iris-annotate-style-row {
+.iris-annotate-style-row,
+.iris-annotate-text-row,
+.iris-annotate-ends {
   display: inline-flex;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-end;
+  gap: 20px;
 }
 
-/* ----- Text controls row (font / size / bold / italic / align) ----- */
-.iris-annotate-text-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.iris-annotate-text-styles {
+  display: flex;
+  gap: 2px;
 }
 
 .iris-annotate-font {
-  height: var(--iris-control-height);
-  padding: 0 8px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
-  cursor: pointer;
+  width: 136px;
 }
 
-.iris-annotate-font:focus-visible {
-  outline: none;
-  box-shadow: var(--iris-focus-shadow);
+.iris-annotate-ends .iris-annotate-font {
+  width: 108px;
 }
 
 .iris-annotate-font-size {
-  width: 64px;
-  height: var(--iris-control-height);
+  width: 60px;
   padding: 0 10px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
-  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.iris-annotate-font-size:focus-visible {
-  outline: none;
-  box-shadow: var(--iris-focus-shadow);
+.iris-annotate-hex {
+  padding: 0 10px;
+  text-transform: lowercase;
+  font-variant-numeric: tabular-nums;
 }
 
 .iris-annotate-text-toggle,
@@ -329,18 +362,20 @@
 }
 
 .iris-annotate-swatches {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  justify-items: center;
 }
 
 .iris-annotate-swatch {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: 2px solid var(--iris-border);
+  border: 0;
   border-radius: 50%;
-  background: var(--iris-swatch, currentColor);
+  background: var(--iris-swatch);
+  box-shadow: inset 0 0 0 1px var(--iris-border);
   cursor: pointer;
   transition: var(--iris-transition);
 }
@@ -355,181 +390,15 @@
 }
 
 .iris-annotate-swatch[aria-checked="true"] {
-  border-color: rgb(var(--color-foreground));
-  box-shadow: 0 0 0 1px rgb(var(--color-background)) inset;
-}
-
-/* Hex code input — single typed colour control (Phase 6.6 polish:
- * the native `<input type="color">` was dropped because it
- * duplicated the swatches' role).
- *
- * A leading swatch chip sits inside the input as a visual preview of
- * the active colour; it picks up `--iris-hex-swatch` from the
- * input's inline style which the panel updates on every committed
- * value. The chip is decorative; the input itself reads the value.
- * Width is fitted to `#000000` plus the chip plus padding. */
-.iris-annotate-hex {
-  width: 116px;
-  height: 28px;
-  padding: 0 8px 0 32px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
-  background-image: linear-gradient(var(--iris-hex-swatch, #000), var(--iris-hex-swatch, #000));
-  background-repeat: no-repeat;
-  background-position: 6px center;
-  background-size: 18px 18px;
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
-  text-transform: lowercase;
-  font-variant-numeric: tabular-nums;
-}
-
-.iris-annotate-hex:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
-}
-
-.iris-annotate-stroke-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--iris-text-size);
-  color: var(--iris-muted);
+  box-shadow:
+    0 0 0 2px rgb(var(--iris-raised)),
+    0 0 0 4px rgb(var(--color-foreground));
 }
 
 .iris-annotate-stroke {
   width: 120px;
 }
 
-.iris-annotate-delete {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--iris-control-height);
-  padding: 0 12px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: transparent;
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
-  cursor: pointer;
-  transition: var(--iris-transition);
-}
-
-.iris-annotate-delete svg {
-  width: 14px;
-  height: 14px;
-}
-
-.iris-annotate-delete:hover:not(:disabled) {
-  background: var(--iris-soft);
-  border-color: var(--iris-border-strong);
-}
-
-.iris-annotate-delete:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Insert-at-centre button. Same control
- * rhythm as the delete button — same height, same border radius —
- * so the row reads as one toolbar to mouse and screen-reader users
- * alike. Disabled state styles match `iris-annotate-delete:disabled`.
- */
-.iris-annotate-insert {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--iris-control-height);
-  padding: 0 12px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: transparent;
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
-  cursor: pointer;
-  transition: var(--iris-transition);
-}
-
-.iris-annotate-insert svg {
-  width: 14px;
-  height: 14px;
-}
-
-.iris-annotate-insert:hover:not(:disabled) {
-  background: var(--iris-soft);
-  border-color: var(--iris-border-strong);
-}
-
-.iris-annotate-insert:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
-}
-
-.iris-annotate-insert:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Per-selection coordinate inputs. The row is
- * hidden until a keyboard-placeable shape is selected; uses the same
- * field/label/input rhythm as crop's dimension inputs so the two
- * surfaces feel like one editor — a user who learned to crop with a
- * keyboard transfers the pattern to annotation without retraining.
- */
-.iris-annotate-coords {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.iris-annotate-coords[hidden] {
-  display: none;
-}
-
-.iris-annotate-coords-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.iris-annotate-coords-label {
-  font-size: 12px;
-  color: var(--iris-muted);
-  font-weight: 500;
-}
-
-.iris-annotate-coords-input {
-  width: 68px;
-  height: var(--iris-control-height);
-  padding: 0 10px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.iris-annotate-coords-input:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
-  background: rgb(var(--color-background));
-}
-
-/* Icon-only here: the row has to fit one line. The names stay for screen readers and tooltips. */
-.iris-panel-controls .iris-annotate-insert span,
-.iris-panel-controls .iris-annotate-delete span,
-.iris-panel-controls .iris-redact-insert span,
-.iris-panel-controls .iris-redact-delete span {
+.iris-annotate-ends[hidden] {
   display: none;
 }

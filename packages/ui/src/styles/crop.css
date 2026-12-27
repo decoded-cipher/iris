@@ -214,39 +214,6 @@
   gap: 6px;
 }
 
-.iris-preset-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--iris-control-height);
-  padding: 0 12px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: transparent;
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
-  cursor: pointer;
-  transition: var(--iris-transition);
-}
-
-.iris-preset-button:hover {
-  background: var(--iris-soft);
-  border-color: var(--iris-border-strong);
-}
-
-.iris-preset-button:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
-}
-
-.iris-preset-button[aria-checked="true"] {
-  background: rgb(var(--color-foreground));
-  border-color: rgb(var(--color-foreground));
-  color: rgb(var(--color-background));
-}
-
 .iris-crop-dims {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -259,30 +226,9 @@
   gap: 4px;
 }
 
-.iris-crop-dims-label {
-  font-size: 12px;
-  color: var(--iris-muted);
-  font-weight: 500;
-}
-
 .iris-crop-dims-input {
   width: 100%;
   min-width: 0;
-  height: var(--iris-control-height);
   padding: 0 10px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
-  text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-.iris-crop-dims-input:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
-  background: rgb(var(--color-background));
 }

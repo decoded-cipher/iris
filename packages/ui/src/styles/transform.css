@@ -4,62 +4,42 @@
 
 .iris-resize-panel {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  font-size: var(--iris-text-size);
 }
 
 .iris-resize-row {
   display: flex;
-  align-items: end;
-  gap: 8px;
+  align-items: flex-end;
+  gap: 6px;
 }
 
 .iris-resize-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
-.iris-resize-field-label {
-  font-size: 12px;
-  color: var(--iris-muted);
-  font-weight: 500;
+.iris-resize-field:last-child {
+  margin-left: 14px;
 }
 
 .iris-resize-input {
-  width: 92px;
-  height: var(--iris-control-height);
+  width: 88px;
   padding: 0 10px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
-  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.iris-resize-input:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
-  background: rgb(var(--color-background));
-}
-
-/* Aspect-lock chain button between the Width and Height inputs. */
+/* Ties width to height; pressed while they are linked. */
 .iris-resize-lock {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid var(--iris-border);
+  border: 0;
   border-radius: var(--iris-radius);
   background: transparent;
   color: var(--iris-muted);
@@ -68,36 +48,22 @@
 }
 
 .iris-resize-lock:hover {
-  border-color: var(--iris-border-strong);
+  background: var(--iris-soft);
   color: rgb(var(--color-foreground));
 }
 
 .iris-resize-lock:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
+  outline: 2px solid var(--iris-focus-ring);
+  outline-offset: 2px;
 }
 
 .iris-resize-lock[aria-pressed="true"] {
+  background: var(--iris-active);
   color: rgb(var(--color-foreground));
-  border-color: var(--iris-border-strong);
-}
-
-.iris-resize-dims {
-  align-items: end;
-}
-
-.iris-resize-dims .iris-resize-lock {
-  margin-bottom: 2px;
 }
 
 .iris-resize-summary {
-  font-size: var(--iris-text-size);
-  color: rgb(var(--color-foreground));
-  font-variant-numeric: tabular-nums;
-}
-
-.iris-resize-helper {
-  font-size: 12px;
   color: var(--iris-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }

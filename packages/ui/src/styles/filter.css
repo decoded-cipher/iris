@@ -14,7 +14,7 @@
   padding: 4px 16px;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   /* Centre the row on wider modals; allow horizontal scroll on narrow
    * ones. `min-content` plus `justify-content: center` only kicks in

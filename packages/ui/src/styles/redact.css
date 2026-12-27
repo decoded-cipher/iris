@@ -5,11 +5,6 @@
  * and a handles layer for the selection's resize handles. The class
  * names use the `iris-redact-*` prefix so they don't collide with
  * the annotate plugin's selectors.
- *
- * The panel is a mode toolbar (radiogroup over pixelate / blur /
- * solid), a style row with the colour picker (only enabled when the
- * mode is `solid`), Insert at centre, and Delete. Below the row sits
- * the per-selection coordinate-input slot.
  */
 
 .iris-redact-stage {
@@ -124,7 +119,7 @@
   font: inherit;
   font-size: var(--iris-text-size);
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: var(--iris-transition);
 }
 
 .iris-redact-mode:hover {
@@ -155,123 +150,10 @@
   flex: 0 0 auto;
 }
 
-.iris-redact-color {
-  width: 36px;
-  height: var(--iris-control-height);
-  padding: 0;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: transparent;
-  cursor: pointer;
-}
-
-.iris-redact-color:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 .iris-redact-hex {
-  width: 100px;
-  height: var(--iris-control-height);
+  width: 92px;
   padding: 0 10px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
   font-variant-numeric: tabular-nums;
-  text-align: left;
-}
-
-.iris-redact-hex:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.iris-redact-hex:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
-}
-
-.iris-redact-insert,
-.iris-redact-delete {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--iris-control-height);
-  padding: 0 14px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
-  cursor: pointer;
-  transition: var(--iris-transition);
-}
-
-.iris-redact-insert:hover,
-.iris-redact-delete:hover {
-  background: var(--iris-soft);
-}
-
-.iris-redact-insert:focus-visible,
-.iris-redact-delete:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
-}
-
-.iris-redact-delete:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* ----- Per-selection coordinate inputs (Phase 6.4 a11y) ----- */
-
-.iris-redact-coords {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.iris-redact-coords[hidden] {
-  display: none;
-}
-
-.iris-redact-coords-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.iris-redact-coords-label {
-  font-size: 12px;
-  color: var(--iris-muted);
-  font-weight: 500;
-}
-
-.iris-redact-coords-input {
-  width: 68px;
-  height: var(--iris-control-height);
-  padding: 0 10px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
-  font: inherit;
-  font-size: var(--iris-text-size);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.iris-redact-coords-input:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
-  background: rgb(var(--color-background));
 }
 
 /* Only Solid fill has a colour. */
