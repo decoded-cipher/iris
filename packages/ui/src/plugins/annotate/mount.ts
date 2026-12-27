@@ -603,7 +603,14 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   // repaint when faces arrive — a web font swaps in async with different
   // metrics, so without this the committed text renders with a fallback face
   // and only corrects (appears to "jump") on the next interaction.
-  const stopFontWatch = ensureAnnotateFontsLoaded(() => paintShapes());
+  // Not before text is used: until then nothing is fetched from the font service.
+  let stopFontWatch: (() => void) | undefined;
+  function loadFontsFor(state: AnnotateState): void {
+    if (stopFontWatch) return;
+    if (state.activeTool !== 'text' && !state.shapes.some(({ kind }) => kind === 'text')) return;
+    stopFontWatch = ensureAnnotateFontsLoaded(() => paintShapes());
+  }
+  loadFontsFor(initialState);
   coordInputs.updateForShape(selectedShapeOf(initialState));
   // Reflect the initial tool/selection in the per-mode control visibility.
   syncToolControls(initialState);
@@ -657,6 +664,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     }
     if (toolChanged) {
       lastTool = next.activeTool;
+      loadFontsFor(next);
       panel.setActiveTool(next.activeTool);
       // Drives the per-tool hit-area cursor (see annotate.css): `select` →
       // default arrow, `text` → I-beam, others → crosshair.
@@ -687,7 +695,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     destroy() {
       detachKeyboard();
       stopStickerWatch();
-      stopFontWatch();
+      stopFontWatch?.();
       removeHitDrag();
       unsubscribe();
       unsubscribeViewport?.();
