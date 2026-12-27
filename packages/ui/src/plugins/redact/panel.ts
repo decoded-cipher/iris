@@ -148,7 +148,10 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   const controls = document.createElement('div');
   controls.className = 'iris-panel-controls';
   controls.append(styleRow);
-  container.append(controls, toolbar);
+  const note = document.createElement('p');
+  note.className = 'iris-panel-hint';
+  note.textContent = 'Saves a new picture. The original file stays on your site.';
+  container.append(note, controls, toolbar);
 
   function setActiveMode(mode: RedactMode): void {
     for (const [id, button] of modeButtons) {

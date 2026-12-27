@@ -9,6 +9,7 @@ These use the page in `tests/fixtures/axe-host`. All but the last also run on Gi
 - `drawing-tools.spec.ts`: drawing, erasing, undo and flip, checked in the saved picture
 - `motion.spec.ts`: the picture glides between tools, and stays still under reduced motion
 - `crop-svg.spec.ts`: cropping an SVG
+- `redact.spec.ts`: redacted text can't be read in the saved picture
 
 ```bash
 pnpm build

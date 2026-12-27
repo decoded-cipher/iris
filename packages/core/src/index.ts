@@ -271,6 +271,7 @@ export {
   bakeRedact,
   paintRegion as paintRedactRegion,
   type RedactBakeInput,
+  redactedArea,
 } from './plugins/redact/bake.js';
 export {
   addRegion,
