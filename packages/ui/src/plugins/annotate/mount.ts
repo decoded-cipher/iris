@@ -10,8 +10,8 @@
  *
  * The mount keeps two pieces of derived state at module scope:
  *
- *   - `viewport` — the current letterbox of the upstream-baked source
- *     into the stage. Recomputed on every stage resize.
+ *   - `viewport` — where the picture sits on the stage. Recomputed on every
+ *     stage resize.
  *   - `liveShape` — the in-progress shape during a draw or move
  *     gesture. `null` when no gesture is active.
  */
@@ -201,7 +201,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     paintLive();
   }
 
-  // Project a raw client-space pointer to the upstream-baked source's
+  // Project a raw client-space pointer to the source's
   // image-space pixels. Used by every gesture factory.
   function toImageSpace(point: { clientX: number; clientY: number }): Point {
     const stagePoint = clientToElement(stage.container, point.clientX, point.clientY);
@@ -465,19 +465,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     else if (state.activeTool === 'select' && !selected)
       panel.setHint('Select a drawing to edit it');
     else panel.setHint(null);
-    if (selectedText) {
-      showStyle(state, {
-        ...state.currentStyle,
-        fontFamily: selectedText.fontFamily,
-        fontSize: selectedText.fontSize,
-        fontWeight: selectedText.fontWeight,
-        fontStyle: selectedText.fontStyle,
-        textAlign: selectedText.textAlign,
-        color: selectedText.color,
-      });
-    } else {
-      showStyle(state, state.currentStyle);
-    }
+    showStyle(state, selected ? styleOfShape(selected, state.currentStyle) : state.currentStyle);
   }
 
   const highlighting = (state: AnnotateState): boolean =>
@@ -674,11 +662,9 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       // default arrow, `text` → I-beam, others → crosshair.
       stage.container.dataset.tool = next.activeTool;
     }
-    if (next.currentStyle !== lastStyle) {
-      lastStyle = next.currentStyle;
-      showStyle(next, next.currentStyle);
-    }
-    if (selectionChanged || toolChanged) {
+    const styleChanged = next.currentStyle !== lastStyle;
+    lastStyle = next.currentStyle;
+    if (selectionChanged || toolChanged || styleChanged) {
       syncToolControls(next);
     }
     syncArrowEnds(next);
@@ -717,6 +703,28 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       panel.container.remove();
     },
   };
+}
+
+/** The colours and sizes the panel shows for a selected drawing. */
+function styleOfShape(shape: Shape, style: StylePalette): StylePalette {
+  switch (shape.kind) {
+    case 'text': {
+      const { color, fontFamily, fontSize, fontWeight, fontStyle, textAlign } = shape;
+      return { ...style, color, fontFamily, fontSize, fontWeight, fontStyle, textAlign };
+    }
+    case 'rect':
+    case 'ellipse':
+      return { ...style, color: shape.strokeColor, strokeWidth: shape.strokeWidth };
+    case 'highlight':
+      return { ...style, highlightColor: shape.color, strokeWidth: shape.strokeWidth };
+    case 'arrow':
+    case 'path':
+    case 'freehand':
+      return { ...style, color: shape.color, strokeWidth: shape.strokeWidth };
+    case 'emoji':
+    case 'sticker':
+      return style;
+  }
 }
 
 /**
