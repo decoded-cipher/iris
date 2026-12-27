@@ -243,7 +243,7 @@ function paintText(
   ctx.textBaseline = 'top';
   const lines = textLines(shape.text);
   const widths = lines.map((line) => ctx.measureText(line).width);
-  const blockWidth = widths.reduce((max, w) => (w > max ? w : max), 0);
+  const blockWidth = Math.max(0, ...widths);
   const lineHeight = shape.fontSize * TEXT_LINE_HEIGHT;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];

@@ -3,12 +3,7 @@
  * a contract change is a state rename, not a translation table.
  */
 export type FramePresetId =
-  | 'none'
-  | 'solidSharp'
-  | 'solidRound'
-  | 'lineSingle'
-  | 'hook'
-  | 'polaroid';
+  'none' | 'solidSharp' | 'solidRound' | 'lineSingle' | 'hook' | 'polaroid';
 
 export const FRAME_PRESET_IDS: readonly FramePresetId[] = [
   'none',

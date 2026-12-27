@@ -37,9 +37,8 @@ export default defineConfig({
   webServer: [
     {
       // Serves packages/ghost/dist so Ghost can fetch /iris.js + .css.
-      command:
-        'pnpm --filter inovus-iris-ghost-test exec http-server ../../packages/ghost/dist -p 5174 --cors -s',
-      url: irisAssetsUrl,
+      command: 'node serve.mjs ../../packages/ghost/dist 5174',
+      url: `${irisAssetsUrl}/iris.js`,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
@@ -47,8 +46,7 @@ export default defineConfig({
       // Serves the axe host page, which loads the same bundle Ghost
       // would and exposes `window.openEditor()` so specs can drive
       // panels without a real Ghost instance.
-      command:
-        'pnpm --filter inovus-iris-ghost-test exec http-server ./tests/fixtures/axe-host -p 5175 --cors -s',
+      command: 'node serve.mjs tests/fixtures/axe-host 5175',
       url: axeHostUrl,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,

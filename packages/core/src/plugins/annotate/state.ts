@@ -6,15 +6,7 @@
 import type { Point } from '../../geometry/rect.js';
 
 export type ShapeKind =
-  | 'text'
-  | 'rect'
-  | 'ellipse'
-  | 'arrow'
-  | 'path'
-  | 'freehand'
-  | 'highlight'
-  | 'emoji'
-  | 'sticker';
+  'text' | 'rect' | 'ellipse' | 'arrow' | 'path' | 'freehand' | 'highlight' | 'emoji' | 'sticker';
 
 /**
  * Tools the annotation plugin exposes. `select` is the picker. Stickers are
@@ -188,7 +180,7 @@ export interface AnnotateState {
   readonly currentStyle: StylePalette;
   /** Image pixels per size step, so text and strokes look the same on any photo. Defaults to 1. */
   readonly unit?: number;
-  /** Image-space dimensions of the upstream-baked source the plugin was mounted on. */
+  /** Image-space dimensions of the picture the tool shows. */
   readonly imageSize: { readonly width: number; readonly height: number };
   /** Monotonic counter used to mint shape ids. Never decreases. */
   readonly nextShapeNumber: number;

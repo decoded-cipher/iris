@@ -160,7 +160,8 @@ describe('emoji picker', () => {
   });
 
   it('moves focus across cells with the arrow keys (roving tabindex)', () => {
-    const { host } = setup();
+    const { host, picker } = setup();
+    picker.show();
     const grid = host.querySelector<HTMLElement>('.iris-sticker-emoji-grid');
     const list = cells(host);
     const first = list[0];

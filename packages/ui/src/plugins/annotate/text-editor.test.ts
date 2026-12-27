@@ -145,7 +145,7 @@ describe('text editor — positioning (transparent input over the canvas)', () =
       expect(el.style.left).toBe('100px');
       expect(el.style.top).toBe('200px');
       expect(el.style.textAlign).toBe(textAlign);
-      expect(el.style.transformOrigin).toBe('top left');
+      expect(el.style.transformOrigin.split(' ').sort()).toEqual(['left', 'top']);
       editor.destroy();
     }
   });

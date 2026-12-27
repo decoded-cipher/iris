@@ -159,8 +159,8 @@ function blurLines(
         dst[start + i * stride] = sum / size;
         const enters = i + radius + 1;
         const leaves = i - radius;
-        sum += src[start + (enters > last ? last : enters) * stride];
-        sum -= src[start + (leaves < 0 ? 0 : leaves) * stride];
+        sum += src[start + Math.min(enters, last) * stride];
+        sum -= src[start + Math.max(leaves, 0) * stride];
       }
     }
   }

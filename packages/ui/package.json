@@ -52,9 +52,9 @@
     "lucide": "^1.53.0"
   },
   "devDependencies": {
-    "jsdom": "29.1.1",
+    "jsdom": "31.3.0",
     "typescript": "6.0.3",
-    "vite": "8.3.4",
-    "vitest": "4.1.8"
+    "vite": "8.4.6",
+    "vitest": "4.1.12"
   }
 }

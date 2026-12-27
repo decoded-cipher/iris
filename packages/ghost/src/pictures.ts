@@ -4,14 +4,7 @@ import type { SourceImage } from 'inovus-iris-core';
 import { EDIT_ORDER, editsOf, isUntouched, type ToolId, type Tools } from './tools.js';
 
 export type Stage =
-  | 'filter'
-  | 'finetune'
-  | 'redact'
-  | 'frame'
-  | 'annotate'
-  | 'sticker'
-  | 'resize'
-  | 'saved';
+  'filter' | 'finetune' | 'redact' | 'frame' | 'annotate' | 'sticker' | 'resize' | 'saved';
 
 /** How many of `EDIT_ORDER` are baked into the picture a tool gets. It previews the rest live. */
 const BAKED: Readonly<Record<Stage, number>> = {
