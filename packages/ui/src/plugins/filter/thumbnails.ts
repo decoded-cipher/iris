@@ -3,7 +3,7 @@ import {
   type FilterPreset,
   type FilterPresetId,
   type RasterImage,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 /**
  * Filter-strip thumbnails. Uses the same `applyFinetuneToImageData` as bake+preview, so

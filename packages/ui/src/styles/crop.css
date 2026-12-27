@@ -1,4 +1,4 @@
-.kalotyp-stage-container {
+.iris-stage-container {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -7,7 +7,7 @@
   touch-action: none;
 }
 
-.kalotyp-stage-status {
+.iris-stage-status {
   position: absolute;
   inset: 50% 0 auto 0;
   display: flex;
@@ -20,8 +20,8 @@
   font-size: 14px;
 }
 
-.kalotyp-stage-image,
-.kalotyp-stage-overlay {
+.iris-stage-image,
+.iris-stage-overlay {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -31,27 +31,27 @@
 }
 
 /* The dimmed part of the picture fades out instead of stopping at the stage edge. */
-.kalotyp-stage-image:has(~ .kalotyp-handles) {
+.iris-stage-image:has(~ .iris-handles) {
   -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent);
   mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent);
 }
 
-.kalotyp-stage-overlay {
+.iris-stage-overlay {
   z-index: 1;
 }
 
-.kalotyp-stage-body {
+.iris-stage-body {
   position: absolute;
   z-index: 2;
   cursor: grab;
   touch-action: none;
 }
 
-.kalotyp-stage-body:active {
+.iris-stage-body:active {
   cursor: grabbing;
 }
 
-.kalotyp-handles {
+.iris-handles {
   position: absolute;
   inset: 0;
   z-index: 3;
@@ -61,14 +61,14 @@
 /* Per-corner anchor: zero-size positioning context placed at the rect
  * corner. The handle's `[data-direction=…]` left/top offsets resolve
  * relative to this anchor. */
-.kalotyp-corner-anchor {
+.iris-corner-anchor {
   position: absolute;
   width: 0;
   height: 0;
   pointer-events: none;
 }
 
-.kalotyp-handle {
+.iris-handle {
   position: absolute;
   margin: 0;
   padding: 0;
@@ -79,12 +79,12 @@
 }
 
 /* Corner brackets, drawn inside a 28px target. */
-.kalotyp-handle[data-shape="circle"] {
+.iris-handle[data-shape="circle"] {
   width: 28px;
   height: 28px;
 }
 
-.kalotyp-handle[data-shape="circle"]::after {
+.iris-handle[data-shape="circle"]::after {
   content: "";
   position: absolute;
   width: 20px;
@@ -92,38 +92,38 @@
   border: 0 solid rgb(var(--color-foreground));
 }
 
-.kalotyp-handle[data-direction="tl"] {
+.iris-handle[data-direction="tl"] {
   left: -5px;
   top: -5px;
 }
-.kalotyp-handle[data-direction="tl"]::after {
+.iris-handle[data-direction="tl"]::after {
   left: 3px;
   top: 3px;
   border-width: 4px 0 0 4px;
 }
-.kalotyp-handle[data-direction="tr"] {
+.iris-handle[data-direction="tr"] {
   left: -23px;
   top: -5px;
 }
-.kalotyp-handle[data-direction="tr"]::after {
+.iris-handle[data-direction="tr"]::after {
   right: 3px;
   top: 3px;
   border-width: 4px 4px 0 0;
 }
-.kalotyp-handle[data-direction="bl"] {
+.iris-handle[data-direction="bl"] {
   left: -5px;
   top: -23px;
 }
-.kalotyp-handle[data-direction="bl"]::after {
+.iris-handle[data-direction="bl"]::after {
   left: 3px;
   bottom: 3px;
   border-width: 0 0 4px 4px;
 }
-.kalotyp-handle[data-direction="br"] {
+.iris-handle[data-direction="br"] {
   left: -23px;
   top: -23px;
 }
-.kalotyp-handle[data-direction="br"]::after {
+.iris-handle[data-direction="br"]::after {
   right: 3px;
   bottom: 3px;
   border-width: 0 4px 4px 0;
@@ -131,36 +131,36 @@
 
 /* Cursor direction follows the standard browser convention for
  * axis-aligned rectangle resize. */
-.kalotyp-handle[data-shape="circle"][data-direction="tl"],
-.kalotyp-handle[data-shape="circle"][data-direction="br"] {
+.iris-handle[data-shape="circle"][data-direction="tl"],
+.iris-handle[data-shape="circle"][data-direction="br"] {
   cursor: nwse-resize;
 }
-.kalotyp-handle[data-shape="circle"][data-direction="tr"],
-.kalotyp-handle[data-shape="circle"][data-direction="bl"] {
+.iris-handle[data-shape="circle"][data-direction="tr"],
+.iris-handle[data-shape="circle"][data-direction="bl"] {
   cursor: nesw-resize;
 }
 
 /* Edges are invisible: the overlay draws the line, these are what you grab. */
-.kalotyp-handle[data-shape="edge"][data-direction="t"],
-.kalotyp-handle[data-shape="edge"][data-direction="b"] {
+.iris-handle[data-shape="edge"][data-direction="t"],
+.iris-handle[data-shape="edge"][data-direction="b"] {
   height: 12px;
   margin-top: -6px;
   cursor: ns-resize;
 }
-.kalotyp-handle[data-shape="edge"][data-direction="l"],
-.kalotyp-handle[data-shape="edge"][data-direction="r"] {
+.iris-handle[data-shape="edge"][data-direction="l"],
+.iris-handle[data-shape="edge"][data-direction="r"] {
   width: 12px;
   margin-left: -6px;
   cursor: ew-resize;
 }
 
-.kalotyp-handle:focus-visible {
-  outline: 2px solid var(--kalotyp-focus-ring);
+.iris-handle:focus-visible {
+  outline: 2px solid var(--iris-focus-ring);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--kalotyp-focus-halo);
+  box-shadow: 0 0 0 4px var(--iris-focus-halo);
 }
 
-.kalotyp-recenter {
+.iris-recenter {
   position: absolute;
   z-index: 4;
   display: flex;
@@ -177,12 +177,12 @@
   cursor: pointer;
 }
 
-.kalotyp-recenter:focus-visible {
+.iris-recenter:focus-visible {
   outline: none;
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-crop-toolbar {
+.iris-crop-toolbar {
   display: flex;
   gap: 4px;
   max-width: 100%;
@@ -190,7 +190,7 @@
   scrollbar-width: none;
 }
 
-.kalotyp-crop-panel {
+.iris-crop-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -198,91 +198,91 @@
   width: 100%;
 }
 
-.kalotyp-nested-surface:has(.kalotyp-shape-popover-body) {
+.iris-nested-surface:has(.iris-shape-popover-body) {
   width: 340px;
 }
 
-.kalotyp-shape-popover-body {
+.iris-shape-popover-body {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.kalotyp-preset-row {
+.iris-preset-row {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: 6px;
 }
 
-.kalotyp-preset-button {
+.iris-preset-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: var(--kalotyp-control-height);
+  height: var(--iris-control-height);
   padding: 0 12px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: transparent;
   color: rgb(var(--color-foreground));
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   cursor: pointer;
-  transition: var(--kalotyp-transition);
+  transition: var(--iris-transition);
 }
 
-.kalotyp-preset-button:hover {
-  background: var(--kalotyp-soft);
-  border-color: var(--kalotyp-border-strong);
+.iris-preset-button:hover {
+  background: var(--iris-soft);
+  border-color: var(--iris-border-strong);
 }
 
-.kalotyp-preset-button:focus-visible {
+.iris-preset-button:focus-visible {
   outline: none;
   border-color: rgb(var(--color-foreground));
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-preset-button[aria-checked="true"] {
+.iris-preset-button[aria-checked="true"] {
   background: rgb(var(--color-foreground));
   border-color: rgb(var(--color-foreground));
   color: rgb(var(--color-background));
 }
 
-.kalotyp-crop-dims {
+.iris-crop-dims {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 
-.kalotyp-crop-dims-field {
+.iris-crop-dims-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.kalotyp-crop-dims-label {
+.iris-crop-dims-label {
   font-size: 12px;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
   font-weight: 500;
 }
 
-.kalotyp-crop-dims-input {
+.iris-crop-dims-input {
   width: 100%;
   min-width: 0;
-  height: var(--kalotyp-control-height);
+  height: var(--iris-control-height);
   padding: 0 10px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: rgb(var(--color-background));
   color: rgb(var(--color-foreground));
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.kalotyp-crop-dims-input:focus-visible {
+.iris-crop-dims-input:focus-visible {
   outline: none;
   border-color: rgb(var(--color-foreground));
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
   background: rgb(var(--color-background));
 }

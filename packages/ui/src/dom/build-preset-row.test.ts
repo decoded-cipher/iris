@@ -1,4 +1,4 @@
-import type { CropPreset } from '@magicpages/kalotyp-core';
+import type { CropPreset } from 'inovus-iris-core';
 import { describe, expect, it, vi } from 'vitest';
 import { buildPresetRow, setActivePresetButton } from './build-preset-row.js';
 

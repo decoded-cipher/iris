@@ -39,24 +39,24 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
     document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   const overlay = document.createElement('div');
-  overlay.className = 'kalotyp-nested-overlay';
+  overlay.className = 'iris-nested-overlay';
   if (options.variant) overlay.classList.add(options.variant);
 
   const surface = document.createElement('div');
-  surface.className = 'kalotyp-nested-surface';
+  surface.className = 'iris-nested-surface';
   surface.setAttribute('role', 'dialog');
   surface.setAttribute('aria-modal', 'true');
   surface.tabIndex = -1;
 
-  const titleId = `kalotyp-nested-title-${Math.random().toString(36).slice(2, 8)}`;
+  const titleId = `iris-nested-title-${Math.random().toString(36).slice(2, 8)}`;
   surface.setAttribute('aria-labelledby', titleId);
 
   const header = document.createElement('div');
-  header.className = 'kalotyp-nested-header';
+  header.className = 'iris-nested-header';
 
   const heading = document.createElement('h3');
   heading.id = titleId;
-  heading.className = 'kalotyp-nested-title';
+  heading.className = 'iris-nested-title';
   heading.textContent = options.title;
   header.appendChild(heading);
 
@@ -64,7 +64,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   if (options.showCloseButton !== false) {
     closeButton = document.createElement('button');
     closeButton.type = 'button';
-    closeButton.className = 'kalotyp-nested-close';
+    closeButton.className = 'iris-nested-close';
     closeButton.setAttribute('aria-label', `Close ${options.title}`);
     closeButton.textContent = '×';
     closeButton.addEventListener('click', () => requestClose());
@@ -74,7 +74,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   surface.appendChild(header);
 
   const bodyWrap = document.createElement('div');
-  bodyWrap.className = 'kalotyp-nested-body';
+  bodyWrap.className = 'iris-nested-body';
   bodyWrap.appendChild(options.body);
   surface.appendChild(bodyWrap);
 
@@ -82,17 +82,17 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   options.host.appendChild(overlay);
 
   if (options.anchor) {
-    overlay.classList.add('kalotyp-nested-overlay--popover');
+    overlay.classList.add('iris-nested-overlay--popover');
     positionAnchored(overlay, surface, options.anchor);
     const reposition = (): void =>
       positionAnchored(overlay, surface, options.anchor as HTMLElement);
     window.addEventListener('resize', reposition);
     overlay.dataset.resizeListenerAttached = '1';
-    overlay.addEventListener('kalotyp-nested-cleanup', () => {
+    overlay.addEventListener('iris-nested-cleanup', () => {
       window.removeEventListener('resize', reposition);
     });
   } else {
-    overlay.classList.add('kalotyp-nested-overlay--modal');
+    overlay.classList.add('iris-nested-overlay--modal');
   }
 
   requestAnimationFrame(() => surface.focus());
@@ -147,7 +147,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
     closing = true;
     document.removeEventListener('keydown', onKeyDown, true);
     overlay.removeEventListener('mousedown', onClickOutside);
-    overlay.dispatchEvent(new Event('kalotyp-nested-cleanup'));
+    overlay.dispatchEvent(new Event('iris-nested-cleanup'));
     overlay.remove();
     if (previouslyFocused?.isConnected) {
       try {

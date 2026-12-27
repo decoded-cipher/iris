@@ -8,8 +8,8 @@
     "rootDir": "../..",
     "types": ["vitest/globals"],
     "paths": {
-      "@magicpages/kalotyp-core": ["../core/src/index.ts"],
-      "@magicpages/kalotyp-core/*": ["../core/src/*"]
+      "inovus-iris-core": ["../core/src/index.ts"],
+      "inovus-iris-core/*": ["../core/src/*"]
     }
   },
   "include": ["src/**/*"]

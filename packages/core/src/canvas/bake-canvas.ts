@@ -69,7 +69,7 @@ function canUseOffscreenForBlobs(): boolean {
 /**
  * Probe whether the canvas itself can encode `mimeType` to a non-empty blob.
  * Cached per-mime. Use `canEncodeMime` from the encode pipeline to ask
- * whether Kalotyp can produce a format at all.
+ * whether Iris can produce a format at all.
  */
 const mimeSupportCache = new Map<string, Promise<boolean>>();
 

@@ -5,7 +5,7 @@ import {
   filterPresets,
   type Rect,
   type Store,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { buildPresetRow, setActivePresetButton } from '../../dom/build-preset-row.js';
 import { type NestedModalHandle, openNestedModal } from '../../dom/nested-modal.js';
 import { buildCropDimensionsRow } from './dimensions.js';
@@ -25,7 +25,7 @@ export function openShapePopover(options: {
   const visible = filterPresets(presets, options.presetFilter);
 
   const body = document.createElement('div');
-  body.className = 'kalotyp-shape-popover-body';
+  body.className = 'iris-shape-popover-body';
   const row = buildPresetRow(visible, -1, (_index, preset) => {
     options.onPreset(presets.indexOf(preset));
     handle.close();
@@ -55,7 +55,7 @@ export function openShapePopover(options: {
     anchor: options.anchor,
     title: 'Crop shape',
     body,
-    variant: 'kalotyp-shape-popover',
+    variant: 'iris-shape-popover',
     onClose: () => {
       options.anchor.setAttribute('aria-expanded', 'false');
       unsubscribe();

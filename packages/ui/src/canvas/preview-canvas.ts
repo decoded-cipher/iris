@@ -3,7 +3,7 @@ import {
   type SourceImage,
   type Viewport,
   type ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 const STAGE_PADDING_PX = 32;
 
@@ -14,10 +14,10 @@ export interface PreviewCanvas {
 
 export function buildPreviewCanvas(): PreviewCanvas {
   const container = document.createElement('div');
-  container.className = 'kalotyp-stage-container kalotyp-preview-container';
+  container.className = 'iris-stage-container iris-preview-container';
 
   const canvas = document.createElement('canvas');
-  canvas.className = 'kalotyp-stage-image kalotyp-preview-canvas';
+  canvas.className = 'iris-stage-image iris-preview-canvas';
   canvas.setAttribute('aria-hidden', 'true');
 
   container.appendChild(canvas);

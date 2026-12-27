@@ -1,23 +1,23 @@
-# Contributing to Kalotyp
+# Contributing to Iris
 
-Kalotyp is an MIT-licensed image editor for Ghost, built as a clean-room implementation of the image-editor integration contract Ghost CMS expects.
+Iris is an MIT-licensed image editor for Ghost, built as a clean-room implementation of the image-editor integration contract Ghost CMS expects.
 Two things matter most before you write any code: the **clean-room policy**, and the **commit-trail discipline** that makes the policy verifiable.
 
 ---
 
 ## The clean-room policy
 
-> **Kalotyp must remain independent of any other image editor's source.**
+> **Iris must remain independent of any other image editor's source.**
 
-Kalotyp is functionally compatible with the integration that Ghost loads. The contract — function name, option shape, event names, DOM class hooks — is fixed by Ghost's MIT-licensed code, not by anyone else's editor. Reading Ghost is fair and required; reading any third-party editor's code is not.
+Iris is functionally compatible with the integration that Ghost loads. The contract — function name, option shape, event names, DOM class hooks — is fixed by Ghost's MIT-licensed code, not by anyone else's editor. Reading Ghost is fair and required; reading any third-party editor's code is not.
 
-This fork's current layout is modelled on another editor's public demo and videos, for local use only. The upstream project doesn't allow that, so don't send layout changes there. The fork needs its own look and name before it is released.
+This fork's current layout is modelled on another editor's public demo and videos, for local use only. The upstream project doesn't allow that, so don't send layout changes there. Iris needs its own look before it is released.
 
 ---
 
 ## Ghost-named identifiers that aren't ours
 
-Kalotyp's *source* applies exactly three Ghost-named identifiers — the `window.pintura` global and two class hooks. Ghost's Admin can't find, theme, or dismiss the editor without them. They aren't branding; they're the identifiers Ghost's own code looks up, named by Ghost:
+Iris's *source* applies exactly three Ghost-named identifiers — the `window.pintura` global and two class hooks. Ghost's Admin can't find, theme, or dismiss the editor without them. They aren't branding; they're the identifiers Ghost's own code looks up, named by Ghost:
 
 | Identifier | Where we apply it | Why it has to match |
 | --- | --- | --- |
@@ -25,13 +25,13 @@ Kalotyp's *source* applies exactly three Ghost-named identifiers — the `window
 | `.pintura-editor` (host class) | `packages/ui/src/dom/build-shell-dom.ts` | Ghost overrides four CSS custom properties (theme colours, font, modal radius) scoped to this class; without it the editor doesn't pick up Ghost's per-site theme. |
 | `.PinturaModal` (modal wrapper class) | `packages/ui/src/dom/build-shell-dom.ts` | Ghost's global click-capture handler watches `.PinturaModal button[title="Close"]` to detect explicit close-button clicks. |
 
-These three exist solely so Ghost's runtime can find, theme, and dismiss the editor. They carry no affiliation with, and imply no endorsement by, the editor Ghost named them after. Everything else Kalotyp renders uses the project's own `kalotyp-*` namespace; the `data-env` / `data-shape` / `data-direction` attributes are plain HTML attributes read only by Kalotyp's own CSS.
+These three exist solely so Ghost's runtime can find, theme, and dismiss the editor. They carry no affiliation with, and imply no endorsement by, the editor Ghost named them after. Everything else Iris renders uses the project's own `iris-*` namespace; the `data-env` / `data-shape` / `data-direction` attributes are plain HTML attributes read only by Iris's own CSS.
 
-Separately, Ghost declares settings keys `pintura`, `pinturaJsUrl`, and `pinturaCssUrl` in its own database — that's how Ghost stores and loads a module's bundle. Kalotyp never reads those keys; they're entirely Ghost-side.
+Separately, Ghost declares settings keys `pintura`, `pinturaJsUrl`, and `pinturaCssUrl` in its own database — that's how Ghost stores and loads a module's bundle. Iris never reads those keys; they're entirely Ghost-side.
 
 If you find a Ghost-named identifier applied somewhere it isn't required by Ghost, file an issue. Each occurrence should be traceable to a Ghost-side line.
 
-The build outputs are named `kalotyp.js` and `kalotyp.css`. Ghost's settings modal copy mentions different filenames in its placeholder text, but Ghost stores whatever URL the admin pastes — the filenames are not part of the contract.
+The build outputs are named `iris.js` and `iris.css`. Ghost's settings modal copy mentions different filenames in its placeholder text, but Ghost stores whatever URL the admin pastes — the filenames are not part of the contract.
 
 ---
 
@@ -57,7 +57,7 @@ pnpm dev          # playground at http://localhost:5173
 pnpm test         # vitest, all packages
 pnpm typecheck    # tsc --noEmit, all packages
 pnpm lint         # biome check
-pnpm build        # produces packages/ghost/dist/kalotyp.{js,css}
+pnpm build        # produces packages/ghost/dist/iris.{js,css}
 pnpm size         # gzip-size budget check (fails over 300KB)
 ```
 
@@ -66,7 +66,7 @@ CI runs all of the above. Bundle-size budget is enforced — if your change push
 ## Reporting issues
 
 Bugs and feature requests go to the
-[issue tracker](https://github.com/magicpages/kalotyp/issues).
+issue tracker of this repository, not Kalotyp's.
 
 ## License
 

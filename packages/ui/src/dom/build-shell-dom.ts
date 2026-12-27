@@ -34,7 +34,7 @@ let nextEditorId = 0;
 /**
  * Build the DOM skeleton for an editor session.
  *
- * The editor's own structure is namespaced `kalotyp-*`. Two class tokens are
+ * The editor's own structure is namespaced `iris-*`. Two class tokens are
  * the exception — `pintura-editor` on the host and `PinturaModal` on the modal
  * wrapper. Ghost's runtime looks those up by name (the host class scopes Ghost's
  * theme-variable overrides; the modal class is what Ghost's close-button click
@@ -47,13 +47,13 @@ let nextEditorId = 0;
  * to complete the tablist/tab/tabpanel triple.
  */
 export function buildShellDom(options: BuildShellDomOptions): ShellDom {
-  const editorId = `kalotyp-editor-${++nextEditorId}`;
+  const editorId = `iris-editor-${++nextEditorId}`;
   const titleId = `${editorId}-title`;
 
   const editor = document.createElement('div');
   // `pintura-editor`: Ghost-compatibility hook only (theme-variable scope), not
   // branding and no affiliation/endorsement implied. See the file docblock.
-  editor.className = 'pintura-editor kalotyp-editor';
+  editor.className = 'pintura-editor iris-editor';
   editor.id = editorId;
   editor.setAttribute('role', 'dialog');
   editor.setAttribute('aria-modal', 'true');
@@ -63,7 +63,7 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
 
   const title = document.createElement('h2');
   title.id = titleId;
-  title.className = 'kalotyp-visually-hidden';
+  title.className = 'iris-visually-hidden';
   title.textContent = 'Image editor';
 
   // `PinturaModal`: Ghost-compatibility hook only — Ghost's body-level click
@@ -71,13 +71,13 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   // closes. Not branding, no affiliation/endorsement implied. See the file
   // docblock and docs/ghost-contract.md (Dismissal).
   const modal = document.createElement('div');
-  modal.className = 'PinturaModal kalotyp-modal';
+  modal.className = 'PinturaModal iris-modal';
 
   const closeButton = document.createElement('button');
   closeButton.type = 'button';
   closeButton.title = 'Close';
   closeButton.setAttribute('aria-label', 'Close image editor');
-  closeButton.className = 'kalotyp-bar-button kalotyp-button-close';
+  closeButton.className = 'iris-bar-button iris-button-close';
   closeButton.innerHTML = icon('close');
 
   const prefsButton = document.createElement('button');
@@ -85,56 +85,56 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   prefsButton.title = 'Preferences';
   prefsButton.setAttribute('aria-label', 'Open editor preferences');
   prefsButton.setAttribute('aria-haspopup', 'dialog');
-  prefsButton.className = 'kalotyp-bar-button kalotyp-button-prefs';
+  prefsButton.className = 'iris-bar-button iris-button-prefs';
   prefsButton.innerHTML = icon('settings');
 
   const root = document.createElement('div');
-  root.className = 'kalotyp-root';
+  root.className = 'iris-root';
   root.setAttribute('data-env', 'landscape has-navigation');
 
   const main = document.createElement('div');
-  main.className = 'kalotyp-main';
+  main.className = 'iris-main';
 
   const stage = document.createElement('div');
-  stage.className = 'kalotyp-stage';
+  stage.className = 'iris-stage';
   stage.setAttribute('role', 'region');
   stage.setAttribute('aria-label', 'Image preview');
 
   const utilMain = document.createElement('div');
   utilMain.id = `${editorId}-panel`;
-  utilMain.className = 'kalotyp-util-main';
+  utilMain.className = 'iris-util-main';
   utilMain.setAttribute('role', 'tabpanel');
   utilMain.setAttribute('tabindex', '0');
 
   const navTools = document.createElement('div');
-  navTools.className = 'kalotyp-nav-tools';
+  navTools.className = 'iris-nav-tools';
 
   const topBar = document.createElement('div');
-  topBar.className = 'kalotyp-top-bar';
+  topBar.className = 'iris-top-bar';
   const barStart = document.createElement('div');
-  barStart.className = 'kalotyp-bar-start';
+  barStart.className = 'iris-bar-start';
   const barCenter = document.createElement('div');
-  barCenter.className = 'kalotyp-bar-center';
+  barCenter.className = 'iris-bar-center';
   const barEnd = document.createElement('div');
-  barEnd.className = 'kalotyp-bar-end';
+  barEnd.className = 'iris-bar-end';
 
   const utilToolbar = document.createElement('div');
-  utilToolbar.className = 'kalotyp-util-toolbar';
+  utilToolbar.className = 'iris-util-toolbar';
 
   const exportGroup = document.createElement('div');
-  exportGroup.className = 'kalotyp-export-group';
+  exportGroup.className = 'iris-export-group';
 
   const exportButton = document.createElement('button');
   exportButton.type = 'button';
-  exportButton.className = 'kalotyp-button-export';
+  exportButton.className = 'iris-button-export';
   const exportInner = document.createElement('span');
-  exportInner.className = 'kalotyp-button-inner';
+  exportInner.className = 'iris-button-inner';
   exportInner.textContent = options.exportLabel;
   exportButton.appendChild(exportInner);
 
   const outputSettingsButton = document.createElement('button');
   outputSettingsButton.type = 'button';
-  outputSettingsButton.className = 'kalotyp-button-output-settings';
+  outputSettingsButton.className = 'iris-button-output-settings';
   outputSettingsButton.title = 'Output settings';
   outputSettingsButton.setAttribute('aria-label', 'Output settings (format and quality)');
   outputSettingsButton.setAttribute('aria-haspopup', 'dialog');
@@ -149,7 +149,7 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
 
   // aria-atomic so screen readers read the whole message, not just diffed tokens.
   const liveRegion = document.createElement('div');
-  liveRegion.className = 'kalotyp-visually-hidden';
+  liveRegion.className = 'iris-visually-hidden';
   liveRegion.setAttribute('role', 'status');
   liveRegion.setAttribute('aria-live', 'polite');
   liveRegion.setAttribute('aria-atomic', 'true');

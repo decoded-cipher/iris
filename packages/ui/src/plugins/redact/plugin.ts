@@ -3,7 +3,7 @@ import {
   initialRedactState,
   type RedactState,
   type UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { mountRedactUtility } from './mount.js';
 
 export interface RedactPluginOptions {

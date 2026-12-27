@@ -11,14 +11,14 @@
  * writes with its own debounce.
  */
 
-import type { OutputMimeChoice } from '@magicpages/kalotyp-core';
+import type { OutputMimeChoice } from 'inovus-iris-core';
 import { openNestedModal } from '../dom/nested-modal.js';
-import { DEFAULT_PREFERENCES, type KalotypPreferences } from './storage.js';
+import { DEFAULT_PREFERENCES, type IrisPreferences } from './storage.js';
 
 export interface OpenPreferencesModalOptions {
   readonly host: HTMLElement;
-  readonly initial: KalotypPreferences;
-  onChange(next: KalotypPreferences): void;
+  readonly initial: IrisPreferences;
+  onChange(next: IrisPreferences): void;
   onClose(): void;
 }
 
@@ -40,24 +40,24 @@ const FORMAT_CHOICES: ReadonlyArray<FormatChoice> = [
 ];
 
 export function openPreferencesModal(options: OpenPreferencesModalOptions): PreferencesModalHandle {
-  let state: KalotypPreferences = options.initial;
+  let state: IrisPreferences = options.initial;
 
-  function update(patch: Partial<KalotypPreferences>): void {
+  function update(patch: Partial<IrisPreferences>): void {
     state = { ...state, ...patch };
     options.onChange(state);
   }
 
   const body = document.createElement('div');
-  body.className = 'kalotyp-preferences-body';
+  body.className = 'iris-preferences-body';
 
   // ----- Output defaults -----
   const outputSection = document.createElement('section');
-  outputSection.className = 'kalotyp-preferences-section';
+  outputSection.className = 'iris-preferences-section';
   outputSection.innerHTML = '<h4>Output defaults</h4>';
 
   const formatRow = makeRow('Format');
   const formatSelect = document.createElement('select');
-  formatSelect.className = 'kalotyp-output-format';
+  formatSelect.className = 'iris-output-format';
   formatSelect.setAttribute('aria-label', 'Default output format');
   for (const choice of FORMAT_CHOICES) {
     const option = document.createElement('option');
@@ -75,7 +75,7 @@ export function openPreferencesModal(options: OpenPreferencesModalOptions): Pref
   const qualityRow = makeRow('Quality');
   const qualitySlider = document.createElement('input');
   qualitySlider.type = 'range';
-  qualitySlider.className = 'kalotyp-output-quality';
+  qualitySlider.className = 'iris-output-quality';
   qualitySlider.min = '50';
   qualitySlider.max = '100';
   qualitySlider.step = '1';
@@ -86,7 +86,7 @@ export function openPreferencesModal(options: OpenPreferencesModalOptions): Pref
     qualityReadout.textContent = String(qualitySlider.valueAsNumber);
   });
   const qualityReadout = document.createElement('span');
-  qualityReadout.className = 'kalotyp-output-quality-readout';
+  qualityReadout.className = 'iris-output-quality-readout';
   qualityReadout.textContent = String(Math.round(state.outputQuality * 100));
   qualityReadout.setAttribute('aria-hidden', 'true');
   qualityRow.appendChild(qualitySlider);
@@ -105,7 +105,7 @@ export function openPreferencesModal(options: OpenPreferencesModalOptions): Pref
 
   // ----- Remember toggles -----
   const memorySection = document.createElement('section');
-  memorySection.className = 'kalotyp-preferences-section';
+  memorySection.className = 'iris-preferences-section';
   memorySection.innerHTML = '<h4>Remember across sessions</h4>';
 
   const annotateToggle = makeToggle(
@@ -125,11 +125,11 @@ export function openPreferencesModal(options: OpenPreferencesModalOptions): Pref
 
   // ----- Footer -----
   const footer = document.createElement('footer');
-  footer.className = 'kalotyp-preferences-footer';
+  footer.className = 'iris-preferences-footer';
 
   const resetButton = document.createElement('button');
   resetButton.type = 'button';
-  resetButton.className = 'kalotyp-preferences-reset';
+  resetButton.className = 'iris-preferences-reset';
   resetButton.textContent = 'Reset to defaults';
   resetButton.addEventListener('click', () => {
     state = { ...DEFAULT_PREFERENCES };
@@ -139,7 +139,7 @@ export function openPreferencesModal(options: OpenPreferencesModalOptions): Pref
 
   const doneButton = document.createElement('button');
   doneButton.type = 'button';
-  doneButton.className = 'kalotyp-preferences-done';
+  doneButton.className = 'iris-preferences-done';
   doneButton.textContent = 'Done';
   doneButton.addEventListener('click', () => handle.close());
 
@@ -154,12 +154,12 @@ export function openPreferencesModal(options: OpenPreferencesModalOptions): Pref
     host: options.host,
     title: 'Preferences',
     body,
-    variant: 'kalotyp-preferences-modal',
+    variant: 'iris-preferences-modal',
     showCloseButton: true,
     onClose: options.onClose,
   });
 
-  function syncControls(s: KalotypPreferences): void {
+  function syncControls(s: IrisPreferences): void {
     formatSelect.value = s.outputMimeChoice;
     qualitySlider.value = String(Math.round(s.outputQuality * 100));
     qualityReadout.textContent = String(Math.round(s.outputQuality * 100));
@@ -176,9 +176,9 @@ export function openPreferencesModal(options: OpenPreferencesModalOptions): Pref
 
 function makeRow(label: string): HTMLDivElement {
   const row = document.createElement('div');
-  row.className = 'kalotyp-output-row';
+  row.className = 'iris-output-row';
   const labelSpan = document.createElement('span');
-  labelSpan.className = 'kalotyp-output-row-label';
+  labelSpan.className = 'iris-output-row-label';
   labelSpan.textContent = label;
   row.appendChild(labelSpan);
   return row;
@@ -190,7 +190,7 @@ function makeToggle(
   onChange: (checked: boolean) => void,
 ): HTMLLabelElement {
   const row = document.createElement('label');
-  row.className = 'kalotyp-preferences-toggle';
+  row.className = 'iris-preferences-toggle';
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.checked = initial;

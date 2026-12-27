@@ -1,4 +1,4 @@
-import type { CropPreset } from '@magicpages/kalotyp-core';
+import type { CropPreset } from 'inovus-iris-core';
 
 export interface PresetRowElements {
   readonly container: HTMLDivElement;
@@ -12,7 +12,7 @@ export function buildPresetRow(
   onSelect: (visibleIndex: number, preset: CropPreset) => void,
 ): PresetRowElements {
   const container = document.createElement('div');
-  container.className = 'kalotyp-preset-row';
+  container.className = 'iris-preset-row';
   container.setAttribute('role', 'radiogroup');
   container.setAttribute('aria-label', 'Crop aspect ratio');
 
@@ -21,7 +21,7 @@ export function buildPresetRow(
     const [, label] = preset;
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-preset-button';
+    button.className = 'iris-preset-button';
     button.textContent = label;
     button.setAttribute('role', 'radio');
     button.setAttribute('aria-checked', index === activeIndex ? 'true' : 'false');

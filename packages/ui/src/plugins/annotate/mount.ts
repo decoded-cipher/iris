@@ -42,7 +42,7 @@ import {
   translateShape,
   type Viewport,
   type ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { buildCoordInputs } from './coord-inputs.js';
 import { ensureAnnotateFontsLoaded } from './fonts-loader.js';
 import { type AnnotatePanel, buildAnnotatePanel } from './panel.js';
@@ -405,7 +405,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     // animation frame so the input is hit-testable before we focus.
     requestAnimationFrame(() => {
       const firstInput = coordInputs.container.querySelector<HTMLInputElement>(
-        '.kalotyp-annotate-coords-input',
+        '.iris-annotate-coords-input',
       );
       firstInput?.focus();
       firstInput?.select();

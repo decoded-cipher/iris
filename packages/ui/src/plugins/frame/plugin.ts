@@ -4,7 +4,7 @@ import {
   type FrameState,
   initialFrameState,
   type UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { mountFrameUtility } from './mount.js';
 
 export interface FramePluginOptions {

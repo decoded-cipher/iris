@@ -57,18 +57,18 @@ function build(
 describe('annotate panel — hex code input', () => {
   it('mounts a single hex code input as the only typed colour control', () => {
     const { panel } = build();
-    const hex = panel.container.querySelector('.kalotyp-annotate-hex') as HTMLInputElement | null;
+    const hex = panel.container.querySelector('.iris-annotate-hex') as HTMLInputElement | null;
     expect(hex).not.toBeNull();
     expect(hex?.getAttribute('aria-label')).toBe('Color hex code');
     expect(hex?.value.toLowerCase()).toBe('#34c759');
     // The native `<input type="color">` was dropped (Phase 6.6) — it
     // duplicated the swatches' role and crowded the row.
-    expect(panel.container.querySelector('.kalotyp-annotate-color')).toBeNull();
+    expect(panel.container.querySelector('.iris-annotate-color')).toBeNull();
   });
 
   it('commits a typed valid #rrggbb value via the change event', () => {
     const { panel, events } = build();
-    const hex = panel.container.querySelector('.kalotyp-annotate-hex') as HTMLInputElement;
+    const hex = panel.container.querySelector('.iris-annotate-hex') as HTMLInputElement;
     hex.value = '#ff3300';
     hex.dispatchEvent(new Event('change'));
     expect(events.color).toEqual(['#ff3300']);
@@ -76,7 +76,7 @@ describe('annotate panel — hex code input', () => {
 
   it('expands #rgb shorthand to #rrggbb on commit', () => {
     const { panel, events } = build();
-    const hex = panel.container.querySelector('.kalotyp-annotate-hex') as HTMLInputElement;
+    const hex = panel.container.querySelector('.iris-annotate-hex') as HTMLInputElement;
     hex.value = '#abc';
     hex.dispatchEvent(new Event('change'));
     expect(events.color).toEqual(['#aabbcc']);
@@ -167,9 +167,9 @@ describe('annotate panel — emoji/sticker selection mode', () => {
   it('emoji mode hides the colour, stroke, and text controls', () => {
     const { panel } = build('select');
     panel.setControlsMode({ text: false, emoji: true });
-    const swatches = panel.container.querySelector<HTMLElement>('.kalotyp-annotate-swatches');
-    const strokeWrap = panel.container.querySelector<HTMLElement>('.kalotyp-annotate-stroke-wrap');
-    const textRow = panel.container.querySelector<HTMLElement>('.kalotyp-annotate-text-row');
+    const swatches = panel.container.querySelector<HTMLElement>('.iris-annotate-swatches');
+    const strokeWrap = panel.container.querySelector<HTMLElement>('.iris-annotate-stroke-wrap');
+    const textRow = panel.container.querySelector<HTMLElement>('.iris-annotate-text-row');
     expect(swatches?.style.display).toBe('none');
     expect(panel.hexInput.style.display).toBe('none');
     expect(strokeWrap?.style.display).toBe('none');
@@ -180,8 +180,8 @@ describe('annotate panel — emoji/sticker selection mode', () => {
     const { panel } = build('rect');
     panel.setControlsMode({ text: false, emoji: true });
     panel.setControlsMode({ text: false, emoji: false });
-    const swatches = panel.container.querySelector<HTMLElement>('.kalotyp-annotate-swatches');
-    const strokeWrap = panel.container.querySelector<HTMLElement>('.kalotyp-annotate-stroke-wrap');
+    const swatches = panel.container.querySelector<HTMLElement>('.iris-annotate-swatches');
+    const strokeWrap = panel.container.querySelector<HTMLElement>('.iris-annotate-stroke-wrap');
     expect(swatches?.style.display).not.toBe('none');
     expect(panel.hexInput.style.display).not.toBe('none');
     expect(strokeWrap?.style.display).not.toBe('none');

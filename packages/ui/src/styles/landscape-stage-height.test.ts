@@ -19,7 +19,7 @@ describe('landscape stage height (844×390 phone, mobile.css)', () => {
   });
 
   it('controller-driven fit-to-screen gives a 4000×3000 image at least a 200 px tall display rect on landscape', async () => {
-    const { computeViewport } = await import('@magicpages/kalotyp-core');
+    const { computeViewport } = await import('inovus-iris-core');
     // Approximate the landscape stage as 800×238 (844 width minus modal padding) and fit a 4000×3000 image.
     const stage = { width: 800, height: 238, padding: 32 };
     const image = { width: 4000, height: 3000 };

@@ -29,31 +29,31 @@ export interface AnnotateStageElements {
 
 export function buildAnnotateStage(): AnnotateStageElements {
   const container = document.createElement('div');
-  container.className = 'kalotyp-annotate-stage';
+  container.className = 'iris-annotate-stage';
 
   const imageCanvas = document.createElement('canvas');
-  imageCanvas.className = 'kalotyp-annotate-image';
+  imageCanvas.className = 'iris-annotate-image';
   imageCanvas.setAttribute('aria-hidden', 'true');
 
   const shapesCanvas = document.createElement('canvas');
-  shapesCanvas.className = 'kalotyp-annotate-shapes';
+  shapesCanvas.className = 'iris-annotate-shapes';
   shapesCanvas.setAttribute('aria-hidden', 'true');
 
   const liveCanvas = document.createElement('canvas');
-  liveCanvas.className = 'kalotyp-annotate-live';
+  liveCanvas.className = 'iris-annotate-live';
   liveCanvas.setAttribute('aria-hidden', 'true');
 
   const hitArea = document.createElement('div');
-  hitArea.className = 'kalotyp-annotate-hit';
+  hitArea.className = 'iris-annotate-hit';
   hitArea.setAttribute('role', 'presentation');
 
   const handlesLayer = document.createElement('div');
-  handlesLayer.className = 'kalotyp-annotate-handles';
+  handlesLayer.className = 'iris-annotate-handles';
   handlesLayer.setAttribute('role', 'group');
   handlesLayer.setAttribute('aria-label', 'Selected annotation');
 
   const textOverlay = document.createElement('div');
-  textOverlay.className = 'kalotyp-annotate-text-overlay';
+  textOverlay.className = 'iris-annotate-text-overlay';
 
   container.appendChild(imageCanvas);
   container.appendChild(shapesCanvas);

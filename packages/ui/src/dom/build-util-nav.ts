@@ -1,4 +1,4 @@
-import type { UtilityId } from '@magicpages/kalotyp-core';
+import type { UtilityId } from 'inovus-iris-core';
 import { type IconName, icon } from '../icons.js';
 
 export interface UtilityNavEntry {
@@ -25,7 +25,7 @@ export function buildUtilityNav(
   options: BuildUtilityNavOptions,
 ): UtilityNavElements {
   const container = document.createElement('div');
-  container.className = 'kalotyp-util-nav';
+  container.className = 'iris-util-nav';
   container.setAttribute('role', 'tablist');
   container.setAttribute('aria-label', 'Editor tools');
 
@@ -33,7 +33,7 @@ export function buildUtilityNav(
   for (const entry of entries) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-util-nav-button';
+    button.className = 'iris-util-nav-button';
     button.dataset.utilityId = entry.id;
     button.id = `${options.panelId}-tab-${entry.id}`;
     button.setAttribute('role', 'tab');

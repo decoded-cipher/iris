@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import type { RedactRegion } from '@magicpages/kalotyp-core';
+import type { RedactRegion } from 'inovus-iris-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildRedactCoordInputs } from './coord-inputs.js';
 
@@ -36,9 +36,7 @@ describe('redact coord-inputs', () => {
     document.body.appendChild(handle.container);
     handle.updateForRegion(makeRegion({ x: 10, y: 20, width: 30, height: 40 }));
     expect(handle.container.hidden).toBe(false);
-    const inputs = handle.container.querySelectorAll<HTMLInputElement>(
-      '.kalotyp-redact-coords-input',
-    );
+    const inputs = handle.container.querySelectorAll<HTMLInputElement>('.iris-redact-coords-input');
     const byField = new Map<string, HTMLInputElement>();
     for (const el of Array.from(inputs)) byField.set(el.dataset.field ?? '', el);
     expect(byField.get('x')?.value).toBe('10');
@@ -53,7 +51,7 @@ describe('redact coord-inputs', () => {
     document.body.appendChild(handle.container);
     handle.updateForRegion(makeRegion());
     const widthInput = handle.container.querySelector<HTMLInputElement>(
-      '.kalotyp-redact-coords-input[data-field="width"]',
+      '.iris-redact-coords-input[data-field="width"]',
     );
     if (!widthInput) throw new Error('width input missing');
     widthInput.value = '320';
@@ -82,7 +80,7 @@ describe('redact coord-inputs', () => {
     const region = makeRegion();
     handle.updateForRegion(region);
     const xInput = handle.container.querySelector<HTMLInputElement>(
-      '.kalotyp-redact-coords-input[data-field="x"]',
+      '.iris-redact-coords-input[data-field="x"]',
     );
     if (!xInput) throw new Error('x input missing');
     // Trigger a change event without modifying the value.

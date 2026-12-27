@@ -5,7 +5,7 @@ import {
   buildFinetuneLut,
   type FinetuneState,
   isFinetuneNoOp,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 /**
  * Finetune preview pipeline. Operates on display-res pixels (a 4000×3000 photo letterboxed to

@@ -1,9 +1,4 @@
-import {
-  type CropPreset,
-  createStore,
-  initialCropState,
-  type Rect,
-} from '@magicpages/kalotyp-core';
+import { type CropPreset, createStore, initialCropState, type Rect } from 'inovus-iris-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mountCropUtility } from './mount.js';
 
@@ -67,11 +62,11 @@ describe('crop dimensions inputs — keyboard alternative', () => {
     });
     openShape(toolbarHost);
 
-    const group = utilHost.querySelector('.kalotyp-crop-dims');
+    const group = utilHost.querySelector('.iris-crop-dims');
     expect(group?.getAttribute('role')).toBe('group');
     expect(group?.getAttribute('aria-label')).toBe('Crop region dimensions');
 
-    const inputs = utilHost.querySelectorAll<HTMLInputElement>('.kalotyp-crop-dims-input');
+    const inputs = utilHost.querySelectorAll<HTMLInputElement>('.iris-crop-dims-input');
     expect(inputs.length).toBe(4);
     const labels = Array.from(inputs).map((i) => i.getAttribute('aria-label'));
     expect(labels).toEqual(['Left (pixels)', 'Top (pixels)', 'Width (pixels)', 'Height (pixels)']);
@@ -97,7 +92,7 @@ describe('crop dimensions inputs — keyboard alternative', () => {
     });
     openShape(toolbarHost);
 
-    const inputs = utilHost.querySelectorAll<HTMLInputElement>('.kalotyp-crop-dims-input');
+    const inputs = utilHost.querySelectorAll<HTMLInputElement>('.iris-crop-dims-input');
     const widthInput = inputs[2] as HTMLInputElement;
     widthInput.value = '400';
     widthInput.dispatchEvent(new Event('change'));
@@ -122,7 +117,7 @@ describe('crop dimensions inputs — keyboard alternative', () => {
     });
     openShape(toolbarHost);
 
-    const inputs = utilHost.querySelectorAll<HTMLInputElement>('.kalotyp-crop-dims-input');
+    const inputs = utilHost.querySelectorAll<HTMLInputElement>('.iris-crop-dims-input');
     const widthInput = inputs[2] as HTMLInputElement;
     widthInput.value = '9999';
     widthInput.dispatchEvent(new Event('change'));
@@ -148,7 +143,7 @@ describe('crop dimensions inputs — keyboard alternative', () => {
 
     store.set({ rect: { x: 100, y: 50, width: 400, height: 300 } });
 
-    const inputs = utilHost.querySelectorAll<HTMLInputElement>('.kalotyp-crop-dims-input');
+    const inputs = utilHost.querySelectorAll<HTMLInputElement>('.iris-crop-dims-input');
     expect(inputs[0]?.valueAsNumber).toBe(100);
     expect(inputs[1]?.valueAsNumber).toBe(50);
     expect(inputs[2]?.valueAsNumber).toBe(400);

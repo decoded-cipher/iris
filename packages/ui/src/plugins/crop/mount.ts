@@ -24,7 +24,7 @@ import {
   type UtilityContext,
   type Viewport,
   type ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { positionHandles } from '../../canvas/position-handles.js';
 import { renderOverlayCanvas } from '../../canvas/render-overlay.js';
 import { buildStageElements } from '../../dom/build-stage.js';
@@ -71,7 +71,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   const stage = buildStageElements();
   const recenter = document.createElement('button');
   recenter.type = 'button';
-  recenter.className = 'kalotyp-recenter';
+  recenter.className = 'iris-recenter';
   recenter.setAttribute('aria-label', 'Centre the crop');
   recenter.title = 'Centre the crop';
   recenter.innerHTML = icon('recenter', { width: 22, height: 22 });

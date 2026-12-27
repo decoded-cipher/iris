@@ -9,7 +9,7 @@ import {
   type StylePalette,
   TEXT_FONTS,
   type TextAlign,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { icon } from '../../icons.js';
 
 export interface AnnotatePanelOptions {
@@ -107,13 +107,13 @@ const FONT_SIZE_MAX = 400;
 
 export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel {
   const container = document.createElement('div');
-  container.className = 'kalotyp-annotate-panel';
+  container.className = 'iris-annotate-panel';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Annotate');
 
   // ----- Tool toolbar -----
   const toolbar = document.createElement('div');
-  toolbar.className = 'kalotyp-annotate-toolbar';
+  toolbar.className = 'iris-annotate-toolbar';
   toolbar.setAttribute('role', 'toolbar');
   toolbar.setAttribute('aria-label', 'Annotation tools');
 
@@ -121,7 +121,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   for (const def of TOOL_DEFS) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-annotate-tool';
+    button.className = 'iris-annotate-tool';
     button.dataset.tool = def.id;
     button.setAttribute('aria-label', def.label);
     button.title = def.label;
@@ -134,21 +134,21 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
 
   // ----- Style controls (color + stroke) -----
   const styleRow = document.createElement('div');
-  styleRow.className = 'kalotyp-annotate-style-row';
+  styleRow.className = 'iris-annotate-style-row';
 
   const swatches: HTMLButtonElement[] = [];
   const swatchGroup = document.createElement('div');
-  swatchGroup.className = 'kalotyp-annotate-swatches';
+  swatchGroup.className = 'iris-annotate-swatches';
   swatchGroup.setAttribute('role', 'radiogroup');
   swatchGroup.setAttribute('aria-label', 'Color');
   for (const color of PRESET_COLORS) {
     const swatch = document.createElement('button');
     swatch.type = 'button';
-    swatch.className = 'kalotyp-annotate-swatch';
+    swatch.className = 'iris-annotate-swatch';
     swatch.setAttribute('role', 'radio');
     swatch.setAttribute('aria-label', `Use color ${color}`);
     swatch.dataset.color = color;
-    swatch.style.setProperty('--kalotyp-swatch', color);
+    swatch.style.setProperty('--iris-swatch', color);
     swatch.addEventListener('click', () => options.onColorChange(color));
     swatchGroup.appendChild(swatch);
     swatches.push(swatch);
@@ -162,21 +162,21 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   let lastValidHex = normaliseColorForInput(options.initialStyle.color);
   const hexInput = document.createElement('input');
   hexInput.type = 'text';
-  hexInput.className = 'kalotyp-annotate-hex';
+  hexInput.className = 'iris-annotate-hex';
   hexInput.value = lastValidHex;
   hexInput.maxLength = 7;
   hexInput.spellcheck = false;
   hexInput.autocomplete = 'off';
   hexInput.setAttribute('aria-label', 'Color hex code');
   hexInput.setAttribute('placeholder', '#000000');
-  hexInput.style.setProperty('--kalotyp-hex-swatch', lastValidHex);
+  hexInput.style.setProperty('--iris-hex-swatch', lastValidHex);
   hexInput.addEventListener('change', () => {
     const value = hexInput.value.trim();
     const normalised = normaliseHexInput(value);
     if (normalised) {
       hexInput.value = normalised;
       lastValidHex = normalised;
-      hexInput.style.setProperty('--kalotyp-hex-swatch', normalised);
+      hexInput.style.setProperty('--iris-hex-swatch', normalised);
       options.onColorChange(normalised);
     } else {
       // Restore to the last valid colour. The colour swatches and
@@ -189,15 +189,15 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   // Stroke "Width" control, wrapped so it can be hidden for text (text has no
   // stroke; its size is the font-size stepper in the text row).
   const strokeWrap = document.createElement('span');
-  strokeWrap.className = 'kalotyp-annotate-stroke-wrap';
+  strokeWrap.className = 'iris-annotate-stroke-wrap';
 
   const strokeLabel = document.createElement('label');
-  strokeLabel.className = 'kalotyp-annotate-stroke-label';
+  strokeLabel.className = 'iris-annotate-stroke-label';
   strokeLabel.textContent = 'Width';
 
   const strokeRange = document.createElement('input');
   strokeRange.type = 'range';
-  strokeRange.className = 'kalotyp-annotate-stroke';
+  strokeRange.className = 'iris-annotate-stroke';
   strokeRange.min = '1';
   strokeRange.max = '40';
   strokeRange.step = '1';
@@ -211,7 +211,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
 
   const deleteButton = document.createElement('button');
   deleteButton.type = 'button';
-  deleteButton.className = 'kalotyp-annotate-delete';
+  deleteButton.className = 'iris-annotate-delete';
   deleteButton.innerHTML = `${icon('delete')}<span>Delete</span>`;
   deleteButton.setAttribute('aria-label', 'Delete selected annotation');
   deleteButton.title = 'Delete (Del)';
@@ -226,7 +226,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   // without a path (freehand, highlight) and for `select`.
   const insertButton = document.createElement('button');
   insertButton.type = 'button';
-  insertButton.className = 'kalotyp-annotate-insert';
+  insertButton.className = 'iris-annotate-insert';
   insertButton.innerHTML = `${icon('plus')}<span>Insert at centre</span>`;
   insertButton.setAttribute('aria-label', 'Insert annotation at image centre');
   insertButton.title = 'Insert at centre';
@@ -241,11 +241,11 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
 
   // ----- Text controls (font family / size / bold / italic / align) -----
   const textRow = document.createElement('div');
-  textRow.className = 'kalotyp-annotate-text-row';
+  textRow.className = 'iris-annotate-text-row';
   textRow.style.display = 'none';
 
   const fontSelect = document.createElement('select');
-  fontSelect.className = 'kalotyp-annotate-font';
+  fontSelect.className = 'iris-annotate-font';
   fontSelect.setAttribute('aria-label', 'Font');
   for (const font of TEXT_FONTS) {
     const option = document.createElement('option');
@@ -261,7 +261,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   let lastValidFontSize = options.initialStyle.fontSize;
   const fontSizeInput = document.createElement('input');
   fontSizeInput.type = 'number';
-  fontSizeInput.className = 'kalotyp-annotate-font-size';
+  fontSizeInput.className = 'iris-annotate-font-size';
   fontSizeInput.min = String(FONT_SIZE_MIN);
   fontSizeInput.max = String(FONT_SIZE_MAX);
   fontSizeInput.step = '1';
@@ -281,7 +281,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
 
   const boldButton = document.createElement('button');
   boldButton.type = 'button';
-  boldButton.className = 'kalotyp-annotate-text-toggle';
+  boldButton.className = 'iris-annotate-text-toggle';
   boldButton.innerHTML = icon('bold');
   boldButton.setAttribute('aria-label', 'Bold');
   boldButton.title = 'Bold';
@@ -293,7 +293,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
 
   const italicButton = document.createElement('button');
   italicButton.type = 'button';
-  italicButton.className = 'kalotyp-annotate-text-toggle';
+  italicButton.className = 'iris-annotate-text-toggle';
   italicButton.innerHTML = icon('italic');
   italicButton.setAttribute('aria-label', 'Italic');
   italicButton.title = 'Italic';
@@ -304,7 +304,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   italicButton.addEventListener('click', () => options.onToggleItalic());
 
   const alignGroup = document.createElement('div');
-  alignGroup.className = 'kalotyp-annotate-align';
+  alignGroup.className = 'iris-annotate-align';
   alignGroup.setAttribute('role', 'radiogroup');
   alignGroup.setAttribute('aria-label', 'Text alignment');
   const alignButtons = new Map<TextAlign, HTMLButtonElement>();
@@ -316,7 +316,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   for (const def of ALIGN_DEFS) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-annotate-align-button';
+    button.className = 'iris-annotate-align-button';
     button.setAttribute('role', 'radio');
     button.setAttribute('aria-label', def.label);
     button.title = def.label;
@@ -337,7 +337,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   textRow.appendChild(alignGroup);
 
   const controls = document.createElement('div');
-  controls.className = 'kalotyp-panel-controls';
+  controls.className = 'iris-panel-controls';
   controls.append(styleRow, textRow, options.coordInputs);
   container.append(controls, toolbar);
 
@@ -352,7 +352,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
     const targetColor = normaliseColorForInput(style.color);
     if (hexInput.value.toLowerCase() !== targetColor.toLowerCase()) hexInput.value = targetColor;
     lastValidHex = targetColor;
-    hexInput.style.setProperty('--kalotyp-hex-swatch', targetColor);
+    hexInput.style.setProperty('--iris-hex-swatch', targetColor);
     if (strokeRange.valueAsNumber !== style.strokeWidth) {
       strokeRange.value = String(style.strokeWidth);
     }

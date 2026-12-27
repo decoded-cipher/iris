@@ -1,103 +1,103 @@
-.kalotyp-preview-canvas {
+.iris-preview-canvas {
   pointer-events: none;
 }
 
-.kalotyp-resize-panel {
+.iris-resize-panel {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
   width: 100%;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
 }
 
-.kalotyp-resize-row {
+.iris-resize-row {
   display: flex;
   align-items: end;
   gap: 8px;
 }
 
-.kalotyp-resize-field {
+.iris-resize-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.kalotyp-resize-field-label {
+.iris-resize-field-label {
   font-size: 12px;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
   font-weight: 500;
 }
 
-.kalotyp-resize-input {
+.iris-resize-input {
   width: 92px;
-  height: var(--kalotyp-control-height);
+  height: var(--iris-control-height);
   padding: 0 10px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: rgb(var(--color-background));
   color: rgb(var(--color-foreground));
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.kalotyp-resize-input:focus-visible {
+.iris-resize-input:focus-visible {
   outline: none;
   border-color: rgb(var(--color-foreground));
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
   background: rgb(var(--color-background));
 }
 
 /* Aspect-lock chain button between the Width and Height inputs. */
-.kalotyp-resize-lock {
+.iris-resize-lock {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: transparent;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
   cursor: pointer;
-  transition: var(--kalotyp-transition);
+  transition: var(--iris-transition);
 }
 
-.kalotyp-resize-lock:hover {
-  border-color: var(--kalotyp-border-strong);
+.iris-resize-lock:hover {
+  border-color: var(--iris-border-strong);
   color: rgb(var(--color-foreground));
 }
 
-.kalotyp-resize-lock:focus-visible {
+.iris-resize-lock:focus-visible {
   outline: none;
   border-color: rgb(var(--color-foreground));
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-resize-lock[aria-pressed="true"] {
+.iris-resize-lock[aria-pressed="true"] {
   color: rgb(var(--color-foreground));
-  border-color: var(--kalotyp-border-strong);
+  border-color: var(--iris-border-strong);
 }
 
-.kalotyp-resize-dims {
+.iris-resize-dims {
   align-items: end;
 }
 
-.kalotyp-resize-dims .kalotyp-resize-lock {
+.iris-resize-dims .iris-resize-lock {
   margin-bottom: 2px;
 }
 
-.kalotyp-resize-summary {
-  font-size: var(--kalotyp-text-size);
+.iris-resize-summary {
+  font-size: var(--iris-text-size);
   color: rgb(var(--color-foreground));
   font-variant-numeric: tabular-nums;
 }
 
-.kalotyp-resize-helper {
+.iris-resize-helper {
   font-size: 12px;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
 }

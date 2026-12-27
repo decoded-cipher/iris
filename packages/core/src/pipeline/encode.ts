@@ -12,7 +12,7 @@ import { encodeWebPWithWebCodecs, webCodecsCanEncodeWebP } from './webp/webcodec
 const FALLBACK_MIME = 'image/png';
 const WEBP = 'image/webp';
 
-// Source formats Kalotyp can re-encode one-to-one. `'auto'` keeps the source's
+// Source formats Iris can re-encode one-to-one. `'auto'` keeps the source's
 // own format so an edit never silently changes an image's type: Ghost serves
 // the saved file straight into newsletters, and email clients (notably Outlook
 // Classic, whose Word engine renders no WebP/AVIF) cannot decode those formats.
@@ -51,7 +51,7 @@ export interface EncodeOptions {
 }
 
 /**
- * Whether Kalotyp can produce `mimeType` in this browser: through the canvas
+ * Whether Iris can produce `mimeType` in this browser: through the canvas
  * encoder, or for WebP through WebCodecs when the canvas can't (Safari).
  */
 export async function canEncodeMime(mimeType: string): Promise<boolean> {
@@ -99,15 +99,15 @@ async function canEncodeMimeAtSize(
 
 /**
  * Derive the output filename. `name.ext` → `name.<ext-of-mime>`,
- * otherwise `kalotyp-image.<ext>`.
+ * otherwise `iris-image.<ext>`.
  */
 export function deriveOutputName(sourceName: string | undefined, mimeType: string): string {
   const ext = extensionForMime(mimeType);
-  if (!sourceName) return `kalotyp-image.${ext}`;
+  if (!sourceName) return `iris-image.${ext}`;
   const basename = lastPathSegment(sourceName);
-  if (!basename) return `kalotyp-image.${ext}`;
+  if (!basename) return `iris-image.${ext}`;
   const stem = stripExtension(basename);
-  if (!stem) return `kalotyp-image.${ext}`;
+  if (!stem) return `iris-image.${ext}`;
   return `${stem}.${ext}`;
 }
 

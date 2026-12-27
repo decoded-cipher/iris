@@ -15,8 +15,8 @@ const FIXTURE = resolve(HERE, 'fixtures/feature.png');
 
 const adminEmail = process.env.GHOST_ADMIN_EMAIL ?? '';
 const adminPassword = process.env.GHOST_ADMIN_PASSWORD ?? '';
-const kalotypJs = process.env.KALOTYP_JS_URL ?? 'http://localhost:5174/kalotyp.js';
-const kalotypCss = process.env.KALOTYP_CSS_URL ?? 'http://localhost:5174/kalotyp.css';
+const irisJs = process.env.IRIS_JS_URL ?? 'http://localhost:5174/iris.js';
+const irisCss = process.env.IRIS_CSS_URL ?? 'http://localhost:5174/iris.css';
 
 const credentialsMissing = !adminEmail || !adminPassword;
 
@@ -30,7 +30,7 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
 
   test.beforeEach(async ({ page }) => {
     await signIn(page, adminEmail, adminPassword);
-    await configureIntegration(page, kalotypJs, kalotypCss);
+    await configureIntegration(page, irisJs, irisCss);
   });
 
   test('Pinch zoom + pan + crop: edit lands on the right region after a multi-touch gesture', async ({
@@ -47,16 +47,16 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
 
     await page.getByRole('button', { name: /edit/i }).tap();
     await expect(page.locator('.pintura-editor')).toBeVisible();
-    await expect(page.locator('.kalotyp-handle[data-direction="br"]')).toBeVisible();
+    await expect(page.locator('.iris-handle[data-direction="br"]')).toBeVisible();
 
-    const stageBox = await page.locator('.kalotyp-stage').boundingBox();
+    const stageBox = await page.locator('.iris-stage').boundingBox();
     expect(stageBox).toBeTruthy();
     if (!stageBox) throw new Error('stage has no bounding box');
     const centerX = stageBox.x + stageBox.width / 2;
     const centerY = stageBox.y + stageBox.height / 2;
 
     // Two-finger pinch outward by ~3× initial distance.
-    await pinchOnStage(page, '.kalotyp-stage', {
+    await pinchOnStage(page, '.iris-stage', {
       anchor: { x: centerX, y: centerY },
       initialDistance: 80,
       finalDistance: 240,
@@ -66,11 +66,11 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
     // The editor doesn't expose UI for the current zoom; smoke-check
     // via the overlay's bounding box (the visible change is the
     // contract, not private state).
-    const overlayBox = await page.locator('.kalotyp-stage-overlay').boundingBox();
+    const overlayBox = await page.locator('.iris-stage-overlay').boundingBox();
     expect(overlayBox).toBeTruthy();
 
     // Two-finger parallel drag — shifts the image, keeps the zoom.
-    await twoFingerPan(page, '.kalotyp-stage', {
+    await twoFingerPan(page, '.iris-stage', {
       anchor: { x: centerX, y: centerY },
       pointerSpread: 60,
       delta: { dx: -80, dy: 0 },
@@ -79,16 +79,16 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
 
     // Drag the BR crop handle — at zoom > 1 the same on-screen
     // distance covers fewer image pixels.
-    const handle = page.locator('.kalotyp-handle[data-direction="br"]');
+    const handle = page.locator('.iris-handle[data-direction="br"]');
     const handleBox = await handle.boundingBox();
     if (!handleBox) throw new Error('br handle has no bounding box');
-    await touchDragWithin(page, '.kalotyp-stage-container', {
+    await touchDragWithin(page, '.iris-stage-container', {
       from: { x: handleBox.x + handleBox.width / 2, y: handleBox.y + handleBox.height / 2 },
       delta: { dx: -40, dy: -40 },
     });
 
     // Save and close.
-    const exportButton = page.locator('.kalotyp-button-export');
+    const exportButton = page.locator('.iris-button-export');
     await exportButton.scrollIntoViewIfNeeded();
     const [editedUpload] = await Promise.all([
       page.waitForResponse(
@@ -110,7 +110,7 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
     const page = await context.newPage();
     try {
       await signIn(page, adminEmail, adminPassword);
-      await configureIntegration(page, kalotypJs, kalotypCss);
+      await configureIntegration(page, irisJs, irisCss);
       await page.goto('/ghost/#/posts');
       await page.getByRole('link', { name: /new post/i }).click();
       await Promise.all([
@@ -126,7 +126,7 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
       // responsive after a wheel event over the stage. The visible
       // zoom change happens via the controller's transform, not via
       // DOM size of the overlay or stage canvas.
-      const stage = page.locator('.kalotyp-stage');
+      const stage = page.locator('.iris-stage');
       const stageBox = await stage.boundingBox();
       if (!stageBox) throw new Error('stage has no bounding box');
       await page.mouse.move(stageBox.x + 100, stageBox.y + 100);
@@ -261,8 +261,8 @@ async function touchDragWithin(
   await page.evaluate(
     ({ host, from, delta }) => {
       const el = document.elementFromPoint(from.x, from.y) as HTMLElement | null;
-      const target = el?.closest('.kalotyp-handle')
-        ? (el.closest('.kalotyp-handle') as HTMLElement)
+      const target = el?.closest('.iris-handle')
+        ? (el.closest('.iris-handle') as HTMLElement)
         : (document.querySelector(host) as HTMLElement);
       if (!target) return;
       const dispatch = (type: string, x: number, y: number): void => {

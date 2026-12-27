@@ -1,9 +1,5 @@
-import {
-  computeViewport,
-  type SourceImage,
-  type ViewportController,
-} from '@magicpages/kalotyp-core';
-import { icon, STAGE_PADDING_PX } from '@magicpages/kalotyp-ui';
+import { computeViewport, type SourceImage, type ViewportController } from 'inovus-iris-core';
+import { icon, STAGE_PADDING_PX } from 'inovus-iris-ui';
 
 export interface HistoryControls {
   readonly revertButton: HTMLButtonElement;
@@ -18,17 +14,17 @@ export function buildHistoryControls(handlers: {
   onRedo: () => void;
 }): HistoryControls {
   const revertButton = barButton('Revert all changes', icon('revert'), handlers.onRevert);
-  revertButton.classList.add('kalotyp-history-revert');
+  revertButton.classList.add('iris-history-revert');
 
   const container = document.createElement('div');
-  container.className = 'kalotyp-history-controls';
+  container.className = 'iris-history-controls';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Edit history');
   const undoButton = barButton('Undo', icon('undo'), handlers.onUndo);
-  undoButton.classList.add('kalotyp-history-undo');
+  undoButton.classList.add('iris-history-undo');
   undoButton.title = 'Undo (Ctrl+Z)';
   const redoButton = barButton('Redo', icon('redo'), handlers.onRedo);
-  redoButton.classList.add('kalotyp-history-redo');
+  redoButton.classList.add('iris-history-redo');
   redoButton.title = 'Redo (Ctrl+Shift+Z)';
   container.append(undoButton, redoButton);
 
@@ -59,13 +55,13 @@ export function buildZoomControls(options: {
   }
 
   const container = document.createElement('div');
-  container.className = 'kalotyp-zoom-controls';
+  container.className = 'iris-zoom-controls';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Zoom');
   const zoomOut = barButton('Zoom out', icon('minus'), () => zoomBy(1 / ZOOM_STEP));
   const zoomIn = barButton('Zoom in', icon('plus'), () => zoomBy(ZOOM_STEP));
   const readout = barButton('Fit to screen', '', () => viewport.resetToFit());
-  readout.classList.add('kalotyp-zoom-readout');
+  readout.classList.add('iris-zoom-readout');
   container.append(zoomOut, readout, zoomIn);
 
   function refresh(): void {
@@ -101,7 +97,7 @@ export function buildZoomControls(options: {
 function barButton(label: string, html: string, onClick: () => void): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'kalotyp-bar-button';
+  button.className = 'iris-bar-button';
   button.title = label;
   button.setAttribute('aria-label', label);
   button.innerHTML = html;

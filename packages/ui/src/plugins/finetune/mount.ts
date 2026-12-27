@@ -5,7 +5,7 @@ import {
   type Store,
   setFinetune,
   type ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { buildPreviewCanvas, previewViewportFor } from '../../canvas/preview-canvas.js';
 import { buildFinetunePanel } from './panel.js';
 import { buildFinetunePreviewPipeline } from './preview.js';

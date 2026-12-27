@@ -30,7 +30,7 @@ import {
   TEXT_LINE_HEIGHT,
   type TextShape,
   type Viewport,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 export interface TextEditorOptions {
   readonly host: HTMLDivElement;
@@ -51,7 +51,7 @@ export interface TextEditorHandle {
 
 export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
   const editor = document.createElement('textarea');
-  editor.className = 'kalotyp-annotate-text-editor';
+  editor.className = 'iris-annotate-text-editor';
   editor.setAttribute('aria-label', 'Annotation text');
   // No soft-wrapping: lines break only on explicit `\n`, matching the canvas
   // (which never wraps). This also makes `scrollWidth` the widest line's width.
@@ -117,7 +117,7 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (editor.contains(target)) return;
-    if (target.closest('.kalotyp-annotate-panel')) return;
+    if (target.closest('.iris-annotate-panel')) return;
     options.onCommit();
   };
 

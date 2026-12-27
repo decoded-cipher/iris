@@ -15,8 +15,8 @@ const FIXTURE = resolve(HERE, 'fixtures/feature.png');
 
 const adminEmail = process.env.GHOST_ADMIN_EMAIL ?? '';
 const adminPassword = process.env.GHOST_ADMIN_PASSWORD ?? '';
-const kalotypJs = process.env.KALOTYP_JS_URL ?? 'http://localhost:5174/kalotyp.js';
-const kalotypCss = process.env.KALOTYP_CSS_URL ?? 'http://localhost:5174/kalotyp.css';
+const irisJs = process.env.IRIS_JS_URL ?? 'http://localhost:5174/iris.js';
+const irisCss = process.env.IRIS_CSS_URL ?? 'http://localhost:5174/iris.css';
 
 const credentialsMissing = !adminEmail || !adminPassword;
 
@@ -28,7 +28,7 @@ test.describe('Ghost integration — transform chain', () => {
 
   test.beforeEach(async ({ page }) => {
     await signIn(page, adminEmail, adminPassword);
-    await configureIntegration(page, kalotypJs, kalotypCss);
+    await configureIntegration(page, irisJs, irisCss);
   });
 
   test('crop → rotate 90° CW → flip horizontal → resize 50% round-trips through Ghost', async ({
@@ -48,20 +48,20 @@ test.describe('Ghost integration — transform chain', () => {
     await page.getByRole('button', { name: /edit/i }).click();
     await expect(page.locator('.pintura-editor')).toBeVisible();
 
-    await page.locator('.kalotyp-util-nav-button[data-utility-id="rotate"]').click();
+    await page.locator('.iris-util-nav-button[data-utility-id="rotate"]').click();
     await page.getByRole('button', { name: /rotate 90° clockwise/i }).click();
 
-    await page.locator('.kalotyp-util-nav-button[data-utility-id="flip"]').click();
+    await page.locator('.iris-util-nav-button[data-utility-id="flip"]').click();
     await page.getByRole('button', { name: /flip horizontal/i }).click();
 
-    await page.locator('.kalotyp-util-nav-button[data-utility-id="resize"]').click();
+    await page.locator('.iris-util-nav-button[data-utility-id="resize"]').click();
     const percentInput = page.locator('input[aria-label="Scale (%)"]');
     await percentInput.fill('50');
     await percentInput.press('Enter');
 
     // The resize panel's reported dimensions are the assertion target
     // for the upload's actual dimensions.
-    const summaryText = await page.locator('.kalotyp-resize-summary').textContent();
+    const summaryText = await page.locator('.iris-resize-summary').textContent();
     const match = summaryText?.match(/(\d+)\s*×\s*(\d+)px/);
     expect(
       match,
@@ -77,7 +77,7 @@ test.describe('Ghost integration — transform chain', () => {
         (response) =>
           response.url().includes('/ghost/api/admin/images/upload') && response.status() === 201,
       ),
-      page.locator('.kalotyp-button-export').click(),
+      page.locator('.iris-button-export').click(),
     ]);
 
     await expect(page.locator('.pintura-editor')).toHaveCount(0);

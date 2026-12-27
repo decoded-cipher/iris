@@ -8,7 +8,7 @@
  * mount layer.
  */
 
-import type { RedactMode } from '@magicpages/kalotyp-core';
+import type { RedactMode } from 'inovus-iris-core';
 import { icon } from '../../icons.js';
 
 export interface RedactPanelOptions {
@@ -43,13 +43,13 @@ const MODE_DEFS: ReadonlyArray<{ id: RedactMode; label: string }> = [
 
 export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   const container = document.createElement('div');
-  container.className = 'kalotyp-redact-panel';
+  container.className = 'iris-redact-panel';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Redact');
 
   // ----- Mode toolbar -----
   const toolbar = document.createElement('div');
-  toolbar.className = 'kalotyp-redact-toolbar';
+  toolbar.className = 'iris-redact-toolbar';
   toolbar.setAttribute('role', 'radiogroup');
   toolbar.setAttribute('aria-label', 'Redaction mode');
 
@@ -57,7 +57,7 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   for (const def of MODE_DEFS) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-redact-mode';
+    button.className = 'iris-redact-mode';
     button.dataset.mode = def.id;
     button.setAttribute('role', 'radio');
     button.setAttribute('aria-checked', def.id === options.initialMode ? 'true' : 'false');
@@ -71,19 +71,19 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
 
   // ----- Style row -----
   const styleRow = document.createElement('div');
-  styleRow.className = 'kalotyp-redact-style-row';
+  styleRow.className = 'iris-redact-style-row';
 
   // Only Solid fill has a colour; CSS hides these while they are disabled.
   const colorInput = document.createElement('input');
   colorInput.type = 'color';
-  colorInput.className = 'kalotyp-redact-color';
+  colorInput.className = 'iris-redact-color';
   colorInput.value = normaliseColorForInput(options.initialColor);
   colorInput.setAttribute('aria-label', 'Solid fill colour (visual picker)');
   colorInput.addEventListener('change', () => options.onColorChange(colorInput.value));
 
   const hexInput = document.createElement('input');
   hexInput.type = 'text';
-  hexInput.className = 'kalotyp-redact-hex';
+  hexInput.className = 'iris-redact-hex';
   hexInput.value = normaliseColorForInput(options.initialColor);
   hexInput.maxLength = 7;
   hexInput.spellcheck = false;
@@ -103,7 +103,7 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
 
   const insertButton = document.createElement('button');
   insertButton.type = 'button';
-  insertButton.className = 'kalotyp-redact-insert';
+  insertButton.className = 'iris-redact-insert';
   insertButton.innerHTML = `${icon('plus')}<span>Insert at centre</span>`;
   insertButton.setAttribute('aria-label', 'Insert redaction region at image centre');
   insertButton.title = 'Insert at centre';
@@ -111,7 +111,7 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
 
   const deleteButton = document.createElement('button');
   deleteButton.type = 'button';
-  deleteButton.className = 'kalotyp-redact-delete';
+  deleteButton.className = 'iris-redact-delete';
   deleteButton.innerHTML = `${icon('delete')}<span>Delete</span>`;
   deleteButton.setAttribute('aria-label', 'Delete selected redaction region');
   deleteButton.title = 'Delete (Del)';
@@ -119,12 +119,12 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   deleteButton.addEventListener('click', () => options.onDeleteSelected());
 
   const colorGroup = document.createElement('div');
-  colorGroup.className = 'kalotyp-redact-color-group';
+  colorGroup.className = 'iris-redact-color-group';
   colorGroup.appendChild(colorInput);
   colorGroup.appendChild(hexInput);
 
   const buttonGroup = document.createElement('div');
-  buttonGroup.className = 'kalotyp-redact-button-group';
+  buttonGroup.className = 'iris-redact-button-group';
   buttonGroup.appendChild(insertButton);
   buttonGroup.appendChild(deleteButton);
 
@@ -132,14 +132,14 @@ export function buildRedactPanel(options: RedactPanelOptions): RedactPanel {
   styleRow.appendChild(buttonGroup);
 
   const controls = document.createElement('div');
-  controls.className = 'kalotyp-panel-controls';
+  controls.className = 'iris-panel-controls';
   controls.append(styleRow, options.coordInputs);
   container.append(controls, toolbar);
 
   function setActiveMode(mode: RedactMode): void {
     for (const [id, button] of modeButtons) {
       button.setAttribute('aria-checked', id === mode ? 'true' : 'false');
-      button.classList.toggle('kalotyp-redact-mode--active', id === mode);
+      button.classList.toggle('iris-redact-mode--active', id === mode);
     }
     const isSolid = mode === 'solid';
     colorInput.disabled = !isSolid;

@@ -30,7 +30,7 @@ test-results/
 **/.playwright-mcp/
 phase*-*.png
 ghost-*.png
-kalotyp-*.png
+iris-*.png
 # …but committed documentation images (e.g. the README screenshot) are kept.
 !docs/*.png
 

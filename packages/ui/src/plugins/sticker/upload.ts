@@ -121,7 +121,7 @@ async function rasterAsset(file: File): Promise<ProcessedAsset> {
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new StickerUploadError('That file is not an image Kalotyp can read.');
+    throw new StickerUploadError('That file is not an image Iris can read.');
   }
   try {
     const { width, height } = bitmap;

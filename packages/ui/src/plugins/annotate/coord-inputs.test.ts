@@ -11,8 +11,8 @@ import type {
   Shape,
   StickerShape,
   TextShape,
-} from '@magicpages/kalotyp-core';
-import { EMOJI_MAX_SIZE, STICKER_MIN_SIZE } from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
+import { EMOJI_MAX_SIZE, STICKER_MIN_SIZE } from 'inovus-iris-core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyCoordEdit, buildCoordInputs } from './coord-inputs.js';
 
@@ -100,7 +100,7 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
     handle.updateForShape(shape);
     expect(handle.container.hidden).toBe(false);
     const inputs = handle.container.querySelectorAll<HTMLInputElement>(
-      '.kalotyp-annotate-coords-input',
+      '.iris-annotate-coords-input',
     );
     expect(inputs.length).toBe(expectedLabels.length);
     const labels = Array.from(inputs).map((i) => i.getAttribute('aria-label'));
@@ -129,7 +129,7 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     const widthInput = handle.container.querySelector<HTMLInputElement>(
-      '.kalotyp-annotate-coords-input[data-field="width"]',
+      '.iris-annotate-coords-input[data-field="width"]',
     );
     expect(widthInput).not.toBeNull();
     if (!widthInput) return;
@@ -145,10 +145,10 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
     handle.updateForShape(RECT);
     handle.updateForShape({ ...RECT, x: 999, y: 888 });
     const xInput = handle.container.querySelector<HTMLInputElement>(
-      '.kalotyp-annotate-coords-input[data-field="x"]',
+      '.iris-annotate-coords-input[data-field="x"]',
     );
     const yInput = handle.container.querySelector<HTMLInputElement>(
-      '.kalotyp-annotate-coords-input[data-field="y"]',
+      '.iris-annotate-coords-input[data-field="y"]',
     );
     expect(xInput?.valueAsNumber).toBe(999);
     expect(yInput?.valueAsNumber).toBe(888);
@@ -159,7 +159,7 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     const widthInput = handle.container.querySelector<HTMLInputElement>(
-      '.kalotyp-annotate-coords-input[data-field="width"]',
+      '.iris-annotate-coords-input[data-field="width"]',
     );
     if (!widthInput) throw new Error('widthInput missing');
     widthInput.focus();
@@ -173,15 +173,15 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
     const handle = buildCoordInputs({ onShapeChanged: () => {} });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
-    expect(handle.container.querySelectorAll('.kalotyp-annotate-coords-input').length).toBe(4);
+    expect(handle.container.querySelectorAll('.iris-annotate-coords-input').length).toBe(4);
     handle.updateForShape(TEXT);
-    expect(handle.container.querySelectorAll('.kalotyp-annotate-coords-input').length).toBe(2);
+    expect(handle.container.querySelectorAll('.iris-annotate-coords-input').length).toBe(2);
   });
 });
 
 function fieldOf(container: HTMLElement, id: string): HTMLInputElement {
   const input = container.querySelector<HTMLInputElement>(
-    `.kalotyp-annotate-coords-input[data-field="${id}"]`,
+    `.iris-annotate-coords-input[data-field="${id}"]`,
   );
   if (!input) throw new Error(`${id} input missing`);
   return input;

@@ -17,7 +17,7 @@ async function openEditorViaKeyboard(page: Page): Promise<void> {
   await page.locator('#open').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.pintura-editor')).toBeVisible();
-  await expect(page.locator('.kalotyp-util-nav-button[data-utility-id="crop"]')).not.toBeDisabled();
+  await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).not.toBeDisabled();
 }
 
 test('keyboard-only: open → crop → rotate → annotate → finetune → save', async ({ page }) => {
@@ -29,57 +29,57 @@ test('keyboard-only: open → crop → rotate → annotate → finetune → save
   // ----- Crop: type a 600x400 rect. -----
   // Focusing the input directly mirrors a screen-reader user's
   // form-field quick-key path and avoids counting Tabs.
-  await page.locator('.kalotyp-crop-dims-input[aria-label="Width (pixels)"]').focus();
+  await page.locator('.iris-crop-dims-input[aria-label="Width (pixels)"]').focus();
   await page.keyboard.press('Control+A');
   await page.keyboard.type('600');
   await page.keyboard.press('Tab'); // Commit on blur
 
-  await page.locator('.kalotyp-crop-dims-input[aria-label="Height (pixels)"]').focus();
+  await page.locator('.iris-crop-dims-input[aria-label="Height (pixels)"]').focus();
   await page.keyboard.press('Control+A');
   await page.keyboard.type('400');
   await page.keyboard.press('Tab');
 
   // ----- Switch to Rotate via the tablist's keyboard nav. -----
-  await page.locator('.kalotyp-util-nav-button[data-utility-id="crop"]').focus();
+  await page.locator('.iris-util-nav-button[data-utility-id="crop"]').focus();
   // Roving-tabindex with automatic activation: ArrowRight moves and
   // activates the next tab.
   await page.keyboard.press('ArrowRight');
   await expect(page.locator(':focus')).toHaveAttribute('data-utility-id', 'rotate');
-  await expect(page.locator('.kalotyp-rotate-panel')).toBeVisible();
+  await expect(page.locator('.iris-rotate-panel')).toBeVisible();
 
-  await page.locator('.kalotyp-rotate-input').focus();
+  await page.locator('.iris-rotate-input').focus();
   await page.keyboard.press('Control+A');
   await page.keyboard.type('15');
   await page.keyboard.press('Tab');
 
   // ----- Switch to Annotate via the tablist. -----
-  await page.locator('.kalotyp-util-nav-button[data-utility-id="rotate"]').focus();
+  await page.locator('.iris-util-nav-button[data-utility-id="rotate"]').focus();
   await page.keyboard.press('ArrowRight'); // flip
   await page.keyboard.press('ArrowRight'); // filter
   await page.keyboard.press('ArrowRight'); // finetune
   await page.keyboard.press('ArrowRight'); // annotate
   await expect(page.locator(':focus')).toHaveAttribute('data-utility-id', 'annotate');
-  await expect(page.locator('.kalotyp-annotate-panel')).toBeVisible();
+  await expect(page.locator('.iris-annotate-panel')).toBeVisible();
 
   // Set a colour via the hex input (keyboard-accessible alternative).
-  await page.locator('.kalotyp-annotate-hex').focus();
+  await page.locator('.iris-annotate-hex').focus();
   await page.keyboard.press('Control+A');
   await page.keyboard.type('#ff3300');
   await page.keyboard.press('Tab');
-  await expect(page.locator('.kalotyp-annotate-hex')).toHaveValue('#ff3300');
+  await expect(page.locator('.iris-annotate-hex')).toHaveValue('#ff3300');
 
   // Keyboard-driven annotation placement: select tool → Insert →
   // type into a coordinate input → verify value persists.
   for (const tool of ['rect', 'ellipse', 'arrow'] as const) {
-    await page.locator(`.kalotyp-annotate-tool[data-tool="${tool}"]`).focus();
+    await page.locator(`.iris-annotate-tool[data-tool="${tool}"]`).focus();
     await page.keyboard.press('Enter');
-    const insertButton = page.locator('.kalotyp-annotate-insert');
+    const insertButton = page.locator('.iris-annotate-insert');
     await expect(insertButton).toBeEnabled();
     await insertButton.focus();
     await page.keyboard.press('Enter');
-    const coordsRow = page.locator('.kalotyp-annotate-coords');
+    const coordsRow = page.locator('.iris-annotate-coords');
     await expect(coordsRow).toBeVisible();
-    const inputs = coordsRow.locator('.kalotyp-annotate-coords-input');
+    const inputs = coordsRow.locator('.iris-annotate-coords-input');
     await expect(inputs.first()).toBeVisible();
     await inputs.first().focus();
     await page.keyboard.press('Control+A');
@@ -91,11 +91,11 @@ test('keyboard-only: open → crop → rotate → annotate → finetune → save
   // Text path: Insert opens the inline editor (a transparent <textarea>);
   // typing fills its value. Plain Enter inserts a newline (text annotations are
   // multi-line); Ctrl/Cmd+Enter commits and closes the editor.
-  await page.locator('.kalotyp-annotate-tool[data-tool="text"]').focus();
+  await page.locator('.iris-annotate-tool[data-tool="text"]').focus();
   await page.keyboard.press('Enter');
-  await page.locator('.kalotyp-annotate-insert').focus();
+  await page.locator('.iris-annotate-insert').focus();
   await page.keyboard.press('Enter');
-  const textEditor = page.locator('.kalotyp-annotate-text-editor');
+  const textEditor = page.locator('.iris-annotate-text-editor');
   await expect(textEditor).toBeVisible();
   await page.keyboard.type('Hello');
   await expect(textEditor).toHaveValue('Hello');
@@ -109,29 +109,29 @@ test('keyboard-only: open → crop → rotate → annotate → finetune → save
   await expect(textEditor).toBeHidden();
 
   // ----- Switch to Finetune. -----
-  await page.locator('.kalotyp-util-nav-button[data-utility-id="annotate"]').focus();
+  await page.locator('.iris-util-nav-button[data-utility-id="annotate"]').focus();
   await page.keyboard.press('ArrowLeft'); // back to finetune
   await expect(page.locator(':focus')).toHaveAttribute('data-utility-id', 'finetune');
-  await expect(page.locator('.kalotyp-finetune-panel')).toBeVisible();
+  await expect(page.locator('.iris-finetune-panel')).toBeVisible();
   // Set saturation via the typed-number row alongside the slider.
-  await page.locator('.kalotyp-finetune-input[aria-label="Saturation value"]').focus();
+  await page.locator('.iris-finetune-input[aria-label="Saturation value"]').focus();
   await page.keyboard.press('Control+A');
   await page.keyboard.type('25');
   await page.keyboard.press('Tab');
 
   // ----- Switch to Redact and place a region via Insert. -----
-  await page.locator('.kalotyp-util-nav-button[data-utility-id="finetune"]').focus();
+  await page.locator('.iris-util-nav-button[data-utility-id="finetune"]').focus();
   await page.keyboard.press('ArrowRight'); // annotate
   await page.keyboard.press('ArrowRight'); // sticker
   await page.keyboard.press('ArrowRight'); // redact
   await expect(page.locator(':focus')).toHaveAttribute('data-utility-id', 'redact');
-  await expect(page.locator('.kalotyp-redact-panel')).toBeVisible();
+  await expect(page.locator('.iris-redact-panel')).toBeVisible();
 
-  await page.locator('.kalotyp-redact-insert').focus();
+  await page.locator('.iris-redact-insert').focus();
   await page.keyboard.press('Enter');
-  const redactCoordsRow = page.locator('.kalotyp-redact-coords');
+  const redactCoordsRow = page.locator('.iris-redact-coords');
   await expect(redactCoordsRow).toBeVisible();
-  const widthInput = redactCoordsRow.locator('.kalotyp-redact-coords-input[data-field="width"]');
+  const widthInput = redactCoordsRow.locator('.iris-redact-coords-input[data-field="width"]');
   await widthInput.focus();
   await page.keyboard.press('Control+A');
   await page.keyboard.type('250');
@@ -139,19 +139,19 @@ test('keyboard-only: open → crop → rotate → annotate → finetune → save
   await expect(widthInput).toHaveValue('250');
 
   // ----- Switch to Frame and pick a preset. -----
-  await page.locator('.kalotyp-util-nav-button[data-utility-id="redact"]').focus();
+  await page.locator('.iris-util-nav-button[data-utility-id="redact"]').focus();
   await page.keyboard.press('ArrowRight'); // resize
   await page.keyboard.press('ArrowRight'); // frame
   await expect(page.locator(':focus')).toHaveAttribute('data-utility-id', 'frame');
-  await expect(page.locator('.kalotyp-frame-panel')).toBeVisible();
+  await expect(page.locator('.iris-frame-panel')).toBeVisible();
   // Strip is a radiogroup; focus a thumb and press Enter to pick it.
-  const polaroidThumb = page.locator('.kalotyp-frame-thumb[data-preset-id="polaroid"]');
+  const polaroidThumb = page.locator('.iris-frame-thumb[data-preset-id="polaroid"]');
   await polaroidThumb.focus();
   await page.keyboard.press('Enter');
   await expect(polaroidThumb).toHaveAttribute('aria-checked', 'true');
 
   // ----- Save: focus the export button, press Enter. -----
-  await page.locator('.kalotyp-button-export').focus();
+  await page.locator('.iris-button-export').focus();
   await page.keyboard.press('Enter');
 
   // Editor closes after a successful save (contract §4.2).

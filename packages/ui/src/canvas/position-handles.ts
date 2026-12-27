@@ -4,7 +4,7 @@ import {
   type Rect,
   rectImageToDisplay,
   type Viewport,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 /**
  * Position corner anchors, edge handles, and body hit-area to match the crop rect.

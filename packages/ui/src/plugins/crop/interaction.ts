@@ -7,7 +7,7 @@ import {
   type Store,
   translateClampedRect,
   type Viewport,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 export interface CropInteractionElements {
   readonly stageElement: HTMLElement;
@@ -211,7 +211,7 @@ function clientToStage(
   clientY: number,
 ): { x: number; y: number } {
   // Walk up to the stage container so coords are stage-relative regardless of handle nesting.
-  const stage = element.closest<HTMLElement>('.kalotyp-stage-container') ?? element;
+  const stage = element.closest<HTMLElement>('.iris-stage-container') ?? element;
   const rect = stage.getBoundingClientRect();
   return { x: clientX - rect.left, y: clientY - rect.top };
 }

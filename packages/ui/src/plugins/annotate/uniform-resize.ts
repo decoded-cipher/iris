@@ -15,7 +15,7 @@ import {
   type SelectionHandle,
   STICKER_MIN_SIZE,
   type StickerShape,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 interface Vec {
   readonly x: number;

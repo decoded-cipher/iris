@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const ghostBaseUrl = process.env.GHOST_BASE_URL ?? 'http://localhost:2368';
-const kalotypAssetsUrl = process.env.KALOTYP_ASSETS_URL ?? 'http://localhost:5174';
-const axeHostUrl = process.env.KALOTYP_AXE_HOST_URL ?? 'http://localhost:5175';
+const irisAssetsUrl = process.env.IRIS_ASSETS_URL ?? 'http://localhost:5174';
+const axeHostUrl = process.env.IRIS_AXE_HOST_URL ?? 'http://localhost:5175';
 
 export default defineConfig({
   testDir: './tests',
@@ -36,10 +36,10 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // Serves packages/ghost/dist so Ghost can fetch /kalotyp.js + .css.
+      // Serves packages/ghost/dist so Ghost can fetch /iris.js + .css.
       command:
-        'pnpm --filter @magicpages/kalotyp-ghost-test exec http-server ../../packages/ghost/dist -p 5174 --cors -s',
-      url: kalotypAssetsUrl,
+        'pnpm --filter inovus-iris-ghost-test exec http-server ../../packages/ghost/dist -p 5174 --cors -s',
+      url: irisAssetsUrl,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
@@ -48,7 +48,7 @@ export default defineConfig({
       // would and exposes `window.openEditor()` so specs can drive
       // panels without a real Ghost instance.
       command:
-        'pnpm --filter @magicpages/kalotyp-ghost-test exec http-server ./tests/fixtures/axe-host -p 5175 --cors -s',
+        'pnpm --filter inovus-iris-ghost-test exec http-server ./tests/fixtures/axe-host -p 5175 --cors -s',
       url: axeHostUrl,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,

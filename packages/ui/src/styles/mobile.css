@@ -1,62 +1,62 @@
 /* Fingers: grow small controls to a 44px target without changing how they look. */
 @media (pointer: coarse) {
-  .kalotyp-bar-button::before,
-  .kalotyp-annotate-swatch::before,
-  .kalotyp-annotate-handle::before {
+  .iris-bar-button::before,
+  .iris-annotate-swatch::before,
+  .iris-annotate-handle::before {
     content: "";
     position: absolute;
     inset: -6px;
   }
 
-  .kalotyp-annotate-swatch {
+  .iris-annotate-swatch {
     position: relative;
     width: 32px;
     height: 32px;
   }
 
-  .kalotyp-annotate-handle::before {
+  .iris-annotate-handle::before {
     inset: -16px;
   }
 
-  .kalotyp-handle[data-shape="circle"]::before {
+  .iris-handle[data-shape="circle"]::before {
     content: "";
     position: absolute;
     inset: -8px;
   }
 
-  .kalotyp-handle[data-shape="edge"]::before {
+  .iris-handle[data-shape="edge"]::before {
     content: "";
     position: absolute;
     inset: -16px 0;
   }
-  .kalotyp-handle[data-shape="edge"][data-direction="l"]::before,
-  .kalotyp-handle[data-shape="edge"][data-direction="r"]::before {
+  .iris-handle[data-shape="edge"][data-direction="l"]::before,
+  .iris-handle[data-shape="edge"][data-direction="r"]::before {
     inset: 0 -16px;
   }
 
-  .kalotyp-action,
-  .kalotyp-choice,
-  .kalotyp-annotate-tool,
-  .kalotyp-redact-mode,
-  .kalotyp-preset-button,
-  .kalotyp-resize-input,
-  .kalotyp-resize-lock {
+  .iris-action,
+  .iris-choice,
+  .iris-annotate-tool,
+  .iris-redact-mode,
+  .iris-preset-button,
+  .iris-resize-input,
+  .iris-resize-lock {
     height: 44px;
   }
 
-  .kalotyp-resize-lock {
+  .iris-resize-lock {
     width: 44px;
   }
 
-  .kalotyp-export-group {
+  .iris-export-group {
     height: 44px;
   }
 
-  .kalotyp-dial {
+  .iris-dial {
     height: 48px;
   }
 
-  .kalotyp-annotate-stroke {
+  .iris-annotate-stroke {
     height: 44px;
   }
 
@@ -69,33 +69,33 @@
 
 /* Narrow screens: the rail becomes a strip along the bottom. */
 @media (max-width: 768px) {
-  .kalotyp-root {
+  .iris-root {
     grid-template: "bar" auto "main" minmax(0, 1fr) "rail" auto / minmax(0, 1fr);
   }
 
-  .kalotyp-top-bar {
+  .iris-top-bar {
     padding: 10px 10px 4px;
     gap: 4px;
   }
 
-  .kalotyp-bar-end {
+  .iris-bar-end {
     gap: 4px;
   }
 
   /* Pinch covers zooming here. */
-  .kalotyp-zoom-controls {
+  .iris-zoom-controls {
     display: none;
   }
 
-  .kalotyp-button-export {
+  .iris-button-export {
     padding-left: 12px;
   }
 
-  .kalotyp-util-toolbar {
+  .iris-util-toolbar {
     padding: 0 8px;
   }
 
-  .kalotyp-action {
+  .iris-action {
     flex-direction: column;
     justify-content: center;
     gap: 2px;
@@ -105,23 +105,23 @@
     font-size: 11px;
   }
 
-  .kalotyp-util-main {
+  .iris-util-main {
     min-height: 100px;
     padding: 4px 10px;
   }
 
-  .kalotyp-nav-tools {
+  .iris-nav-tools {
     padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--kalotyp-border);
+    border-top: 1px solid var(--iris-border);
   }
 
-  .kalotyp-util-nav {
+  .iris-util-nav {
     flex-direction: row;
     gap: 2px;
     overflow: auto hidden;
   }
 
-  .kalotyp-util-nav-button {
+  .iris-util-nav-button {
     flex: 1 0 58px;
     width: auto;
     height: 52px;
@@ -130,32 +130,32 @@
 }
 
 @media (max-width: 380px) {
-  .kalotyp-button-prefs {
+  .iris-button-prefs {
     display: none;
   }
 }
 
 /* Phones on their side: give the height back to the image. */
 @media (max-height: 500px) {
-  .kalotyp-top-bar {
+  .iris-top-bar {
     padding-block: 6px 2px;
   }
 
-  .kalotyp-nav-tools {
+  .iris-nav-tools {
     padding-block: 4px;
   }
 
-  .kalotyp-util-toolbar {
+  .iris-util-toolbar {
     padding-block: 0;
   }
 
-  .kalotyp-util-main {
+  .iris-util-main {
     min-height: 0;
     padding-block: 2px 6px;
   }
 
-  .kalotyp-crop-panel,
-  .kalotyp-finetune-panel {
+  .iris-crop-panel,
+  .iris-finetune-panel {
     flex-direction: row;
     justify-content: center;
   }

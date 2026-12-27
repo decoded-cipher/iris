@@ -25,7 +25,7 @@ import {
   setFramePreset,
   type Viewport,
   type ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 const STAGE_PADDING_PX = 32;
 
@@ -57,9 +57,9 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
   // plugins use. We render the upstream image + frame composite at
   // every paint.
   const previewContainer = document.createElement('div');
-  previewContainer.className = 'kalotyp-stage-container kalotyp-frame-preview-container';
+  previewContainer.className = 'iris-stage-container iris-frame-preview-container';
   const previewCanvas = document.createElement('canvas');
-  previewCanvas.className = 'kalotyp-stage-image kalotyp-frame-preview-canvas';
+  previewCanvas.className = 'iris-stage-image iris-frame-preview-canvas';
   previewCanvas.setAttribute('aria-hidden', 'true');
   previewContainer.appendChild(previewCanvas);
   stageHost.appendChild(previewContainer);
@@ -67,7 +67,7 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
   // Build the strip + colour picker.
   const initialState = store.get();
   const stripContainer = document.createElement('div');
-  stripContainer.className = 'kalotyp-frame-panel';
+  stripContainer.className = 'iris-frame-panel';
 
   const strip = buildFrameStrip({
     presets: FRAME_PRESETS,
@@ -230,19 +230,19 @@ interface FrameStrip {
 
 function buildFrameStrip(options: FrameStripOptions): FrameStrip {
   const container = document.createElement('div');
-  container.className = 'kalotyp-frame-strip-wrap';
+  container.className = 'iris-frame-strip-wrap';
   container.setAttribute('role', 'radiogroup');
   container.setAttribute('aria-label', 'Frame presets');
 
   const list = document.createElement('div');
-  list.className = 'kalotyp-frame-strip';
+  list.className = 'iris-frame-strip';
   container.appendChild(list);
 
   const buttons = new Map<FramePresetId, HTMLButtonElement>();
   for (const preset of options.presets) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-frame-thumb';
+    button.className = 'iris-frame-thumb';
     button.dataset.presetId = preset.id;
     button.setAttribute('role', 'radio');
     button.setAttribute('aria-checked', 'false');
@@ -251,19 +251,19 @@ function buildFrameStrip(options: FrameStripOptions): FrameStrip {
     button.title = label;
 
     const thumbWrap = document.createElement('span');
-    thumbWrap.className = 'kalotyp-frame-thumb-image';
+    thumbWrap.className = 'iris-frame-thumb-image';
     const canvas = renderFrameThumbnail(preset, options.source, options.initialState.color);
-    canvas.classList.add('kalotyp-frame-thumb-canvas');
+    canvas.classList.add('iris-frame-thumb-canvas');
     thumbWrap.appendChild(canvas);
 
     const activeBadge = document.createElement('span');
-    activeBadge.className = 'kalotyp-frame-thumb-check';
+    activeBadge.className = 'iris-frame-thumb-check';
     activeBadge.setAttribute('aria-hidden', 'true');
     activeBadge.innerHTML = '✓';
     thumbWrap.appendChild(activeBadge);
 
     const labelEl = document.createElement('span');
-    labelEl.className = 'kalotyp-frame-thumb-label';
+    labelEl.className = 'iris-frame-thumb-label';
     labelEl.textContent = label;
 
     button.appendChild(thumbWrap);
@@ -278,7 +278,7 @@ function buildFrameStrip(options: FrameStripOptions): FrameStrip {
     for (const [presetId, button] of buttons) {
       const isActive = presetId === id;
       button.setAttribute('aria-checked', isActive ? 'true' : 'false');
-      button.classList.toggle('kalotyp-frame-thumb--active', isActive);
+      button.classList.toggle('iris-frame-thumb--active', isActive);
     }
   }
 
@@ -301,22 +301,22 @@ interface ColourRow {
 
 function buildColourRow(options: ColourRowOptions): ColourRow {
   const container = document.createElement('div');
-  container.className = 'kalotyp-frame-color-row';
+  container.className = 'iris-frame-color-row';
 
   const label = document.createElement('span');
-  label.className = 'kalotyp-frame-color-label';
+  label.className = 'iris-frame-color-label';
   label.textContent = 'Colour';
 
   const colorInput = document.createElement('input');
   colorInput.type = 'color';
-  colorInput.className = 'kalotyp-frame-color';
+  colorInput.className = 'iris-frame-color';
   colorInput.value = normaliseColorForInput(options.initialColor);
   colorInput.setAttribute('aria-label', 'Frame colour (visual picker)');
   colorInput.addEventListener('change', () => options.onColorChange(colorInput.value));
 
   const hexInput = document.createElement('input');
   hexInput.type = 'text';
-  hexInput.className = 'kalotyp-frame-hex';
+  hexInput.className = 'iris-frame-hex';
   hexInput.value = normaliseColorForInput(options.initialColor);
   hexInput.maxLength = 7;
   hexInput.spellcheck = false;

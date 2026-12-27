@@ -215,13 +215,13 @@ describe('deriveOutputName', () => {
   });
 
   it('falls back to a default when no source name is given', () => {
-    expect(deriveOutputName(undefined, 'image/jpeg')).toBe('kalotyp-image.jpg');
-    expect(deriveOutputName(undefined, 'image/png')).toBe('kalotyp-image.png');
-    expect(deriveOutputName(undefined, 'image/webp')).toBe('kalotyp-image.webp');
+    expect(deriveOutputName(undefined, 'image/jpeg')).toBe('iris-image.jpg');
+    expect(deriveOutputName(undefined, 'image/png')).toBe('iris-image.png');
+    expect(deriveOutputName(undefined, 'image/webp')).toBe('iris-image.webp');
   });
 
   it('falls back to a default when the path has no segments', () => {
-    expect(deriveOutputName('https://cdn.example/', 'image/png')).toBe('kalotyp-image.png');
+    expect(deriveOutputName('https://cdn.example/', 'image/png')).toBe('iris-image.png');
   });
 
   it('keeps a stem with no extension and adds the right one', () => {

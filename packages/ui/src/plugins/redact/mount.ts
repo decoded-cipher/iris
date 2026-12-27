@@ -34,7 +34,7 @@ import {
   setRedactRegionMode,
   type Viewport,
   type ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { attachPointerDrag, clientToElement, type DragHandlers } from '../annotate/pointer-drag.js';
 import { buildRedactCoordInputs } from './coord-inputs.js';
 import { buildRedactPanel, type RedactPanel } from './panel.js';
@@ -271,7 +271,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
     );
     requestAnimationFrame(() => {
       const firstInput = coordInputs.container.querySelector<HTMLInputElement>(
-        '.kalotyp-redact-coords-input',
+        '.iris-redact-coords-input',
       );
       firstInput?.focus();
       firstInput?.select();

@@ -3,7 +3,7 @@ import {
   initialRotateState,
   type RotateState,
   type UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 /** State and bake only: turns and the straighten angle are edited on the Crop screen. */
 export function createRotatePlugin(): UtilityPlugin<RotateState> {

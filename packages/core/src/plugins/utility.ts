@@ -6,7 +6,7 @@ import type { RotateState } from './rotate/state.js';
 
 /**
  * Internal utility id taxonomy. Includes the ids Ghost enumerates in
- * `options.utils` plus `'rotate'` and `'flip'`, which Kalotyp ships as
+ * `options.utils` plus `'rotate'` and `'flip'`, which Iris ships as
  * separate utilities (Ghost's array is the set it wants exposed, not the
  * upper bound on what the editor may render).
  */

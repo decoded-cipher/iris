@@ -3,7 +3,7 @@ import {
   initialResizeState,
   type ResizeState,
   type UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { mountResizeUtility } from './mount.js';
 
 export interface ResizePluginOptions {

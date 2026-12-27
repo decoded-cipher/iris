@@ -1,4 +1,4 @@
-import { ViewportController } from '@magicpages/kalotyp-core';
+import { ViewportController } from 'inovus-iris-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { attachStageGestures } from './stage-gestures.js';
 

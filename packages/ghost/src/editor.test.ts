@@ -18,7 +18,7 @@ import type {
   Store,
   UtilityContext,
   UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditorDependencies } from './editor.js';
 import { openDefaultEditor } from './editor.js';
@@ -196,7 +196,7 @@ function trackCropGeometry(onMount: (ctx: UtilityContext) => void): UtilityPlugi
 }
 
 function activeTab(): string | undefined {
-  return document.querySelector<HTMLButtonElement>('.kalotyp-util-nav-button[aria-selected="true"]')
+  return document.querySelector<HTMLButtonElement>('.iris-util-nav-button[aria-selected="true"]')
     ?.dataset.utilityId;
 }
 
@@ -206,9 +206,9 @@ describe('openDefaultEditor (Ghost contract)', () => {
     expect(document.querySelector('.pintura-editor')).not.toBeNull();
   });
 
-  it('mounts a .kalotyp-root with `landscape has-navigation` data-env tokens', () => {
+  it('mounts a .iris-root with `landscape has-navigation` data-env tokens', () => {
     openDefaultEditor({ src: sourceFile }, makeStubDeps());
-    const root = document.querySelector<HTMLElement>('.kalotyp-root');
+    const root = document.querySelector<HTMLElement>('.iris-root');
     expect(root).not.toBeNull();
     const tokens = (root?.getAttribute('data-env') ?? '').split(/\s+/);
     expect(tokens).toContain('landscape');
@@ -220,12 +220,12 @@ describe('openDefaultEditor (Ghost contract)', () => {
     expect(document.querySelector('.PinturaModal button[title="Close"]')).not.toBeNull();
   });
 
-  it('renders the export button with .kalotyp-button-export and uses `locale.labelButtonExport`', () => {
+  it('renders the export button with .iris-button-export and uses `locale.labelButtonExport`', () => {
     openDefaultEditor(
       { src: sourceFile, locale: { labelButtonExport: 'Save and close' } },
       makeStubDeps(),
     );
-    const button = document.querySelector<HTMLButtonElement>('.kalotyp-button-export');
+    const button = document.querySelector<HTMLButtonElement>('.iris-button-export');
     expect(button).not.toBeNull();
     expect(button?.textContent).toContain('Save and close');
   });
@@ -242,7 +242,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
       });
       openDefaultEditor({ src: sourceFile }, deps);
     });
-    const button = document.querySelector<HTMLButtonElement>('.kalotyp-button-export');
+    const button = document.querySelector<HTMLButtonElement>('.iris-button-export');
     expect(button?.disabled).toBe(true);
     await loadStarted;
     resolveLoad?.({ element: document.createElement('img'), width: 100, height: 100 });
@@ -257,10 +257,10 @@ describe('openDefaultEditor (Ghost contract)', () => {
     editor.on('process', handler);
 
     await vi.waitFor(() => {
-      const btn = document.querySelector<HTMLButtonElement>('.kalotyp-button-export');
+      const btn = document.querySelector<HTMLButtonElement>('.iris-button-export');
       expect(btn?.disabled).toBe(false);
     });
-    document.querySelector<HTMLButtonElement>('.kalotyp-button-export')?.click();
+    document.querySelector<HTMLButtonElement>('.iris-button-export')?.click();
 
     await vi.waitFor(() => {
       expect(handler).toHaveBeenCalledOnce();
@@ -309,10 +309,10 @@ describe('openDefaultEditor (Ghost contract)', () => {
     const editor = openDefaultEditor({ src: sourceFile, willClose }, makeStubDeps());
     editor.on('process', () => {});
     await vi.waitFor(() => {
-      const btn = document.querySelector<HTMLButtonElement>('.kalotyp-button-export');
+      const btn = document.querySelector<HTMLButtonElement>('.iris-button-export');
       expect(btn?.disabled).toBe(false);
     });
-    document.querySelector<HTMLButtonElement>('.kalotyp-button-export')?.click();
+    document.querySelector<HTMLButtonElement>('.iris-button-export')?.click();
     await vi.waitFor(() => {
       expect(document.querySelector('.pintura-editor')).toBeNull();
     });
@@ -327,10 +327,10 @@ describe('openDefaultEditor (Ghost contract)', () => {
     editor.on('destroy', handler);
 
     await vi.waitFor(() => {
-      const btn = document.querySelector<HTMLButtonElement>('.kalotyp-button-export');
+      const btn = document.querySelector<HTMLButtonElement>('.iris-button-export');
       expect(btn?.disabled).toBe(false);
     });
-    document.querySelector<HTMLButtonElement>('.kalotyp-button-export')?.click();
+    document.querySelector<HTMLButtonElement>('.iris-button-export')?.click();
 
     await vi.waitFor(() => {
       expect(handler).toHaveBeenCalledOnce();
@@ -428,7 +428,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
   it('renders the tool rail in order, with crop open by default', async () => {
     openDefaultEditor({ src: sourceFile }, makeStubDeps());
     const buttons = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('.kalotyp-util-nav-button'),
+      document.querySelectorAll<HTMLButtonElement>('.iris-util-nav-button'),
     );
     // No rotate or flip: they are on the Crop screen. No trim: that is for video.
     expect(buttons.map((b) => b.dataset.utilityId)).toEqual([
@@ -457,13 +457,13 @@ describe('openDefaultEditor (Ghost contract)', () => {
 
     await vi.waitFor(() => {
       const button = document.querySelector<HTMLButtonElement>(
-        '.kalotyp-util-nav-button[data-utility-id="redact"]',
+        '.iris-util-nav-button[data-utility-id="redact"]',
       );
       expect(button?.disabled).toBe(false);
     });
 
     const redactButton = document.querySelector<HTMLButtonElement>(
-      '.kalotyp-util-nav-button[data-utility-id="redact"]',
+      '.iris-util-nav-button[data-utility-id="redact"]',
     );
     redactButton?.click();
 
@@ -471,7 +471,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
       expect(redactMount).toHaveBeenCalledOnce();
     });
     const active = document.querySelector<HTMLButtonElement>(
-      '.kalotyp-util-nav-button[aria-selected="true"]',
+      '.iris-util-nav-button[aria-selected="true"]',
     );
     expect(active?.dataset.utilityId).toBe('redact');
   });
@@ -524,11 +524,11 @@ describe('openDefaultEditor (Ghost contract)', () => {
     openDefaultEditor({ src: sourceFile }, deps);
 
     await vi.waitFor(() => {
-      const btn = document.querySelector<HTMLButtonElement>('.kalotyp-button-export');
+      const btn = document.querySelector<HTMLButtonElement>('.iris-button-export');
       expect(btn?.disabled).toBe(false);
     });
     order.length = 0;
-    document.querySelector<HTMLButtonElement>('.kalotyp-button-export')?.click();
+    document.querySelector<HTMLButtonElement>('.iris-button-export')?.click();
 
     // Active plugin has `{}` state, which `pluginStateIsNoOp`
     // treats as "non-no-op" via its defensive false-default for
@@ -590,7 +590,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
 
     // Switch to finetune so its mount captures the store reference.
     document
-      .querySelector<HTMLButtonElement>('.kalotyp-util-nav-button[data-utility-id="finetune"]')
+      .querySelector<HTMLButtonElement>('.iris-util-nav-button[data-utility-id="finetune"]')
       ?.click();
     await vi.waitFor(() => {
       expect(captured.finetuneStore).toBeDefined();
@@ -665,7 +665,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
 
     // Leaving the tab commits the sticker through the sticker slot's bake…
     document
-      .querySelector<HTMLButtonElement>('.kalotyp-util-nav-button[data-utility-id="annotate"]')
+      .querySelector<HTMLButtonElement>('.iris-util-nav-button[data-utility-id="annotate"]')
       ?.click();
     await vi.waitFor(() => expect(captured.annotateStore).toBeDefined());
     expect(baked).toEqual([{ id: 'sticker', shapeCount: 1 }]);
@@ -716,9 +716,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
     }));
 
     const navButton = (id: string) =>
-      document.querySelector<HTMLButtonElement>(
-        `.kalotyp-util-nav-button[data-utility-id="${id}"]`,
-      );
+      document.querySelector<HTMLButtonElement>(`.iris-util-nav-button[data-utility-id="${id}"]`);
     navButton('annotate')?.click();
     navButton('crop')?.click();
     releaseBake();
@@ -757,7 +755,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
     editor.on('process', saved);
     await vi.waitFor(() => expect(store).toBeDefined());
     store?.set({ saturation: -100 });
-    document.querySelector<HTMLButtonElement>('.kalotyp-button-export')?.click();
+    document.querySelector<HTMLButtonElement>('.iris-button-export')?.click();
     await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce());
     expect(bake).toHaveBeenCalledOnce();
   });
@@ -785,25 +783,25 @@ describe('openDefaultEditor (Ghost contract)', () => {
       }),
     );
     await vi.waitFor(() => expect(geometry).toBeDefined());
-    const revert = document.querySelector<HTMLButtonElement>('.kalotyp-history-revert');
+    const revert = document.querySelector<HTMLButtonElement>('.iris-history-revert');
     expect(revert?.disabled).toBe(true);
     geometry?.rotate.set({ quarterTurns: 1 });
     bus?.emit('commit', { utility: 'crop' });
     expect(revert?.disabled).toBe(false);
     revert?.click();
     await vi.waitFor(() => expect(geometry?.rotate.get().quarterTurns).toBe(0));
-    document.querySelector<HTMLButtonElement>('.kalotyp-history-undo')?.click();
+    document.querySelector<HTMLButtonElement>('.iris-history-undo')?.click();
     await vi.waitFor(() => expect(geometry?.rotate.get().quarterTurns).toBe(1));
   });
 
   it('renders disabled undo and redo buttons before the first commit', async () => {
     openDefaultEditor({ src: sourceFile }, makeStubDeps());
     await vi.waitFor(() => {
-      const undo = document.querySelector<HTMLButtonElement>('.kalotyp-history-undo');
+      const undo = document.querySelector<HTMLButtonElement>('.iris-history-undo');
       expect(undo).not.toBeNull();
       expect(undo?.disabled).toBe(true);
     });
-    expect(document.querySelector<HTMLButtonElement>('.kalotyp-history-redo')?.disabled).toBe(true);
+    expect(document.querySelector<HTMLButtonElement>('.iris-history-redo')?.disabled).toBe(true);
   });
 
   it('captures plugin commits and undoes them via the editor history', async () => {
@@ -830,21 +828,17 @@ describe('openDefaultEditor (Ghost contract)', () => {
     bus.emit('commit', { utility: 'rotate' });
 
     await vi.waitFor(() => {
-      expect(document.querySelector<HTMLButtonElement>('.kalotyp-history-undo')?.disabled).toBe(
-        false,
-      );
+      expect(document.querySelector<HTMLButtonElement>('.iris-history-undo')?.disabled).toBe(false);
     });
 
-    document.querySelector<HTMLButtonElement>('.kalotyp-history-undo')?.click();
+    document.querySelector<HTMLButtonElement>('.iris-history-undo')?.click();
 
     await vi.waitFor(() => {
       expect(store.get().quarterTurns).toBe(0);
     });
-    expect(document.querySelector<HTMLButtonElement>('.kalotyp-history-redo')?.disabled).toBe(
-      false,
-    );
+    expect(document.querySelector<HTMLButtonElement>('.iris-history-redo')?.disabled).toBe(false);
 
-    document.querySelector<HTMLButtonElement>('.kalotyp-history-redo')?.click();
+    document.querySelector<HTMLButtonElement>('.iris-history-redo')?.click();
 
     await vi.waitFor(() => {
       expect(store.get().quarterTurns).toBe(1);
@@ -875,11 +869,11 @@ describe('openDefaultEditor (Ghost contract)', () => {
     // also captures a history snapshot, so the rotate edit and the
     // tab switch are two distinct undo steps in the new model.
     document
-      .querySelector<HTMLButtonElement>('.kalotyp-util-nav-button[data-utility-id="filter"]')
+      .querySelector<HTMLButtonElement>('.iris-util-nav-button[data-utility-id="filter"]')
       ?.click();
     await vi.waitFor(() => {
       const active = document.querySelector<HTMLButtonElement>(
-        '.kalotyp-util-nav-button[aria-selected="true"]',
+        '.iris-util-nav-button[aria-selected="true"]',
       );
       expect(active?.dataset.utilityId).toBe('filter');
     });
@@ -887,18 +881,18 @@ describe('openDefaultEditor (Ghost contract)', () => {
     // First undo: revert the tab-switch commit. Crop, where
     // rotate is edited, becomes active because rotate's state is
     // what changed (its store is restored to q:2).
-    document.querySelector<HTMLButtonElement>('.kalotyp-history-undo')?.click();
+    document.querySelector<HTMLButtonElement>('.iris-history-undo')?.click();
 
     await vi.waitFor(() => {
       const active = document.querySelector<HTMLButtonElement>(
-        '.kalotyp-util-nav-button[aria-selected="true"]',
+        '.iris-util-nav-button[aria-selected="true"]',
       );
       expect(active?.dataset.utilityId).toBe('crop');
     });
     expect(rotateStore.get().quarterTurns).toBe(2);
 
     // Second undo: revert the rotate edit itself.
-    document.querySelector<HTMLButtonElement>('.kalotyp-history-undo')?.click();
+    document.querySelector<HTMLButtonElement>('.iris-history-undo')?.click();
     await vi.waitFor(() => {
       expect(rotateStore.get().quarterTurns).toBe(0);
     });

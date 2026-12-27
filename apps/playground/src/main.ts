@@ -80,9 +80,9 @@ for (const sample of SAMPLES) {
   samples.appendChild(btn);
 }
 
-write('Importing /kalotyp.js …');
-const kalotypUrl = '/kalotyp.js';
-await import(/* @vite-ignore */ kalotypUrl).catch((error: unknown) => {
+write('Importing /iris.js …');
+const irisUrl = '/iris.js';
+await import(/* @vite-ignore */ irisUrl).catch((error: unknown) => {
   write(`import failed: ${error instanceof Error ? error.message : String(error)}`, 'error');
   throw error;
 });
@@ -149,6 +149,6 @@ resetButton.addEventListener('click', () => {
     lastObjectUrl = null;
   }
   for (const node of document.querySelectorAll('.pintura-editor')) node.remove();
-  for (const node of document.querySelectorAll('[data-kalotyp-host]')) node.remove();
+  for (const node of document.querySelectorAll('[data-iris-host]')) node.remove();
   write('reset');
 });

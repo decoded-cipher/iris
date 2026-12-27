@@ -32,29 +32,29 @@ export function buildDial(options: DialOptions): Dial {
   let value = options.value;
 
   const container = document.createElement('div');
-  container.className = 'kalotyp-dial';
+  container.className = 'iris-dial';
 
   const input = document.createElement('input');
   input.type = 'range';
-  input.className = 'kalotyp-dial-input';
+  input.className = 'iris-dial-input';
   input.min = String(min);
   input.max = String(max);
   input.step = String(step);
   input.setAttribute('aria-label', options.label);
 
   const track = document.createElement('div');
-  track.className = 'kalotyp-dial-track';
+  track.className = 'iris-dial-track';
   track.setAttribute('aria-hidden', 'true');
   for (let at = min; at <= max + 1e-9; at += tick) {
     const dot = document.createElement('span');
-    dot.className = 'kalotyp-dial-dot';
+    dot.className = 'iris-dial-dot';
     if (Math.round(at / tick) % MAJOR_EVERY === 0) dot.dataset.major = '';
     dot.style.left = `${at * pxPerUnit}px`;
     track.appendChild(dot);
   }
 
   const readout = document.createElement('span');
-  readout.className = 'kalotyp-dial-readout';
+  readout.className = 'iris-dial-readout';
   readout.setAttribute('aria-hidden', 'true');
 
   container.append(input, track, readout);

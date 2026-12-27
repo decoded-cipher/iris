@@ -1,4 +1,4 @@
-import type { Rect } from '@magicpages/kalotyp-core';
+import type { Rect } from 'inovus-iris-core';
 
 export interface CropDimensionsRow {
   readonly container: HTMLDivElement;
@@ -14,7 +14,7 @@ interface BuildCropDimensionsRowOptions {
 /** Four numeric inputs (x/y/w/h) committing on blur or Enter. Caller clamps to image bounds. */
 export function buildCropDimensionsRow(options: BuildCropDimensionsRowOptions): CropDimensionsRow {
   const container = document.createElement('div');
-  container.className = 'kalotyp-crop-dims';
+  container.className = 'iris-crop-dims';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Crop region dimensions');
 
@@ -64,15 +64,15 @@ function makeNumericInput(
   max: number,
 ): { wrapper: HTMLLabelElement; input: HTMLInputElement } {
   const wrapper = document.createElement('label');
-  wrapper.className = 'kalotyp-crop-dims-field';
+  wrapper.className = 'iris-crop-dims-field';
 
   const labelSpan = document.createElement('span');
-  labelSpan.className = 'kalotyp-crop-dims-label';
+  labelSpan.className = 'iris-crop-dims-label';
   labelSpan.textContent = label;
 
   const input = document.createElement('input');
   input.type = 'number';
-  input.className = 'kalotyp-crop-dims-input';
+  input.className = 'iris-crop-dims-input';
   input.min = String(min);
   input.max = String(max);
   input.step = '1';

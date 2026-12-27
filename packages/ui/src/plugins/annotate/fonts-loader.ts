@@ -9,9 +9,9 @@
  * generic family if the face isn't ready in time.
  */
 
-import { TEXT_FONTS } from '@magicpages/kalotyp-core';
+import { TEXT_FONTS } from 'inovus-iris-core';
 
-const LINK_ID = 'kalotyp-annotate-fonts';
+const LINK_ID = 'iris-annotate-fonts';
 
 /** Build the combined Bunny CSS URL requesting regular+bold, roman+italic per family. */
 function buildBunnyUrl(): string {

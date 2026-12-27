@@ -4,7 +4,7 @@
 services:
   ghost:
     image: ghost:5-alpine
-    container_name: kalotyp-ghost-test
+    container_name: iris-ghost-test
     environment:
       url: http://localhost:2368
       database__client: sqlite3

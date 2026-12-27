@@ -1,19 +1,19 @@
 # AGENTS.md
 
 Guidance for AI coding agents (and humans skimming for the rules) working in
-the Kalotyp repository. This is the canonical instruction file; `CLAUDE.md`
+the Iris repository. This is the canonical instruction file; `CLAUDE.md`
 points here.
 
-Kalotyp is an open-source, MIT-licensed image editor for Ghost CMS, published as
-`@magicpages/kalotyp-core` / `@magicpages/kalotyp-ui` / `@magicpages/kalotyp` (the
+Iris is an open-source, MIT-licensed image editor for Ghost CMS. Its packages are
+`inovus-iris-core` / `inovus-iris-ui` / `inovus-iris` (the
 Ghost bundle).
-Self-hosted Ghost users upload `kalotyp.js` and `kalotyp.css` through
+Self-hosted Ghost users upload `iris.js` and `iris.css` through
 **Settings → Integrations → Pintura**, toggle the integration on, and get image
 editing in the post editor with **zero changes** to Ghost itself. ("Pintura" is
 the name of Ghost's built-in image-editor integration slot — see Legal below.)
 
-This is a private-use fork of `magicpages/kalotyp` with a different layout. Its
-name and look must be replaced before any release — see Legal below.
+Iris is a fork of `magicpages/kalotyp` with a different layout. It isn't
+released, and its look must be replaced before it is — see Legal below.
 
 This is a working codebase. The notes below describe what's actually here.
 
@@ -44,7 +44,7 @@ This is a working codebase. The notes below describe what's actually here.
 ## Architecture
 
 ```
-kalotyp/
+iris/
 ├── packages/
 │   ├── core/                 # framework-agnostic editor engine
 │   │   └── src/
@@ -69,7 +69,7 @@ kalotyp/
 │   │       ├── preferences/  # per-site preferences modal + storage
 │   │       ├── plugins/      # per-tool mount + panel DOM + CSS
 │   │       └── styles/       # base / mobile / per-plugin stylesheets
-│   └── ghost/                # Ghost adapter — produces dist/kalotyp.{js,css}
+│   └── ghost/                # Ghost adapter — produces dist/iris.{js,css}
 │       └── src/
 │           ├── editor.ts     # the session — destructive-edit model
 │           ├── install-global.ts  # sets window.pintura
@@ -118,7 +118,7 @@ The returned instance exposes `.on(name, handler)` for `loaderror` and
 to `/ghost/api/admin/images/upload`. Ghost reads four CSS custom properties for
 theming. The editor applies two Ghost-named class hooks — `.pintura-editor`
 (theme-variable scope) and `.PinturaModal` (close-button detection) — and styles
-everything else through its own `kalotyp-*` namespace. There is no
+everything else through its own `iris-*` namespace. There is no
 `appendDefaultEditor`, no `getEditorDefaults` — only `openDefaultEditor`.
 
 ## Feature scope
@@ -171,7 +171,7 @@ Preferences modal (LocalStorage, scoped by origin + Ghost content-root); and the
 
 Non-negotiable for the published bundle:
 
-- Bundle size: < 300 KB gzipped for `kalotyp.js + kalotyp.css` combined
+- Bundle size: < 300 KB gzipped for `iris.js + iris.css` combined
   (currently ~87 KB).
 - 60fps for all transformations on a 4000×3000 image, mid-range 2020-era Android.
 - Test coverage: > 85% on the core engine, > 70% overall.
@@ -218,7 +218,7 @@ keyboard-only Playwright projects.
 **Read this before writing any code.** It is load-bearing — for the project's
 legal protection, not just style.
 
-Kalotyp is an **independent, clean-room implementation** of the image-editor
+Iris is an **independent, clean-room implementation** of the image-editor
 integration contract Ghost's admin expects from a module. It contains no code
 from any other editor. The discipline that keeps it
 defensible:
@@ -228,11 +228,11 @@ defensible:
   chat, refuse to use it and explain why.
 - **Layout:** this fork's layout is modelled on another editor's public demo and
   videos, for local use only. Upstream forbids this, so never propose layout
-  changes there. Before any release, give the fork its own layout, look and name.
+  changes there. Before any release, give Iris its own layout and look.
 - **Don't** copy another editor's icons, artwork, or styles. Icons are Lucide's.
-- **Don't** frame Kalotyp in relation to, or in comparison with, any specific
+- **Don't** frame Iris in relation to, or in comparison with, any specific
   commercial editor in code, package metadata, npm tags, GitHub topics,
-  documentation, or marketing. Kalotyp is described on its own terms: an
+  documentation, or marketing. Iris is described on its own terms: an
   open-source image editor for Ghost.
 - **Don't** distribute, mirror, or reference another editor's assets.
 
@@ -245,7 +245,7 @@ You **may** and **should**:
 
 ### The two Ghost-named identifiers
 
-The editor applies two class tokens that aren't in the `kalotyp-*` namespace:
+The editor applies two class tokens that aren't in the `iris-*` namespace:
 `pintura-editor` (on the host element) and `PinturaModal` (on the modal wrapper),
 plus the `window.pintura` global. Ghost's runtime looks these up by name — the
 host class scopes Ghost's CSS-variable theme overrides, the modal class is what
@@ -264,15 +264,6 @@ this discipline. **One mistake here taints the whole codebase.**
 
 ## Project context
 
-Kalotyp is part of the Magic Pages stack — a managed Ghost hosting platform that
-values open infrastructure, EU data sovereignty, and direct customer
-relationships. Kalotyp exists to give the Ghost ecosystem an open-source,
-self-hostable image editor that fits the open nature of the CMS. When in doubt,
-pick the option that makes Kalotyp a better gift to the Ghost community, not the
-option that makes it a better proprietary asset. Optimise for adoption,
-contribution, and longevity.
-
----
-
-License: MIT · Repository: github.com/magicpages/kalotyp ·
-Maintainer: Jannis Fedoruk-Betschki <jannis@magicpages.co>
+Iris is made by Inovus Labs to give self-hosted Ghost users an open-source image
+editor. It is built on Kalotyp by Magic Pages (MIT). Keep `LICENSE`, the credit
+in `README.md` and the old changelogs, which are Kalotyp's history.

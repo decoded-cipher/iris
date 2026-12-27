@@ -1,4 +1,4 @@
-import { FREE_ANGLE_MAX, FREE_ANGLE_MIN, FREE_ANGLE_STEP } from '@magicpages/kalotyp-core';
+import { FREE_ANGLE_MAX, FREE_ANGLE_MIN, FREE_ANGLE_STEP } from 'inovus-iris-core';
 import { buildChoiceRow } from '../../dom/build-choice-row.js';
 import { buildDial } from '../../dom/build-dial.js';
 
@@ -18,7 +18,7 @@ export function buildCropDialPanel(options: {
   onCommit(): void;
 }): CropDialPanel {
   const container = document.createElement('div');
-  container.className = 'kalotyp-crop-panel';
+  container.className = 'iris-crop-panel';
 
   const rotation = buildDial({
     label: 'Rotation',

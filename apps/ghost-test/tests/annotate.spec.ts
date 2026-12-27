@@ -16,8 +16,8 @@ const FIXTURE = resolve(HERE, 'fixtures/feature.png');
 
 const adminEmail = process.env.GHOST_ADMIN_EMAIL ?? '';
 const adminPassword = process.env.GHOST_ADMIN_PASSWORD ?? '';
-const kalotypJs = process.env.KALOTYP_JS_URL ?? 'http://localhost:5174/kalotyp.js';
-const kalotypCss = process.env.KALOTYP_CSS_URL ?? 'http://localhost:5174/kalotyp.css';
+const irisJs = process.env.IRIS_JS_URL ?? 'http://localhost:5174/iris.js';
+const irisCss = process.env.IRIS_CSS_URL ?? 'http://localhost:5174/iris.css';
 
 const credentialsMissing = !adminEmail || !adminPassword;
 
@@ -29,7 +29,7 @@ test.describe('Ghost integration — annotate', () => {
 
   test.beforeEach(async ({ page }) => {
     await signIn(page, adminEmail, adminPassword);
-    await configureIntegration(page, kalotypJs, kalotypCss);
+    await configureIntegration(page, irisJs, irisCss);
   });
 
   test('rectangle + text → undo text → save preserves the rectangle but not the text', async ({
@@ -49,11 +49,11 @@ test.describe('Ghost integration — annotate', () => {
     await page.getByRole('button', { name: /edit/i }).click();
     await expect(page.locator('.pintura-editor')).toBeVisible();
 
-    await page.locator('.kalotyp-util-nav-button[data-utility-id="annotate"]').click();
-    await expect(page.locator('.kalotyp-annotate-panel')).toBeVisible();
+    await page.locator('.iris-util-nav-button[data-utility-id="annotate"]').click();
+    await expect(page.locator('.iris-annotate-panel')).toBeVisible();
 
-    await page.locator('.kalotyp-annotate-tool[data-tool="rect"]').click();
-    const hit = page.locator('.kalotyp-annotate-hit');
+    await page.locator('.iris-annotate-tool[data-tool="rect"]').click();
+    const hit = page.locator('.iris-annotate-hit');
     const box = await hit.boundingBox();
     if (!box) throw new Error('hit area has no bounding box');
     await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
@@ -61,23 +61,23 @@ test.describe('Ghost integration — annotate', () => {
     await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.7, { steps: 16 });
     await page.mouse.up();
 
-    await page.locator('.kalotyp-annotate-tool[data-tool="text"]').click();
+    await page.locator('.iris-annotate-tool[data-tool="text"]').click();
     await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.45);
-    const editor = page.locator('.kalotyp-annotate-text-editor');
+    const editor = page.locator('.iris-annotate-text-editor');
     await expect(editor).toBeVisible();
     await page.keyboard.type('LABEL');
     // Ctrl+Enter commits the text (plain Enter inserts a newline).
     await page.keyboard.press('Control+Enter');
 
     // Undo the text shape we just committed.
-    await page.locator('.kalotyp-history-undo').click();
+    await page.locator('.iris-history-undo').click();
 
     const [editedUpload] = await Promise.all([
       page.waitForResponse(
         (response) =>
           response.url().includes('/ghost/api/admin/images/upload') && response.status() === 201,
       ),
-      page.locator('.kalotyp-button-export').click(),
+      page.locator('.iris-button-export').click(),
     ]);
 
     await expect(page.locator('.pintura-editor')).toHaveCount(0);

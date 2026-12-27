@@ -6,7 +6,7 @@
 export async function sourceToFile(src: string | Blob | File): Promise<File> {
   if (src instanceof File) return src;
   if (src instanceof Blob) {
-    return new File([src], 'kalotyp-image.png', { type: src.type || 'image/png' });
+    return new File([src], 'iris-image.png', { type: src.type || 'image/png' });
   }
   return fetchUrlAsFile(src);
 }
@@ -29,5 +29,5 @@ function inferFileName(url: URL, mime: string): string {
   const last = url.pathname.split('/').pop();
   if (last && /\.[a-z0-9]{2,5}$/i.test(last)) return last;
   const ext = mime.split('/')[1] ?? 'bin';
-  return `kalotyp-image.${ext}`;
+  return `iris-image.${ext}`;
 }

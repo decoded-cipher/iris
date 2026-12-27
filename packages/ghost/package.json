@@ -1,16 +1,12 @@
 {
-  "name": "@magicpages/kalotyp",
+  "name": "inovus-iris",
   "version": "0.3.0",
-  "description": "Kalotyp — an open-source image editor for Ghost CMS. The bundle Ghost loads (kalotyp.js + kalotyp.css).",
+  "description": "Iris — an open-source image editor for Ghost CMS. The bundle Ghost loads (iris.js + iris.css).",
   "license": "MIT",
-  "author": "Jannis Fedoruk-Betschki <jannis@magicpages.co>",
-  "homepage": "https://github.com/magicpages/kalotyp#readme",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/magicpages/kalotyp.git",
-    "directory": "packages/ghost"
-  },
-  "bugs": "https://github.com/magicpages/kalotyp/issues",
+  "author": "Inovus Labs",
+  "contributors": [
+    "Jannis Fedoruk-Betschki <jannis@magicpages.co>"
+  ],
   "keywords": [
     "ghost",
     "ghost-cms",
@@ -18,16 +14,16 @@
     "koenig"
   ],
   "type": "module",
-  "main": "./dist/kalotyp.js",
+  "main": "./dist/iris.js",
   "types": "./dist/index.d.ts",
-  "unpkg": "./dist/kalotyp.js",
-  "jsdelivr": "./dist/kalotyp.js",
+  "unpkg": "./dist/iris.js",
+  "jsdelivr": "./dist/iris.js",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/kalotyp.js"
+      "import": "./dist/iris.js"
     },
-    "./styles.css": "./dist/kalotyp.css"
+    "./styles.css": "./dist/iris.css"
   },
   "files": [
     "dist"
@@ -43,8 +39,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@magicpages/kalotyp-core": "workspace:*",
-    "@magicpages/kalotyp-ui": "workspace:*"
+    "inovus-iris-core": "workspace:*",
+    "inovus-iris-ui": "workspace:*"
   },
   "devDependencies": {
     "typescript": "6.0.3",

@@ -1,24 +1,23 @@
 {
-  "name": "kalotyp",
+  "name": "iris",
   "version": "0.0.0",
   "private": true,
   "description": "Open-source image editor for Ghost CMS.",
   "license": "MIT",
-  "author": "Jannis Fedoruk-Betschki <jannis@magicpages.co>",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/magicpages/kalotyp.git"
-  },
+  "author": "Inovus Labs",
+  "contributors": [
+    "Jannis Fedoruk-Betschki <jannis@magicpages.co>"
+  ],
   "engines": {
     "node": ">=20.10.0",
     "pnpm": ">=10"
   },
   "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "build": "pnpm --filter @magicpages/kalotyp-core --filter @magicpages/kalotyp-ui --filter @magicpages/kalotyp build",
-    "dev": "pnpm --filter @magicpages/kalotyp-playground dev",
-    "test": "pnpm --filter @magicpages/kalotyp-core --filter @magicpages/kalotyp-ui --filter @magicpages/kalotyp test",
-    "test:e2e": "pnpm --filter @magicpages/kalotyp-ghost-test test",
+    "build": "pnpm --filter inovus-iris-core --filter inovus-iris-ui --filter inovus-iris build",
+    "dev": "pnpm --filter inovus-iris-playground dev",
+    "test": "pnpm --filter inovus-iris-core --filter inovus-iris-ui --filter inovus-iris test",
+    "test:e2e": "pnpm --filter inovus-iris-ghost-test test",
     "typecheck": "pnpm -r typecheck",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",

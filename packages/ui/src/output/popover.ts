@@ -12,7 +12,7 @@ import {
   setOutputMime,
   setOutputQuality,
   setStripMetadata,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { openNestedModal } from '../dom/nested-modal.js';
 
 export interface OpenOutputPopoverOptions {
@@ -75,17 +75,17 @@ export function openOutputPopover(options: OpenOutputPopoverOptions): OutputPopo
   const { host, anchor, store } = options;
 
   const body = document.createElement('div');
-  body.className = 'kalotyp-output-popover-body';
+  body.className = 'iris-output-popover-body';
 
   const formatLabel = document.createElement('label');
-  formatLabel.className = 'kalotyp-output-row';
+  formatLabel.className = 'iris-output-row';
   const formatLabelText = document.createElement('span');
-  formatLabelText.className = 'kalotyp-output-row-label';
+  formatLabelText.className = 'iris-output-row-label';
   formatLabelText.textContent = 'Format';
   formatLabel.appendChild(formatLabelText);
 
   const formatSelect = document.createElement('select');
-  formatSelect.className = 'kalotyp-output-format';
+  formatSelect.className = 'iris-output-format';
   formatSelect.setAttribute('aria-label', 'Output format');
   for (const choice of FORMAT_CHOICES) {
     const option = document.createElement('option');
@@ -101,19 +101,19 @@ export function openOutputPopover(options: OpenOutputPopoverOptions): OutputPopo
   formatLabel.appendChild(formatSelect);
 
   const formatHint = document.createElement('p');
-  formatHint.className = 'kalotyp-output-hint';
+  formatHint.className = 'iris-output-hint';
   formatHint.setAttribute('aria-live', 'polite');
 
   const qualityLabel = document.createElement('label');
-  qualityLabel.className = 'kalotyp-output-row';
+  qualityLabel.className = 'iris-output-row';
   const qualityLabelText = document.createElement('span');
-  qualityLabelText.className = 'kalotyp-output-row-label';
+  qualityLabelText.className = 'iris-output-row-label';
   qualityLabelText.textContent = 'Quality';
   qualityLabel.appendChild(qualityLabelText);
 
   const qualitySlider = document.createElement('input');
   qualitySlider.type = 'range';
-  qualitySlider.className = 'kalotyp-output-quality';
+  qualitySlider.className = 'iris-output-quality';
   qualitySlider.min = '50';
   qualitySlider.max = '100';
   qualitySlider.step = '1';
@@ -125,49 +125,49 @@ export function openOutputPopover(options: OpenOutputPopoverOptions): OutputPopo
   qualityLabel.appendChild(qualitySlider);
 
   const qualityReadout = document.createElement('span');
-  qualityReadout.className = 'kalotyp-output-quality-readout';
+  qualityReadout.className = 'iris-output-quality-readout';
   qualityReadout.setAttribute('aria-hidden', 'true');
   qualityReadout.textContent = `${Math.round(store.get().quality * 100)}`;
   qualityLabel.appendChild(qualityReadout);
 
   const summary = document.createElement('p');
-  summary.className = 'kalotyp-output-summary';
+  summary.className = 'iris-output-summary';
   summary.setAttribute('aria-live', 'polite');
 
   // Toggle stores intent; the encoder honours it only when source and output are both JPEG
   // (canvas re-encoding strips metadata otherwise). The hint below surfaces that constraint.
   const metadataRow = document.createElement('label');
-  metadataRow.className = 'kalotyp-output-metadata-row';
+  metadataRow.className = 'iris-output-metadata-row';
   const metadataCheckbox = document.createElement('input');
   metadataCheckbox.type = 'checkbox';
-  metadataCheckbox.className = 'kalotyp-output-metadata-checkbox';
+  metadataCheckbox.className = 'iris-output-metadata-checkbox';
   metadataCheckbox.checked = store.get().stripMetadata;
   metadataCheckbox.addEventListener('change', () => {
     store.update((current) => setStripMetadata(current, metadataCheckbox.checked));
   });
   const metadataText = document.createElement('span');
-  metadataText.className = 'kalotyp-output-metadata-text';
+  metadataText.className = 'iris-output-metadata-text';
   metadataText.textContent = 'Strip EXIF, GPS, and camera metadata on save';
   metadataRow.appendChild(metadataCheckbox);
   metadataRow.appendChild(metadataText);
 
   const metadataHint = document.createElement('p');
-  metadataHint.className = 'kalotyp-output-metadata-hint';
+  metadataHint.className = 'iris-output-metadata-hint';
   metadataHint.setAttribute('aria-live', 'polite');
 
   const footer = document.createElement('footer');
-  footer.className = 'kalotyp-output-footer';
+  footer.className = 'iris-output-footer';
 
   const doneButton = document.createElement('button');
   doneButton.type = 'button';
-  doneButton.className = 'kalotyp-output-done';
+  doneButton.className = 'iris-output-done';
   doneButton.textContent = 'Done';
   doneButton.setAttribute('aria-label', 'Close output settings');
   doneButton.addEventListener('click', () => handle.close());
 
   const saveButton = document.createElement('button');
   saveButton.type = 'button';
-  saveButton.className = 'kalotyp-output-save';
+  saveButton.className = 'iris-output-save';
   saveButton.textContent = 'Save and close';
   saveButton.addEventListener('click', () => {
     if (!options.canSave()) return;
@@ -192,7 +192,7 @@ export function openOutputPopover(options: OpenOutputPopoverOptions): OutputPopo
     anchor,
     title: 'Output settings',
     body,
-    variant: 'kalotyp-output-popover',
+    variant: 'iris-output-popover',
     showCloseButton: true,
     onClose: () => {
       anchor.setAttribute('aria-expanded', 'false');

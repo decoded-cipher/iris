@@ -22,7 +22,7 @@ describe('openCheatsheet', () => {
   it('renders one section per context bucket present in the manifest', () => {
     const trigger = mountHost();
     openCheatsheet({ host: trigger, onClose: () => {} });
-    const sections = trigger.querySelectorAll('.kalotyp-cheatsheet-section');
+    const sections = trigger.querySelectorAll('.iris-cheatsheet-section');
     const presentContexts = new Set(KEYBOARD_SHORTCUTS.map((s) => s.context));
     expect(sections.length).toBe(presentContexts.size);
   });
@@ -30,8 +30,8 @@ describe('openCheatsheet', () => {
   it('renders every manifest entry as a dt/dd pair', () => {
     const trigger = mountHost();
     openCheatsheet({ host: trigger, onClose: () => {} });
-    const dts = trigger.querySelectorAll('.kalotyp-cheatsheet-keys');
-    const dds = trigger.querySelectorAll('.kalotyp-cheatsheet-description');
+    const dts = trigger.querySelectorAll('.iris-cheatsheet-keys');
+    const dds = trigger.querySelectorAll('.iris-cheatsheet-description');
     expect(dts.length).toBe(KEYBOARD_SHORTCUTS.length);
     expect(dds.length).toBe(KEYBOARD_SHORTCUTS.length);
   });
@@ -40,10 +40,10 @@ describe('openCheatsheet', () => {
     const trigger = mountHost();
     openCheatsheet({ host: trigger, onClose: () => {} });
     // Ctrl+Shift+Z renders three <kbd> pills and two `+` separators.
-    const dts = Array.from(trigger.querySelectorAll<HTMLElement>('.kalotyp-cheatsheet-keys'));
+    const dts = Array.from(trigger.querySelectorAll<HTMLElement>('.iris-cheatsheet-keys'));
     const multiKey = dts.find((dt) => dt.querySelectorAll('kbd').length >= 2);
     expect(multiKey).toBeTruthy();
-    const pluses = multiKey?.querySelectorAll('.kalotyp-cheatsheet-plus');
+    const pluses = multiKey?.querySelectorAll('.iris-cheatsheet-plus');
     expect((pluses?.length ?? 0) + 1).toBe(multiKey?.querySelectorAll('kbd').length);
   });
 
@@ -58,6 +58,6 @@ describe('openCheatsheet', () => {
     });
     handle.close();
     expect(closed).toBe(true);
-    expect(trigger.querySelector('.kalotyp-cheatsheet-body')).toBeNull();
+    expect(trigger.querySelector('.iris-cheatsheet-body')).toBeNull();
   });
 });

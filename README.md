@@ -1,12 +1,12 @@
-# Kalotyp
+# Iris
 
 > An open-source image editor for Ghost.
-> *From Greek* kalos *(beautiful) +* typos *(impression). Pronounced* /kaˈloʊ.tɪp/
+> Named after the Greek goddess of the rainbow.
 
-Kalotyp is a focused, MIT-licensed image editor that drops into Ghost CMS.
-This is a fork of [magicpages/kalotyp](https://github.com/magicpages/kalotyp) with its own layout. The name and look are placeholders until it is ready to release.
+Iris is a focused, MIT-licensed image editor that drops into Ghost CMS.
+Self-hosted Ghost users can install it through **Settings → Integrations → Pintura** by uploading the Iris JS and CSS files — no changes to Ghost itself.
 
-Self-hosted Ghost users can install it through **Settings → Integrations → Pintura** by uploading the Kalotyp JS and CSS files — no changes to Ghost itself.
+It is built on [Kalotyp](https://github.com/magicpages/kalotyp) by Magic Pages, with its own layout. It isn't released yet, and its look will change before it is.
 
 ## Features
 
@@ -32,60 +32,34 @@ Plus:
 In Ghost admin, go to **Settings → Integrations → Pintura** and toggle the
 integration on. The two fields in that modal are **file uploads**, so the normal
 setup is to upload the build files (Option A). If you'd rather have Ghost pull
-the files from a CDN, point it there through Ghost's config instead (Option B).
+the files from a URL, point it there through Ghost's config instead (Option B).
 
 > "Pintura" here is the name of Ghost's built-in image-editor integration slot,
-> not a reference to any particular editor. Kalotyp is an independent project and
+> not a reference to any particular editor. Iris is an independent project and
 > is not affiliated with or endorsed by that editor; it simply implements the
 > integration interface Ghost exposes under this name.
 
 ### Option A — Upload the files
 
-Download `kalotyp.js` and `kalotyp.css` from the
-[latest release](https://github.com/magicpages/kalotyp/releases/latest) (or build
-them locally with `pnpm build`), then upload both in the integration modal — the
-JS field takes `kalotyp.js`, the CSS field takes `kalotyp.css`. That's the entire
-setup — no changes to Ghost itself.
+Build `iris.js` and `iris.css` with `pnpm build` (they land in
+`packages/ghost/dist`), then upload both in the integration modal — the JS field
+takes `iris.js`, the CSS field takes `iris.css`. That's the entire setup — no
+changes to Ghost itself.
 
-### Option B — Serve from a CDN (config override)
+### Option B — Serve from a URL (config override)
 
 The upload fields don't accept a URL, but Ghost's runtime config can override
-where it loads the editor from. Toggle the integration on in the admin, then set
-the JS and CSS URLs in **one** of these two places and restart Ghost:
-
-- **Environment variables** — `pintura__js` and `pintura__css` (Ghost maps the
-  double underscore to nested config keys):
-
-  ```bash
-  pintura__js=https://cdn.jsdelivr.net/npm/@magicpages/kalotyp/dist/kalotyp.js
-  pintura__css=https://cdn.jsdelivr.net/npm/@magicpages/kalotyp/dist/kalotyp.css
-  ```
-
-- **`config.production.json`** — a `pintura` block with `js` and `css` keys:
-
-  ```json
-  {
-    "pintura": {
-      "js": "https://cdn.jsdelivr.net/npm/@magicpages/kalotyp/dist/kalotyp.js",
-      "css": "https://cdn.jsdelivr.net/npm/@magicpages/kalotyp/dist/kalotyp.css"
-    }
-  }
-  ```
-
-Every published release is served automatically from
-[jsDelivr](https://www.jsdelivr.com/), a free, GDPR-compliant, multi-CDN that
-doesn't log personal data. These URLs always serve the latest published release;
-pin an exact version (e.g. `@magicpages/kalotyp@0.2.3/dist/kalotyp.js`) if you'd
-rather upgrade deliberately. The same files are mirrored on
-[unpkg](https://unpkg.com/) at
-`https://unpkg.com/@magicpages/kalotyp/dist/kalotyp.js` if you prefer.
+where it loads the editor from. Toggle the integration on in the admin, set the
+JS and CSS URLs with the `pintura__js` and `pintura__css` environment variables
+(or a `pintura` block with `js` and `css` keys in `config.production.json`), and
+restart Ghost.
 
 ### Fonts & privacy
 
 The text annotation tool offers the same web fonts Ghost's own admin uses,
 loaded at runtime from [fonts.bunny.net](https://fonts.bunny.net) — a
 GDPR-friendly, privacy-focused font CDN. No font bytes are bundled, and nothing
-is sent to Magic Pages. If the CDN is unreachable (offline, strict CSP, or
+is sent to the Iris project. If the CDN is unreachable (offline, strict CSP, or
 air-gapped install), the editor falls back to the system font and keeps working;
 saved images bake with whatever font is available. To allow the fonts under a
 content-security policy, permit `fonts.bunny.net` in `style-src`/`font-src`.
@@ -93,7 +67,7 @@ content-security policy, permit `fonts.bunny.net` in `style-src`/`font-src`.
 The Sticker tab's emoji work out of the box with **no extra assets** — emoji
 render with the operating system's native colour-emoji font, both in the picker
 and when baked into the image. Nothing is bundled and nothing is fetched from a
-third party, so the 2-file setup above (upload `kalotyp.js` + `kalotyp.css`) is
+third party, so the 2-file setup above (upload `iris.js` + `iris.css`) is
 all you need, and there's no CSP or hosting to configure.
 
 Because the OS emoji fonts are bitmap on macOS/iOS (Apple Color Emoji) and
@@ -105,11 +79,11 @@ those pixels, so viewers see a consistent result regardless of their device.
 ## Repository layout
 
 ```
-kalotyp/
+iris/
 ├── packages/
 │   ├── core/    # framework-agnostic editor engine
 │   ├── ui/      # default UI
-│   └── ghost/   # Ghost adapter — produces dist/kalotyp.js + kalotyp.css
+│   └── ghost/   # Ghost adapter — produces dist/iris.js + iris.css
 └── apps/
     ├── playground/   # standalone dev harness (no Ghost needed)
     └── ghost-test/   # docker-compose Ghost + Playwright E2E
@@ -120,7 +94,7 @@ kalotyp/
 ```bash
 pnpm install
 pnpm dev       # starts the playground at http://localhost:5173
-pnpm build     # produces packages/ghost/dist/kalotyp.{js,css}
+pnpm build     # produces packages/ghost/dist/iris.{js,css}
 pnpm test
 pnpm typecheck
 pnpm lint
@@ -130,7 +104,7 @@ pnpm size      # checks the gzipped bundle stays under 300KB
 ## Contributing
 
 Please read [`CONTRIBUTING.md`](./CONTRIBUTING.md) before opening a pull
-request. Kalotyp is built clean-room — that section in particular is
+request. Iris is built clean-room — that section in particular is
 non-negotiable.
 
 ## License

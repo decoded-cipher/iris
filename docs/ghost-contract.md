@@ -179,16 +179,16 @@ Two obligations follow, and a module that meets only one of them breaks this hos
 
 ## Class hooks the integration requires
 
-Kalotyp applies exactly two `Pintura*` class tokens. Both are functionally required by Ghost at runtime:
+Iris applies exactly two `Pintura*` class tokens. Both are functionally required by Ghost at runtime:
 
 | Class | Role | Cited from |
 | --- | --- | --- |
-| `.pintura-editor` | Host element. Ghost's `pintura.css` overrides four CSS custom properties (`--color-background`, `--color-foreground`, `--font-family`, `--editor-modal-border-radius`) at this scope. Without this class Kalotyp can't pick up Ghost's per-site theme. | `pintura.css:1` |
+| `.pintura-editor` | Host element. Ghost's `pintura.css` overrides four CSS custom properties (`--color-background`, `--color-foreground`, `--font-family`, `--editor-modal-border-radius`) at this scope. Without this class Iris can't pick up Ghost's per-site theme. | `pintura.css:1` |
 | `.PinturaModal` | Modal wrapper. Ghost's body-level click-capture handler selects `.PinturaModal button[title="Close"]` to detect explicit close-button clicks; without it `willClose()` stays `false` and Ghost won't dismiss the editor. | `koenig-image-editor.js:250` |
 
-Every other layout container and control inside Kalotyp uses the `kalotyp-*` prefix. Ghost ships additional `Pintura*` rules in `pintura.css` (a `.PinturaRoot[data-env]` layout system, `.PinturaButtonExport` save-button overrides, `.PinturaRectManipulator` crop-handle brackets, etc.) — those rules became no-ops once Kalotyp stopped applying the matching class names, and Kalotyp now styles its own chrome through `kalotyp-*` selectors. The integration still works because the only `Pintura*` hooks Ghost's *JavaScript* runtime actually depends on are the two above.
+Every other layout container and control inside Iris uses the `iris-*` prefix. Ghost ships additional `Pintura*` rules in `pintura.css` (a `.PinturaRoot[data-env]` layout system, `.PinturaButtonExport` save-button overrides, `.PinturaRectManipulator` crop-handle brackets, etc.) — those rules became no-ops once Iris stopped applying the matching class names, and Iris now styles its own chrome through `iris-*` selectors. The integration still works because the only `Pintura*` hooks Ghost's *JavaScript* runtime actually depends on are the two above.
 
-The `data-env` attribute on the layout root remains part of the contract (Ghost's stylesheet uses `[data-env~=landscape]` and `[data-env~=has-navigation]` qualifiers); Kalotyp applies it to its own `.kalotyp-root` container so any per-site Ghost rules targeting `[data-env]` continue to apply.
+The `data-env` attribute on the layout root remains part of the contract (Ghost's stylesheet uses `[data-env~=landscape]` and `[data-env~=has-navigation]` qualifiers); Iris applies it to its own `.iris-root` container so any per-site Ghost rules targeting `[data-env]` continue to apply.
 
 Ghost overrides four CSS custom properties at the `.pintura-editor` scope:
 
@@ -217,7 +217,7 @@ The editor ignores that signal and is always dark.
 
 The Sticker tab's emoji picker renders emoji with the **OS native colour-emoji
 font**, in the picker and when baking. No artwork is bundled or fetched, so
-uploading just `kalotyp.js` + `kalotyp.css` yields working emoji with no CSP or
+uploading just `iris.js` + `iris.css` yields working emoji with no CSP or
 hosting to configure.
 
 The OS emoji fonts are bitmap on macOS/iOS (Apple Color Emoji) and Android/Linux

@@ -12,7 +12,7 @@ describe('buildStageElements', () => {
 
   it('renders eight crop-handle buttons', () => {
     const stage = buildStageElements();
-    const buttons = stage.container.querySelectorAll('button.kalotyp-handle');
+    const buttons = stage.container.querySelectorAll('button.iris-handle');
     expect(buttons).toHaveLength(8);
   });
 
@@ -34,11 +34,11 @@ describe('buildStageElements', () => {
 
   it('tags handles with data-shape + data-direction attributes', () => {
     const stage = buildStageElements();
-    expect(stage.container.querySelectorAll('.kalotyp-handle[data-shape~=circle]')).toHaveLength(4);
-    expect(stage.container.querySelectorAll('.kalotyp-handle[data-shape=edge]')).toHaveLength(4);
-    expect(stage.container.querySelector('.kalotyp-handle[data-direction=tr]')).not.toBeNull();
-    expect(stage.container.querySelector('.kalotyp-handle[data-direction=bl]')).not.toBeNull();
-    expect(stage.container.querySelector('.kalotyp-handle[data-direction=br]')).not.toBeNull();
+    expect(stage.container.querySelectorAll('.iris-handle[data-shape~=circle]')).toHaveLength(4);
+    expect(stage.container.querySelectorAll('.iris-handle[data-shape=edge]')).toHaveLength(4);
+    expect(stage.container.querySelector('.iris-handle[data-direction=tr]')).not.toBeNull();
+    expect(stage.container.querySelector('.iris-handle[data-direction=bl]')).not.toBeNull();
+    expect(stage.container.querySelector('.iris-handle[data-direction=br]')).not.toBeNull();
   });
 
   it('gives every handle an accessible name', () => {
@@ -48,12 +48,12 @@ describe('buildStageElements', () => {
     }
   });
 
-  it('wraps each corner button in a kalotyp-corner-anchor positioning context', () => {
+  it('wraps each corner button in a iris-corner-anchor positioning context', () => {
     // Corner buttons are absolutely positioned with negative left/top offsets
     // relative to a per-corner anchor. Without the wrapper those offsets resolve
     // against the whole stage and three of the four corners get pushed off-screen.
     const stage = buildStageElements();
-    expect(stage.container.querySelectorAll('.kalotyp-corner-anchor')).toHaveLength(4);
+    expect(stage.container.querySelectorAll('.iris-corner-anchor')).toHaveLength(4);
     for (const direction of ['tl', 'tr', 'bl', 'br'] as const) {
       const anchor = stage.cornerAnchors[direction];
       expect(anchor.dataset.direction).toBe(direction);

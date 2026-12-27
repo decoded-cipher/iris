@@ -56,20 +56,20 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   let variant = options.initialVariant;
 
   const container = document.createElement('div');
-  container.className = 'kalotyp-sticker-panel';
+  container.className = 'iris-sticker-panel';
 
   const header = document.createElement('div');
-  header.className = 'kalotyp-sticker-header';
+  header.className = 'iris-sticker-header';
 
   const setGroup = document.createElement('div');
-  setGroup.className = 'kalotyp-annotate-toolbar kalotyp-sticker-sets';
+  setGroup.className = 'iris-annotate-toolbar iris-sticker-sets';
   setGroup.setAttribute('role', 'group');
   setGroup.setAttribute('aria-label', 'Sticker set');
   const setButtons = new Map<StickerSet, HTMLButtonElement>();
   for (const set of SETS) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-sticker-set';
+    button.className = 'iris-sticker-set';
     button.dataset.set = set.id;
     button.textContent = set.label;
     button.addEventListener('click', () => {
@@ -84,12 +84,12 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   }
 
   const variantField = document.createElement('label');
-  variantField.className = 'kalotyp-sticker-variant';
+  variantField.className = 'iris-sticker-variant';
   const variantText = document.createElement('span');
   variantText.textContent = 'Style';
   const variantSelect = document.createElement('select');
   // Same control styling as annotate's font picker.
-  variantSelect.className = 'kalotyp-annotate-font kalotyp-sticker-variant-select';
+  variantSelect.className = 'iris-annotate-font iris-sticker-variant-select';
   for (const option of EU_LABEL_VARIANTS) {
     const el = document.createElement('option');
     el.value = option.id;
@@ -108,7 +108,7 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   header.append(setGroup, variantField);
 
   const strip = document.createElement('div');
-  strip.className = 'kalotyp-sticker-strip';
+  strip.className = 'iris-sticker-strip';
   strip.setAttribute('role', 'group');
 
   const fileInput = document.createElement('input');
@@ -124,24 +124,23 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
 
   const uploadButton = document.createElement('button');
   uploadButton.type = 'button';
-  uploadButton.className = 'kalotyp-sticker-tile kalotyp-sticker-action kalotyp-sticker-upload';
-  uploadButton.innerHTML = `<span class="kalotyp-sticker-tile-art">${icon('upload', { width: 20, height: 20 })}</span><span class="kalotyp-sticker-tile-label">Upload</span>`;
+  uploadButton.className = 'iris-sticker-tile iris-sticker-action iris-sticker-upload';
+  uploadButton.innerHTML = `<span class="iris-sticker-tile-art">${icon('upload', { width: 20, height: 20 })}</span><span class="iris-sticker-tile-label">Upload</span>`;
   uploadButton.setAttribute('aria-label', 'Upload an image to your stickers');
   uploadButton.addEventListener('click', () => fileInput.click());
 
   const emojiButton = document.createElement('button');
   emojiButton.type = 'button';
-  emojiButton.className =
-    'kalotyp-sticker-tile kalotyp-sticker-action kalotyp-sticker-choose-emoji';
-  emojiButton.innerHTML = `<span class="kalotyp-sticker-tile-art">${icon('emoji', { width: 20, height: 20 })}</span><span class="kalotyp-sticker-tile-label">Choose emoji</span>`;
+  emojiButton.className = 'iris-sticker-tile iris-sticker-action iris-sticker-choose-emoji';
+  emojiButton.innerHTML = `<span class="iris-sticker-tile-art">${icon('emoji', { width: 20, height: 20 })}</span><span class="iris-sticker-tile-label">Choose emoji</span>`;
   emojiButton.setAttribute('aria-label', 'Choose an emoji');
   emojiButton.addEventListener('click', () => options.onChooseEmoji());
 
   const selectionRow = document.createElement('div');
-  selectionRow.className = 'kalotyp-sticker-selection';
+  selectionRow.className = 'iris-sticker-selection';
   const deleteButton = document.createElement('button');
   deleteButton.type = 'button';
-  deleteButton.className = 'kalotyp-annotate-delete';
+  deleteButton.className = 'iris-annotate-delete';
   deleteButton.innerHTML = `${icon('delete')}<span>Delete</span>`;
   deleteButton.setAttribute('aria-label', 'Delete selected sticker');
   deleteButton.disabled = true;
@@ -154,7 +153,7 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   selectionRow.append(options.coordInputs, deleteButton);
 
   const notice = document.createElement('p');
-  notice.className = 'kalotyp-sticker-notice';
+  notice.className = 'iris-sticker-notice';
   notice.hidden = true;
 
   container.append(header, strip, notice, selectionRow, fileInput);
@@ -185,7 +184,7 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
     strip.replaceChildren(...tiles);
     if (activeSet === 'custom' && tiles.length === 1) {
       const hint = document.createElement('p');
-      hint.className = 'kalotyp-sticker-hint';
+      hint.className = 'iris-sticker-hint';
       hint.textContent = 'Upload a logo or graphic. It stays in your library on this site.';
       strip.appendChild(hint);
     }
@@ -194,12 +193,12 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   function stickerTile(sticker: LibrarySticker): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-sticker-tile';
+    button.className = 'iris-sticker-tile';
     button.dataset.stickerId = sticker.id;
     button.title = sticker.label;
     button.setAttribute('aria-label', `Add ${sticker.label} sticker`);
     const art = document.createElement('span');
-    art.className = 'kalotyp-sticker-tile-art';
+    art.className = 'iris-sticker-tile-art';
     const img = document.createElement('img');
     img.src = sticker.src;
     img.alt = '';
@@ -212,10 +211,10 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
 
   function customTile(sticker: LibrarySticker): HTMLDivElement {
     const wrapper = document.createElement('div');
-    wrapper.className = 'kalotyp-sticker-custom';
+    wrapper.className = 'iris-sticker-custom';
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'kalotyp-sticker-remove';
+    remove.className = 'iris-sticker-remove';
     remove.innerHTML = icon('close', { width: 12, height: 12 });
     remove.setAttribute('aria-label', `Remove ${sticker.label} from your stickers`);
     remove.addEventListener('click', () => {
@@ -231,7 +230,7 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   }
 
   function removeButtons(): HTMLButtonElement[] {
-    return Array.from(strip.querySelectorAll<HTMLButtonElement>('.kalotyp-sticker-remove'));
+    return Array.from(strip.querySelectorAll<HTMLButtonElement>('.iris-sticker-remove'));
   }
 
   render();

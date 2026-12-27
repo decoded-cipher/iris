@@ -22,7 +22,7 @@ async function openEditor(page: Page): Promise<void> {
   await page.evaluate(() => (window as unknown as { openEditor: () => void }).openEditor());
   await expect(page.locator('.pintura-editor')).toBeVisible();
   // Wait until nav buttons are enabled (image loaded).
-  await expect(page.locator('.kalotyp-util-nav-button[data-utility-id="crop"]')).not.toBeDisabled();
+  await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).not.toBeDisabled();
 }
 
 async function runAxe(page: Page, label: string): Promise<void> {
@@ -64,7 +64,7 @@ test.describe('axe-core: every editor surface', () => {
   for (const tab of PLUGIN_TABS) {
     test(`${tab} panel`, async ({ page }) => {
       await openEditor(page);
-      await page.locator(`.kalotyp-util-nav-button[data-utility-id="${tab}"]`).click();
+      await page.locator(`.iris-util-nav-button[data-utility-id="${tab}"]`).click();
       // Some panels render async content (e.g. filter thumbnails).
       await page.waitForTimeout(100);
       await runAxe(page, `${tab} panel`);

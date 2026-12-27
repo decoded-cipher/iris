@@ -5,7 +5,7 @@ import {
   type CropState,
   initialCropState,
   type UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { mountCropUtility } from './mount.js';
 
 const UTILITY_ID = 'crop';

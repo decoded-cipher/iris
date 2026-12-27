@@ -1,16 +1,12 @@
 {
-  "name": "@magicpages/kalotyp-ui",
+  "name": "inovus-iris-ui",
   "version": "0.3.0",
-  "description": "Default UI for Kalotyp — an open-source image editor for Ghost CMS.",
+  "description": "Default UI for Iris — an open-source image editor for Ghost CMS.",
   "license": "MIT",
-  "author": "Jannis Fedoruk-Betschki <jannis@magicpages.co>",
-  "homepage": "https://github.com/magicpages/kalotyp#readme",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/magicpages/kalotyp.git",
-    "directory": "packages/ui"
-  },
-  "bugs": "https://github.com/magicpages/kalotyp/issues",
+  "author": "Inovus Labs",
+  "contributors": [
+    "Jannis Fedoruk-Betschki <jannis@magicpages.co>"
+  ],
   "keywords": [
     "ghost",
     "image-editor",
@@ -45,7 +41,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@magicpages/kalotyp-core": "workspace:*",
+    "inovus-iris-core": "workspace:*",
     "lucide": "^1.53.0"
   },
   "devDependencies": {

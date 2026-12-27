@@ -34,7 +34,7 @@ import {
   STICKER_MIN_SIZE,
   type StickerShape,
   type TextShape,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 export interface CoordInputsOptions {
   /**
@@ -136,12 +136,12 @@ const STICKER_FIELDS: ReadonlyArray<FieldSpec> = [
 
 /**
  * Build a single per-selection coordinate-input row. The row reuses
- * the same `kalotyp-annotate-coords-*` class set across shape kinds
+ * the same `iris-annotate-coords-*` class set across shape kinds
  * so styling is one rule set; only the field set changes per shape.
  */
 export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle {
   const container = document.createElement('div');
-  container.className = 'kalotyp-annotate-coords';
+  container.className = 'iris-annotate-coords';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Selected annotation position');
   container.hidden = true;
@@ -156,15 +156,15 @@ export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle
     const fields = fieldsFor(kind);
     for (const spec of fields) {
       const wrapper = document.createElement('label');
-      wrapper.className = 'kalotyp-annotate-coords-field';
+      wrapper.className = 'iris-annotate-coords-field';
 
       const labelSpan = document.createElement('span');
-      labelSpan.className = 'kalotyp-annotate-coords-label';
+      labelSpan.className = 'iris-annotate-coords-label';
       labelSpan.textContent = spec.label;
 
       const input = document.createElement('input');
       input.type = 'number';
-      input.className = 'kalotyp-annotate-coords-input';
+      input.className = 'iris-annotate-coords-input';
       input.dataset.field = spec.id;
       input.step = '1';
       input.inputMode = 'numeric';

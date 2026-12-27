@@ -11,8 +11,8 @@ const distDir = resolve(repoRoot, 'packages/ghost/dist');
 const BUDGET_GZIP_KB = 300;
 
 const targets = [
-  { file: 'kalotyp.js', label: 'JS bundle' },
-  { file: 'kalotyp.css', label: 'CSS bundle' },
+  { file: 'iris.js', label: 'JS bundle' },
+  { file: 'iris.css', label: 'CSS bundle' },
 ];
 
 let combinedGzip = 0;

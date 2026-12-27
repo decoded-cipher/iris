@@ -16,8 +16,8 @@ const FIXTURE = resolve(HERE, 'fixtures/feature.png');
 
 const adminEmail = process.env.GHOST_ADMIN_EMAIL ?? '';
 const adminPassword = process.env.GHOST_ADMIN_PASSWORD ?? '';
-const kalotypJs = process.env.KALOTYP_JS_URL ?? 'http://localhost:5174/kalotyp.js';
-const kalotypCss = process.env.KALOTYP_CSS_URL ?? 'http://localhost:5174/kalotyp.css';
+const irisJs = process.env.IRIS_JS_URL ?? 'http://localhost:5174/iris.js';
+const irisCss = process.env.IRIS_CSS_URL ?? 'http://localhost:5174/iris.css';
 
 const credentialsMissing = !adminEmail || !adminPassword;
 
@@ -29,7 +29,7 @@ test.describe('Ghost integration — filter', () => {
 
   test.beforeEach(async ({ page }) => {
     await signIn(page, adminEmail, adminPassword);
-    await configureIntegration(page, kalotypJs, kalotypCss);
+    await configureIntegration(page, irisJs, irisCss);
   });
 
   test('Vivid preset → upload is more saturated than source; sliders mirror preset', async ({
@@ -53,32 +53,32 @@ test.describe('Ghost integration — filter', () => {
     await page.getByRole('button', { name: /edit/i }).click();
     await expect(page.locator('.pintura-editor')).toBeVisible();
 
-    await page.locator('.kalotyp-util-nav-button[data-utility-id="filter"]').click();
-    await expect(page.locator('.kalotyp-filter-panel')).toBeVisible();
-    await expect(page.locator('.kalotyp-filter-thumb')).toHaveCount(7);
+    await page.locator('.iris-util-nav-button[data-utility-id="filter"]').click();
+    await expect(page.locator('.iris-filter-panel')).toBeVisible();
+    await expect(page.locator('.iris-filter-thumb')).toHaveCount(7);
 
     // None is active by default (source has zero adjustments).
-    await expect(page.locator('.kalotyp-filter-thumb[data-preset-id="none"]')).toHaveAttribute(
+    await expect(page.locator('.iris-filter-thumb[data-preset-id="none"]')).toHaveAttribute(
       'aria-checked',
       'true',
     );
 
-    await page.locator('.kalotyp-filter-thumb[data-preset-id="vivid"]').click();
-    await expect(page.locator('.kalotyp-filter-thumb[data-preset-id="vivid"]')).toHaveAttribute(
+    await page.locator('.iris-filter-thumb[data-preset-id="vivid"]').click();
+    await expect(page.locator('.iris-filter-thumb[data-preset-id="vivid"]')).toHaveAttribute(
       'aria-checked',
       'true',
     );
 
     // The two tabs share one store; Finetune sliders must reflect the
     // Vivid preset (sat +40, contrast +10, clarity +5).
-    await page.locator('.kalotyp-util-nav-button[data-utility-id="finetune"]').click();
-    await expect(page.locator('.kalotyp-finetune-panel')).toBeVisible();
+    await page.locator('.iris-util-nav-button[data-utility-id="finetune"]').click();
+    await expect(page.locator('.iris-finetune-panel')).toBeVisible();
 
     const sliderValues = await page.evaluate(() => {
       const out: Record<string, number> = {};
-      for (const row of document.querySelectorAll<HTMLElement>('.kalotyp-finetune-row')) {
+      for (const row of document.querySelectorAll<HTMLElement>('.iris-finetune-row')) {
         const key = row.dataset.adjustment;
-        const slider = row.querySelector<HTMLInputElement>('.kalotyp-finetune-slider');
+        const slider = row.querySelector<HTMLInputElement>('.iris-finetune-slider');
         if (key && slider) out[key] = Number(slider.value);
       }
       return out;
@@ -94,7 +94,7 @@ test.describe('Ghost integration — filter', () => {
         (response) =>
           response.url().includes('/ghost/api/admin/images/upload') && response.status() === 201,
       ),
-      page.locator('.kalotyp-button-export').click(),
+      page.locator('.iris-button-export').click(),
     ]);
 
     await expect(page.locator('.pintura-editor')).toHaveCount(0);

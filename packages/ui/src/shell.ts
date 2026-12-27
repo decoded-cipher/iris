@@ -1,4 +1,4 @@
-import type { UtilityId } from '@magicpages/kalotyp-core';
+import type { UtilityId } from 'inovus-iris-core';
 import { buildShellDom, type ShellDom } from './dom/build-shell-dom.js';
 
 export interface ShellOptions {

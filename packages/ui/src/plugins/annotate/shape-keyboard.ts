@@ -11,7 +11,7 @@ import {
   type Store,
   selectShape,
   translateShape,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { selectedShapeOf } from './selection.js';
 
 export interface ShapeKeyboardOptions {
@@ -32,7 +32,7 @@ export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
     if (isEditableTarget(target)) return;
     // Popovers that handle their own keys (the emoji picker's grid uses the
     // arrows, Esc closes it) opt out of the canvas shortcuts.
-    if (target?.closest('[data-kalotyp-own-keys]')) return;
+    if (target?.closest('[data-iris-own-keys]')) return;
     const state = store.get();
     if (event.key === 'Escape') {
       // With a selection, Esc deselects and stops the editor-level

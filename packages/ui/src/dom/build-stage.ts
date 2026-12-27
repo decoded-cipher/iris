@@ -1,4 +1,4 @@
-import type { CornerHandle, EdgeHandle, HandleDirection } from '@magicpages/kalotyp-core';
+import type { CornerHandle, EdgeHandle, HandleDirection } from 'inovus-iris-core';
 
 export interface StageElements {
   readonly container: HTMLDivElement;
@@ -22,21 +22,21 @@ const EDGES: readonly EdgeHandle[] = ['t', 'r', 'b', 'l'];
 /** Build the interactive crop UI inside the stage. Class names and data-* come from the Ghost contract. */
 export function buildStageElements(): StageElements {
   const container = document.createElement('div');
-  container.className = 'kalotyp-stage-container';
+  container.className = 'iris-stage-container';
 
   const imageCanvas = document.createElement('canvas');
-  imageCanvas.className = 'kalotyp-stage-image';
+  imageCanvas.className = 'iris-stage-image';
   imageCanvas.setAttribute('aria-hidden', 'true');
 
   const overlayCanvas = document.createElement('canvas');
-  overlayCanvas.className = 'kalotyp-stage-overlay';
+  overlayCanvas.className = 'iris-stage-overlay';
   overlayCanvas.setAttribute('aria-hidden', 'true');
 
   const bodyHitArea = document.createElement('div');
-  bodyHitArea.className = 'kalotyp-stage-body';
+  bodyHitArea.className = 'iris-stage-body';
 
   const handlesLayer = document.createElement('div');
-  handlesLayer.className = 'kalotyp-handles';
+  handlesLayer.className = 'iris-handles';
   handlesLayer.setAttribute('role', 'group');
   handlesLayer.setAttribute('aria-label', 'Crop region');
 
@@ -50,7 +50,7 @@ export function buildStageElements(): StageElements {
   const cornerAnchors = {} as Record<CornerHandle, HTMLDivElement>;
   for (const direction of CORNERS) {
     const anchor = document.createElement('div');
-    anchor.className = 'kalotyp-corner-anchor';
+    anchor.className = 'iris-corner-anchor';
     anchor.dataset.direction = direction;
     const button = createCornerButton(direction);
     anchor.appendChild(button);
@@ -78,7 +78,7 @@ export function buildStageElements(): StageElements {
 function createCornerButton(direction: CornerHandle): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'kalotyp-handle';
+  button.className = 'iris-handle';
   button.dataset.shape = 'circle';
   button.dataset.direction = direction;
   button.setAttribute('aria-label', labelFor(direction));
@@ -89,7 +89,7 @@ function createCornerButton(direction: CornerHandle): HTMLButtonElement {
 function createEdgeButton(direction: EdgeHandle): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'kalotyp-handle';
+  button.className = 'iris-handle';
   button.dataset.shape = 'edge';
   button.dataset.direction = direction;
   button.setAttribute('aria-label', labelFor(direction));

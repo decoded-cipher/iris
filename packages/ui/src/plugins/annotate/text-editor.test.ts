@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import type { SourceImage, TextShape, Viewport } from '@magicpages/kalotyp-core';
+import type { SourceImage, TextShape, Viewport } from 'inovus-iris-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildTextEditor } from './text-editor.js';
 
@@ -50,7 +50,7 @@ describe('text editor — outside-click commit filtering', () => {
     // A stand-in for the panel: the editor must treat clicks inside it as part
     // of the editing session (e.g. picking a font), not a commit.
     const panel = document.createElement('div');
-    panel.className = 'kalotyp-annotate-panel';
+    panel.className = 'iris-annotate-panel';
     const fontSelect = document.createElement('select');
     panel.appendChild(fontSelect);
     document.body.appendChild(panel);
@@ -74,7 +74,7 @@ describe('text editor — Enter inserts a newline, Cmd/Ctrl+Enter commits', () =
     editor.open(SHAPE, VIEWPORT, SOURCE);
     // `open()` has appended the editor element; cast the `Element | null` from
     // querySelector to the concrete element the tests dispatch events on.
-    const el = host.querySelector('.kalotyp-annotate-text-editor') as HTMLElement;
+    const el = host.querySelector('.iris-annotate-text-editor') as HTMLElement;
     return { editor, el };
   }
   const key = (init: KeyboardEventInit) =>
@@ -112,7 +112,7 @@ describe('text editor — multi-line round-trip (textarea)', () => {
     editor.open(SHAPE, VIEWPORT, SOURCE);
     // The editor renders a <textarea>; cast to read `.value` / `.tagName`
     // (asserted below).
-    const el = host.querySelector('.kalotyp-annotate-text-editor') as HTMLTextAreaElement;
+    const el = host.querySelector('.iris-annotate-text-editor') as HTMLTextAreaElement;
     // A textarea, not a contenteditable — block elements would make `innerText`
     // over-count empty lines and drift the caret from the canvas.
     expect(el.tagName).toBe('TEXTAREA');
@@ -135,7 +135,7 @@ describe('text editor — positioning (transparent input over the canvas)', () =
       onCancel: () => {},
     });
     editor.open(shape, viewport, SOURCE);
-    const el = host.querySelector('.kalotyp-annotate-text-editor') as HTMLElement;
+    const el = host.querySelector('.iris-annotate-text-editor') as HTMLElement;
     return { editor, el };
   }
 

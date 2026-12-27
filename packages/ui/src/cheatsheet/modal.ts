@@ -27,7 +27,7 @@ const CONTEXT_ORDER: ReadonlyArray<KeyboardShortcutContext> = [
 
 export function openCheatsheet(options: OpenCheatsheetOptions): CheatsheetHandle {
   const body = document.createElement('div');
-  body.className = 'kalotyp-cheatsheet-body';
+  body.className = 'iris-cheatsheet-body';
 
   for (const context of CONTEXT_ORDER) {
     const entries = KEYBOARD_SHORTCUTS.filter((s) => s.context === context);
@@ -39,7 +39,7 @@ export function openCheatsheet(options: OpenCheatsheetOptions): CheatsheetHandle
     host: options.host,
     title: 'Keyboard shortcuts',
     body,
-    variant: 'kalotyp-cheatsheet-modal',
+    variant: 'iris-cheatsheet-modal',
     showCloseButton: true,
     onClose: options.onClose,
   });
@@ -54,35 +54,35 @@ function buildSection(
   entries: ReadonlyArray<KeyboardShortcut>,
 ): HTMLElement {
   const section = document.createElement('section');
-  section.className = 'kalotyp-cheatsheet-section';
+  section.className = 'iris-cheatsheet-section';
 
   const heading = document.createElement('h4');
-  heading.className = 'kalotyp-cheatsheet-heading';
+  heading.className = 'iris-cheatsheet-heading';
   heading.textContent = KEYBOARD_SHORTCUT_CONTEXT_LABELS[context];
   section.appendChild(heading);
 
   const list = document.createElement('dl');
-  list.className = 'kalotyp-cheatsheet-list';
+  list.className = 'iris-cheatsheet-list';
 
   for (const shortcut of entries) {
     const dt = document.createElement('dt');
-    dt.className = 'kalotyp-cheatsheet-keys';
+    dt.className = 'iris-cheatsheet-keys';
     shortcut.keys.forEach((token, index) => {
       if (index > 0) {
         const plus = document.createElement('span');
-        plus.className = 'kalotyp-cheatsheet-plus';
+        plus.className = 'iris-cheatsheet-plus';
         plus.setAttribute('aria-hidden', 'true');
         plus.textContent = '+';
         dt.appendChild(plus);
       }
       const kbd = document.createElement('kbd');
-      kbd.className = 'kalotyp-cheatsheet-kbd';
+      kbd.className = 'iris-cheatsheet-kbd';
       kbd.textContent = token;
       dt.appendChild(kbd);
     });
 
     const dd = document.createElement('dd');
-    dd.className = 'kalotyp-cheatsheet-description';
+    dd.className = 'iris-cheatsheet-description';
     dd.textContent = shortcut.description;
 
     list.appendChild(dt);

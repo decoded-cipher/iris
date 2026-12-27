@@ -24,7 +24,7 @@ describe('custom sticker storage', () => {
 
   it('drops malformed entries and anything that is not an image data: URL', () => {
     localStorage.setItem(
-      'kalotyp:stickers:v1:site-a',
+      'iris:stickers:v1:site-a',
       JSON.stringify([
         { id: 'ok', label: 'Ok', src: 'data:image/png;base64,AA', width: 1, height: 1 },
         { id: 'remote', label: 'Remote', src: 'https://example.com/a.png', width: 1, height: 1 },
@@ -36,7 +36,7 @@ describe('custom sticker storage', () => {
   });
 
   it('survives unreadable JSON', () => {
-    localStorage.setItem('kalotyp:stickers:v1:site-a', '{not json');
+    localStorage.setItem('iris:stickers:v1:site-a', '{not json');
     expect(loadCustomStickers('site-a')).toEqual([]);
   });
 });

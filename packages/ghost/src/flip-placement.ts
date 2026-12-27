@@ -24,7 +24,7 @@ import {
   type SourceImage,
   type TextShape,
   type UtilityId,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 export interface ImageSize {
   readonly width: number;

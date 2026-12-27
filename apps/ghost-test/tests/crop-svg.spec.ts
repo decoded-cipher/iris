@@ -63,7 +63,7 @@ test.describe('SVG source — crop', () => {
     // Centred crop: the middle half of the frame.
     await setCrop(page, { left: 200, top: 150, width: 400, height: 300 });
 
-    await page.locator('.kalotyp-button-export').click();
+    await page.locator('.iris-button-export').click();
     await page.waitForFunction(
       () => (window as unknown as FixtureWindow).__lastProcess instanceof File,
     );

@@ -8,7 +8,7 @@ import {
   type SourceImage,
   type Viewport,
   type ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { paintPreview, STAGE_PADDING_PX } from '../../canvas/preview-canvas.js';
 
 /** Viewport that fits `focus`, a part of the image, to the stage; the rest runs past the edges. */

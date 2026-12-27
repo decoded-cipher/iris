@@ -19,7 +19,7 @@ import {
   initialAnnotateState,
   type SourceImage,
   selectShape,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mountAnnotateUtility } from './mount.js';
 
@@ -85,7 +85,7 @@ describe('annotate mount — coordinate inputs release focus on a stage gesture'
     store.update((current) => selectShape(current, EMOJI.id));
 
     const sizeInput = utilHost.querySelector<HTMLInputElement>(
-      '.kalotyp-annotate-coords-input[data-field="size"]',
+      '.iris-annotate-coords-input[data-field="size"]',
     );
     expect(sizeInput).toBeTruthy();
     if (!sizeInput) return;
@@ -98,7 +98,7 @@ describe('annotate mount — coordinate inputs release focus on a stage gesture'
     // directly on the container isolates that listener from tool/selection
     // side effects. jsdom's PointerEvent is partial, so a MouseEvent named
     // `pointerdown` is enough for the handler.
-    const stage = stageHost.querySelector<HTMLElement>('.kalotyp-annotate-stage');
+    const stage = stageHost.querySelector<HTMLElement>('.iris-annotate-stage');
     expect(stage).toBeTruthy();
     stage?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
 

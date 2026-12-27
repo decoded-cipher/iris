@@ -23,7 +23,7 @@ import {
   type RedactRegion,
   type SourceImage,
   type Viewport,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 
 /**
  * Resize the canvas's backing store to stage CSS pixels × DPR and

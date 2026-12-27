@@ -12,7 +12,7 @@ import type {
   UtilityContext,
   UtilityId,
   ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { type ChainEntry, canvasMeasureLine, chainWithReadableFlip } from './flip-placement.js';
 import { pluginStateIsNoOp, type SessionState } from './session.js';
 

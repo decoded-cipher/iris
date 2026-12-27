@@ -9,7 +9,7 @@ import {
   initialCropState,
   pointImageToDisplay,
   ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mountCropUtility } from './mount.js';
 
@@ -124,7 +124,7 @@ describe('crop plugin under viewport zoom', () => {
           viewport: controller,
         });
 
-        const bodyHitArea = stageHost.querySelector<HTMLElement>('.kalotyp-stage-body');
+        const bodyHitArea = stageHost.querySelector<HTMLElement>('.iris-stage-body');
         expect(bodyHitArea).toBeTruthy();
         const target = bodyHitArea as HTMLElement;
 

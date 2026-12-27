@@ -13,7 +13,7 @@ function makePanel(overrides: Partial<Parameters<typeof buildRedactPanel>[0]> = 
     onInsertAtCenter: vi.fn(),
   };
   const coordInputs = document.createElement('div');
-  coordInputs.className = 'kalotyp-redact-coords';
+  coordInputs.className = 'iris-redact-coords';
   const panel = buildRedactPanel({
     initialMode: 'pixelate',
     initialColor: '#000000',
@@ -41,7 +41,7 @@ describe('redact panel', () => {
     const { panel } = makePanel();
     document.body.appendChild(panel.container);
     expect(panel.modeButtons.size).toBe(3);
-    const toolbar = panel.container.querySelector('.kalotyp-redact-toolbar');
+    const toolbar = panel.container.querySelector('.iris-redact-toolbar');
     expect(toolbar?.getAttribute('role')).toBe('radiogroup');
     for (const [mode, button] of panel.modeButtons) {
       expect(button.getAttribute('role')).toBe('radio');

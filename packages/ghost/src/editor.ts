@@ -31,7 +31,7 @@ import {
   type UtilityId,
   type UtilityPlugin,
   ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import {
   attachStageGestures,
   buildUtilityNav,
@@ -48,8 +48,8 @@ import {
   createStickerPlugin,
   type FocusTrapHandle,
   getSiteScope,
+  type IrisPreferences,
   installFocusTrap,
-  type KalotypPreferences,
   loadPreferences,
   mountShell,
   type OutputPopoverHandle,
@@ -61,7 +61,7 @@ import {
   setActiveUtilityButton,
   type UtilityNavElements,
   type UtilityNavEntry,
-} from '@magicpages/kalotyp-ui';
+} from 'inovus-iris-ui';
 import type {
   EditorEventName,
   EditorEventPayloads,
@@ -161,14 +161,14 @@ export function openDefaultEditor(
   const exportLabel = readExportLabel(options);
 
   const host = document.createElement('div');
-  host.dataset.kalotypHost = '';
+  host.dataset.irisHost = '';
   document.body.appendChild(host);
 
   let exporting = false;
   let restoringFromHistory = false;
 
   const siteScope = getSiteScope(options.src);
-  let preferences: KalotypPreferences = loadPreferences(siteScope);
+  let preferences: IrisPreferences = loadPreferences(siteScope);
   let prefsSaveTimer: ReturnType<typeof setTimeout> | undefined;
   function schedulePrefsSave(): void {
     if (prefsSaveTimer !== undefined) clearTimeout(prefsSaveTimer);
@@ -177,7 +177,7 @@ export function openDefaultEditor(
       savePreferences(siteScope, preferences);
     }, 250);
   }
-  function applyPrefsPatch(patch: Partial<KalotypPreferences>): void {
+  function applyPrefsPatch(patch: Partial<IrisPreferences>): void {
     preferences = { ...preferences, ...patch };
     schedulePrefsSave();
   }
@@ -791,7 +791,7 @@ function readInitialUtility(options: EditorOptions): UtilityId {
 function showStatus(stageHost: HTMLElement, message: string, session: SessionState): void {
   removeStatus(session);
   const status = document.createElement('div');
-  status.className = 'kalotyp-stage-status';
+  status.className = 'iris-stage-status';
   status.setAttribute('role', 'status');
   status.textContent = message;
   stageHost.appendChild(status);
@@ -810,8 +810,8 @@ function readExportLabel(options: EditorOptions): string {
 
 function seedPluginsFromPreferences(
   session: SessionState,
-  preferences: KalotypPreferences,
-  applyPrefsPatch: (patch: Partial<KalotypPreferences>) => void,
+  preferences: IrisPreferences,
+  applyPrefsPatch: (patch: Partial<IrisPreferences>) => void,
 ): void {
   if (preferences.rememberAnnotationStyle) {
     const slot = session.slots.get('annotate');

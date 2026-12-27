@@ -63,7 +63,7 @@ describe('loadPreferences / savePreferences', () => {
 
   it('sparse-fills missing keys from defaults', () => {
     localStorage.setItem(
-      'kalotyp:prefs:v1:site-a',
+      'iris:prefs:v1:site-a',
       JSON.stringify({ outputMimeChoice: 'image/jpeg' }),
     );
     const prefs = loadPreferences('site-a');
@@ -73,20 +73,20 @@ describe('loadPreferences / savePreferences', () => {
   });
 
   it('returns defaults on a corrupt JSON payload', () => {
-    localStorage.setItem('kalotyp:prefs:v1:site-a', '{not-json');
+    localStorage.setItem('iris:prefs:v1:site-a', '{not-json');
     expect(loadPreferences('site-a')).toEqual(DEFAULT_PREFERENCES);
   });
 
   it('rejects invalid output mime choices', () => {
     localStorage.setItem(
-      'kalotyp:prefs:v1:site-a',
+      'iris:prefs:v1:site-a',
       JSON.stringify({ outputMimeChoice: 'application/x-gibberish' }),
     );
     expect(loadPreferences('site-a').outputMimeChoice).toBe(DEFAULT_PREFERENCES.outputMimeChoice);
   });
 
   it('clamps out-of-range quality values', () => {
-    localStorage.setItem('kalotyp:prefs:v1:site-a', JSON.stringify({ outputQuality: 5 }));
+    localStorage.setItem('iris:prefs:v1:site-a', JSON.stringify({ outputQuality: 5 }));
     expect(loadPreferences('site-a').outputQuality).toBe(1);
   });
 });

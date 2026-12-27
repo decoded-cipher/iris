@@ -12,7 +12,7 @@ import {
   initialAnnotateState,
   type SourceImage,
   type StickerShape,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { euLabelStickers } from './assets.js';
 import { createStickerLibrary } from './library.js';
@@ -99,7 +99,7 @@ describe('sticker mount', () => {
 
   it('places the colourway chosen in the Style select', () => {
     const { store } = mount();
-    const select = utilHost.querySelector<HTMLSelectElement>('.kalotyp-sticker-variant-select');
+    const select = utilHost.querySelector<HTMLSelectElement>('.iris-sticker-variant-select');
     if (!select) throw new Error('no variant select');
     select.value = 'white-50';
     select.dispatchEvent(new Event('change'));
@@ -119,10 +119,10 @@ describe('sticker mount', () => {
     const { store, onCommit } = mount();
     const picker = stageHost.querySelector<HTMLElement>('[aria-label="Emoji picker"]');
     expect(picker?.hidden).toBe(true);
-    utilHost.querySelector<HTMLButtonElement>('.kalotyp-sticker-set[data-set="emoji"]')?.click();
+    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="emoji"]')?.click();
     expect(picker?.hidden).toBe(false);
 
-    const cell = stageHost.querySelector<HTMLButtonElement>('.kalotyp-sticker-emoji-cell');
+    const cell = stageHost.querySelector<HTMLButtonElement>('.iris-sticker-emoji-cell');
     if (!cell) throw new Error('no emoji cell');
     cell.click();
 
@@ -137,26 +137,26 @@ describe('sticker mount', () => {
     expect(onCommit).toHaveBeenCalledTimes(1);
     expect(picker?.hidden).toBe(true);
     // Focus comes back to the strip instead of vanishing with the picker.
-    expect(document.activeElement?.classList.contains('kalotyp-sticker-choose-emoji')).toBe(true);
+    expect(document.activeElement?.classList.contains('iris-sticker-choose-emoji')).toBe(true);
 
     // The strip's tile reopens it for the next emoji.
-    utilHost.querySelector<HTMLButtonElement>('.kalotyp-sticker-choose-emoji')?.click();
+    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-choose-emoji')?.click();
     expect(picker?.hidden).toBe(false);
   });
 
   it('shows an upload button and a hint in an empty "Yours" set', () => {
     mount();
-    utilHost.querySelector<HTMLButtonElement>('.kalotyp-sticker-set[data-set="custom"]')?.click();
-    expect(utilHost.querySelector('.kalotyp-sticker-upload')).toBeTruthy();
-    expect(utilHost.querySelector('.kalotyp-sticker-hint')).toBeTruthy();
+    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="custom"]')?.click();
+    expect(utilHost.querySelector('.iris-sticker-upload')).toBeTruthy();
+    expect(utilHost.querySelector('.iris-sticker-hint')).toBeTruthy();
   });
 
   it('leaves the selected sticker alone while arrow keys move through the emoji grid', () => {
     const { store } = mount();
     tile('AI').click();
     const before = store.get().shapes[0];
-    utilHost.querySelector<HTMLButtonElement>('.kalotyp-sticker-set[data-set="emoji"]')?.click();
-    const cell = stageHost.querySelector<HTMLButtonElement>('.kalotyp-sticker-emoji-cell');
+    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="emoji"]')?.click();
+    const cell = stageHost.querySelector<HTMLButtonElement>('.iris-sticker-emoji-cell');
     cell?.focus();
     cell?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     cell?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
@@ -165,7 +165,7 @@ describe('sticker mount', () => {
 
   it('shows a failed upload in the panel, not only to screen readers', async () => {
     mount();
-    utilHost.querySelector<HTMLButtonElement>('.kalotyp-sticker-set[data-set="custom"]')?.click();
+    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="custom"]')?.click();
     const input = utilHost.querySelector<HTMLInputElement>('input[type="file"]');
     if (!input) throw new Error('no file input');
     Object.defineProperty(input, 'files', {
@@ -173,12 +173,12 @@ describe('sticker mount', () => {
       value: [new File(['nope'], 'broken.svg', { type: 'image/svg+xml' })],
     });
     input.dispatchEvent(new Event('change'));
-    const notice = utilHost.querySelector<HTMLElement>('.kalotyp-sticker-notice');
+    const notice = utilHost.querySelector<HTMLElement>('.iris-sticker-notice');
     await vi.waitFor(() => expect(notice?.hidden).toBe(false));
     expect(notice?.textContent).toBe('That SVG file could not be read.');
 
     // Switching sets clears it.
-    utilHost.querySelector<HTMLButtonElement>('.kalotyp-sticker-set[data-set="eu"]')?.click();
+    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="eu"]')?.click();
     expect(notice?.hidden).toBe(true);
   });
 
@@ -188,7 +188,7 @@ describe('sticker mount', () => {
       { id: 'b', label: 'Beta', src: 'data:image/png;base64,AAAA', width: 1, height: 1 },
     ]);
     mount();
-    utilHost.querySelector<HTMLButtonElement>('.kalotyp-sticker-set[data-set="custom"]')?.click();
+    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="custom"]')?.click();
     const removeAlpha = utilHost.querySelector<HTMLButtonElement>(
       'button[aria-label="Remove Alpha from your stickers"]',
     );
@@ -198,13 +198,13 @@ describe('sticker mount', () => {
     );
     const removeBeta = document.activeElement;
     if (removeBeta instanceof HTMLButtonElement) removeBeta.click();
-    expect(document.activeElement?.classList.contains('kalotyp-sticker-upload')).toBe(true);
+    expect(document.activeElement?.classList.contains('iris-sticker-upload')).toBe(true);
   });
 
   it('moves focus off the Delete button once the selection is gone', () => {
     mount();
     tile('AI').click();
-    const deleteButton = utilHost.querySelector<HTMLButtonElement>('.kalotyp-annotate-delete');
+    const deleteButton = utilHost.querySelector<HTMLButtonElement>('.iris-annotate-delete');
     deleteButton?.focus();
     deleteButton?.click();
     expect(deleteButton?.disabled).toBe(true);

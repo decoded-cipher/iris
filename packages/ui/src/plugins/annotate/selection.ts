@@ -30,7 +30,7 @@ import {
   type StickerShape,
   selectionHandlePositions,
   type Viewport,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import type { DragHandlers } from './pointer-drag.js';
 import { attachPointerDrag } from './pointer-drag.js';
 import type { ToolGestureContext } from './tools.js';
@@ -74,7 +74,7 @@ export function buildSelectionLayer(options: SelectionLayerOptions): SelectionLa
   for (const direction of ALL_SELECTION_HANDLES) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-annotate-handle';
+    button.className = 'iris-annotate-handle';
     button.dataset.direction = direction;
     button.setAttribute('aria-label', handleLabel(direction));
     // The handles are pointer-driven affordances. Keyboard users
@@ -105,7 +105,7 @@ export function buildSelectionLayer(options: SelectionLayerOptions): SelectionLa
   // Dedicated rotate handle for emoji and stickers — orbits above the box.
   const rotateHandle = document.createElement('button');
   rotateHandle.type = 'button';
-  rotateHandle.className = 'kalotyp-annotate-rotate-handle';
+  rotateHandle.className = 'iris-annotate-rotate-handle';
   rotateHandle.setAttribute('aria-label', 'Rotate');
   rotateHandle.tabIndex = -1;
   rotateHandle.style.display = 'none';

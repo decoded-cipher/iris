@@ -103,7 +103,7 @@ export {
 export {
   DEFAULT_PREFERENCES,
   getSiteScope,
-  type KalotypPreferences,
+  type IrisPreferences,
   loadPreferences,
   savePreferences,
 } from './preferences/storage.js';

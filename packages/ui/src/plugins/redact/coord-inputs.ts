@@ -5,7 +5,7 @@
  * fields (Left, Top, Width, Height).
  */
 
-import type { RedactRegion } from '@magicpages/kalotyp-core';
+import type { RedactRegion } from 'inovus-iris-core';
 
 export interface RedactCoordInputsOptions {
   onRegionChanged(region: RedactRegion): void;
@@ -33,7 +33,7 @@ const FIELDS: ReadonlyArray<FieldSpec> = [
 
 export function buildRedactCoordInputs(options: RedactCoordInputsOptions): RedactCoordInputsHandle {
   const container = document.createElement('div');
-  container.className = 'kalotyp-redact-coords';
+  container.className = 'iris-redact-coords';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Selected redaction position');
   container.hidden = true;
@@ -43,15 +43,15 @@ export function buildRedactCoordInputs(options: RedactCoordInputsOptions): Redac
 
   for (const spec of FIELDS) {
     const wrapper = document.createElement('label');
-    wrapper.className = 'kalotyp-redact-coords-field';
+    wrapper.className = 'iris-redact-coords-field';
 
     const labelSpan = document.createElement('span');
-    labelSpan.className = 'kalotyp-redact-coords-label';
+    labelSpan.className = 'iris-redact-coords-label';
     labelSpan.textContent = spec.label;
 
     const input = document.createElement('input');
     input.type = 'number';
-    input.className = 'kalotyp-redact-coords-input';
+    input.className = 'iris-redact-coords-input';
     input.dataset.field = spec.id;
     input.step = '1';
     input.inputMode = 'numeric';

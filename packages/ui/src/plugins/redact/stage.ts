@@ -19,26 +19,26 @@ export interface RedactStageElements {
 
 export function buildRedactStage(): RedactStageElements {
   const container = document.createElement('div');
-  container.className = 'kalotyp-redact-stage';
+  container.className = 'iris-redact-stage';
 
   const imageCanvas = document.createElement('canvas');
-  imageCanvas.className = 'kalotyp-redact-image';
+  imageCanvas.className = 'iris-redact-image';
   imageCanvas.setAttribute('aria-hidden', 'true');
 
   const regionsCanvas = document.createElement('canvas');
-  regionsCanvas.className = 'kalotyp-redact-regions';
+  regionsCanvas.className = 'iris-redact-regions';
   regionsCanvas.setAttribute('aria-hidden', 'true');
 
   const liveCanvas = document.createElement('canvas');
-  liveCanvas.className = 'kalotyp-redact-live';
+  liveCanvas.className = 'iris-redact-live';
   liveCanvas.setAttribute('aria-hidden', 'true');
 
   const hitArea = document.createElement('div');
-  hitArea.className = 'kalotyp-redact-hit';
+  hitArea.className = 'iris-redact-hit';
   hitArea.setAttribute('role', 'presentation');
 
   const handlesLayer = document.createElement('div');
-  handlesLayer.className = 'kalotyp-redact-handles';
+  handlesLayer.className = 'iris-redact-handles';
   handlesLayer.setAttribute('role', 'group');
   handlesLayer.setAttribute('aria-label', 'Selected redaction region');
 

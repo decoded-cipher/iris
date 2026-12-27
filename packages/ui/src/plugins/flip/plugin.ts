@@ -1,9 +1,4 @@
-import {
-  bakeFlip,
-  type FlipState,
-  initialFlipState,
-  type UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+import { bakeFlip, type FlipState, initialFlipState, type UtilityPlugin } from 'inovus-iris-core';
 
 /** State and bake only: flips are edited on the Crop screen. */
 export function createFlipPlugin(): UtilityPlugin<FlipState> {

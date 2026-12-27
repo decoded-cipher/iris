@@ -6,7 +6,7 @@
  * The viewBoxes are trimmed to the artwork; the paths are unchanged.
  */
 
-import type { StickerAsset } from '@magicpages/kalotyp-core';
+import type { StickerAsset } from 'inovus-iris-core';
 import aiBlack from './assets/eu/ai-black.svg?raw';
 import aiBlack50 from './assets/eu/ai-black-50.svg?raw';
 import aiGeneratedBlack from './assets/eu/ai-generated-black.svg?raw';

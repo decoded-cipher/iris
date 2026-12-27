@@ -1,18 +1,18 @@
-.kalotyp-frame-panel {
+.iris-frame-panel {
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: 100%;
   max-width: 100%;
   margin: 0 auto;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
 }
 
-.kalotyp-frame-strip-wrap {
+.iris-frame-strip-wrap {
   display: block;
 }
 
-.kalotyp-frame-strip {
+.iris-frame-strip {
   display: flex;
   gap: 12px;
   padding: 4px 16px;
@@ -24,12 +24,12 @@
 }
 
 @media (min-width: 720px) {
-  .kalotyp-frame-strip {
+  .iris-frame-strip {
     justify-content: center;
   }
 }
 
-.kalotyp-frame-thumb {
+.iris-frame-thumb {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -41,27 +41,27 @@
   cursor: pointer;
   font: inherit;
   color: rgb(var(--color-foreground));
-  border-radius: var(--kalotyp-radius);
-  transition: var(--kalotyp-transition);
+  border-radius: var(--iris-radius);
+  transition: var(--iris-transition);
 }
 
-.kalotyp-frame-thumb:hover {
-  background: var(--kalotyp-soft);
+.iris-frame-thumb:hover {
+  background: var(--iris-soft);
 }
 
-.kalotyp-frame-thumb:focus-visible {
+.iris-frame-thumb:focus-visible {
   outline: none;
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-frame-thumb-image {
+.iris-frame-thumb-image {
   position: relative;
   border: 2px solid transparent;
-  border-radius: var(--kalotyp-radius);
+  border-radius: var(--iris-radius);
   overflow: hidden;
-  background: var(--kalotyp-track);
+  background: var(--iris-track);
   line-height: 0;
-  transition: var(--kalotyp-transition);
+  transition: var(--iris-transition);
   /* Reserve a fixed height so polaroid (taller than wide) doesn't
    * change the strip's row height. The thumbnail canvas inside is
    * letterboxed to fit. */
@@ -72,32 +72,32 @@
   justify-content: center;
 }
 
-.kalotyp-frame-thumb-canvas {
+.iris-frame-thumb-canvas {
   display: block;
   max-width: 100%;
   max-height: 100%;
 }
 
-.kalotyp-frame-thumb-label {
+.iris-frame-thumb-label {
   font-size: 12px;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
   text-align: center;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   min-height: 14px;
 }
 
-.kalotyp-frame-thumb--active .kalotyp-frame-thumb-image {
+.iris-frame-thumb--active .iris-frame-thumb-image {
   border-color: rgb(var(--color-foreground));
   box-shadow: 0 0 0 3px rgba(var(--color-foreground), 0.18);
 }
 
-.kalotyp-frame-thumb--active .kalotyp-frame-thumb-label {
+.iris-frame-thumb--active .iris-frame-thumb-label {
   color: rgb(var(--color-foreground));
   font-weight: 600;
 }
 
-.kalotyp-frame-thumb-check {
+.iris-frame-thumb-check {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -115,13 +115,13 @@
   pointer-events: none;
 }
 
-.kalotyp-frame-thumb--active .kalotyp-frame-thumb-check {
+.iris-frame-thumb--active .iris-frame-thumb-check {
   display: inline-flex;
 }
 
 /* ----- Colour row ----- */
 
-.kalotyp-frame-color-row {
+.iris-frame-color-row {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -129,64 +129,64 @@
   flex-wrap: wrap;
 }
 
-.kalotyp-frame-color-label {
+.iris-frame-color-label {
   font-size: 12px;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
   font-weight: 500;
 }
 
 /* No colour without a frame. The row keeps its height so the stage does too. */
-.kalotyp-frame-color-row:has(:disabled) {
+.iris-frame-color-row:has(:disabled) {
   visibility: hidden;
 }
 
-.kalotyp-frame-color {
+.iris-frame-color {
   width: 36px;
-  height: var(--kalotyp-control-height);
+  height: var(--iris-control-height);
   padding: 0;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: transparent;
   cursor: pointer;
 }
 
-.kalotyp-frame-color:disabled {
+.iris-frame-color:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-.kalotyp-frame-hex {
+.iris-frame-hex {
   width: 100px;
-  height: var(--kalotyp-control-height);
+  height: var(--iris-control-height);
   padding: 0 10px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: rgb(var(--color-background));
   color: rgb(var(--color-foreground));
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   font-variant-numeric: tabular-nums;
   text-align: left;
 }
 
-.kalotyp-frame-hex:disabled {
+.iris-frame-hex:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-.kalotyp-frame-hex:focus-visible {
+.iris-frame-hex:focus-visible {
   outline: none;
   border-color: rgb(var(--color-foreground));
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
 /* ----- Preview canvas ----- */
 
-.kalotyp-frame-preview-container {
+.iris-frame-preview-container {
   position: absolute;
   inset: 0;
 }
 
-.kalotyp-frame-preview-canvas {
+.iris-frame-preview-canvas {
   position: absolute;
 }

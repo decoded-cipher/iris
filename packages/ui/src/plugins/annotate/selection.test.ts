@@ -8,7 +8,7 @@ import {
   STICKER_MIN_SIZE,
   type StickerShape,
   type TextShape,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { describe, expect, it } from 'vitest';
 import { applyHandleDrag, buildSelectionLayer, emojiRotationFromPointer } from './selection.js';
 

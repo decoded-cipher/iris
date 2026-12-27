@@ -1,8 +1,8 @@
 {
-  "name": "@magicpages/kalotyp-ghost-test",
+  "name": "inovus-iris-ghost-test",
   "version": "0.0.0",
   "private": true,
-  "description": "End-to-end harness: real Ghost instance + the Kalotyp build mounted via Settings → Integrations.",
+  "description": "End-to-end harness: real Ghost instance + the Iris build mounted via Settings → Integrations.",
   "type": "module",
   "scripts": {
     "ghost:up": "docker compose up -d --wait",

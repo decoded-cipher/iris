@@ -14,12 +14,12 @@
  *     none` so its empty regions fall through.
  *   text overlay (z 5) — inline text editor. Empty by default.
  *
- * Class names use the `kalotyp-annotate-*` prefix so they don't
- * collide with the crop plugin's `kalotyp-stage-*` selectors. Each
+ * Class names use the `iris-annotate-*` prefix so they don't
+ * collide with the crop plugin's `iris-stage-*` selectors. Each
  * plugin owns its own DOM under the editor shell's stage slot.
  */
 
-.kalotyp-annotate-stage {
+.iris-annotate-stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -28,9 +28,9 @@
   touch-action: none;
 }
 
-.kalotyp-annotate-image,
-.kalotyp-annotate-shapes,
-.kalotyp-annotate-live {
+.iris-annotate-image,
+.iris-annotate-shapes,
+.iris-annotate-live {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -39,14 +39,14 @@
   display: block;
 }
 
-.kalotyp-annotate-shapes {
+.iris-annotate-shapes {
   z-index: 1;
 }
-.kalotyp-annotate-live {
+.iris-annotate-live {
   z-index: 2;
 }
 
-.kalotyp-annotate-hit {
+.iris-annotate-hit {
   position: absolute;
   inset: 0;
   z-index: 3;
@@ -56,21 +56,21 @@
 /* When the select tool is active the stage cursor changes to a
  * default arrow — the panel sets `data-tool` on the stage to drive
  * cursor-by-tool styling. */
-.kalotyp-annotate-stage[data-tool="select"] .kalotyp-annotate-hit {
+.iris-annotate-stage[data-tool="select"] .iris-annotate-hit {
   cursor: default;
 }
-.kalotyp-annotate-stage[data-tool="text"] .kalotyp-annotate-hit {
+.iris-annotate-stage[data-tool="text"] .iris-annotate-hit {
   cursor: text;
 }
 
-.kalotyp-annotate-handles {
+.iris-annotate-handles {
   position: absolute;
   inset: 0;
   z-index: 4;
   pointer-events: none;
 }
 
-.kalotyp-annotate-handle {
+.iris-annotate-handle {
   position: absolute;
   width: 12px;
   height: 12px;
@@ -87,32 +87,32 @@
   touch-action: none;
 }
 
-.kalotyp-annotate-handle:focus-visible {
-  outline: 2px solid var(--kalotyp-focus-ring);
+.iris-annotate-handle:focus-visible {
+  outline: 2px solid var(--iris-focus-ring);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--kalotyp-focus-halo);
+  box-shadow: 0 0 0 4px var(--iris-focus-halo);
 }
 
-.kalotyp-annotate-handle[data-direction="tl"],
-.kalotyp-annotate-handle[data-direction="br"] {
+.iris-annotate-handle[data-direction="tl"],
+.iris-annotate-handle[data-direction="br"] {
   cursor: nwse-resize;
 }
-.kalotyp-annotate-handle[data-direction="tr"],
-.kalotyp-annotate-handle[data-direction="bl"] {
+.iris-annotate-handle[data-direction="tr"],
+.iris-annotate-handle[data-direction="bl"] {
   cursor: nesw-resize;
 }
-.kalotyp-annotate-handle[data-direction="t"],
-.kalotyp-annotate-handle[data-direction="b"] {
+.iris-annotate-handle[data-direction="t"],
+.iris-annotate-handle[data-direction="b"] {
   cursor: ns-resize;
 }
-.kalotyp-annotate-handle[data-direction="l"],
-.kalotyp-annotate-handle[data-direction="r"] {
+.iris-annotate-handle[data-direction="l"],
+.iris-annotate-handle[data-direction="r"] {
   cursor: ew-resize;
 }
 
 /* Emoji rotate handle — orbits above the sticker box. Indigo to distinguish it
  * from the (foreground-coloured) resize handles. */
-.kalotyp-annotate-rotate-handle {
+.iris-annotate-rotate-handle {
   position: absolute;
   width: 14px;
   height: 14px;
@@ -129,24 +129,24 @@
   touch-action: none;
 }
 
-.kalotyp-annotate-rotate-handle:active {
+.iris-annotate-rotate-handle:active {
   cursor: grabbing;
 }
 
-.kalotyp-annotate-rotate-handle:focus-visible {
-  outline: 2px solid var(--kalotyp-focus-ring);
+.iris-annotate-rotate-handle:focus-visible {
+  outline: 2px solid var(--iris-focus-ring);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--kalotyp-focus-halo);
+  box-shadow: 0 0 0 4px var(--iris-focus-halo);
 }
 
-.kalotyp-annotate-text-overlay {
+.iris-annotate-text-overlay {
   position: absolute;
   inset: 0;
   z-index: 5;
   pointer-events: none;
 }
 
-.kalotyp-annotate-text-editor {
+.iris-annotate-text-editor {
   position: absolute;
   pointer-events: auto;
   display: inline-block;
@@ -179,13 +179,13 @@
  * select. Forcing the selection foreground transparent shows just a translucent
  * highlight box over the canvas glyphs, with no misaligned text.
  */
-.kalotyp-annotate-text-editor::selection {
+.iris-annotate-text-editor::selection {
   color: transparent;
   background-color: rgba(99, 102, 241, 0.35);
 }
 
 /* ----- Bottom panel ----- */
-.kalotyp-annotate-panel {
+.iris-annotate-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -193,7 +193,7 @@
   width: 100%;
 }
 
-.kalotyp-annotate-toolbar {
+.iris-annotate-toolbar {
   display: flex;
   justify-content: safe center;
   gap: 4px;
@@ -202,7 +202,7 @@
   scrollbar-width: none;
 }
 
-.kalotyp-annotate-tool {
+.iris-annotate-tool {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -214,147 +214,147 @@
   background: transparent;
   color: rgb(var(--color-foreground));
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.2s ease;
 }
 
-.kalotyp-annotate-tool:hover {
-  background: var(--kalotyp-soft);
+.iris-annotate-tool:hover {
+  background: var(--iris-soft);
 }
 
-.kalotyp-annotate-tool:focus-visible {
-  outline: 2px solid var(--kalotyp-focus-ring);
+.iris-annotate-tool:focus-visible {
+  outline: 2px solid var(--iris-focus-ring);
   outline-offset: -2px;
 }
 
-.kalotyp-annotate-tool[aria-pressed="true"] {
-  background: var(--kalotyp-active);
+.iris-annotate-tool[aria-pressed="true"] {
+  background: var(--iris-active);
 }
 
-.kalotyp-annotate-style-row {
+.iris-annotate-style-row {
   display: inline-flex;
   align-items: center;
   gap: 12px;
 }
 
 /* ----- Text controls row (font / size / bold / italic / align) ----- */
-.kalotyp-annotate-text-row {
+.iris-annotate-text-row {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
-.kalotyp-annotate-font {
-  height: var(--kalotyp-control-height);
+.iris-annotate-font {
+  height: var(--iris-control-height);
   padding: 0 8px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: rgb(var(--color-background));
   color: rgb(var(--color-foreground));
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   cursor: pointer;
 }
 
-.kalotyp-annotate-font:focus-visible {
+.iris-annotate-font:focus-visible {
   outline: none;
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-annotate-font-size {
+.iris-annotate-font-size {
   width: 64px;
-  height: var(--kalotyp-control-height);
+  height: var(--iris-control-height);
   padding: 0 10px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: rgb(var(--color-background));
   color: rgb(var(--color-foreground));
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.kalotyp-annotate-font-size:focus-visible {
+.iris-annotate-font-size:focus-visible {
   outline: none;
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-annotate-text-toggle,
-.kalotyp-annotate-align-button {
+.iris-annotate-text-toggle,
+.iris-annotate-align-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 32px;
-  height: var(--kalotyp-control-height);
+  height: var(--iris-control-height);
   padding: 0;
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
   cursor: pointer;
-  transition: var(--kalotyp-transition);
+  transition: var(--iris-transition);
 }
 
-.kalotyp-annotate-text-toggle svg,
-.kalotyp-annotate-align-button svg {
+.iris-annotate-text-toggle svg,
+.iris-annotate-align-button svg {
   display: block;
   width: 18px;
   height: 18px;
 }
 
-.kalotyp-annotate-text-toggle:hover,
-.kalotyp-annotate-align-button:hover {
+.iris-annotate-text-toggle:hover,
+.iris-annotate-align-button:hover {
   color: rgb(var(--color-foreground));
 }
 
-.kalotyp-annotate-text-toggle:focus-visible,
-.kalotyp-annotate-align-button:focus-visible {
+.iris-annotate-text-toggle:focus-visible,
+.iris-annotate-align-button:focus-visible {
   outline: none;
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-annotate-text-toggle[aria-pressed="true"],
-.kalotyp-annotate-align-button[aria-checked="true"] {
-  background: var(--kalotyp-active);
+.iris-annotate-text-toggle[aria-pressed="true"],
+.iris-annotate-align-button[aria-checked="true"] {
+  background: var(--iris-active);
   color: rgb(var(--color-foreground));
 }
 
-.kalotyp-annotate-align {
+.iris-annotate-align {
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
 
-.kalotyp-annotate-swatches {
+.iris-annotate-swatches {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-.kalotyp-annotate-swatch {
+.iris-annotate-swatch {
   width: 22px;
   height: 22px;
   padding: 0;
-  border: 2px solid var(--kalotyp-border);
+  border: 2px solid var(--iris-border);
   border-radius: 50%;
-  background: var(--kalotyp-swatch, currentColor);
+  background: var(--iris-swatch, currentColor);
   cursor: pointer;
-  transition: var(--kalotyp-transition);
+  transition: var(--iris-transition);
 }
 
-.kalotyp-annotate-swatch:hover {
+.iris-annotate-swatch:hover {
   transform: scale(1.08);
 }
 
-.kalotyp-annotate-swatch:focus-visible {
+.iris-annotate-swatch:focus-visible {
   outline: none;
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-annotate-swatch[aria-checked="true"] {
+.iris-annotate-swatch[aria-checked="true"] {
   border-color: rgb(var(--color-foreground));
   box-shadow: 0 0 0 1px rgb(var(--color-background)) inset;
 }
@@ -364,76 +364,73 @@
  * duplicated the swatches' role).
  *
  * A leading swatch chip sits inside the input as a visual preview of
- * the active colour; it picks up `--kalotyp-hex-swatch` from the
+ * the active colour; it picks up `--iris-hex-swatch` from the
  * input's inline style which the panel updates on every committed
  * value. The chip is decorative; the input itself reads the value.
  * Width is fitted to `#000000` plus the chip plus padding. */
-.kalotyp-annotate-hex {
+.iris-annotate-hex {
   width: 116px;
   height: 28px;
   padding: 0 8px 0 32px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: rgb(var(--color-background));
-  background-image: linear-gradient(
-    var(--kalotyp-hex-swatch, #000),
-    var(--kalotyp-hex-swatch, #000)
-  );
+  background-image: linear-gradient(var(--iris-hex-swatch, #000), var(--iris-hex-swatch, #000));
   background-repeat: no-repeat;
   background-position: 6px center;
   background-size: 18px 18px;
   color: rgb(var(--color-foreground));
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   text-transform: lowercase;
   font-variant-numeric: tabular-nums;
 }
 
-.kalotyp-annotate-hex:focus-visible {
+.iris-annotate-hex:focus-visible {
   outline: none;
   border-color: rgb(var(--color-foreground));
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-annotate-stroke-label {
+.iris-annotate-stroke-label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--kalotyp-text-size);
-  color: var(--kalotyp-muted);
+  font-size: var(--iris-text-size);
+  color: var(--iris-muted);
 }
 
-.kalotyp-annotate-stroke {
+.iris-annotate-stroke {
   width: 120px;
 }
 
-.kalotyp-annotate-delete {
+.iris-annotate-delete {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: var(--kalotyp-control-height);
+  height: var(--iris-control-height);
   padding: 0 12px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: transparent;
   color: rgb(var(--color-foreground));
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   cursor: pointer;
-  transition: var(--kalotyp-transition);
+  transition: var(--iris-transition);
 }
 
-.kalotyp-annotate-delete svg {
+.iris-annotate-delete svg {
   width: 14px;
   height: 14px;
 }
 
-.kalotyp-annotate-delete:hover:not(:disabled) {
-  background: var(--kalotyp-soft);
-  border-color: var(--kalotyp-border-strong);
+.iris-annotate-delete:hover:not(:disabled) {
+  background: var(--iris-soft);
+  border-color: var(--iris-border-strong);
 }
 
-.kalotyp-annotate-delete:disabled {
+.iris-annotate-delete:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -441,41 +438,41 @@
 /* Insert-at-centre button. Same control
  * rhythm as the delete button — same height, same border radius —
  * so the row reads as one toolbar to mouse and screen-reader users
- * alike. Disabled state styles match `kalotyp-annotate-delete:disabled`.
+ * alike. Disabled state styles match `iris-annotate-delete:disabled`.
  */
-.kalotyp-annotate-insert {
+.iris-annotate-insert {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: var(--kalotyp-control-height);
+  height: var(--iris-control-height);
   padding: 0 12px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: transparent;
   color: rgb(var(--color-foreground));
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   cursor: pointer;
-  transition: var(--kalotyp-transition);
+  transition: var(--iris-transition);
 }
 
-.kalotyp-annotate-insert svg {
+.iris-annotate-insert svg {
   width: 14px;
   height: 14px;
 }
 
-.kalotyp-annotate-insert:hover:not(:disabled) {
-  background: var(--kalotyp-soft);
-  border-color: var(--kalotyp-border-strong);
+.iris-annotate-insert:hover:not(:disabled) {
+  background: var(--iris-soft);
+  border-color: var(--iris-border-strong);
 }
 
-.kalotyp-annotate-insert:focus-visible {
+.iris-annotate-insert:focus-visible {
   outline: none;
   border-color: rgb(var(--color-foreground));
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-annotate-insert:disabled {
+.iris-annotate-insert:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -486,53 +483,53 @@
  * surfaces feel like one editor — a user who learned to crop with a
  * keyboard transfers the pattern to annotation without retraining.
  */
-.kalotyp-annotate-coords {
+.iris-annotate-coords {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.kalotyp-annotate-coords[hidden] {
+.iris-annotate-coords[hidden] {
   display: none;
 }
 
-.kalotyp-annotate-coords-field {
+.iris-annotate-coords-field {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.kalotyp-annotate-coords-label {
+.iris-annotate-coords-label {
   font-size: 12px;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
   font-weight: 500;
 }
 
-.kalotyp-annotate-coords-input {
+.iris-annotate-coords-input {
   width: 68px;
-  height: var(--kalotyp-control-height);
+  height: var(--iris-control-height);
   padding: 0 10px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   background: rgb(var(--color-background));
   color: rgb(var(--color-foreground));
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.kalotyp-annotate-coords-input:focus-visible {
+.iris-annotate-coords-input:focus-visible {
   outline: none;
   border-color: rgb(var(--color-foreground));
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
   background: rgb(var(--color-background));
 }
 
 /* Icon-only here: the row has to fit one line. The names stay for screen readers and tooltips. */
-.kalotyp-panel-controls .kalotyp-annotate-insert span,
-.kalotyp-panel-controls .kalotyp-annotate-delete span,
-.kalotyp-panel-controls .kalotyp-redact-insert span,
-.kalotyp-panel-controls .kalotyp-redact-delete span {
+.iris-panel-controls .iris-annotate-insert span,
+.iris-panel-controls .iris-annotate-delete span,
+.iris-panel-controls .iris-redact-insert span,
+.iris-panel-controls .iris-redact-delete span {
   display: none;
 }

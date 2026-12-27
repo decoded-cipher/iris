@@ -1,7 +1,7 @@
 import { openDefaultEditor } from './editor.js';
 
 /**
- * Assign Kalotyp's editor to `window.pintura`. Ghost's loader (§5.5,
+ * Assign Iris's editor to `window.pintura`. Ghost's loader (§5.5,
  * §12.2) reads the resolved module value from dynamic `import()` but
  * ignores it — the contract is purely this side effect.
  *

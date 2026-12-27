@@ -3,7 +3,7 @@ import {
   bakeAnnotate,
   initialAnnotateState,
   type UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { createStickerLibrary } from './library.js';
 import { mountStickerUtility } from './mount.js';
 

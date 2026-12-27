@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   resolve: {
     alias: {
-      '@magicpages/kalotyp-core': resolve(__dirname, '../core/src/index.ts'),
+      'inovus-iris-core': resolve(__dirname, '../core/src/index.ts'),
     },
   },
   build: {

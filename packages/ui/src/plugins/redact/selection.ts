@@ -17,7 +17,7 @@ import {
   type Store,
   selectedRedactRegionOf,
   type Viewport,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import type { DragHandlers } from '../annotate/pointer-drag.js';
 import { attachPointerDrag } from '../annotate/pointer-drag.js';
 
@@ -47,7 +47,7 @@ export function buildRedactSelectionLayer(
   for (const direction of ALL_SELECTION_HANDLES) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-redact-handle';
+    button.className = 'iris-redact-handle';
     button.dataset.direction = direction;
     button.setAttribute('aria-label', handleLabel(direction));
     // Same a11y rationale as the annotate plugin: handles are

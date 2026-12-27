@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  document.getElementById('kalotyp-annotate-fonts')?.remove();
+  document.getElementById('iris-annotate-fonts')?.remove();
   vi.restoreAllMocks();
 });
 
@@ -19,7 +19,7 @@ describe('ensureAnnotateFontsLoaded', () => {
   it('injects the Bunny stylesheet link once (idempotent)', () => {
     ensureAnnotateFontsLoaded();
     ensureAnnotateFontsLoaded();
-    const links = document.querySelectorAll('#kalotyp-annotate-fonts');
+    const links = document.querySelectorAll('#iris-annotate-fonts');
     expect(links.length).toBe(1);
     expect((links[0] as HTMLLinkElement).href).toContain('fonts.bunny.net');
   });

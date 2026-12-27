@@ -1,4 +1,4 @@
-import { type Rect, rectImageToDisplay, type Viewport } from '@magicpages/kalotyp-core';
+import { type Rect, rectImageToDisplay, type Viewport } from 'inovus-iris-core';
 
 const MASK_FILL = 'rgba(0, 0, 0, 0.75)';
 // Halo pattern (wide soft-black under, 1px white over) stays readable on any background

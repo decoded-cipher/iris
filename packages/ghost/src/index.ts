@@ -1,4 +1,4 @@
-import '@magicpages/kalotyp-ui/styles.css';
+import 'inovus-iris-ui/styles.css';
 import { openDefaultEditor } from './editor.js';
 import { installGlobal } from './install-global.js';
 

@@ -14,8 +14,8 @@ const FIXTURE = resolve(HERE, 'fixtures/feature.png');
 
 const adminEmail = process.env.GHOST_ADMIN_EMAIL ?? '';
 const adminPassword = process.env.GHOST_ADMIN_PASSWORD ?? '';
-const kalotypJs = process.env.KALOTYP_JS_URL ?? 'http://localhost:5174/kalotyp.js';
-const kalotypCss = process.env.KALOTYP_CSS_URL ?? 'http://localhost:5174/kalotyp.css';
+const irisJs = process.env.IRIS_JS_URL ?? 'http://localhost:5174/iris.js';
+const irisCss = process.env.IRIS_CSS_URL ?? 'http://localhost:5174/iris.css';
 
 const credentialsMissing = !adminEmail || !adminPassword;
 
@@ -27,10 +27,10 @@ test.describe('Ghost integration — crop round-trip', () => {
 
   test.beforeEach(async ({ page }) => {
     await signIn(page, adminEmail, adminPassword);
-    await configureIntegration(page, kalotypJs, kalotypCss);
+    await configureIntegration(page, irisJs, irisCss);
   });
 
-  test('Edit button mounts the Kalotyp shell, crops the image, and uploads the result', async ({
+  test('Edit button mounts the Iris shell, crops the image, and uploads the result', async ({
     page,
   }) => {
     await page.goto('/ghost/#/posts');
@@ -47,9 +47,9 @@ test.describe('Ghost integration — crop round-trip', () => {
 
     await page.getByRole('button', { name: /edit/i }).click();
     await expect(page.locator('.pintura-editor')).toBeVisible();
-    await expect(page.locator('.kalotyp-root[data-env~="landscape"]')).toBeVisible();
+    await expect(page.locator('.iris-root[data-env~="landscape"]')).toBeVisible();
 
-    await dragHandle(page.locator('.kalotyp-handle[data-direction="br"]'), {
+    await dragHandle(page.locator('.iris-handle[data-direction="br"]'), {
       dx: -120,
       dy: -120,
     });
@@ -59,7 +59,7 @@ test.describe('Ghost integration — crop round-trip', () => {
         (response) =>
           response.url().includes('/ghost/api/admin/images/upload') && response.status() === 201,
       ),
-      page.locator('.kalotyp-button-export').click(),
+      page.locator('.iris-button-export').click(),
     ]);
     const editedSize = (await editedUpload.request().postDataBuffer())?.byteLength ?? 0;
     expect(editedSize).toBeLessThan(originalSize);

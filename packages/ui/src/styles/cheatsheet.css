@@ -3,35 +3,35 @@
  * for key tokens.
  */
 
-.kalotyp-nested-overlay--modal .kalotyp-nested-surface.kalotyp-cheatsheet-modal {
+.iris-nested-overlay--modal .iris-nested-surface.iris-cheatsheet-modal {
   min-width: 380px;
   max-width: 520px;
   max-height: 80vh;
   overflow-y: auto;
 }
 
-.kalotyp-cheatsheet-body {
+.iris-cheatsheet-body {
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-.kalotyp-cheatsheet-section {
+.iris-cheatsheet-section {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.kalotyp-cheatsheet-heading {
+.iris-cheatsheet-heading {
   margin: 0;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
 }
 
-.kalotyp-cheatsheet-list {
+.iris-cheatsheet-list {
   margin: 0;
   display: grid;
   grid-template-columns: minmax(140px, auto) 1fr;
@@ -40,7 +40,7 @@
   align-items: baseline;
 }
 
-.kalotyp-cheatsheet-keys {
+.iris-cheatsheet-keys {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
@@ -48,14 +48,14 @@
   gap: 4px;
 }
 
-.kalotyp-cheatsheet-kbd {
+.iris-cheatsheet-kbd {
   display: inline-block;
   min-width: 22px;
   padding: 2px 8px;
-  border: 1px solid var(--kalotyp-border);
+  border: 1px solid var(--iris-border);
   border-bottom-width: 2px;
   border-radius: 4px;
-  background: var(--kalotyp-soft);
+  background: var(--iris-soft);
   color: rgb(var(--color-foreground));
   font: inherit;
   font-size: 11px;
@@ -65,14 +65,14 @@
   text-align: center;
 }
 
-.kalotyp-cheatsheet-plus {
+.iris-cheatsheet-plus {
   font-size: 11px;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
 }
 
-.kalotyp-cheatsheet-description {
+.iris-cheatsheet-description {
   margin: 0;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   color: rgb(var(--color-foreground));
   line-height: 1.4;
 }

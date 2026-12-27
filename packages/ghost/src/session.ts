@@ -19,7 +19,7 @@ import {
   type UtilityHandle,
   type UtilityId,
   type UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import type { ChainEntry } from './flip-placement.js';
 
 export interface PluginSlot<TState extends object> {

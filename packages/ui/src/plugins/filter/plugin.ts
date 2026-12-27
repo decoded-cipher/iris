@@ -3,7 +3,7 @@ import {
   type FinetuneState,
   type SourceImage,
   type UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { mountFilterUtility } from './mount.js';
 
 export interface FilterPluginOptions {

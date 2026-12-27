@@ -1,4 +1,4 @@
-.kalotyp-finetune-panel {
+.iris-finetune-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -7,7 +7,7 @@
   min-width: 0;
 }
 
-.kalotyp-finetune-choices {
+.iris-finetune-choices {
   display: flex;
   justify-content: safe center;
   gap: 4px;
@@ -16,6 +16,6 @@
   scrollbar-width: none;
 }
 
-.kalotyp-finetune-reset {
-  color: var(--kalotyp-muted);
+.iris-finetune-reset {
+  color: var(--iris-muted);
 }

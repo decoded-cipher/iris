@@ -7,7 +7,7 @@
 
 import type { LibrarySticker } from './assets.js';
 
-const STORAGE_KEY_PREFIX = 'kalotyp:stickers:v1';
+const STORAGE_KEY_PREFIX = 'iris:stickers:v1';
 
 /**
  * Character budget for the whole library. `localStorage` stores UTF-16, so

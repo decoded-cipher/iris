@@ -2,9 +2,9 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 const aliasToSource = {
-  '@magicpages/kalotyp-core': resolve(__dirname, '../core/src/index.ts'),
-  '@magicpages/kalotyp-ui/styles.css': resolve(__dirname, '../ui/src/styles/index.css'),
-  '@magicpages/kalotyp-ui': resolve(__dirname, '../ui/src/index.ts'),
+  'inovus-iris-core': resolve(__dirname, '../core/src/index.ts'),
+  'inovus-iris-ui/styles.css': resolve(__dirname, '../ui/src/styles/index.css'),
+  'inovus-iris-ui': resolve(__dirname, '../ui/src/index.ts'),
 };
 
 export default defineConfig({
@@ -23,7 +23,8 @@ export default defineConfig({
       // and reads `window.pintura` from the `installGlobal` side effect, so no
       // UMD global is needed.
       formats: ['es'],
-      fileName: () => 'kalotyp.js',
+      fileName: () => 'iris.js',
+      cssFileName: 'iris',
     },
     // Vite 8 runs on Rolldown; use its native `rolldownOptions` rather than the
     // `rollupOptions` compatibility alias.
@@ -36,7 +37,7 @@ export default defineConfig({
         // Rolldown-native `output.minify` forces a full JS minify. Don't remove
         // it: the gzip diff is small but the raw/parse cost is not.
         minify: true,
-        assetFileNames: (asset) => (asset.name === 'style.css' ? 'kalotyp.css' : '[name][extname]'),
+        assetFileNames: '[name][extname]',
       },
     },
   },

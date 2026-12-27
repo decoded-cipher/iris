@@ -25,7 +25,7 @@ import {
   translateShape,
   type Viewport,
   type ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { buildCoordInputs } from '../annotate/coord-inputs.js';
 import { attachPointerDrag, clientToElement } from '../annotate/pointer-drag.js';
 import { paintImageLayer, paintShapesLayer } from '../annotate/render.js';

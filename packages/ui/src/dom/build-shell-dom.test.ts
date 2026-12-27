@@ -9,7 +9,7 @@ describe('buildShellDom', () => {
 
   it('mounts a layout root with the expected data-env tokens', () => {
     const dom = buildShellDom({ exportLabel: 'Save' });
-    expect(dom.root.classList.contains('kalotyp-root')).toBe(true);
+    expect(dom.root.classList.contains('iris-root')).toBe(true);
     const tokens = (dom.root.getAttribute('data-env') ?? '').split(/\s+/);
     expect(tokens).toContain('landscape');
     expect(tokens).toContain('has-navigation');
@@ -23,26 +23,26 @@ describe('buildShellDom', () => {
 
   it('places the export button + inner span pair inside the export group', () => {
     const dom = buildShellDom({ exportLabel: 'Save and close' });
-    expect(dom.exportButton.classList.contains('kalotyp-button-export')).toBe(true);
-    const inner = dom.exportButton.querySelector('.kalotyp-button-inner');
+    expect(dom.exportButton.classList.contains('iris-button-export')).toBe(true);
+    const inner = dom.exportButton.querySelector('.iris-button-inner');
     expect(inner?.textContent).toBe('Save and close');
   });
 
-  it('emits the layout containers under the kalotyp-root', () => {
+  it('emits the layout containers under the iris-root', () => {
     const dom = buildShellDom({ exportLabel: 'Save' });
-    expect(dom.editor.querySelector('.kalotyp-root > .kalotyp-main')).not.toBeNull();
-    expect(dom.editor.querySelector('.kalotyp-root .kalotyp-stage')).not.toBeNull();
-    expect(dom.editor.querySelector('.kalotyp-root > .kalotyp-nav-tools')).not.toBeNull();
-    expect(dom.editor.querySelector('.kalotyp-util-main')).not.toBeNull();
-    expect(dom.editor.querySelector('.kalotyp-root > .kalotyp-top-bar')).not.toBeNull();
+    expect(dom.editor.querySelector('.iris-root > .iris-main')).not.toBeNull();
+    expect(dom.editor.querySelector('.iris-root .iris-stage')).not.toBeNull();
+    expect(dom.editor.querySelector('.iris-root > .iris-nav-tools')).not.toBeNull();
+    expect(dom.editor.querySelector('.iris-util-main')).not.toBeNull();
+    expect(dom.editor.querySelector('.iris-root > .iris-top-bar')).not.toBeNull();
   });
 
   it('puts the top bar first, then the tool rail, then the image, so Tab follows the layout', () => {
     const dom = buildShellDom({ exportLabel: 'Save' });
     expect(Array.from(dom.root.children).map((el) => el.classList[0])).toEqual([
-      'kalotyp-top-bar',
-      'kalotyp-nav-tools',
-      'kalotyp-main',
+      'iris-top-bar',
+      'iris-nav-tools',
+      'iris-main',
     ]);
     expect(dom.barStart.firstElementChild).toBe(dom.closeButton);
   });
@@ -86,14 +86,12 @@ describe('buildShellDom', () => {
 
   it('pairs the export button with an output-settings caret', () => {
     const dom = buildShellDom({ exportLabel: 'Save and close' });
-    expect(dom.outputSettingsButton.classList.contains('kalotyp-button-output-settings')).toBe(
-      true,
-    );
+    expect(dom.outputSettingsButton.classList.contains('iris-button-output-settings')).toBe(true);
     expect(dom.outputSettingsButton.getAttribute('aria-haspopup')).toBe('dialog');
     expect(dom.outputSettingsButton.getAttribute('aria-expanded')).toBe('false');
     // Both buttons share the same group container so they read as a split button.
     const group = dom.exportButton.parentElement;
-    expect(group?.classList.contains('kalotyp-export-group')).toBe(true);
+    expect(group?.classList.contains('iris-export-group')).toBe(true);
     expect(group?.contains(dom.outputSettingsButton)).toBe(true);
   });
 });

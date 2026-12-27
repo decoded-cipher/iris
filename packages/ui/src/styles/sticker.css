@@ -3,22 +3,22 @@
  * annotate stage styles. */
 
 /* Tall enough for the row that appears with a selection, so the stage keeps its size. */
-.kalotyp-util-main:has(.kalotyp-sticker-panel) {
+.iris-util-main:has(.iris-sticker-panel) {
   min-height: 212px;
   align-items: flex-start;
 }
 
-.kalotyp-sticker-panel {
+.iris-sticker-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
   align-items: center;
   width: 100%;
   min-width: 0;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
 }
 
-.kalotyp-sticker-header {
+.iris-sticker-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -26,48 +26,48 @@
   gap: 8px 12px;
 }
 
-.kalotyp-sticker-set {
+.iris-sticker-set {
   height: 32px;
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
   font: inherit;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
   font-weight: 500;
   cursor: pointer;
-  transition: var(--kalotyp-transition);
+  transition: var(--iris-transition);
 }
 
-.kalotyp-sticker-set:hover {
+.iris-sticker-set:hover {
   color: rgb(var(--color-foreground));
 }
 
-.kalotyp-sticker-set:focus-visible {
+.iris-sticker-set:focus-visible {
   outline: none;
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-sticker-set[aria-pressed="true"] {
-  background: var(--kalotyp-active);
+.iris-sticker-set[aria-pressed="true"] {
+  background: var(--iris-active);
   color: rgb(var(--color-foreground));
 }
 
-.kalotyp-sticker-variant {
+.iris-sticker-variant {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
   font-size: 12px;
   font-weight: 500;
 }
 
-.kalotyp-sticker-variant[hidden] {
+.iris-sticker-variant[hidden] {
   display: none;
 }
 
-.kalotyp-sticker-strip {
+.iris-sticker-strip {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -79,7 +79,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.kalotyp-sticker-tile {
+.iris-sticker-tile {
   flex: 0 0 auto;
   display: inline-flex;
   flex-direction: column;
@@ -89,15 +89,15 @@
   height: 56px;
   min-width: 56px;
   padding: 4px;
-  border: 1px solid var(--kalotyp-border);
-  border-radius: var(--kalotyp-radius);
+  border: 1px solid var(--iris-border);
+  border-radius: var(--iris-radius);
   /* Checkerboard so white and translucent artwork stays visible on any theme. */
   background-color: rgb(120, 120, 124);
   background-image:
-    linear-gradient(45deg, var(--kalotyp-track) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--kalotyp-track) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--kalotyp-track) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--kalotyp-track) 75%);
+    linear-gradient(45deg, var(--iris-track) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--iris-track) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--iris-track) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--iris-track) 75%);
   background-size: 12px 12px;
   background-position:
     0 0,
@@ -107,62 +107,62 @@
   color: rgb(var(--color-foreground));
   font: inherit;
   cursor: pointer;
-  transition: var(--kalotyp-transition);
+  transition: var(--iris-transition);
 }
 
-.kalotyp-sticker-tile:hover:not(:disabled) {
-  border-color: var(--kalotyp-border-strong);
+.iris-sticker-tile:hover:not(:disabled) {
+  border-color: var(--iris-border-strong);
 }
 
-.kalotyp-sticker-tile:focus-visible {
+.iris-sticker-tile:focus-visible {
   outline: none;
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-sticker-tile-art {
+.iris-sticker-tile-art {
   display: flex;
   align-items: center;
   justify-content: center;
   height: 100%;
 }
 
-.kalotyp-sticker-tile img {
+.iris-sticker-tile img {
   display: block;
   max-width: 128px;
   max-height: 100%;
   pointer-events: none;
 }
 
-.kalotyp-sticker-strip[data-set="custom"] .kalotyp-sticker-tile img {
+.iris-sticker-strip[data-set="custom"] .iris-sticker-tile img {
   max-width: 44px;
 }
 
-.kalotyp-sticker-action {
+.iris-sticker-action {
   background: transparent;
   border-style: dashed;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
 }
 
-.kalotyp-sticker-action .kalotyp-sticker-tile-art {
+.iris-sticker-action .iris-sticker-tile-art {
   height: auto;
 }
 
-.kalotyp-sticker-upload:disabled {
+.iris-sticker-upload:disabled {
   opacity: 0.5;
   cursor: progress;
 }
 
-.kalotyp-sticker-tile-label {
+.iris-sticker-tile-label {
   font-size: 11px;
   line-height: 1.2;
 }
 
-.kalotyp-sticker-custom {
+.iris-sticker-custom {
   position: relative;
   flex: 0 0 auto;
 }
 
-.kalotyp-sticker-remove {
+.iris-sticker-remove {
   position: absolute;
   top: -4px;
   right: -4px;
@@ -173,32 +173,32 @@
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1px solid var(--kalotyp-border);
+  border: 1px solid var(--iris-border);
   border-radius: 999px;
   background: rgb(var(--color-background));
   color: rgb(var(--color-foreground));
   cursor: pointer;
 }
 
-.kalotyp-sticker-remove:hover {
-  border-color: var(--kalotyp-border-strong);
+.iris-sticker-remove:hover {
+  border-color: var(--iris-border-strong);
 }
 
-.kalotyp-sticker-remove:focus-visible {
+.iris-sticker-remove:focus-visible {
   outline: none;
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.kalotyp-sticker-hint {
+.iris-sticker-hint {
   margin: 0;
   max-width: 280px;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
   font-size: 12px;
   line-height: 1.4;
 }
 
 /* Upload problems, shown in the panel; screen readers also get them announced. */
-.kalotyp-sticker-notice {
+.iris-sticker-notice {
   margin: 0;
   max-width: 320px;
   color: rgb(var(--color-foreground));
@@ -207,7 +207,7 @@
   text-align: center;
 }
 
-.kalotyp-sticker-selection {
+.iris-sticker-selection {
   display: flex;
   flex-wrap: wrap;
   align-items: end;

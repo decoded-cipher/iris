@@ -3,7 +3,7 @@ import {
   bakeAnnotate,
   initialAnnotateState,
   type UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { mountAnnotateUtility } from './mount.js';
 
 export interface AnnotatePluginOptions {

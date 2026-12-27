@@ -11,7 +11,7 @@ export function buildCropToolbar(handlers: {
   onShape(): void;
 }): CropToolbar {
   const container = document.createElement('div');
-  container.className = 'kalotyp-crop-toolbar';
+  container.className = 'iris-crop-toolbar';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Crop actions');
 
@@ -31,7 +31,7 @@ export function buildCropToolbar(handlers: {
 function action(name: IconName, label: string, onClick: () => void): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'kalotyp-action';
+  button.className = 'iris-action';
   button.innerHTML = `${icon(name)}<span>${label}</span>`;
   button.addEventListener('click', onClick);
   return button;

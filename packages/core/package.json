@@ -1,16 +1,12 @@
 {
-  "name": "@magicpages/kalotyp-core",
+  "name": "inovus-iris-core",
   "version": "0.3.0",
-  "description": "Framework-agnostic editor engine for Kalotyp — an open-source image editor for Ghost CMS.",
+  "description": "Framework-agnostic editor engine for Iris — an open-source image editor for Ghost CMS.",
   "license": "MIT",
-  "author": "Jannis Fedoruk-Betschki <jannis@magicpages.co>",
-  "homepage": "https://github.com/magicpages/kalotyp#readme",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/magicpages/kalotyp.git",
-    "directory": "packages/core"
-  },
-  "bugs": "https://github.com/magicpages/kalotyp/issues",
+  "author": "Inovus Labs",
+  "contributors": [
+    "Jannis Fedoruk-Betschki <jannis@magicpages.co>"
+  ],
   "keywords": [
     "ghost",
     "image-editor",

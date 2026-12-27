@@ -11,14 +11,14 @@ export function buildChoiceRow<T extends string>(options: {
   onSelect(id: T): void;
 }): ChoiceRow<T> {
   const container = document.createElement('div');
-  container.className = 'kalotyp-choice-row';
+  container.className = 'iris-choice-row';
   container.setAttribute('role', 'radiogroup');
   container.setAttribute('aria-label', options.label);
   const buttons = new Map<T, HTMLButtonElement>();
   for (const { id, label } of options.choices) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-choice';
+    button.className = 'iris-choice';
     button.dataset.choice = id;
     button.setAttribute('role', 'radio');
     button.textContent = label;

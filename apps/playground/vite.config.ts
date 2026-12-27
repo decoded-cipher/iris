@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 const distDir = resolve(__dirname, '../../packages/ghost/dist');
 
 /**
- * Serve `/kalotyp.js` and `/kalotyp.css` directly from
+ * Serve `/iris.js` and `/iris.css` directly from
  * `packages/ghost/dist` without Vite's import transform. Matches how Ghost
  * loads the bundle in production: dynamic `import()` of a static asset
  * served as plain JS, no module rewriting in the middle.
@@ -14,21 +14,21 @@ const distDir = resolve(__dirname, '../../packages/ghost/dist');
  * out of `publicDir` and rejects them — breaking the playground's Ghost-
  * shaped loader path.
  */
-function serveKalotypBundle(): Plugin {
+function serveIrisBundle(): Plugin {
   return {
-    name: 'kalotyp-serve-bundle',
+    name: 'iris-serve-bundle',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = req.url ?? '';
-        const match = url.match(/^\/kalotyp\.(js|css)(?:\?.*)?$/);
+        const match = url.match(/^\/iris\.(js|css)(?:\?.*)?$/);
         if (!match) return next();
         const ext = match[1];
-        const filePath = resolve(distDir, `kalotyp.${ext}`);
+        const filePath = resolve(distDir, `iris.${ext}`);
         try {
           await stat(filePath);
         } catch {
           res.statusCode = 404;
-          res.end('Not built yet — run `pnpm --filter @magicpages/kalotyp build`.');
+          res.end('Not built yet — run `pnpm --filter inovus-iris build`.');
           return;
         }
         const buf = await readFile(filePath);
@@ -45,7 +45,7 @@ function serveKalotypBundle(): Plugin {
 
 export default defineConfig({
   root: __dirname,
-  plugins: [serveKalotypBundle()],
+  plugins: [serveIrisBundle()],
   build: {
     target: 'es2022',
   },

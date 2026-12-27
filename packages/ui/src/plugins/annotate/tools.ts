@@ -33,7 +33,7 @@ import {
   type Shape,
   type Store,
   selectShape,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import type { DragHandlers } from './pointer-drag.js';
 
 /**

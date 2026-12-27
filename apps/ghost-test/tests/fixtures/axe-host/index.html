@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Kalotyp axe-core host</title>
-    <link rel="stylesheet" href="http://localhost:5174/kalotyp.css" />
+    <title>Iris axe-core host</title>
+    <link rel="stylesheet" href="http://localhost:5174/iris.css" />
     <style>
       body { margin: 0; min-height: 100vh; background: #fafafa; color: #18181b; font: 16px/1.5 system-ui, -apple-system, sans-serif; }
       main { max-width: 720px; margin: 0 auto; padding: 48px 24px; }
@@ -12,14 +12,14 @@
   </head>
   <body>
     <main>
-      <h1>Kalotyp accessibility host</h1>
-      <p>This page exists for the axe-core CI gate. It loads the same Kalotyp bundle Ghost loads, then exposes <code>window.openEditor()</code> so the spec can drive the editor through every plugin's panel and run axe-core on each surface.</p>
+      <h1>Iris accessibility host</h1>
+      <p>This page exists for the axe-core CI gate. It loads the same Iris bundle Ghost loads, then exposes <code>window.openEditor()</code> so the spec can drive the editor through every plugin's panel and run axe-core on each surface.</p>
       <button id="open" type="button">Open editor</button>
     </main>
     <script type="module">
       // Match the Ghost loader: dynamic import() of the UMD bundle. The
       // side-effect branch sets window.pintura.
-      const url = `${location.origin.replace(':5175', ':5174')}/kalotyp.js`;
+      const url = `${location.origin.replace(':5175', ':5174')}/iris.js`;
       await import(/* @vite-ignore */ url);
       // A 1×1 transparent PNG embedded as a data URL — small enough
       // to load instantly and free of network flakiness in CI.

@@ -1,8 +1,8 @@
 {
-  "name": "@magicpages/kalotyp-playground",
+  "name": "inovus-iris-playground",
   "version": "0.0.0",
   "private": true,
-  "description": "Standalone harness for Kalotyp's Ghost adapter — no Ghost required.",
+  "description": "Standalone harness for Iris's Ghost adapter — no Ghost required.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@magicpages/kalotyp": "workspace:*"
+    "inovus-iris": "workspace:*"
   },
   "devDependencies": {
     "typescript": "6.0.3",

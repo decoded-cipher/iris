@@ -25,9 +25,9 @@
  * per-origin budget.
  */
 
-import type { OutputMimeChoice } from '@magicpages/kalotyp-core';
+import type { OutputMimeChoice } from 'inovus-iris-core';
 
-export interface KalotypPreferences {
+export interface IrisPreferences {
   readonly outputMimeChoice: OutputMimeChoice;
   readonly outputQuality: number;
   /**
@@ -46,7 +46,7 @@ export interface KalotypPreferences {
   readonly lastFrameColor: string;
 }
 
-export const DEFAULT_PREFERENCES: KalotypPreferences = {
+export const DEFAULT_PREFERENCES: IrisPreferences = {
   outputMimeChoice: 'auto',
   outputQuality: 0.85,
   outputStripMetadata: true,
@@ -66,7 +66,7 @@ export const DEFAULT_PREFERENCES: KalotypPreferences = {
  * parse and fall back to defaults rather than producing an
  * ambiguous mix of fields.
  */
-const STORAGE_KEY_PREFIX = 'kalotyp:prefs:v1';
+const STORAGE_KEY_PREFIX = 'iris:prefs:v1';
 
 /**
  * Derive a stable per-site scope identifier from the `src` option
@@ -111,12 +111,12 @@ function storageKey(siteScope: string): string {
  * editor. Any read error (no storage, quota, parse failure) returns
  * the defaults — preferences are best-effort.
  */
-export function loadPreferences(siteScope: string): KalotypPreferences {
+export function loadPreferences(siteScope: string): IrisPreferences {
   try {
     if (typeof localStorage === 'undefined') return DEFAULT_PREFERENCES;
     const raw = localStorage.getItem(storageKey(siteScope));
     if (!raw) return DEFAULT_PREFERENCES;
-    const parsed = JSON.parse(raw) as Partial<KalotypPreferences>;
+    const parsed = JSON.parse(raw) as Partial<IrisPreferences>;
     return mergeWithDefaults(parsed);
   } catch {
     return DEFAULT_PREFERENCES;
@@ -129,7 +129,7 @@ export function loadPreferences(siteScope: string): KalotypPreferences {
  * crashes the editor. Validation happens here too — any non-finite
  * or out-of-range value is replaced with the default before write.
  */
-export function savePreferences(siteScope: string, prefs: KalotypPreferences): void {
+export function savePreferences(siteScope: string, prefs: IrisPreferences): void {
   try {
     if (typeof localStorage === 'undefined') return;
     const sanitised = mergeWithDefaults(prefs);
@@ -139,7 +139,7 @@ export function savePreferences(siteScope: string, prefs: KalotypPreferences): v
   }
 }
 
-function mergeWithDefaults(partial: Partial<KalotypPreferences>): KalotypPreferences {
+function mergeWithDefaults(partial: Partial<IrisPreferences>): IrisPreferences {
   const outputMimeChoice = isOutputMimeChoice(partial.outputMimeChoice)
     ? partial.outputMimeChoice
     : DEFAULT_PREFERENCES.outputMimeChoice;

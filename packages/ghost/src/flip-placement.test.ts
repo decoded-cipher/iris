@@ -5,7 +5,7 @@ import type {
   Shape,
   SourceImage,
   StickerShape,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { describe, expect, it, vi } from 'vitest';
 import {
   type ChainEntry,

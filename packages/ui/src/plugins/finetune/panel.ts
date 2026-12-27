@@ -6,7 +6,7 @@ import {
   type FinetuneKey,
   type FinetuneState,
   isFinetuneNoOp,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { buildChoiceRow } from '../../dom/build-choice-row.js';
 import { buildDial, type Dial } from '../../dom/build-dial.js';
 
@@ -26,7 +26,7 @@ export function buildFinetunePanel(options: {
   onResetAll(): void;
 }): FinetunePanel {
   const container = document.createElement('div');
-  container.className = 'kalotyp-finetune-panel';
+  container.className = 'iris-finetune-panel';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Finetune adjustments');
 
@@ -55,13 +55,13 @@ export function buildFinetunePanel(options: {
   });
   const resetButton = document.createElement('button');
   resetButton.type = 'button';
-  resetButton.className = 'kalotyp-choice kalotyp-finetune-reset';
+  resetButton.className = 'iris-choice iris-finetune-reset';
   resetButton.textContent = 'Reset';
   resetButton.title = 'Set every adjustment to 0';
   resetButton.addEventListener('click', options.onResetAll);
 
   const row = document.createElement('div');
-  row.className = 'kalotyp-finetune-choices';
+  row.className = 'iris-finetune-choices';
   row.append(choices.container, resetButton);
   container.appendChild(row);
 

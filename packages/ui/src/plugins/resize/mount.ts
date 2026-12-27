@@ -10,7 +10,7 @@ import {
   setPercent,
   setWidthPx,
   type ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import {
   buildPreviewCanvas,
   paintPreview,
@@ -148,7 +148,7 @@ interface ResizePanel {
 
 function buildResizePanel(options: ResizePanelOptions): ResizePanel {
   const container = document.createElement('div');
-  container.className = 'kalotyp-resize-panel';
+  container.className = 'iris-resize-panel';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Resize');
 
@@ -185,7 +185,7 @@ function buildResizePanel(options: ResizePanelOptions): ResizePanel {
   // icon centred; aria-pressed carries the state.
   const lockButton = document.createElement('button');
   lockButton.type = 'button';
-  lockButton.className = 'kalotyp-resize-lock';
+  lockButton.className = 'iris-resize-lock';
   lockButton.setAttribute('aria-pressed', 'true');
   lockButton.setAttribute('aria-label', 'Lock aspect ratio');
   lockButton.title = 'Lock aspect ratio';
@@ -196,7 +196,7 @@ function buildResizePanel(options: ResizePanelOptions): ResizePanel {
   });
 
   const summary = document.createElement('span');
-  summary.className = 'kalotyp-resize-summary';
+  summary.className = 'iris-resize-summary';
   summary.setAttribute('aria-live', 'polite');
   // Helper text moved to a `title` on the panel — surfacing the
   // 8000px cap via tooltip rather than a permanent caption keeps the
@@ -210,13 +210,13 @@ function buildResizePanel(options: ResizePanelOptions): ResizePanel {
   // button between the two inputs it relates, matching every
   // desktop editor's Image Size dialog.
   const dimsRow = document.createElement('div');
-  dimsRow.className = 'kalotyp-resize-row kalotyp-resize-dims';
+  dimsRow.className = 'iris-resize-row iris-resize-dims';
   dimsRow.appendChild(widthInput.wrapper);
   dimsRow.appendChild(lockButton);
   dimsRow.appendChild(heightInput.wrapper);
 
   const scaleRow = document.createElement('div');
-  scaleRow.className = 'kalotyp-resize-row';
+  scaleRow.className = 'iris-resize-row';
   scaleRow.appendChild(percentInput.wrapper);
   scaleRow.appendChild(summary);
 
@@ -247,15 +247,15 @@ function makeNumberInput(options: NumberInputOptions): {
   input: HTMLInputElement;
 } {
   const wrapper = document.createElement('label');
-  wrapper.className = 'kalotyp-resize-field';
+  wrapper.className = 'iris-resize-field';
 
   const labelSpan = document.createElement('span');
-  labelSpan.className = 'kalotyp-resize-field-label';
+  labelSpan.className = 'iris-resize-field-label';
   labelSpan.textContent = options.label;
 
   const input = document.createElement('input');
   input.type = 'number';
-  input.className = 'kalotyp-resize-input';
+  input.className = 'iris-resize-input';
   input.min = String(options.min);
   input.max = String(options.max);
   input.step = String(options.step);

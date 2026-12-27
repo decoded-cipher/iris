@@ -8,7 +8,7 @@ import {
   type SourceImage,
   type Store,
   type ViewportController,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { buildPreviewCanvas, previewViewportFor } from '../../canvas/preview-canvas.js';
 import { buildFinetunePreviewPipeline } from '../finetune/preview.js';
 import { buildThumbnailCache, computeThumbnailDims, type ThumbnailCache } from './thumbnails.js';
@@ -156,13 +156,13 @@ interface FilterStrip {
 
 function buildFilterStrip(options: FilterStripOptions): FilterStrip {
   const container = document.createElement('div');
-  container.className = 'kalotyp-filter-panel';
+  container.className = 'iris-filter-panel';
   // Radiogroup, not tablist: presets are mutually-exclusive state, not panel switchers.
   container.setAttribute('role', 'radiogroup');
   container.setAttribute('aria-label', 'Filter presets');
 
   const list = document.createElement('div');
-  list.className = 'kalotyp-filter-strip';
+  list.className = 'iris-filter-strip';
   container.appendChild(list);
 
   const buttons = new Map<FilterPresetId, HTMLButtonElement>();
@@ -170,7 +170,7 @@ function buildFilterStrip(options: FilterStripOptions): FilterStrip {
   for (const preset of options.presets) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'kalotyp-filter-thumb';
+    button.className = 'iris-filter-thumb';
     button.dataset.presetId = preset.id;
     button.setAttribute('role', 'radio');
     button.setAttribute('aria-checked', 'false');
@@ -178,22 +178,22 @@ function buildFilterStrip(options: FilterStripOptions): FilterStrip {
     button.title = preset.label;
 
     const thumbWrap = document.createElement('span');
-    thumbWrap.className = 'kalotyp-filter-thumb-image';
+    thumbWrap.className = 'iris-filter-thumb-image';
     thumbWrap.style.width = `${options.dims.width}px`;
     thumbWrap.style.height = `${options.dims.height}px`;
     const canvas = options.thumbnailCache.get(preset);
-    canvas.classList.add('kalotyp-filter-thumb-canvas');
+    canvas.classList.add('iris-filter-thumb-canvas');
     thumbWrap.appendChild(canvas);
 
     // Active-state checkmark (avoids color-only signalling). aria-hidden: aria-checked is the state carrier.
     const activeBadge = document.createElement('span');
-    activeBadge.className = 'kalotyp-filter-thumb-check';
+    activeBadge.className = 'iris-filter-thumb-check';
     activeBadge.setAttribute('aria-hidden', 'true');
     activeBadge.innerHTML = '✓';
     thumbWrap.appendChild(activeBadge);
 
     const labelEl = document.createElement('span');
-    labelEl.className = 'kalotyp-filter-thumb-label';
+    labelEl.className = 'iris-filter-thumb-label';
     labelEl.textContent = preset.label;
 
     button.appendChild(thumbWrap);
@@ -210,7 +210,7 @@ function buildFilterStrip(options: FilterStripOptions): FilterStrip {
       for (const [presetId, button] of buttons) {
         const isActive = presetId === id;
         button.setAttribute('aria-checked', isActive ? 'true' : 'false');
-        button.classList.toggle('kalotyp-filter-thumb--active', isActive);
+        button.classList.toggle('iris-filter-thumb--active', isActive);
       }
     },
   };

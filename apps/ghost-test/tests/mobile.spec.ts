@@ -17,8 +17,8 @@ const FIXTURE = resolve(HERE, 'fixtures/feature.png');
 
 const adminEmail = process.env.GHOST_ADMIN_EMAIL ?? '';
 const adminPassword = process.env.GHOST_ADMIN_PASSWORD ?? '';
-const kalotypJs = process.env.KALOTYP_JS_URL ?? 'http://localhost:5174/kalotyp.js';
-const kalotypCss = process.env.KALOTYP_CSS_URL ?? 'http://localhost:5174/kalotyp.css';
+const irisJs = process.env.IRIS_JS_URL ?? 'http://localhost:5174/iris.js';
+const irisCss = process.env.IRIS_CSS_URL ?? 'http://localhost:5174/iris.css';
 
 const credentialsMissing = !adminEmail || !adminPassword;
 
@@ -35,7 +35,7 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
 
   test.beforeEach(async ({ page }) => {
     await signIn(page, adminEmail, adminPassword);
-    await configureIntegration(page, kalotypJs, kalotypCss);
+    await configureIntegration(page, irisJs, irisCss);
   });
 
   test('Editor opens at phone viewport, all seven utility tabs reachable, touch-driven crop saves', async ({
@@ -66,13 +66,13 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
 
     // The nav scrolls horizontally on narrow viewports; all buttons
     // are in the DOM regardless of visibility.
-    const tabs = page.locator('.kalotyp-util-nav-button');
+    const tabs = page.locator('.iris-util-nav-button');
     await expect(tabs).toHaveCount(7);
 
     // `scrollIntoViewIfNeeded` before tap mirrors the runtime behaviour:
     // a user scrolls the strip to reach an off-screen tab.
     for (const id of ['rotate', 'flip', 'filter', 'finetune', 'annotate', 'resize', 'crop']) {
-      const tab = page.locator(`.kalotyp-util-nav-button[data-utility-id="${id}"]`);
+      const tab = page.locator(`.iris-util-nav-button[data-utility-id="${id}"]`);
       await tab.scrollIntoViewIfNeeded();
       await tab.tap();
       await expect(tab).toHaveAttribute('aria-selected', 'true');
@@ -81,16 +81,16 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
     // `mouse.down()` doesn't fire Pointer Events with
     // `pointerType: 'touch'`, so the corner-handle drag is dispatched
     // via raw PointerEvents (see `touchDragWithin` below).
-    const handle = page.locator('.kalotyp-handle[data-direction="br"]');
+    const handle = page.locator('.iris-handle[data-direction="br"]');
     const box = await handle.boundingBox();
     if (!box) throw new Error('br handle has no bounding box');
-    await touchDragWithin(page, '.kalotyp-stage-container', {
+    await touchDragWithin(page, '.iris-stage-container', {
       from: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
       delta: { dx: -60, dy: -60 },
     });
 
     // Save and close — touch the export button.
-    const exportButton = page.locator('.kalotyp-button-export');
+    const exportButton = page.locator('.iris-button-export');
     await exportButton.scrollIntoViewIfNeeded();
     const [editedUpload] = await Promise.all([
       page.waitForResponse(
@@ -120,7 +120,7 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
     await page.getByRole('button', { name: /edit/i }).tap();
     await expect(page.locator('.pintura-editor')).toBeVisible();
 
-    await expect(page.locator('.kalotyp-handle[data-direction="br"]')).toBeVisible();
+    await expect(page.locator('.iris-handle[data-direction="br"]')).toBeVisible();
 
     // Read an element's effective hit-area, including any `::before`
     // pseudo-element extension. Negative inset values mean the
@@ -141,18 +141,18 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
         };
       }, selector);
 
-    const closeArea = await hitArea('.kalotyp-button-close');
+    const closeArea = await hitArea('.iris-button-close');
     expect(closeArea.width, 'close button hit width').toBeGreaterThanOrEqual(44);
     expect(closeArea.height, 'close button hit height').toBeGreaterThanOrEqual(44);
 
-    const cornerArea = await hitArea('.kalotyp-handle[data-direction="br"]');
+    const cornerArea = await hitArea('.iris-handle[data-direction="br"]');
     expect(cornerArea.width, 'corner manipulator hit width').toBeGreaterThanOrEqual(44);
     expect(cornerArea.height, 'corner manipulator hit height').toBeGreaterThanOrEqual(44);
 
     // Sliders use a 44px direct height (no ::before).
-    await page.locator('.kalotyp-util-nav-button[data-utility-id="rotate"]').tap();
-    await expect(page.locator('.kalotyp-rotate-slider')).toBeVisible();
-    const sliderBox = await page.locator('.kalotyp-rotate-slider').boundingBox();
+    await page.locator('.iris-util-nav-button[data-utility-id="rotate"]').tap();
+    await expect(page.locator('.iris-rotate-slider')).toBeVisible();
+    const sliderBox = await page.locator('.iris-rotate-slider').boundingBox();
     expect(sliderBox).toBeTruthy();
     expect(sliderBox?.height ?? 0, 'rotate slider height').toBeGreaterThanOrEqual(44);
   });
@@ -175,8 +175,8 @@ async function touchDragWithin(
       const el = document.elementFromPoint(from.x, from.y) as HTMLElement | null;
       // If elementFromPoint lands on a hit-area extension or sibling,
       // fall back to the host and let setPointerCapture stretch from there.
-      const target = el?.closest('.kalotyp-handle')
-        ? (el.closest('.kalotyp-handle') as HTMLElement)
+      const target = el?.closest('.iris-handle')
+        ? (el.closest('.iris-handle') as HTMLElement)
         : (document.querySelector(host) as HTMLElement);
       if (!target) return;
       const dispatch = (type: string, x: number, y: number): void => {

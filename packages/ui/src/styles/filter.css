@@ -1,14 +1,14 @@
-.kalotyp-filter-panel {
+.iris-filter-panel {
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: 100%;
   max-width: 100%;
   margin: 0 auto;
-  font-size: var(--kalotyp-text-size);
+  font-size: var(--iris-text-size);
 }
 
-.kalotyp-filter-strip {
+.iris-filter-strip {
   display: flex;
   gap: 12px;
   padding: 4px 16px;
@@ -23,12 +23,12 @@
 }
 
 @media (min-width: 720px) {
-  .kalotyp-filter-strip {
+  .iris-filter-strip {
     justify-content: center;
   }
 }
 
-.kalotyp-filter-thumb {
+.iris-filter-thumb {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -40,41 +40,41 @@
   cursor: pointer;
   font: inherit;
   color: rgb(var(--color-foreground));
-  border-radius: var(--kalotyp-radius);
-  transition: var(--kalotyp-transition);
+  border-radius: var(--iris-radius);
+  transition: var(--iris-transition);
 }
 
-.kalotyp-filter-thumb:hover {
-  background: var(--kalotyp-soft);
+.iris-filter-thumb:hover {
+  background: var(--iris-soft);
 }
 
-.kalotyp-filter-thumb:focus-visible {
+.iris-filter-thumb:focus-visible {
   outline: none;
-  box-shadow: var(--kalotyp-focus-shadow);
+  box-shadow: var(--iris-focus-shadow);
 }
 
 /* The thumbnail image wrapper has the canvas inside it. The wrapper
  * is the bordered/highlighted element so the selection ring sits
  * around the *image*, not around the whole button (label + image). */
-.kalotyp-filter-thumb-image {
+.iris-filter-thumb-image {
   display: block;
   border: 2px solid transparent;
-  border-radius: var(--kalotyp-radius);
+  border-radius: var(--iris-radius);
   overflow: hidden;
-  background: var(--kalotyp-track);
+  background: var(--iris-track);
   line-height: 0;
-  transition: var(--kalotyp-transition);
+  transition: var(--iris-transition);
 }
 
-.kalotyp-filter-thumb-canvas {
+.iris-filter-thumb-canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.kalotyp-filter-thumb-label {
+.iris-filter-thumb-label {
   font-size: 12px;
-  color: var(--kalotyp-muted);
+  color: var(--iris-muted);
   text-align: center;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -83,12 +83,12 @@
   min-height: 14px;
 }
 
-.kalotyp-filter-thumb--active .kalotyp-filter-thumb-image {
+.iris-filter-thumb--active .iris-filter-thumb-image {
   border-color: rgb(var(--color-foreground));
   box-shadow: 0 0 0 3px rgba(var(--color-foreground), 0.18);
 }
 
-.kalotyp-filter-thumb--active .kalotyp-filter-thumb-label {
+.iris-filter-thumb--active .iris-filter-thumb-label {
   color: rgb(var(--color-foreground));
   font-weight: 600;
 }
@@ -97,7 +97,7 @@
  * rule: every "selected" affordance pairs the colour change with a
  * structural marker (a checkmark in a high-contrast pill). Hidden by
  * default; shown when the parent thumb is the active preset. */
-.kalotyp-filter-thumb-check {
+.iris-filter-thumb-check {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -115,10 +115,10 @@
   pointer-events: none;
 }
 
-.kalotyp-filter-thumb-image {
+.iris-filter-thumb-image {
   position: relative;
 }
 
-.kalotyp-filter-thumb--active .kalotyp-filter-thumb-check {
+.iris-filter-thumb--active .iris-filter-thumb-check {
   display: inline-flex;
 }

@@ -89,7 +89,7 @@ export function createStickerLibrary(siteScope: string): StickerLibrary {
         ? { status: 'saved', message: `${sticker.label} added to your stickers.` }
         : {
             status: 'session',
-            message: `${sticker.label} added for this session. Your browser didn't let Kalotyp save it for next time.`,
+            message: `${sticker.label} added for this session. Your browser didn't let Iris save it for next time.`,
           };
     },
     remove(sticker) {
@@ -113,7 +113,7 @@ export function createStickerLibrary(siteScope: string): StickerLibrary {
       notify();
       return {
         status: 'session',
-        message: `${sticker.label} removed for this session. Your browser didn't let Kalotyp save the change, so it will be back next time.`,
+        message: `${sticker.label} removed for this session. Your browser didn't let Iris save the change, so it will be back next time.`,
       };
     },
     subscribe(listener) {

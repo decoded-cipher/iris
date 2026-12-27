@@ -15,8 +15,8 @@ const FIXTURE = resolve(HERE, 'fixtures/feature.png');
 
 const adminEmail = process.env.GHOST_ADMIN_EMAIL ?? '';
 const adminPassword = process.env.GHOST_ADMIN_PASSWORD ?? '';
-const kalotypJs = process.env.KALOTYP_JS_URL ?? 'http://localhost:5174/kalotyp.js';
-const kalotypCss = process.env.KALOTYP_CSS_URL ?? 'http://localhost:5174/kalotyp.css';
+const irisJs = process.env.IRIS_JS_URL ?? 'http://localhost:5174/iris.js';
+const irisCss = process.env.IRIS_CSS_URL ?? 'http://localhost:5174/iris.css';
 
 const credentialsMissing = !adminEmail || !adminPassword;
 
@@ -28,7 +28,7 @@ test.describe('Ghost integration — finetune', () => {
 
   test.beforeEach(async ({ page }) => {
     await signIn(page, adminEmail, adminPassword);
-    await configureIntegration(page, kalotypJs, kalotypCss);
+    await configureIntegration(page, irisJs, irisCss);
   });
 
   test('saturation -100 + brightness +60 → upload is grayscale and brighter', async ({ page }) => {
@@ -50,8 +50,8 @@ test.describe('Ghost integration — finetune', () => {
     await page.getByRole('button', { name: /edit/i }).click();
     await expect(page.locator('.pintura-editor')).toBeVisible();
 
-    await page.locator('.kalotyp-util-nav-button[data-utility-id="finetune"]').click();
-    await expect(page.locator('.kalotyp-finetune-panel')).toBeVisible();
+    await page.locator('.iris-util-nav-button[data-utility-id="finetune"]').click();
+    await expect(page.locator('.iris-finetune-panel')).toBeVisible();
 
     // Programmatic value changes don't fire synthetic input events in
     // headless browsers, so both `input` (live preview) and `change`
@@ -59,9 +59,9 @@ test.describe('Ghost integration — finetune', () => {
     await page.evaluate(() => {
       const setSlider = (key: string, value: number) => {
         const row = document.querySelector(
-          `.kalotyp-finetune-row[data-adjustment="${key}"]`,
+          `.iris-finetune-row[data-adjustment="${key}"]`,
         ) as HTMLElement | null;
-        const slider = row?.querySelector('.kalotyp-finetune-slider') as HTMLInputElement | null;
+        const slider = row?.querySelector('.iris-finetune-slider') as HTMLInputElement | null;
         if (!slider) throw new Error(`slider for ${key} not found`);
         slider.value = String(value);
         slider.dispatchEvent(new Event('input', { bubbles: true }));
@@ -76,7 +76,7 @@ test.describe('Ghost integration — finetune', () => {
         (response) =>
           response.url().includes('/ghost/api/admin/images/upload') && response.status() === 201,
       ),
-      page.locator('.kalotyp-button-export').click(),
+      page.locator('.iris-button-export').click(),
     ]);
 
     await expect(page.locator('.pintura-editor')).toHaveCount(0);

@@ -3,7 +3,7 @@ import {
   type FinetuneState,
   initialFinetuneState,
   type UtilityPlugin,
-} from '@magicpages/kalotyp-core';
+} from 'inovus-iris-core';
 import { mountFinetuneUtility } from './mount.js';
 
 export interface FinetunePluginOptions {
