@@ -7,6 +7,13 @@
   "contributors": [
     "Jannis Fedoruk-Betschki <jannis@magicpages.co>"
   ],
+  "homepage": "https://github.com/decoded-cipher/iris#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/decoded-cipher/iris.git",
+    "directory": "packages/core"
+  },
+  "bugs": "https://github.com/decoded-cipher/iris/issues",
   "keywords": [
     "ghost",
     "image-editor",
