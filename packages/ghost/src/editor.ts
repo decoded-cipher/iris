@@ -562,6 +562,7 @@ export function openDefaultEditor(
         output: outputStore.get(),
         ...(session.sourceName ? { sourceName: session.sourceName } : {}),
         ...(session.sourceFile ? { sourceBlob: session.sourceFile } : {}),
+        hideSourceName: pending.chain.some((entry) => entry.id === 'redact'),
       };
       const file = await dependencies.encodeSourceImage(pending.image, encodeOptions);
       bus.emit('process', { dest: file });
