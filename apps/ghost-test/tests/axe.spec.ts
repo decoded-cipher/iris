@@ -12,7 +12,11 @@ const AXE_BUILDER_OPTIONS = {
   wcagTags: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] as const,
 };
 
-test.use({ baseURL: 'http://localhost:5175' });
+// Without motion, so contrast is measured on the settled page and not mid-fade.
+test.use({
+  baseURL: 'http://localhost:5175',
+  contextOptions: { reducedMotion: 'reduce' },
+});
 
 async function openEditor(page: Page): Promise<void> {
   await page.goto('/');
@@ -54,6 +58,29 @@ const PLUGIN_TABS = [
 ] as const;
 
 test.describe('axe-core: every editor surface', () => {
+  test('annotate panel with an arrow selected', async ({ page }) => {
+    await openEditor(page);
+    await page.locator('.iris-util-nav-button[data-utility-id="annotate"]').click();
+    await page.locator('.iris-annotate-tool[data-tool="arrow"]').click();
+    await page.locator('.iris-annotate-insert').click();
+    await expect(page.locator('.iris-shape-toolbar')).toBeVisible();
+    await runAxe(page, 'annotate panel with an arrow selected');
+  });
+
+  test('colour and position popovers', async ({ page }) => {
+    await openEditor(page);
+    await page.locator('.iris-util-nav-button[data-utility-id="annotate"]').click();
+    await page.locator('.iris-annotate-tool[data-tool="rect"]').click();
+    await page.locator('.iris-color-button').click();
+    await expect(page.locator('.iris-color-popover')).toBeVisible();
+    await runAxe(page, 'colour popover');
+    await page.keyboard.press('Escape');
+    await page.locator('.iris-annotate-insert').click();
+    await page.getByRole('button', { name: 'Position and size' }).click();
+    await expect(page.locator('.iris-position-popover')).toBeVisible();
+    await runAxe(page, 'position popover');
+  });
+
   test('crop shape popover', async ({ page }) => {
     await openEditor(page);
     await page.getByRole('button', { name: 'Crop shape' }).click();

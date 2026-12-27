@@ -90,6 +90,7 @@ test('keyboard-only: open → crop → finetune → redact → annotate → fram
   await page.keyboard.type('250');
   await page.keyboard.press('Tab');
   await expect(widthInput).toHaveValue('250');
+  await page.keyboard.press('Escape');
 
   // ----- Switch to Annotate. -----
   await page.locator('.iris-util-nav-button[data-utility-id="redact"]').focus();
@@ -98,11 +99,17 @@ test('keyboard-only: open → crop → finetune → redact → annotate → fram
   await expect(page.locator('.iris-annotate-panel')).toBeVisible();
 
   // Set a colour via the hex input (keyboard-accessible alternative).
+  await page.locator('.iris-annotate-tool[data-tool="rect"]').focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: /^Colour/ }).focus();
+  await page.keyboard.press('Enter');
   await page.locator('.iris-annotate-hex').focus();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('#ff3300');
   await page.keyboard.press('Tab');
   await expect(page.locator('.iris-annotate-hex')).toHaveValue('#ff3300');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.iris-color-popover')).toHaveCount(0);
 
   // Keyboard-driven annotation placement: select tool → Insert →
   // type into a coordinate input → verify value persists.
@@ -121,6 +128,7 @@ test('keyboard-only: open → crop → finetune → redact → annotate → fram
     await page.keyboard.type('120');
     await page.keyboard.press('Tab');
     await expect(inputs.first()).toHaveValue('120');
+    await page.keyboard.press('Escape');
   }
 
   // Text path: Insert opens the inline editor (a transparent <textarea>);

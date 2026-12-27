@@ -2,10 +2,12 @@
 
 ## Run without Ghost
 
-These use the page in `tests/fixtures/axe-host`. The first two also run on GitHub.
+These use the page in `tests/fixtures/axe-host`. All but the last also run on GitHub.
 
 - `axe.spec.ts`: accessibility of every tool, on desktop and phone sizes
 - `keyboard-only.spec.ts`: a full edit and save with only a keyboard
+- `drawing-tools.spec.ts`: drawing, erasing, undo and flip, checked in the saved picture
+- `motion.spec.ts`: the picture glides between tools, and stays still under reduced motion
 - `crop-svg.spec.ts`: cropping an SVG
 
 ```bash
