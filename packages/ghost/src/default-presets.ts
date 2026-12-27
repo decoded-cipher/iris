@@ -1,8 +1,8 @@
 import type { CropPreset } from './contract.js';
 
 /**
- * The 12-entry preset list Ghost always passes (`docs/ghost-contract.md`
- * §3). Used as a fallback when a non-Ghost caller invokes our API without
+ * The 12-entry preset list Ghost always passes (see
+ * `docs/ghost-contract.md`). Used as a fallback when a non-Ghost caller invokes our API without
  * supplying `cropSelectPresetOptions`. Order and labels match Ghost's
  * source verbatim.
  */

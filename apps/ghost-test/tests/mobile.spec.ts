@@ -110,7 +110,7 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
     ]);
     expect(editedUpload.status()).toBe(201);
 
-    // Editor cleans up after `process` fires (contract §8.2).
+    // Editor cleans up after `process` fires.
     await expect(page.locator('.pintura-editor')).toHaveCount(0);
   });
 

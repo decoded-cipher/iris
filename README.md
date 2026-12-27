@@ -1,6 +1,6 @@
 # Iris
 
-A light image editor for [Ghost](https://ghost.org). It opens from the pencil on any picture in Ghost admin, and saves the edited picture back into your post.
+A light image editor for [Ghost](https://ghost.org). It opens from Ghost's **Edit image** button, and saves the edited picture back into your post.
 
 Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.com/magicpages/kalotyp) by Magic Pages.
 
@@ -17,7 +17,7 @@ Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.
 - **Sticker**: emoji, AI-content labels, and your own images.
 - **Resize**: set the width, height or a percentage.
 
-It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 93 KB compressed and sends no usage data.
+Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 92 KB compressed and sends no usage data.
 
 ## Install
 
@@ -39,7 +39,7 @@ To load the files from an address instead, set `pintura__js` and `pintura__css` 
 
 ## Fonts and stickers
 
-- Text fonts load from [fonts.bunny.net](https://fonts.bunny.net) when needed. If it can't be reached, Iris uses the system font. With a content security policy, allow it in `style-src` and `font-src`.
+- Text fonts load from [fonts.bunny.net](https://fonts.bunny.net) once you use the Text tool. If it can't be reached, Iris uses the system font. With a content security policy, allow it in `style-src` and `font-src`.
 - Emoji use the device's own emoji font, so nothing extra is downloaded.
 - Your own stickers and preferences stay in your browser.
 

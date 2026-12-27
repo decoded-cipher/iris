@@ -166,6 +166,6 @@ test('keyboard-only: open → crop → finetune → redact → annotate → fram
   await page.locator('.iris-button-export').focus();
   await page.keyboard.press('Enter');
 
-  // Editor closes after a successful save (contract §4.2).
+  // Editor closes after a successful save.
   await expect(page.locator('.pintura-editor')).toHaveCount(0);
 });

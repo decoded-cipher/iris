@@ -1,7 +1,7 @@
 /**
  * Render helpers for the annotation plugin's three canvas layers.
  *
- *  - `paintImageLayer`: paints the upstream-baked source onto the
+ *  - `paintImageLayer`: paints the source onto the
  *    bottom canvas. Called once on mount and on stage resize.
  *  - `paintShapesLayer`: paints every committed shape onto the middle
  *    canvas. Called when the shape list, selection, or viewport

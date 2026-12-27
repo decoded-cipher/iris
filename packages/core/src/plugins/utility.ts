@@ -25,7 +25,7 @@ export type UtilityId =
   | 'frame'
   | 'resize';
 
-/** Normalised wrapper around an image inside the bake chain. `bitmap` is anything `drawImage` accepts. */
+/** Normalised wrapper around a picture between edits. `bitmap` is anything `drawImage` accepts. */
 export interface SourceImage {
   readonly bitmap: ImageBitmap | HTMLImageElement | HTMLCanvasElement | OffscreenCanvas;
   readonly width: number;

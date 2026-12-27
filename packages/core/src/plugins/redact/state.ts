@@ -32,7 +32,7 @@ export interface RedactState {
   readonly currentMode: RedactMode;
   /** Default fill colour for the `solid` mode. */
   readonly currentColor: string;
-  /** Image-space dimensions of the upstream-baked source the plugin was mounted on. */
+  /** Image-space dimensions of the picture the tool shows. */
   readonly imageSize: { readonly width: number; readonly height: number };
 }
 

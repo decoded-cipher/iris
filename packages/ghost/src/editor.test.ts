@@ -317,7 +317,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
   it('cleans up automatically after the process event fires, regardless of willClose', async () => {
     // Ghost's willClose() returns false except after the Close button is
     // clicked. After Save, we close unconditionally — willClose vetoes
-    // ESC, not Save (contract §8.2 + the Save UX Ghost expects).
+    // ESC, not Save (the Save behaviour Ghost expects).
     const willClose = vi.fn(() => false);
     const editor = openDefaultEditor({ src: sourceFile, willClose }, makeStubDeps());
     editor.on('process', () => {});

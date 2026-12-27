@@ -1,9 +1,8 @@
 import { openDefaultEditor } from './editor.js';
 
 /**
- * Assign Iris's editor to `window.pintura`. Ghost's loader (§5.5,
- * §12.2) reads the resolved module value from dynamic `import()` but
- * ignores it — the contract is purely this side effect.
+ * Assign Iris's editor to `window.pintura`. Ghost's loader
+ * ignores what the module exports: this side effect is all it uses.
  *
  * The brand name appears here intentionally and only here. It is the
  * literal global identifier Ghost looks up in

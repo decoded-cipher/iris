@@ -4,7 +4,7 @@
  * Source of truth is the Ghost Ember admin (`koenig-image-editor.js:171-225`),
  * the Koenig hook (`usePinturaEditor.js:79-134`) and the React admin hook
  * (`apps/admin/src/hooks/use-pintura-editor.ts:116-151`), which is the only
- * host that tears the editor down itself. See `docs/ghost-contract.md` §3 for
+ * host that tears the editor down itself. See `docs/ghost-contract.md` for
  * every key, the line in Ghost where it's passed, and what Ghost expects it to
  * do.
  */
@@ -12,7 +12,7 @@
 export type EditorEventName = 'process' | 'loaderror' | 'destroy';
 
 export interface ProcessEvent {
-  /** The edited image. Ghost reads `result.dest` and nothing else (§4.2). */
+  /** The edited image. Ghost reads `result.dest` and nothing else. */
   dest: File;
 }
 
@@ -37,7 +37,7 @@ export type CropPreset = readonly [number | undefined, string];
 export type CropPresetFilter = 'landscape' | 'portrait';
 
 export interface EditorOptions {
-  /** Source image. Always a URL string when called from Ghost (§3 src). */
+  /** Source image. Always a URL string when called from Ghost. */
   src: string | Blob | File;
   enableTransparencyGrid?: boolean;
   util?: string;
@@ -46,9 +46,9 @@ export interface EditorOptions {
   cropSelectPresetFilter?: CropPresetFilter;
   cropSelectPresetOptions?: readonly CropPreset[];
   locale?: Partial<Record<string, string>>;
-  /** Synchronous veto for close requests. Returning false keeps the editor open (§3 willClose, §8.2). */
+  /** Synchronous veto for close requests. Returning false keeps the editor open. */
   willClose?: () => boolean;
-  /** Set by Koenig + admin-x-settings, not by the Ember admin (§9). */
+  /** Set by Koenig + admin-x-settings, not by the Ember admin. */
   previewPad?: boolean;
   /** Permit unknown keys; we don't crash on extras. */
   [key: string]: unknown;

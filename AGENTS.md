@@ -18,8 +18,8 @@ setting). It isn't released, and needs its own look first.
 - `pnpm typecheck` — `tsc --noEmit` per package.
 - `pnpm lint` — Biome check (lint + format). `pnpm lint:fix` to apply.
 - `pnpm size` — bundle-size budget check.
-- `pnpm --filter inovus-iris-ghost-test test:axe` — accessibility and
-  keyboard-only browser tests, no Ghost needed.
+- `pnpm --filter inovus-iris-ghost-test test:axe` — the browser tests
+  that need no Ghost.
 
 ## Tech stack
 
@@ -44,11 +44,12 @@ iris/
 │   │       ├── geometry/     # rect/point/size math
 │   │       ├── history/      # snapshot-based undo/redo
 │   │       ├── output/       # output state (mime + quality + strip-metadata)
-│   │       ├── pipeline/     # chain runner, encoder, EXIF copier
+│   │       ├── pipeline/     # encoder, EXIF copier
 │   │       │   └── webp/     # WebCodecs VP8 → WebP for Safari (RIFF + alpha)
+│   │       ├── placement/    # keeps drawings on the picture as it turns or is cropped
 │   │       ├── plugins/      # per-tool state + bake (no DOM here)
 │   │       │   ├── crop/ rotate/ flip/ resize/ finetune/
-│   │       │   ├── filter/   # shares finetune state via presets
+│   │       │   ├── filter/   # presets of finetune values
 │   │       │   ├── annotate/ redact/ frame/
 │   │       └── state/        # observable store primitive
 │   ├── ui/                   # default UI — DOM + plain CSS, no framework
@@ -56,13 +57,16 @@ iris/
 │   │       ├── canvas/       # render helpers for the stage
 │   │       ├── cheatsheet/   # `?` keyboard cheatsheet modal
 │   │       ├── dom/          # shell, focus trap, nested-modal helper
-│   │       ├── output/       # save-caret popover
-│   │       ├── preferences/  # per-site preferences modal + storage
+│   │       ├── settings/     # the Settings panel
+│   │       ├── preferences/  # what it remembers, per site
 │   │       ├── plugins/      # per-tool mount + panel DOM + CSS
 │   │       └── styles/       # base / mobile / per-plugin stylesheets
 │   └── ghost/                # Ghost adapter — produces dist/iris.{js,css}
 │       └── src/
-│           ├── editor.ts     # the session — destructive-edit model
+│           ├── editor.ts     # opens, saves and closes an editor
+│           ├── session.ts    # every tool's state for one picture
+│           ├── tools.ts      # the tools, and the order edits apply in
+│           ├── pictures.ts   # what each tool shows as its picture, cached
 │           ├── install-global.ts  # sets window.pintura
 │           ├── contract.ts   # public-facing types
 │           ├── default-presets.ts
@@ -74,20 +78,19 @@ iris/
     └── ghost-contract.md     # the spec, cited line-for-line from Ghost
 ```
 
-### The session model: destructive-edit on tab switch
+### The session model: every edit stays editable
 
-When the user leaves a tab with dirty plugin state, `commitActiveIntoChain` runs
-that plugin's `bake` against the current working image, appends `(id, state)` to
-a chain, and resets the plugin's store. The next tab mounts on the now-baked
-working image. The save chain is the order the user actually used the tools —
-there is no fixed chain order.
+Nothing is baked into the picture until Save. Each tool keeps its own state for as
+long as the editor is open, so going back to it finds everything still editable.
 
-Implications: each plugin's state shape is what gets baked, not what later tools
-read. Filter is a UI tab that shares the finetune slot's store, and its commit
-path is remapped to bake through the finetune slot (its own bake is identity).
-Undo restores both the chain and per-plugin state in one step; snapshots carry
-the chain under a private `'__committedChain__'` key (see `captureSnapshot` /
-`applyHistoryResult` in `editor.ts`).
+Edits always apply in the order of `EDIT_ORDER` in `tools.ts`, whatever order they
+were made in. A tool's stage shows the picture with the edits before its own baked
+in (`pictures.ts` caches those), and paints the later ones on top live
+(`later-edits.ts`). Save bakes the whole order once at full size.
+
+When the picture is turned, flipped, straightened or cropped, `placement/` moves
+drawings and redactions with it. Undo restores every tool's state, and opens the
+tool the step was made in. Looking around in a tool must record nothing.
 
 ### The split between `core`, `ui`, and `ghost`
 
@@ -121,12 +124,13 @@ Ghost's list but never invoked on images, so it isn't implemented):
 - **Rotate** and **Flip** — quarter-turn (lossless), free-angle straighten
   (−45°…+45°) and mirroring. Controls live in Crop's toolbar and dial; the two
   plugins only hold state and bake.
-- **Resize** — `scaleX` / `scaleY` with chain-link aspect lock, 8000 px max.
+- **Resize** — `scaleX` / `scaleY` with aspect lock, up to 8000 px a side (or the picture's own
+  size, when larger).
 - **Finetune** — six tone adjustments: brightness, contrast, saturation,
   exposure, clarity, gamma.
-- **Filter** — six presets implemented by writing into the finetune store.
-- **Annotate** — text / rect / ellipse / arrow / freehand / highlight, with
-  selection, drag, nudge, mirror/rotate-with-canvas.
+- **Filter** — six presets of finetune values, kept apart from Finetune's own.
+- **Annotate** — text / rect / ellipse / line / arrow / path / freehand /
+  highlight / eraser, with selection, drag and nudge.
 - **Sticker** — stickers on the annotate store: the EU AI-content labels
   (4 colourways), emoji from a searchable picker (OS emoji font, `emoji`
   shapes), and custom uploads stored in LocalStorage, scoped like the
@@ -135,12 +139,10 @@ Ghost's list but never invoked on images, so it isn't implemented):
 - **Redact** — pixelate / blur / solid-fill regions.
 - **Frame** — preset borders plus colour control.
 
-Editor extras (opt-in, behind the editor's existing surface): the Save-caret
-output popover (format conversion + quality slider + strip-metadata toggle, which
-preserves source EXIF on JPEG → JPEG); EXIF auto-orient on load via
-`createImageBitmap(blob, { imageOrientation: 'from-image' })`; a per-site
-Preferences modal (LocalStorage, scoped by origin + Ghost content-root); and the
-`?` keyboard cheatsheet.
+Around the tools: the Settings panel (format, quality, removing photo details;
+remembered per site in LocalStorage, scoped by origin + Ghost content-root), EXIF
+auto-orient on load via `createImageBitmap(blob, { imageOrientation: 'from-image' })`,
+and the `?` keyboard cheatsheet.
 
 ## Code style & conventions
 
@@ -162,19 +164,18 @@ Preferences modal (LocalStorage, scoped by origin + Ghost content-root); and the
 Non-negotiable for the published bundle:
 
 - Bundle size: < 300 KB gzipped for `iris.js + iris.css` combined
-  (currently ~93 KB).
+  (currently ~92 KB).
 - 60fps for all transformations on a 4000×3000 image, mid-range 2020-era Android.
 - Test coverage: > 85% on the core engine, > 70% overall.
 - E2E passes inside a real Ghost (`apps/ghost-test`), chromium + mobile-chromium.
-  Only the axe and keyboard-only specs run without Ghost. The others set the
+  The specs in `test:axe` and `crop-svg` run without Ghost. The others set the
   editor up through URL fields that current Ghost no longer has, so they need a
   new sign-in and setup step before they can run.
 - Accessibility: axe-core zero violations on every UI surface; full keyboard-only
   walkthrough green.
 - Zero `any` types and zero runtime dependencies in published code.
 
-CI enforces lint, typecheck, test, build, bundle-size budget, and the axe /
-keyboard-only Playwright projects.
+CI enforces lint, typecheck, test, build, bundle-size budget, and `test:axe`.
 
 ### What "done" looks like
 
@@ -182,7 +183,7 @@ keyboard-only Playwright projects.
 2. `pnpm test`, `pnpm typecheck`, `pnpm lint` all pass.
 3. `pnpm build` produces output; `pnpm size` stays under budget.
 4. Public-API changes update `docs/ghost-contract.md` if they touch the contract.
-5. The axe and keyboard-only specs pass (`pnpm --filter inovus-iris-ghost-test test:axe`).
+5. The browser tests pass (`pnpm --filter inovus-iris-ghost-test test:axe`).
 
 ## Commit conventions
 
