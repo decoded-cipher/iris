@@ -144,3 +144,26 @@
   outline: none;
   box-shadow: var(--iris-focus-shadow);
 }
+
+/* Phones on their side: wide enough for one line each, with Done always in reach. */
+@media (max-height: 500px) {
+  .iris-settings-popover .iris-nested-surface {
+    width: 400px;
+  }
+
+  .iris-settings {
+    gap: 6px;
+  }
+
+  .iris-settings-hint {
+    margin-top: -4px;
+  }
+
+  .iris-settings-footer {
+    position: sticky;
+    bottom: -16px;
+    margin: 0 -16px -16px;
+    padding: 8px 16px;
+    background: rgb(var(--iris-raised));
+  }
+}

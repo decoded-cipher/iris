@@ -311,3 +311,26 @@
     flex-wrap: nowrap;
   }
 }
+
+/* The colour button still opens the panel with the colour code. */
+@media (max-height: 500px) and (max-width: 760px) {
+  .iris-redact-hex {
+    display: none;
+  }
+
+  .iris-redact-panel {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .iris-redact-panel .iris-panel-hint {
+    flex: 1 0 100%;
+    text-align: center;
+  }
+}
+
+@media (max-height: 500px) {
+  .iris-shape-popover .iris-nested-body {
+    padding-block: 8px 10px;
+  }
+}
