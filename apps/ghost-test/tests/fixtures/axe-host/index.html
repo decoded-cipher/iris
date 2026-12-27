@@ -17,7 +17,7 @@
       <button id="open" type="button">Open editor</button>
     </main>
     <script type="module">
-      // Match the Ghost loader: dynamic import() of the UMD bundle. The
+      // Match the Ghost loader: dynamic import() of the bundle. The
       // side-effect branch sets window.pintura.
       const url = `${location.origin.replace(':5175', ':5174')}/iris.js`;
       await import(/* @vite-ignore */ url);

@@ -1,6 +1,4 @@
-# Phase 0 scaffold — DO NOT use without reviewing the open questions in
-# README.md (Ghost version, admin seeding, image fixture). The version pin
-# below is a placeholder and will be revisited.
+# Ghost for the specs that need one. They don't run yet; see README.md.
 services:
   ghost:
     image: ghost:5-alpine

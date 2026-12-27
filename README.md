@@ -1,112 +1,69 @@
 # Iris
 
-> An open-source image editor for Ghost.
-> Named after the Greek goddess of the rainbow.
+A light image editor for [Ghost](https://ghost.org). It opens from the pencil on any picture in Ghost admin, and saves the edited picture back into your post.
 
-Iris is a focused, MIT-licensed image editor that drops into Ghost CMS.
-Self-hosted Ghost users can install it through **Settings → Integrations → Pintura** by uploading the Iris JS and CSS files — no changes to Ghost itself.
+Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.com/magicpages/kalotyp) by Magic Pages.
 
-It is built on [Kalotyp](https://github.com/magicpages/kalotyp) by Magic Pages, with its own layout. It isn't released yet, and its look will change before it is.
+> Iris is still being built. There's no release yet, and its look will change.
 
-## Features
+## What it does
 
-Eight tools:
+- **Crop**: drag the handles or the picture, pick a shape, or type exact pixels. Rotate, flip, straighten and scale are here too.
+- **Filter**: six ready-made looks.
+- **Finetune**: brightness, contrast, saturation, exposure, clarity and gamma.
+- **Redact**: hide parts of a picture with pixels, blur or a solid block.
+- **Annotate**: text, rectangles, ellipses, arrows, freehand and highlighter.
+- **Frame**: ready-made borders in any colour.
+- **Sticker**: emoji, AI-content labels, and your own images.
+- **Resize**: set the width, height or a percentage.
 
-- **Crop** — drag the handles or the picture, pick a ratio (Square, 16:9, 4:3, and more) or type exact pixels. Rotate, flip, straighten and scale are here too.
-- **Filter** & **Finetune** — one-click looks plus brightness/contrast/saturation/sharpen adjustments.
-- **Annotate** — text (web fonts, bold/italic, alignment), rectangles, ellipses, arrows, freehand and highlighter.
-- **Sticker** — the EU AI-content labels ("AI", "AI generated", "AI modified") in four colourways, emoji from a searchable picker, and your own logos or images, saved in the browser. Stickers move, resize and rotate. The browser keys your uploads by where the edited image is served from (its origin plus the Ghost root), so images on another host, such as a CDN, get a separate library even on the same site.
-- **Redact** — black-box or blur over sensitive areas.
-- **Resize** & **Frame** — set output dimensions or add a coloured border.
-
-Plus:
-
-- **Always dark**, whatever the admin's Night Shift setting.
-- **Undo, redo and revert** across all tools.
-- **WYSIWYG** — the on-screen preview is byte-for-byte what the saved image bakes.
-- **Keyboard-accessible** — every tool can be placed, nudged, and sized without a mouse.
-- **Tiny and private** — ~87 KB gzipped, no telemetry, no third-party calls beyond the optional web fonts.
+It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 87 KB compressed and sends no usage data.
 
 ## Install
 
-In Ghost admin, go to **Settings → Integrations → Pintura** and toggle the
-integration on. The two fields in that modal are **file uploads**, so the normal
-setup is to upload the build files (Option A). If you'd rather have Ghost pull
-the files from a URL, point it there through Ghost's config instead (Option B).
+You need a self-hosted Ghost, [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io).
 
-> "Pintura" here is the name of Ghost's built-in image-editor integration slot,
-> not a reference to any particular editor. Iris is an independent project and
-> is not affiliated with or endorsed by that editor; it simply implements the
-> integration interface Ghost exposes under this name.
+1. Build the two files. They land in `packages/ghost/dist`.
 
-### Option A — Upload the files
+   ```bash
+   pnpm install
+   pnpm build
+   ```
 
-Build `iris.js` and `iris.css` with `pnpm build` (they land in
-`packages/ghost/dist`), then upload both in the integration modal — the JS field
-takes `iris.js`, the CSS field takes `iris.css`. That's the entire setup — no
-changes to Ghost itself.
+2. In Ghost admin, open **Settings → Integrations → Pintura** and turn it on.
+3. Upload `iris.js` as the script and `iris.css` as the styles.
 
-### Option B — Serve from a URL (config override)
+"Pintura" is only what Ghost calls its image-editor setting. Iris isn't affiliated with or endorsed by the editor of that name.
 
-The upload fields don't accept a URL, but Ghost's runtime config can override
-where it loads the editor from. Toggle the integration on in the admin, set the
-JS and CSS URLs with the `pintura__js` and `pintura__css` environment variables
-(or a `pintura` block with `js` and `css` keys in `config.production.json`), and
-restart Ghost.
+To load the files from an address instead, set `pintura__js` and `pintura__css` in Ghost's environment and restart Ghost.
 
-### Fonts & privacy
+## Fonts and stickers
 
-The text annotation tool offers the same web fonts Ghost's own admin uses,
-loaded at runtime from [fonts.bunny.net](https://fonts.bunny.net) — a
-GDPR-friendly, privacy-focused font CDN. No font bytes are bundled, and nothing
-is sent to the Iris project. If the CDN is unreachable (offline, strict CSP, or
-air-gapped install), the editor falls back to the system font and keeps working;
-saved images bake with whatever font is available. To allow the fonts under a
-content-security policy, permit `fonts.bunny.net` in `style-src`/`font-src`.
+- Text fonts load from [fonts.bunny.net](https://fonts.bunny.net) when needed. If it can't be reached, Iris uses the system font. With a content security policy, allow it in `style-src` and `font-src`.
+- Emoji use the device's own emoji font, so nothing extra is downloaded.
+- Your own stickers and preferences stay in your browser.
 
-The Sticker tab's emoji work out of the box with **no extra assets** — emoji
-render with the operating system's native colour-emoji font, both in the picker
-and when baked into the image. Nothing is bundled and nothing is fetched from a
-third party, so the 2-file setup above (upload `iris.js` + `iris.css`) is
-all you need, and there's no CSP or hosting to configure.
-
-Because the OS emoji fonts are bitmap on macOS/iOS (Apple Color Emoji) and
-Android/Linux (Noto), a glyph drawn larger than its native size would blur — so
-sticker size is capped (see `EMOJI_MAX_SIZE`) to keep emoji crisp. The emoji
-themselves look like whatever platform the editor runs on; the saved image bakes
-those pixels, so viewers see a consistent result regardless of their device.
-
-## Repository layout
-
-```
-iris/
-├── packages/
-│   ├── core/    # framework-agnostic editor engine
-│   ├── ui/      # default UI
-│   └── ghost/   # Ghost adapter — produces dist/iris.js + iris.css
-└── apps/
-    ├── playground/   # standalone dev harness (no Ghost needed)
-    └── ghost-test/   # docker-compose Ghost + Playwright E2E
-```
-
-## Local development
+## Development
 
 ```bash
-pnpm install
-pnpm dev       # starts the playground at http://localhost:5173
-pnpm build     # produces packages/ghost/dist/iris.{js,css}
+pnpm dev         # try the editor at http://localhost:5173, no Ghost needed
 pnpm test
 pnpm typecheck
 pnpm lint
-pnpm size      # checks the gzipped bundle stays under 300KB
+pnpm size        # fails above 300 KB compressed
 ```
 
-## Contributing
+| Folder | What's in it |
+|---|---|
+| `packages/core` | Editing engine, no interface |
+| `packages/ui` | The interface |
+| `packages/ghost` | Connects it to Ghost and builds the two files |
+| `apps/playground` | Page for trying the editor |
+| `apps/ghost-test` | Browser tests |
+| `docs/ghost-contract.md` | What Ghost expects from an image editor |
 
-Please read [`CONTRIBUTING.md`](./CONTRIBUTING.md) before opening a pull
-request. Iris is built clean-room — that section in particular is
-non-negotiable.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull request.
 
 ## License
 
-MIT. See [`LICENSE`](./LICENSE).
+[MIT](./LICENSE)

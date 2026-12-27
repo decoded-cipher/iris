@@ -23,7 +23,7 @@ body:
     id: version
     attributes:
       label: Iris version
-      description: The `inovus-iris` version (or the CDN URL you loaded).
+      description: The commit you built it from.
     validations:
       required: true
   - type: input

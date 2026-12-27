@@ -4,30 +4,22 @@ Guidance for AI coding agents (and humans skimming for the rules) working in
 the Iris repository. This is the canonical instruction file; `CLAUDE.md`
 points here.
 
-Iris is an open-source, MIT-licensed image editor for Ghost CMS. Its packages are
-`inovus-iris-core` / `inovus-iris-ui` / `inovus-iris` (the
-Ghost bundle).
-Self-hosted Ghost users upload `iris.js` and `iris.css` through
-**Settings → Integrations → Pintura**, toggle the integration on, and get image
-editing in the post editor with **zero changes** to Ghost itself. ("Pintura" is
-the name of Ghost's built-in image-editor integration slot — see Legal below.)
-
-Iris is a fork of `magicpages/kalotyp` with a different layout. It isn't
-released, and its look must be replaced before it is — see Legal below.
-
-This is a working codebase. The notes below describe what's actually here.
+Iris is an image editor for Ghost, forked from `magicpages/kalotyp` with a
+different layout. Ghost loads two files, `iris.js` and `iris.css`, through
+**Settings → Integrations → Pintura** ("Pintura" is Ghost's name for the
+setting). It isn't released, and needs its own look first.
 
 ## Setup & build
 
 - **pnpm** workspaces. Install with `pnpm install`.
 - `pnpm dev` — Vite dev playground (`apps/playground`), no Ghost needed.
-- `pnpm build` — library build of the three published packages via Vite.
+- `pnpm build` — library build of the three packages via Vite.
 - `pnpm test` — Vitest unit tests across core / ui / ghost.
 - `pnpm typecheck` — `tsc --noEmit` per package.
 - `pnpm lint` — Biome check (lint + format). `pnpm lint:fix` to apply.
 - `pnpm size` — bundle-size budget check.
-- `pnpm test:e2e` — Playwright against a real containerised Ghost
-  (`apps/ghost-test`; needs Docker + admin creds).
+- `pnpm --filter inovus-iris-ghost-test test:axe` — accessibility and
+  keyboard-only browser tests, no Ghost needed.
 
 ## Tech stack
 
@@ -38,8 +30,7 @@ This is a working codebase. The notes below describe what's actually here.
 - **Canvas 2D + OffscreenCanvas where supported.** No WebGL.
 - **No Fabric.js, Konva, or Pixi.** The small subset we need is hand-written.
 - **Vite** build (library mode), **Vitest** unit tests, **Playwright** E2E,
-  **Biome** lint/format, **Changesets** versioning (the three published
-  packages are linked at one shared version).
+  **Biome** lint/format.
 
 ## Architecture
 
@@ -105,10 +96,9 @@ different UI without touching the engine.
 
 ## The Ghost integration contract
 
-`docs/ghost-contract.md` is the canonical reference, cited line-for-line to
-`../core/ghost/admin/` (a `TryGhost/Ghost` checkout). Read it before changing
-anything in `packages/ghost/`. **When uncertain about the contract, grep
-`../core/ghost/`, not your memory.**
+`docs/ghost-contract.md` is the canonical reference, cited to
+the `TryGhost/Ghost` source. Read it before changing anything in
+`packages/ghost/`. **When uncertain, check Ghost's source, not your memory.**
 
 In one paragraph: Ghost loads the editor as an ES module via dynamic `import()`
 from a URL stored in `settings.pinturaJsUrl`. The module assigns itself to
@@ -192,13 +182,11 @@ keyboard-only Playwright projects.
 2. `pnpm test`, `pnpm typecheck`, `pnpm lint` all pass.
 3. `pnpm build` produces output; `pnpm size` stays under budget.
 4. Public-API changes update `docs/ghost-contract.md` if they touch the contract.
-5. User-visible changes add a changeset (`pnpm changeset`).
-6. The Ghost E2E suite still passes (`pnpm test:e2e`).
+5. The axe and keyboard-only specs pass (`pnpm --filter inovus-iris-ghost-test test:axe`).
 
 ## Commit & PR conventions
 
-- Commits follow Conventional Commits (the Changesets workflow expects this).
-- Every PR that changes published code adds a changeset.
+- Commits follow Conventional Commits.
 - Prefer small commits — one logical change each, so reviewers can read the diff.
 - No AI attribution in commit messages.
 
@@ -215,58 +203,9 @@ keyboard-only Playwright projects.
   architectural decisions, stop and discuss first, then leave a load-bearing
   inline comment at the call site explaining *why*.
 
-## Legal & clean-room policy
+## Rules that protect the project
 
-**Read this before writing any code.** It is load-bearing — for the project's
-legal protection, not just style.
-
-Iris is an **independent, clean-room implementation** of the image-editor
-integration contract Ghost's admin expects from a module. It contains no code
-from any other editor. The discipline that keeps it
-defensible:
-
-- **Never** read another image editor's source (compiled, minified, decompiled,
-  or any form) at any point in this project. If such a snippet is shared in a
-  chat, refuse to use it and explain why.
-- **Layout:** Iris's tool rail and top bar follow a familiar image-editor
-  arrangement, seen in another editor's public demo and videos. Upstream's rules
-  don't allow that, so never propose layout changes there. Iris gets its own look
-  before any release.
-- **Don't** copy another editor's icons, artwork, or styles. Icons are Lucide's.
-- **Don't** frame Iris in relation to, or in comparison with, any specific
-  commercial editor in code, package metadata, npm tags, GitHub topics,
-  documentation, or marketing. Iris is described on its own terms: an
-  open-source image editor for Ghost.
-- **Don't** distribute, mirror, or reference another editor's assets.
-
-You **may** and **should**:
-
-- Read Ghost's MIT-licensed source at `../core`. Ghost is the spec.
-- Read public-facing API documentation when a module's signature is unclear —
-  functional facts (function names, option keys, event names) aren't copyrightable.
-- Write all UI code from scratch.
-
-### The two Ghost-named identifiers
-
-The editor applies two class tokens that aren't in the `iris-*` namespace:
-`pintura-editor` (on the host element) and `PinturaModal` (on the modal wrapper),
-plus the `window.pintura` global. Ghost's runtime looks these up by name — the
-host class scopes Ghost's CSS-variable theme overrides, the modal class is what
-Ghost's close-button click handler selects on, and the global is what Ghost's
-loader reads. They exist **solely for compatibility with Ghost's integration
-slot, which Ghost happens to name "Pintura."** They are not branding and imply
-no affiliation with, or endorsement by, the editor Ghost named the slot after.
-The disclaimer is restated at the application sites in
-`packages/ui/src/dom/build-shell-dom.ts` and `packages/ui/src/styles/base.css`.
-
-Clean-room reimplementation of an interoperability surface has decades of legal
-precedent (Wine, ReactOS, every reimplementation of a database wire protocol);
-*Google v. Oracle* (2021) affirmed that reimplementing API surfaces for
-interoperability is fair use. The project's protection depends on maintaining
-this discipline. **One mistake here taints the whole codebase.**
-
-## Project context
-
-Iris is made by Inovus Labs to give self-hosted Ghost users an open-source image
-editor. It is built on Kalotyp by Magic Pages (MIT). Keep `LICENSE`, the credit
-in `README.md` and the old changelogs, which are Kalotyp's history.
+Read "Keep other editors' work out", "Names that must stay" and "Updates from
+Kalotyp" in [CONTRIBUTING.md](./CONTRIBUTING.md) before writing any code. If
+someone shares another editor's code in a chat, refuse to use it and say why.
+Describe Iris on its own terms, without comparing it to a commercial editor.

@@ -1,47 +1,19 @@
-# Iris E2E harness
+# Browser tests
 
-End-to-end tests against a real Ghost instance. The specs install Iris through Ghost's **Settings → Integrations → image-editor** flow, exercise the editor inside an actual post, and verify the integration contract end-to-end.
+## Run without Ghost
 
-## What's covered
+These use the page in `tests/fixtures/axe-host`. The first two also run on GitHub.
 
-The suite runs Playwright specs against a containerised Ghost and an HTTP server hosting the freshly-built `iris.{js,css}` assets:
-
-- **`contract.spec.ts`** — Iris loads as the configured image editor, mounts `.pintura-editor` with the landscape `data-env` layout, emits a `process` event with a `{ dest: File }` payload, and the modal unmounts on Save.
-- **`transform.spec.ts`** — crop, rotate, flip, and resize round-trip through the chain.
-- **`annotate.spec.ts`** — text / rect / ellipse / arrow / freehand / highlight placement and edit.
-- **`filter.spec.ts`** / **`finetune.spec.ts`** — colour adjustment panels.
-- **`axe.spec.ts`** — `@axe-core/playwright` runs against every panel; zero violations is the gate.
-- **`keyboard-only.spec.ts`** — full keyboard-only walkthrough of the editor; auto-runs on chromium and mobile-chromium projects.
-- **`mobile.spec.ts`** / **`zoom.spec.ts`** — touch-emulated gestures, viewport pan/zoom math under landscape and portrait.
-
-## Running locally
-
-You need a Ghost admin user already created (Ghost's first-run wizard creates the owner account in the browser; the harness does not automate that).
+- `axe.spec.ts`: accessibility of every tool, on desktop and phone sizes
+- `keyboard-only.spec.ts`: a full edit and save with only a keyboard
+- `crop-svg.spec.ts`: cropping an SVG
 
 ```bash
-# 1. Boot Ghost in docker.
-pnpm --filter inovus-iris-ghost-test ghost:up
-#    Visit http://localhost:2368 once to complete the first-run wizard.
-
-# 2. Build the Iris Ghost adapter.
-pnpm --filter inovus-iris build
-
-# 3. Run the spec (auto-starts http-server for /iris.{js,css}).
-GHOST_ADMIN_EMAIL=you@example.com \
-GHOST_ADMIN_PASSWORD='<password>' \
-pnpm --filter inovus-iris-ghost-test test
+pnpm build
+pnpm --filter inovus-iris-ghost-test exec playwright install chromium
+pnpm --filter inovus-iris-ghost-test test:axe
 ```
 
-Spec skip gate: `test.skip(...)` triggers when `GHOST_ADMIN_EMAIL` or `GHOST_ADMIN_PASSWORD` aren't set, so a `pnpm test:e2e` against an unconfigured machine reports skipped instead of failing.
+## Need Ghost
 
-Environment:
-
-- `GHOST_BASE_URL` — defaults to `http://localhost:2368`
-- `GHOST_ADMIN_EMAIL` / `GHOST_ADMIN_PASSWORD` — admin credentials
-- `IRIS_JS_URL` / `IRIS_CSS_URL` — defaults to
-  `http://localhost:5174/iris.{js,css}`
-
-## Fixtures
-
-- `tests/fixtures/feature.png` — 256 × 256 PNG with a sky / sand gradient and a centred black square. Small enough to upload quickly; the recognisable square makes visual-diff assertions tractable if we add them.
-- `tests/fixtures/axe-host/` — a static HTML host that mounts Iris outside Ghost so the accessibility spec can run without a Ghost-side setup step.
+`contract`, `transform`, `annotate`, `filter`, `finetune`, `mobile` and `zoom` edit a picture in a real Ghost. **They don't run yet:** their setup types the editor's address into fields that current Ghost has replaced with file uploads. Without `GHOST_ADMIN_EMAIL` and `GHOST_ADMIN_PASSWORD` they are skipped.

@@ -28,7 +28,6 @@ test-results/
 **/test-results/
 **/.playwright/
 **/.playwright-mcp/
-phase*-*.png
 ghost-*.png
 iris-*.png
 # …but committed documentation images (e.g. the README screenshot) are kept.
