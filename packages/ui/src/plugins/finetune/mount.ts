@@ -47,6 +47,7 @@ export function mountFinetuneUtility(options: MountFinetuneOptions): MountFinetu
     },
   });
   utilHost.appendChild(panel.container);
+  panel.revealActive();
 
   let upstreamSize = { width: 0, height: 0 };
 

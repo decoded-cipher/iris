@@ -9,10 +9,13 @@ import {
 } from 'inovus-iris-core';
 import { buildChoiceRow } from '../../dom/build-choice-row.js';
 import { buildDial, type Dial } from '../../dom/build-dial.js';
+import { revealIn } from '../../dom/reveal.js';
 
 export interface FinetunePanel {
   readonly container: HTMLDivElement;
   sync(state: FinetuneState): void;
+  /** Scroll the open adjustment into the strip. Call once the panel is on the page. */
+  revealActive(): void;
 }
 
 // Kept while the page is open, so coming back to Finetune shows the same dial.
@@ -78,5 +81,12 @@ export function buildFinetunePanel(options: {
   }
   sync(options.state);
 
-  return { container, sync };
+  return {
+    container,
+    sync,
+    revealActive() {
+      const active = row.querySelector<HTMLElement>('[aria-checked="true"]');
+      if (active) revealIn(row, active, 'auto');
+    },
+  };
 }

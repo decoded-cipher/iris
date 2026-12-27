@@ -1,3 +1,5 @@
+import { revealIn } from './reveal.js';
+
 export interface ChoiceRow<T extends string> {
   readonly container: HTMLDivElement;
   setActive(id: T): void;
@@ -27,7 +29,11 @@ export function buildChoiceRow<T extends string>(options: {
     buttons.set(id, button);
   }
   function setActive(active: T): void {
-    for (const [id, button] of buttons) button.setAttribute('aria-checked', String(id === active));
+    for (const [id, button] of buttons) {
+      button.setAttribute('aria-checked', String(id === active));
+      if (id === active)
+        revealIn(button.closest<HTMLElement>('.iris-finetune-choices') ?? container, button);
+    }
   }
   setActive(options.active);
   return { container, setActive };

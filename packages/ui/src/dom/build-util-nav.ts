@@ -1,5 +1,6 @@
 import type { UtilityId } from 'inovus-iris-core';
 import { type IconName, icon } from '../icons.js';
+import { revealIn } from './reveal.js';
 
 export interface UtilityNavEntry {
   readonly id: UtilityId;
@@ -87,12 +88,7 @@ export function setActiveUtilityButton(
     button.setAttribute('aria-selected', isActive ? 'true' : 'false');
     button.tabIndex = isActive ? 0 : -1;
     if (isActive) {
-      // jsdom's scrollIntoView stub throws on options args — swallow to keep tests green.
-      try {
-        button.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-      } catch {
-        // ignore
-      }
+      revealIn(nav.container, button);
       if (panel) panel.setAttribute('aria-labelledby', button.id);
     }
   }
