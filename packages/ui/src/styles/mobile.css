@@ -95,6 +95,10 @@
     padding: 0 8px;
   }
 
+  .iris-dial {
+    height: 44px;
+  }
+
   .iris-action {
     flex-direction: column;
     justify-content: center;
