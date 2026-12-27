@@ -88,6 +88,14 @@ test.describe('axe-core: every editor surface', () => {
     await runAxe(page, 'crop shape popover');
   });
 
+  test('settings with the format list open', async ({ page }) => {
+    await openEditor(page);
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('combobox', { name: 'Format' }).click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await runAxe(page, 'settings with the format list open');
+  });
+
   test('initial editor mount', async ({ page }) => {
     await openEditor(page);
     await runAxe(page, 'initial mount (crop tab active)');

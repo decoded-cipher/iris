@@ -5,9 +5,7 @@
  */
 
 import { wrapTab } from './focusable.js';
-
-/** Open overlays, the newest last. Only that one listens to keys. */
-const stack: HTMLElement[] = [];
+import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
 
 export interface NestedModalOptions {
   readonly host: HTMLElement;
@@ -98,7 +96,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   });
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (stack.at(-1) !== overlay) return;
+    if (!isTopOverlay(overlay)) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -112,7 +110,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   };
 
   document.addEventListener('keydown', onKeyDown, true);
-  stack.push(overlay);
+  pushOverlay(overlay);
 
   const onClickOutside = (event: MouseEvent): void => {
     const target = event.target as Node | null;
@@ -130,7 +128,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   function requestClose(): void {
     if (closing) return;
     closing = true;
-    stack.splice(stack.indexOf(overlay), 1);
+    removeOverlay(overlay);
     document.removeEventListener('keydown', onKeyDown, true);
     overlay.removeEventListener('mousedown', onClickOutside);
     overlay.dispatchEvent(new Event('iris-nested-cleanup'));

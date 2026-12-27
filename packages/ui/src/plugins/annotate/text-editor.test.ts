@@ -51,15 +51,15 @@ describe('text editor — outside-click commit filtering', () => {
     // of the editing session (e.g. picking a font), not a commit.
     const panel = document.createElement('div');
     panel.className = 'iris-annotate-panel';
-    const fontSelect = document.createElement('select');
-    panel.appendChild(fontSelect);
+    const fontButton = document.createElement('button');
+    panel.appendChild(fontButton);
     document.body.appendChild(panel);
 
     const onCommit = vi.fn();
     const editor = buildTextEditor({ host, onInput: () => {}, onCommit });
     editor.open(SHAPE, VIEWPORT, SOURCE);
 
-    fontSelect.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    fontButton.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 
     expect(onCommit).not.toHaveBeenCalled();
     editor.destroy();

@@ -6,11 +6,13 @@
 import {
   type AnnotateTool,
   type ArrowEnd,
+  fontStackFor,
   isKeyboardPlaceableKind,
   type StylePalette,
   TEXT_FONTS,
   type TextAlign,
 } from 'inovus-iris-core';
+import { buildDropdown } from '../../dom/dropdown.js';
 import { buildField, trackFill } from '../../dom/field.js';
 import { revealIn } from '../../dom/reveal.js';
 import { icon } from '../../icons.js';
@@ -46,7 +48,7 @@ export interface AnnotatePanel {
   readonly hexInput: HTMLInputElement;
   readonly colorSwatches: ReadonlyArray<HTMLButtonElement>;
   readonly strokeRange: HTMLInputElement;
-  readonly fontSelect: HTMLSelectElement;
+  readonly fontButton: HTMLButtonElement;
   readonly fontSizeInput: HTMLInputElement;
   readonly boldButton: HTMLButtonElement;
   readonly italicButton: HTMLButtonElement;
@@ -169,17 +171,17 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   textRow.className = 'iris-annotate-text-row';
   textRow.style.display = 'none';
 
-  const fontSelect = document.createElement('select');
-  fontSelect.className = 'iris-annotate-font';
-  fontSelect.setAttribute('aria-label', 'Font');
-  for (const font of TEXT_FONTS) {
-    const option = document.createElement('option');
-    option.value = font.key;
-    option.textContent = font.label;
-    fontSelect.appendChild(option);
-  }
-  fontSelect.value = options.initialStyle.fontFamily;
-  fontSelect.addEventListener('change', () => options.onFontFamilyChange(fontSelect.value));
+  const font = buildDropdown({
+    label: 'Font',
+    className: 'iris-annotate-font',
+    items: TEXT_FONTS.map(({ key, label }) => ({
+      value: key,
+      label,
+      fontFamily: fontStackFor(key),
+    })),
+    value: options.initialStyle.fontFamily,
+    onChange: options.onFontFamilyChange,
+  });
 
   // Last accepted font size, used to revert invalid typed input. Kept in sync
   // by `setStyle` so a typo restores the *current* size, not the palette default.
@@ -259,7 +261,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   styleGroup.className = 'iris-annotate-text-styles';
   styleGroup.append(boldButton, italicButton, alignGroup);
   textRow.append(
-    buildField('Font', fontSelect),
+    buildField('Font', font.button),
     buildField('Size', fontSizeInput),
     buildField('Style', styleGroup),
   );
@@ -290,7 +292,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
     syncStrokeFill();
     // Text controls reflect the same palette (current style for new shapes, or
     // the selected text shape's attributes, both threaded through here).
-    if (fontSelect.value !== style.fontFamily) fontSelect.value = style.fontFamily;
+    font.set(style.fontFamily);
     lastValidFontSize = style.fontSize;
     if (Math.round(fontSizeInput.valueAsNumber) !== style.fontSize) {
       fontSizeInput.value = String(style.fontSize);
@@ -328,7 +330,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
     hexInput: color.hexInput,
     colorSwatches: color.swatches,
     strokeRange,
-    fontSelect,
+    fontButton: font.button,
     fontSizeInput,
     boldButton,
     italicButton,

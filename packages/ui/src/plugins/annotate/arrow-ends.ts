@@ -1,4 +1,5 @@
 import type { ArrowEnd } from 'inovus-iris-core';
+import { buildDropdown, type Dropdown } from '../../dom/dropdown.js';
 import { buildField } from '../../dom/field.js';
 
 export interface ArrowEndsValue {
@@ -6,14 +7,14 @@ export interface ArrowEndsValue {
   readonly end: ArrowEnd;
 }
 
-const END_LABELS: Record<ArrowEnd, string> = {
-  none: 'None',
-  arrow: 'Arrow',
-  'arrow-outline': 'Open arrow',
-  circle: 'Circle',
-  square: 'Square',
-  bar: 'Bar',
-};
+const ENDS: ReadonlyArray<{ readonly value: ArrowEnd; readonly label: string }> = [
+  { value: 'none', label: 'None' },
+  { value: 'arrow', label: 'Arrow' },
+  { value: 'arrow-outline', label: 'Open arrow' },
+  { value: 'circle', label: 'Circle' },
+  { value: 'square', label: 'Square' },
+  { value: 'bar', label: 'Bar' },
+];
 
 /** Pickers for what an arrow or line draws at its start and end. */
 export function buildArrowEnds(onChange: (side: 'start' | 'end', value: ArrowEnd) => void): {
@@ -24,16 +25,17 @@ export function buildArrowEnds(onChange: (side: 'start' | 'end', value: ArrowEnd
   container.className = 'iris-annotate-ends';
   container.hidden = true;
 
-  function addPicker(side: 'start' | 'end', text: string): HTMLSelectElement {
-    const select = document.createElement('select');
-    select.className = 'iris-annotate-font';
-    select.dataset.side = side;
-    select.setAttribute('aria-label', `Line ${side}`);
-    for (const [value, name] of Object.entries(END_LABELS)) select.add(new Option(name, value));
-    // Every option value is a key of END_LABELS.
-    select.addEventListener('change', () => onChange(side, select.value as ArrowEnd));
-    container.appendChild(buildField(text, select));
-    return select;
+  function addPicker(side: 'start' | 'end', text: string): Dropdown<ArrowEnd> {
+    const picker = buildDropdown<ArrowEnd>({
+      label: `Line ${side}`,
+      className: 'iris-annotate-font',
+      items: ENDS,
+      value: 'none',
+      onChange: (value) => onChange(side, value),
+    });
+    picker.button.dataset.side = side;
+    container.appendChild(buildField(text, picker.button));
+    return picker;
   }
 
   const start = addPicker('start', 'Start');
@@ -43,8 +45,8 @@ export function buildArrowEnds(onChange: (side: 'start' | 'end', value: ArrowEnd
     set(ends) {
       container.hidden = ends === null;
       if (!ends) return;
-      start.value = ends.start;
-      end.value = ends.end;
+      start.set(ends.start);
+      end.set(ends.end);
     },
   };
 }

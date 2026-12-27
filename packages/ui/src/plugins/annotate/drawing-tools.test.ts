@@ -87,8 +87,12 @@ function press(from: [number, number], to: [number, number] = from): void {
 const button = (action: string): HTMLButtonElement | null =>
   stageHost.querySelector(`.iris-shape-toolbar-button[data-action="${action}"]`);
 const toolbarHidden = () => stageHost.querySelector<HTMLElement>('.iris-shape-toolbar')?.hidden;
-const picker = (side: string): HTMLSelectElement | null =>
-  utilHost.querySelector(`select[data-side="${side}"]`);
+const picker = (side: string): HTMLButtonElement | null =>
+  utilHost.querySelector(`button[data-side="${side}"]`);
+const pick = (side: string, value: string): void => {
+  picker(side)?.click();
+  document.querySelector<HTMLElement>(`.iris-dropdown-item[data-value="${value}"]`)?.click();
+};
 
 describe('path tool', () => {
   beforeEach(() => use('path'));
@@ -225,19 +229,15 @@ describe('line and arrow ends', () => {
       startCap: 'none',
       endCap: 'none',
     });
-    const end = picker('end');
-    expect(end?.value).toBe('none');
-    if (end) end.value = 'circle';
-    end?.dispatchEvent(new Event('change'));
+    expect(picker('end')?.dataset.value).toBe('none');
+    pick('end', 'circle');
     expect(store.get().shapes[0]).toMatchObject({ endCap: 'circle' });
     expect(store.get().currentStyle.arrowEnd).toBe('arrow');
   });
 
   it('remembers the ends picked with the arrow tool', () => {
     use('arrow');
-    const start = picker('start');
-    if (start) start.value = 'bar';
-    start?.dispatchEvent(new Event('change'));
+    pick('start', 'bar');
     press([10, 10], [110, 10]);
     expect(store.get().shapes[0]).toMatchObject({ startCap: 'bar', endCap: 'arrow' });
   });

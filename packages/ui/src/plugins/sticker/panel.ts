@@ -5,6 +5,7 @@
  * plain button, so the whole tab is keyboard-usable.
  */
 
+import { buildDropdown } from '../../dom/dropdown.js';
 import { icon } from '../../icons.js';
 import { EU_LABEL_VARIANTS, type EuLabelVariant, type LibrarySticker } from './assets.js';
 import { ACCEPTED_STICKER_TYPES } from './upload.js';
@@ -81,29 +82,24 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
     setGroup.appendChild(button);
   }
 
-  const variantField = document.createElement('label');
+  const variantField = document.createElement('div');
   variantField.className = 'iris-sticker-variant';
   const variantText = document.createElement('span');
+  variantText.setAttribute('aria-hidden', 'true');
   variantText.textContent = 'Style';
-  const variantSelect = document.createElement('select');
-  // Same control styling as annotate's font picker.
-  variantSelect.className = 'iris-annotate-font iris-sticker-variant-select';
-  for (const option of EU_LABEL_VARIANTS) {
-    const el = document.createElement('option');
-    el.value = option.id;
-    el.textContent = option.label;
-    variantSelect.appendChild(el);
-  }
-  variantSelect.setAttribute('aria-label', 'Style');
-  variantSelect.value = variant;
-  variantSelect.addEventListener('change', () => {
-    const next = EU_LABEL_VARIANTS.find((v) => v.id === variantSelect.value);
-    if (!next) return;
-    variant = next.id;
-    options.onVariantChange(variant);
-    render();
+  const variantPicker = buildDropdown({
+    label: 'Style',
+    // Same size as annotate's font picker.
+    className: 'iris-annotate-font iris-sticker-variant-select',
+    items: EU_LABEL_VARIANTS.map(({ id, label }) => ({ value: id, label })),
+    value: variant,
+    onChange: (next) => {
+      variant = next;
+      options.onVariantChange(variant);
+      render();
+    },
   });
-  variantField.append(variantText, variantSelect);
+  variantField.append(variantText, variantPicker.button);
   header.append(setGroup, variantField);
 
   const strip = document.createElement('div');

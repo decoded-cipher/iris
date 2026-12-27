@@ -10,6 +10,7 @@ import {
   setOutputQuality,
   setStripMetadata,
 } from 'inovus-iris-core';
+import { buildDropdown } from '../dom/dropdown.js';
 import { trackFill } from '../dom/field.js';
 import { openNestedModal } from '../dom/nested-modal.js';
 import { DEFAULT_PREFERENCES } from '../preferences/storage.js';
@@ -42,11 +43,12 @@ const FORMATS: ReadonlyArray<{
 export function openSettings(options: OpenSettingsOptions): SettingsHandle {
   const { host, anchor, output } = options;
 
-  const format = document.createElement('select');
-  format.className = 'iris-settings-format';
-  for (const { value, label } of FORMATS) format.add(new Option(label, value));
-  format.addEventListener('change', () => {
-    output.update((state) => setOutputMime(state, format.value as OutputMimeChoice));
+  const format = buildDropdown({
+    label: 'Format',
+    className: 'iris-settings-format',
+    items: FORMATS,
+    value: output.get().mimeChoice,
+    onChange: (choice) => output.update((state) => setOutputMime(state, choice)),
   });
   const hint = document.createElement('p');
   hint.className = 'iris-settings-hint';
@@ -90,7 +92,7 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
   const body = document.createElement('div');
   body.className = 'iris-settings';
   body.append(
-    row('Format', format),
+    row('Format', format.button),
     hint,
     row('Quality', quality, readout),
     metadata.row,
@@ -100,7 +102,7 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
   );
 
   function sync(state: OutputState): void {
-    format.value = state.mimeChoice;
+    format.set(state.mimeChoice);
     hint.textContent = FORMATS.find(({ value }) => value === state.mimeChoice)?.hint ?? '';
     const percent = Math.round(state.quality * 100);
     quality.value = String(percent);
@@ -131,12 +133,10 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
     },
   });
 
-  for (const option of format.options) {
-    if (option.value === 'auto') continue;
-    void canEncodeMime(option.value).then((supported) => {
-      if (supported) return;
-      option.disabled = true;
-      option.textContent += ' (not in this browser)';
+  for (const { value } of FORMATS) {
+    if (value === 'auto') continue;
+    void canEncodeMime(value).then((supported) => {
+      if (!supported) format.disable(value, 'Not in this browser');
     });
   }
 

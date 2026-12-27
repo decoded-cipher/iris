@@ -23,19 +23,7 @@
 }
 
 .iris-settings-format {
-  height: var(--iris-control-height);
-  padding: 0 8px;
-  border: 1px solid var(--iris-border);
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
-  font: inherit;
-}
-
-.iris-settings-format:focus-visible {
-  outline: none;
-  border-color: rgb(var(--color-foreground));
-  box-shadow: var(--iris-focus-shadow);
+  grid-column: 2 / -1;
 }
 
 .iris-settings-quality {

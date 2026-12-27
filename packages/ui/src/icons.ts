@@ -13,6 +13,7 @@ import {
   Bold as BoldIcon,
   BringToFront,
   Check as CheckIcon,
+  ChevronDown,
   Circle as CircleIcon,
   X as CloseIcon,
   CopyPlus,
@@ -104,6 +105,7 @@ export type IconName =
   | 'close'
   | 'delete'
   | 'check'
+  | 'chevronDown'
   | 'lockClosed'
   | 'lockOpen'
   | 'plus'
@@ -174,6 +176,8 @@ function resolve(name: IconName): IconNode {
       return Trash2 as IconNode;
     case 'check':
       return CheckIcon as IconNode;
+    case 'chevronDown':
+      return ChevronDown as IconNode;
     case 'lockClosed':
       return Link2 as IconNode;
     case 'lockOpen':

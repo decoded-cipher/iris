@@ -97,12 +97,10 @@ describe('sticker mount', () => {
     expect(onAnnounce).toHaveBeenCalledWith(expect.stringContaining('AI generated sticker placed'));
   });
 
-  it('places the colourway chosen in the Style select', () => {
+  it('places the colourway chosen in the Style menu', () => {
     const { store } = mount();
-    const select = utilHost.querySelector<HTMLSelectElement>('.iris-sticker-variant-select');
-    if (!select) throw new Error('no variant select');
-    select.value = 'white-50';
-    select.dispatchEvent(new Event('change'));
+    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-variant-select')?.click();
+    document.querySelector<HTMLElement>('.iris-dropdown-item[data-value="white-50"]')?.click();
     tile('AI').click();
     expect((store.get().shapes[0] as StickerShape).src).toBe(euLabelStickers('white-50')[0]?.src);
   });

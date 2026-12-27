@@ -91,10 +91,10 @@ export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
   return () => document.removeEventListener('keydown', onKeyDown, true);
 }
 
-/** Inputs, textareas, selects and contenteditable keep their own key handling. */
+/** Inputs, textareas and contenteditable keep their own key handling. */
 function isEditableTarget(target: Element | null): boolean {
   if (!target) return false;
   const tag = target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return true;
   return target instanceof HTMLElement && target.isContentEditable;
 }

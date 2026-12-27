@@ -1,4 +1,4 @@
-/* Fields, menus and sliders, drawn the same everywhere in the editor. */
+/* Fields and sliders, drawn the same everywhere in the editor. */
 
 .iris-field {
   display: flex;
@@ -18,7 +18,7 @@
   white-space: nowrap;
 }
 
-.iris-editor :is(select, input[type="number"], input[type="text"], input[type="search"]) {
+.iris-editor :is(input[type="number"], input[type="text"], input[type="search"]) {
   height: var(--iris-control-height);
   border: 0;
   border-radius: var(--iris-radius);
@@ -31,15 +31,12 @@
 
 @media (hover: hover) {
   .iris-editor
-    :is(select, input[type="number"], input[type="text"], input[type="search"]):hover:not(
-      :disabled
-    ) {
+    :is(input[type="number"], input[type="text"], input[type="search"]):hover:not(:disabled) {
     background-color: var(--iris-active);
   }
 }
 
-.iris-editor
-  :is(select, input[type="number"], input[type="text"], input[type="search"]):focus-visible {
+.iris-editor :is(input[type="number"], input[type="text"], input[type="search"]):focus-visible {
   outline: none;
   box-shadow: var(--iris-focus-shadow);
 }
@@ -53,20 +50,6 @@
 .iris-editor input[type="number"]::-webkit-outer-spin-button {
   margin: 0;
   appearance: none;
-}
-
-.iris-editor select {
-  padding: 0 28px 0 10px;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23fff' stroke-opacity='.7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
-  background-position: right 9px center;
-  background-repeat: no-repeat;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-.iris-editor select option {
-  background: rgb(var(--iris-raised));
 }
 
 /* ----- Slider ----- */

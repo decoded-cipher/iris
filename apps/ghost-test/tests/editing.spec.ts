@@ -348,7 +348,8 @@ test('clear areas turn white in a JPEG', async ({ page }) => {
   });
   await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).toBeEnabled();
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.locator('.iris-settings-format').selectOption('image/jpeg');
+  await page.locator('.iris-settings-format').click();
+  await page.getByRole('option', { name: 'JPEG' }).click();
   await page.keyboard.press('Escape');
   await expect(page.locator('.iris-settings')).toHaveCount(0);
   await expect(page.locator('.pintura-editor')).toBeVisible();

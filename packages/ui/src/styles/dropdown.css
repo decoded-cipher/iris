@@ -1,0 +1,118 @@
+/* A button with a list of choices, used instead of the browser's own menu. */
+
+.iris-editor .iris-dropdown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  height: var(--iris-control-height);
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: var(--iris-radius);
+  background: var(--iris-soft);
+  color: rgb(var(--color-foreground));
+  font: inherit;
+  font-size: var(--iris-text-size);
+  font-weight: 400;
+  cursor: pointer;
+  transition: var(--iris-transition);
+}
+
+.iris-editor .iris-dropdown[aria-expanded="true"] {
+  background: var(--iris-active);
+}
+
+@media (hover: hover) {
+  .iris-editor .iris-dropdown:hover {
+    background: var(--iris-active);
+  }
+}
+
+.iris-editor .iris-dropdown:focus-visible {
+  outline: none;
+  box-shadow: var(--iris-focus-shadow);
+}
+
+.iris-dropdown-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iris-dropdown svg {
+  flex: none;
+  color: var(--iris-muted);
+  transition: transform 0.18s var(--iris-ease);
+}
+
+.iris-dropdown[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.iris-dropdown-list {
+  position: absolute;
+  box-sizing: border-box;
+  max-width: calc(100% - 16px);
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--iris-border);
+  border-radius: 12px;
+  background: rgb(var(--iris-raised));
+  box-shadow: var(--iris-shadow);
+  scrollbar-width: thin;
+  scrollbar-color: var(--iris-border-strong) transparent;
+  animation: iris-pop-in 0.18s var(--iris-ease);
+}
+
+.iris-dropdown-list[data-side="above"] {
+  transform-origin: 50% 100%;
+}
+
+.iris-dropdown-list[data-side="below"] {
+  transform-origin: 50% 0;
+}
+
+.iris-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.iris-dropdown-item.is-active {
+  background: var(--iris-soft);
+}
+
+.iris-dropdown-item[aria-selected="true"] {
+  font-weight: 600;
+}
+
+.iris-dropdown-item[aria-selected="false"] svg {
+  visibility: hidden;
+}
+
+.iris-dropdown-item[aria-disabled="true"] {
+  color: var(--iris-muted);
+  cursor: default;
+}
+
+.iris-dropdown-item small {
+  font-size: 11px;
+}
+
+@media (pointer: coarse) {
+  .iris-dropdown-item {
+    min-height: 44px;
+    font-size: 15px;
+  }
+}
