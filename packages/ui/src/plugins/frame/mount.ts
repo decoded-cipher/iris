@@ -12,7 +12,6 @@
  */
 
 import {
-  computeViewport,
   FRAME_PRESETS,
   type FramePreset,
   type FramePresetId,
@@ -26,8 +25,8 @@ import {
   type Viewport,
   type ViewportController,
 } from 'inovus-iris-core';
-
-const STAGE_PADDING_PX = 32;
+import { stageViewport } from '../../canvas/preview-canvas.js';
+import { expandHex, parseHex } from '../../dom/hex.js';
 
 export interface MountFrameOptions {
   readonly stageHost: HTMLElement;
@@ -89,28 +88,22 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
       commit();
     },
   });
-  stripContainer.append(colorRow.container, strip.container);
+  stripContainer.append(strip.container, colorRow.container);
 
   utilHost.appendChild(stripContainer);
 
-  let viewport: Viewport = computeViewport(
-    { width: 1, height: 1, padding: STAGE_PADDING_PX },
-    { width: source.width, height: source.height },
-  );
+  let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
 
   function recomputeViewport(): void {
     const rect = previewContainer.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const stageDims = { width: rect.width, height: rect.height, padding: STAGE_PADDING_PX };
     // The frame plugin's preview accounts for the *output* dimensions
     // (which differ from the source for Polaroid). Compute the
     // viewport against the frame's output dims so the framed
     // composite letterboxes correctly inside the stage.
     const state = store.get();
     const out = frameOutputSize(state.presetId, source.width, source.height);
-    viewport = controller
-      ? controller.computeViewport(stageDims, out)
-      : computeViewport(stageDims, out);
+    viewport = stageViewport(rect, out, controller);
   }
 
   function repaint(): void {
@@ -132,10 +125,12 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
 
     const state = store.get();
     const out = frameOutputSize(state.presetId, source.width, source.height);
-    const dx = viewport.displayRect.x;
-    const dy = viewport.displayRect.y;
-    const dw = viewport.displayRect.width;
-    const dh = viewport.displayRect.height;
+    // Whole pixels, or the picture shows through at the frame's outer edge.
+    const { displayRect } = viewport;
+    const dx = Math.round(displayRect.x);
+    const dy = Math.round(displayRect.y);
+    const dw = Math.round(displayRect.width);
+    const dh = Math.round(displayRect.height);
 
     // For polaroid we need to draw the polaroid border first then
     // the source image inset by its inner-edge thickness. For the
@@ -310,14 +305,14 @@ function buildColourRow(options: ColourRowOptions): ColourRow {
   const colorInput = document.createElement('input');
   colorInput.type = 'color';
   colorInput.className = 'iris-frame-color';
-  colorInput.value = normaliseColorForInput(options.initialColor);
+  colorInput.value = expandHex(options.initialColor);
   colorInput.setAttribute('aria-label', 'Frame colour (visual picker)');
   colorInput.addEventListener('change', () => options.onColorChange(colorInput.value));
 
   const hexInput = document.createElement('input');
   hexInput.type = 'text';
   hexInput.className = 'iris-frame-hex';
-  hexInput.value = normaliseColorForInput(options.initialColor);
+  hexInput.value = expandHex(options.initialColor);
   hexInput.maxLength = 7;
   hexInput.spellcheck = false;
   hexInput.autocomplete = 'off';
@@ -325,7 +320,7 @@ function buildColourRow(options: ColourRowOptions): ColourRow {
   hexInput.setAttribute('placeholder', '#000000');
   hexInput.addEventListener('change', () => {
     const value = hexInput.value.trim();
-    const normalised = normaliseHexInput(value);
+    const normalised = parseHex(value);
     if (normalised) {
       hexInput.value = normalised;
       options.onColorChange(normalised);
@@ -344,7 +339,7 @@ function buildColourRow(options: ColourRowOptions): ColourRow {
     hexInput.disabled = !enabled;
   }
   function setColor(color: string): void {
-    const target = normaliseColorForInput(color);
+    const target = expandHex(color);
     if (colorInput.value !== target) colorInput.value = target;
     if (hexInput.value.toLowerCase() !== target.toLowerCase()) hexInput.value = target;
   }
@@ -411,27 +406,4 @@ function renderFrameThumbnail(
   }
 
   return canvas;
-}
-
-function normaliseColorForInput(color: string): string {
-  if (/^#[0-9a-fA-F]{6}$/.test(color)) return color;
-  if (/^#[0-9a-fA-F]{3}$/.test(color)) {
-    const r = color[1];
-    const g = color[2];
-    const b = color[3];
-    return `#${r}${r}${g}${g}${b}${b}`;
-  }
-  return '#000000';
-}
-
-function normaliseHexInput(value: string): string | null {
-  const cleaned = value.startsWith('#') ? value.slice(1) : value;
-  if (/^[0-9a-fA-F]{6}$/.test(cleaned)) return `#${cleaned.toLowerCase()}`;
-  if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
-    const r = cleaned[0];
-    const g = cleaned[1];
-    const b = cleaned[2];
-    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
-  }
-  return null;
 }
