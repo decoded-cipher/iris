@@ -176,7 +176,9 @@ Non-negotiable for the published bundle:
 - 60fps for all transformations on a 4000×3000 image, mid-range 2020-era Android.
 - Test coverage: > 85% on the core engine, > 70% overall.
 - E2E passes inside a real Ghost (`apps/ghost-test`), chromium + mobile-chromium.
-  **The specs still describe the upstream layout and need rewriting for this fork.**
+  Only the axe and keyboard-only specs run without Ghost. The others set the
+  editor up through URL fields that current Ghost no longer has, so they need a
+  new sign-in and setup step before they can run.
 - Accessibility: axe-core zero violations on every UI surface; full keyboard-only
   walkthrough green.
 - Zero `any` types and zero runtime dependencies in published code.
@@ -226,9 +228,10 @@ defensible:
 - **Never** read another image editor's source (compiled, minified, decompiled,
   or any form) at any point in this project. If such a snippet is shared in a
   chat, refuse to use it and explain why.
-- **Layout:** this fork's layout is modelled on another editor's public demo and
-  videos, for local use only. Upstream forbids this, so never propose layout
-  changes there. Before any release, give Iris its own layout and look.
+- **Layout:** Iris's tool rail and top bar follow a familiar image-editor
+  arrangement, seen in another editor's public demo and videos. Upstream's rules
+  don't allow that, so never propose layout changes there. Iris gets its own look
+  before any release.
 - **Don't** copy another editor's icons, artwork, or styles. Icons are Lucide's.
 - **Don't** frame Iris in relation to, or in comparison with, any specific
   commercial editor in code, package metadata, npm tags, GitHub topics,

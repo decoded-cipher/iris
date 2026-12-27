@@ -11,7 +11,7 @@ Two things matter most before you write any code: the **clean-room policy**, and
 
 Iris is functionally compatible with the integration that Ghost loads. The contract — function name, option shape, event names, DOM class hooks — is fixed by Ghost's MIT-licensed code, not by anyone else's editor. Reading Ghost is fair and required; reading any third-party editor's code is not.
 
-This fork's current layout is modelled on another editor's public demo and videos, for local use only. The upstream project doesn't allow that, so don't send layout changes there. Iris needs its own look before it is released.
+Iris's current layout follows a familiar image-editor arrangement, seen in another editor's public demo and videos. No code, icons or artwork come from it. Kalotyp's rules don't allow following another editor's layout, so don't send layout changes there. Iris gets its own look before it is released.
 
 ---
 
