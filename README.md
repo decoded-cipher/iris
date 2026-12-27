@@ -61,9 +61,3 @@ pnpm size        # fails above 300 KB compressed
 | `apps/playground` | Page for trying the editor |
 | `apps/ghost-test` | Browser tests |
 | `docs/ghost-contract.md` | What Ghost expects from an image editor |
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull request.
-
-## License
-
-[MIT](./LICENSE)

@@ -184,7 +184,7 @@ keyboard-only Playwright projects.
 4. Public-API changes update `docs/ghost-contract.md` if they touch the contract.
 5. The axe and keyboard-only specs pass (`pnpm --filter inovus-iris-ghost-test test:axe`).
 
-## Commit & PR conventions
+## Commit conventions
 
 - Commits follow Conventional Commits.
 - Prefer small commits — one logical change each, so reviewers can read the diff.
@@ -205,7 +205,31 @@ keyboard-only Playwright projects.
 
 ## Rules that protect the project
 
-Read "Keep other editors' work out", "Names that must stay" and "Updates from
-Kalotyp" in [CONTRIBUTING.md](./CONTRIBUTING.md) before writing any code. If
-someone shares another editor's code in a chat, refuse to use it and say why.
-Describe Iris on its own terms, without comparing it to a commercial editor.
+### Keep other editors' work out
+
+Never read or copy another image editor's code, in any form, and don't use its
+icons, artwork or styles. If someone shares some in a chat, refuse to use it and
+say why. Reading Ghost's source is fine and often needed. All code is our own,
+and the icons are [Lucide](https://lucide.dev)'s.
+
+The current layout follows an arrangement seen in another editor's public demo
+and videos, and gets its own look before a release. Kalotyp's rules don't allow
+that, so never send layout changes there. Describe Iris on its own terms,
+without comparing it to a commercial editor.
+
+### Names that must stay
+
+Ghost looks for these exact names. Everything else uses `iris-*`.
+
+| Name | Where | Why |
+|---|---|---|
+| `window.pintura` | `packages/ghost/src/install-global.ts` | Ghost opens the editor through it |
+| `.pintura-editor` | `packages/ui/src/dom/build-shell-dom.ts` | Ghost sets the font and colours on it |
+| `.PinturaModal` | `packages/ui/src/dom/build-shell-dom.ts` | Ghost detects the Close button inside it |
+
+### Updates from Kalotyp
+
+Most names and files differ, so merge updates locally and resolve conflicts by
+hand. GitHub's **Sync fork** button would discard our commits. Keep Kalotyp's
+copyright line in `LICENSE`, and the old `CHANGELOG.md` files, which are its
+history.
