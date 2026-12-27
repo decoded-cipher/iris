@@ -51,6 +51,7 @@ test.describe('SVG source — crop', () => {
       svgDataUrl(SVG_NO_SIZE),
     );
 
+    await page.getByRole('button', { name: 'Crop shape' }).click();
     const widthInput = page.locator('input[aria-label="Width (pixels)"]');
     const heightInput = page.locator('input[aria-label="Height (pixels)"]');
     await expect(widthInput).toBeVisible();
@@ -63,6 +64,7 @@ test.describe('SVG source — crop', () => {
     // Centred crop: the middle half of the frame.
     await setCrop(page, { left: 200, top: 150, width: 400, height: 300 });
 
+    await page.keyboard.press('Escape'); // closes the shape box
     await page.locator('.iris-button-export').click();
     await page.waitForFunction(
       () => (window as unknown as FixtureWindow).__lastProcess instanceof File,

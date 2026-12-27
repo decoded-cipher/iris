@@ -57,18 +57,17 @@ test.describe('Ghost integration — finetune', () => {
     // headless browsers, so both `input` (live preview) and `change`
     // (commit) are dispatched explicitly.
     await page.evaluate(() => {
-      const setSlider = (key: string, value: number) => {
-        const row = document.querySelector(
-          `.iris-finetune-row[data-adjustment="${key}"]`,
-        ) as HTMLElement | null;
-        const slider = row?.querySelector('.iris-finetune-slider') as HTMLInputElement | null;
-        if (!slider) throw new Error(`slider for ${key} not found`);
+      const setSlider = (label: string, value: number) => {
+        const slider = document.querySelector<HTMLInputElement>(
+          `.iris-dial-input[aria-label="${label}"]`,
+        );
+        if (!slider) throw new Error(`dial for ${label} not found`);
         slider.value = String(value);
         slider.dispatchEvent(new Event('input', { bubbles: true }));
         slider.dispatchEvent(new Event('change', { bubbles: true }));
       };
-      setSlider('saturation', -100);
-      setSlider('brightness', 60);
+      setSlider('Saturation', -100);
+      setSlider('Brightness', 60);
     });
 
     const [editedUpload] = await Promise.all([

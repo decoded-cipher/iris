@@ -38,7 +38,7 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
     await configureIntegration(page, irisJs, irisCss);
   });
 
-  test('Editor opens at phone viewport, all seven utility tabs reachable, touch-driven crop saves', async ({
+  test('Editor opens at phone viewport, every utility tab reachable, touch-driven crop saves', async ({
     page,
   }) => {
     await page.goto('/ghost/#/posts');
@@ -67,11 +67,20 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
     // The nav scrolls horizontally on narrow viewports; all buttons
     // are in the DOM regardless of visibility.
     const tabs = page.locator('.iris-util-nav-button');
-    await expect(tabs).toHaveCount(7);
+    await expect(tabs).toHaveCount(8);
 
     // `scrollIntoViewIfNeeded` before tap mirrors the runtime behaviour:
     // a user scrolls the strip to reach an off-screen tab.
-    for (const id of ['rotate', 'flip', 'filter', 'finetune', 'annotate', 'resize', 'crop']) {
+    for (const id of [
+      'filter',
+      'finetune',
+      'redact',
+      'annotate',
+      'frame',
+      'sticker',
+      'resize',
+      'crop',
+    ]) {
       const tab = page.locator(`.iris-util-nav-button[data-utility-id="${id}"]`);
       await tab.scrollIntoViewIfNeeded();
       await tab.tap();
@@ -149,12 +158,9 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
     expect(cornerArea.width, 'corner manipulator hit width').toBeGreaterThanOrEqual(44);
     expect(cornerArea.height, 'corner manipulator hit height').toBeGreaterThanOrEqual(44);
 
-    // Sliders use a 44px direct height (no ::before).
-    await page.locator('.iris-util-nav-button[data-utility-id="rotate"]').tap();
-    await expect(page.locator('.iris-rotate-slider')).toBeVisible();
-    const sliderBox = await page.locator('.iris-rotate-slider').boundingBox();
-    expect(sliderBox).toBeTruthy();
-    expect(sliderBox?.height ?? 0, 'rotate slider height').toBeGreaterThanOrEqual(44);
+    // The dial has a 44px direct height (no ::before).
+    const dialBox = await page.locator('.iris-dial').first().boundingBox();
+    expect(dialBox?.height ?? 0, 'rotation dial height').toBeGreaterThanOrEqual(44);
   });
 });
 

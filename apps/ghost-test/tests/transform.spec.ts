@@ -31,7 +31,7 @@ test.describe('Ghost integration — transform chain', () => {
     await configureIntegration(page, irisJs, irisCss);
   });
 
-  test('crop → rotate 90° CW → flip horizontal → resize 50% round-trips through Ghost', async ({
+  test('crop → rotate left → flip horizontal → resize 50% round-trips through Ghost', async ({
     page,
   }) => {
     await page.goto('/ghost/#/posts');
@@ -48,10 +48,7 @@ test.describe('Ghost integration — transform chain', () => {
     await page.getByRole('button', { name: /edit/i }).click();
     await expect(page.locator('.pintura-editor')).toBeVisible();
 
-    await page.locator('.iris-util-nav-button[data-utility-id="rotate"]').click();
-    await page.getByRole('button', { name: /rotate 90° clockwise/i }).click();
-
-    await page.locator('.iris-util-nav-button[data-utility-id="flip"]').click();
+    await page.getByRole('button', { name: 'Rotate left' }).click();
     await page.getByRole('button', { name: /flip horizontal/i }).click();
 
     await page.locator('.iris-util-nav-button[data-utility-id="resize"]').click();

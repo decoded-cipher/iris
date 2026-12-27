@@ -44,18 +44,23 @@ async function runAxe(page: Page, label: string): Promise<void> {
 
 const PLUGIN_TABS = [
   'crop',
-  'rotate',
-  'flip',
   'filter',
   'finetune',
-  'annotate',
-  'sticker',
   'redact',
-  'resize',
+  'annotate',
   'frame',
+  'sticker',
+  'resize',
 ] as const;
 
 test.describe('axe-core: every editor surface', () => {
+  test('crop shape popover', async ({ page }) => {
+    await openEditor(page);
+    await page.getByRole('button', { name: 'Crop shape' }).click();
+    await expect(page.locator('.iris-shape-popover-body')).toBeVisible();
+    await runAxe(page, 'crop shape popover');
+  });
+
   test('initial editor mount', async ({ page }) => {
     await openEditor(page);
     await runAxe(page, 'initial mount (crop tab active)');

@@ -76,16 +76,14 @@ test.describe('Ghost integration — filter', () => {
 
     const sliderValues = await page.evaluate(() => {
       const out: Record<string, number> = {};
-      for (const row of document.querySelectorAll<HTMLElement>('.iris-finetune-row')) {
-        const key = row.dataset.adjustment;
-        const slider = row.querySelector<HTMLInputElement>('.iris-finetune-slider');
-        if (key && slider) out[key] = Number(slider.value);
+      for (const dial of document.querySelectorAll<HTMLInputElement>('.iris-dial-input')) {
+        out[dial.ariaLabel ?? ''] = Number(dial.value);
       }
       return out;
     });
-    expect(sliderValues.saturation).toBe(40);
-    expect(sliderValues.contrast).toBe(10);
-    expect(sliderValues.clarity).toBe(5);
+    expect(sliderValues.Saturation).toBe(40);
+    expect(sliderValues.Contrast).toBe(10);
+    expect(sliderValues.Clarity).toBe(5);
 
     // Filter is not in the bake chain; finetune applies the tone math,
     // so the upload is the Vivid-state finetune bake of the source.
