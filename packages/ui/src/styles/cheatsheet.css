@@ -3,11 +3,9 @@
  * for key tokens.
  */
 
-.iris-nested-overlay--modal .iris-nested-surface.iris-cheatsheet-modal {
-  min-width: 380px;
-  max-width: 520px;
+.iris-cheatsheet-modal .iris-nested-surface {
+  width: min(520px, calc(100% - 32px));
   max-height: 80vh;
-  overflow-y: auto;
 }
 
 .iris-cheatsheet-body {
@@ -63,6 +61,8 @@
   font-weight: 500;
   line-height: 1.4;
   text-align: center;
+  /* Ghost gives every kbd a shadow. */
+  box-shadow: none;
 }
 
 .iris-cheatsheet-plus {

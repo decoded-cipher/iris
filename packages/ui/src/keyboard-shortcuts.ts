@@ -21,7 +21,7 @@ export const KEYBOARD_SHORTCUTS: ReadonlyArray<KeyboardShortcut> = [
   },
   {
     keys: ['Esc'],
-    description: 'Close editor (or clear current selection)',
+    description: 'Clear the selection, or close the editor',
     context: 'editor',
   },
   {
@@ -36,28 +36,28 @@ export const KEYBOARD_SHORTCUTS: ReadonlyArray<KeyboardShortcut> = [
   },
   {
     keys: ['Ctrl', 'Y'],
-    description: 'Redo (alternate)',
+    description: 'Redo',
     context: 'editor',
   },
   {
     keys: ['Tab'],
-    description: 'Move focus to next control',
+    description: 'Go to the next control',
     context: 'editor',
   },
   {
     keys: ['Shift', 'Tab'],
-    description: 'Move focus to previous control',
+    description: 'Go to the previous control',
     context: 'editor',
   },
 
   {
     keys: ['Delete'],
-    description: 'Delete the selected shape',
+    description: 'Delete the drawing',
     context: 'annotate',
   },
   {
     keys: ['Ctrl', 'D'],
-    description: 'Duplicate the selected shape',
+    description: 'Copy the drawing',
     context: 'annotate',
   },
   {
@@ -67,75 +67,75 @@ export const KEYBOARD_SHORTCUTS: ReadonlyArray<KeyboardShortcut> = [
   },
   {
     keys: ['Arrow keys'],
-    description: 'Nudge the selected shape by 1 px',
+    description: 'Move the drawing a little',
     context: 'annotate',
   },
   {
     keys: ['Shift', 'Arrow keys'],
-    description: 'Nudge the selected shape by 10 px',
+    description: 'Move the drawing further',
     context: 'annotate',
   },
   {
     keys: ['Shift', 'while drawing'],
-    description: 'Constrain shape (square, 45° line, circle)',
+    description: 'Keep it a square, circle or straight line',
     context: 'annotate',
   },
 
   {
     keys: ['Delete'],
-    description: 'Delete the selected sticker',
+    description: 'Delete the sticker',
     context: 'sticker',
   },
   {
     keys: ['Ctrl', 'D'],
-    description: 'Duplicate the selected sticker',
+    description: 'Copy the sticker',
     context: 'sticker',
   },
   {
     keys: ['Arrow keys'],
-    description: 'Nudge the selected sticker by 1 px',
+    description: 'Move the sticker a little',
     context: 'sticker',
   },
   {
     keys: ['Shift', 'Arrow keys'],
-    description: 'Nudge the selected sticker by 10 px',
+    description: 'Move the sticker further',
     context: 'sticker',
   },
   {
     keys: ['Shift', 'while rotating'],
-    description: 'Snap rotation to 15° steps',
+    description: 'Turn in even steps',
     context: 'sticker',
   },
 
   {
     keys: ['Delete'],
-    description: 'Delete the selected redaction region',
+    description: 'Delete the hidden area',
     context: 'redact',
   },
   {
     keys: ['Arrow keys'],
-    description: 'Nudge the selected region by 1 px',
+    description: 'Move the hidden area a little',
     context: 'redact',
   },
   {
     keys: ['Shift', 'Arrow keys'],
-    description: 'Nudge the selected region by 10 px',
+    description: 'Move the hidden area further',
     context: 'redact',
   },
 
   {
     keys: ['Enter'],
-    description: 'Commit the text and close the editor',
+    description: 'Finish the text',
     context: 'text',
   },
   {
     keys: ['Shift', 'Enter'],
-    description: 'Insert a line break',
+    description: 'Start a new line',
     context: 'text',
   },
   {
     keys: ['Esc'],
-    description: 'Cancel the in-progress edit',
+    description: 'Discard the changes to the text',
     context: 'text',
   },
 ];
@@ -145,5 +145,5 @@ export const KEYBOARD_SHORTCUT_CONTEXT_LABELS: Readonly<Record<KeyboardShortcutC
   annotate: 'Annotate',
   sticker: 'Sticker',
   redact: 'Redact',
-  text: 'Text editing',
+  text: 'While typing',
 };

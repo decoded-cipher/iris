@@ -56,7 +56,7 @@ function build(
 describe('annotate panel — hex code input', () => {
   it('shows the current colour in the hex field', () => {
     const { panel } = build();
-    expect(panel.hexInput.getAttribute('aria-label')).toBe('Color hex code');
+    expect(panel.hexInput.getAttribute('aria-label')).toBe('Colour hex code');
     expect(panel.hexInput.value.toLowerCase()).toBe('#34c759');
   });
 

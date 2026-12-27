@@ -235,7 +235,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   const alignButtons = new Map<TextAlign, HTMLButtonElement>();
   const ALIGN_DEFS: ReadonlyArray<{ id: TextAlign; label: string; icon: string }> = [
     { id: 'left', label: 'Align left', icon: icon('alignLeft') },
-    { id: 'center', label: 'Align center', icon: icon('alignCenter') },
+    { id: 'center', label: 'Align centre', icon: icon('alignCenter') },
     { id: 'right', label: 'Align right', icon: icon('alignRight') },
   ];
   for (const def of ALIGN_DEFS) {

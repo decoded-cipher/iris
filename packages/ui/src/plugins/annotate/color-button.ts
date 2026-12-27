@@ -71,7 +71,7 @@ export function buildColorButton(initial: string, onChange: (color: string) => v
   hexInput.maxLength = 7;
   hexInput.spellcheck = false;
   hexInput.autocomplete = 'off';
-  hexInput.setAttribute('aria-label', 'Color hex code');
+  hexInput.setAttribute('aria-label', 'Colour hex code');
   hexInput.placeholder = '#000000';
   hexInput.addEventListener('change', () => {
     const typed = parseHex(hexInput.value.trim());
