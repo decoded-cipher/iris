@@ -95,7 +95,9 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
     overlay.classList.add('iris-nested-overlay--modal');
   }
 
-  requestAnimationFrame(() => surface.focus());
+  requestAnimationFrame(() => {
+    if (!surface.contains(document.activeElement)) surface.focus();
+  });
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') {
