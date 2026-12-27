@@ -95,7 +95,11 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
     );
     panel.lockButton.title = state.lockAspect ? 'Aspect ratio locked' : 'Aspect ratio unlocked';
     panel.lockButton.innerHTML = chainIconSvg(state.lockAspect);
-    panel.summary.textContent = `${out.width} × ${out.height}px (from ${upstream.width} × ${upstream.height}px)`;
+    const original = `${upstream.width} × ${upstream.height} px`;
+    panel.summary.textContent =
+      out.width === upstream.width && out.height === upstream.height
+        ? `Original size, ${original}`
+        : `${out.width} × ${out.height} px, was ${original}`;
   }
 
   syncPanel(store.get());
@@ -177,12 +181,7 @@ function buildResizePanel(options: ResizePanelOptions): ResizePanel {
     onChange: options.onPercentChange,
   });
 
-  // Small icon-only button between Width and Height — the convention
-  // every desktop image-editor uses (GIMP / Photoshop / Photopea /
-  // Figma / filerobot's Image Size dialog: a chain-link icon that
-  // visually links W to H, closed when ratio is locked and broken
-  // when not). The button itself is a 32×32 square with the chain
-  // icon centred; aria-pressed carries the state.
+  // Between the two fields it ties together.
   const lockButton = document.createElement('button');
   lockButton.type = 'button';
   lockButton.className = 'iris-resize-lock';
@@ -198,30 +197,12 @@ function buildResizePanel(options: ResizePanelOptions): ResizePanel {
   const summary = document.createElement('span');
   summary.className = 'iris-resize-summary';
   summary.setAttribute('aria-live', 'polite');
-  // Helper text moved to a `title` on the panel — surfacing the
-  // 8000px cap via tooltip rather than a permanent caption keeps the
-  // panel a single tidy row in line with Crop / Flip / Rotate.
-  summary.textContent = `${options.upstream.width} × ${options.upstream.height}px`;
-
   container.title = `Maximum ${RESIZE_MAX_DIMENSION}px on either axis`;
 
-  // Single flat row — the panel container is flex-row+wrap+centred
-  // (transform.css). Width / [lock] / Height puts the chain-link
-  // button between the two inputs it relates, matching every
-  // desktop editor's Image Size dialog.
-  const dimsRow = document.createElement('div');
-  dimsRow.className = 'iris-resize-row iris-resize-dims';
-  dimsRow.appendChild(widthInput.wrapper);
-  dimsRow.appendChild(lockButton);
-  dimsRow.appendChild(heightInput.wrapper);
-
-  const scaleRow = document.createElement('div');
-  scaleRow.className = 'iris-resize-row';
-  scaleRow.appendChild(percentInput.wrapper);
-  scaleRow.appendChild(summary);
-
-  container.appendChild(dimsRow);
-  container.appendChild(scaleRow);
+  const row = document.createElement('div');
+  row.className = 'iris-resize-row';
+  row.append(widthInput.wrapper, lockButton, heightInput.wrapper, percentInput.wrapper);
+  container.append(row, summary);
 
   return {
     container,
@@ -251,7 +232,8 @@ function makeNumberInput(options: NumberInputOptions): {
 
   const labelSpan = document.createElement('span');
   labelSpan.className = 'iris-resize-field-label';
-  labelSpan.textContent = options.label;
+  // The unit is in the field's accessible name.
+  labelSpan.textContent = options.label.replace(/ \(.*\)$/, '');
 
   const input = document.createElement('input');
   input.type = 'number';
