@@ -65,8 +65,9 @@ export interface AnnotatePanel {
 const TOOLS: ReadonlyArray<{
   readonly id: AnnotateTool;
   /** What to do with it, for tools that have no controls to say so. */
-  readonly hint?: 'eraserHint' | 'selectHint';
+  readonly hint?: 'eraserHint' | 'selectHint' | 'viewHint';
 }> = [
+  { id: 'view', hint: 'viewHint' },
   { id: 'freehand' },
   { id: 'eraser', hint: 'eraserHint' },
   { id: 'text' },
@@ -101,6 +102,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   toolbar.setAttribute('aria-label', text.tools);
   const toolButtons = new Map<AnnotateTool, HTMLButtonElement>();
   for (const { id, hint } of TOOLS) {
+    if (id === 'view' && !kit.choices.annotate.viewTool) continue;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-annotate-tool';

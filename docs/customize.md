@@ -86,6 +86,7 @@ Two more options are for the whole editor:
 openEditor({
   src: 'photo.jpg',
   crop: { drag: 'frame', corners: 'hook', size: true },
+  annotate: { snap: true, viewTool: true },
 });
 ```
 
@@ -96,6 +97,13 @@ openEditor({
 | `size` | `true` shows the size of the crop, in pixels |
 | `boundary` | `true` adds a button that lets the crop reach past the picture. Otherwise it is a switch in the list of shapes |
 | `autoCenter` | `true` brings the crop back to the middle after a drag |
+
+| In `annotate` | What it does |
+|---|---|
+| `addOnSelect` | `true` puts a shape or text on the picture as soon as its tool is chosen |
+| `viewTool` | `true` adds a tool that moves the picture while it is zoomed |
+| `clickToAddText` | `false` adds a text with a drag, not with a click |
+| `snap` | `true` makes drawings stick to the edges and middles of others while they are moved, with a line where they meet |
 
 ## Your own parts
 

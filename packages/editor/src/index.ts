@@ -1,5 +1,6 @@
 export type { FontChoice, OutputMimeChoice, SavedEdits } from 'iris-editor-core';
 export type {
+  AnnotateOptions,
   ChoiceOptions,
   CropOptions,
   CustomTool,

@@ -5,7 +5,7 @@ import { createKit } from './kit.js';
 
 describe('readChoices', () => {
   it('fills in what the page left out, or gave as undefined', () => {
-    const { layout, crop, animations, upscale } = readChoices({
+    const { layout, crop, annotate, animations, upscale } = readChoices({
       layout: { bar: 'bottom', controls: undefined },
       crop: { size: true },
     });
@@ -17,6 +17,7 @@ describe('readChoices', () => {
       boundary: false,
       autoCenter: false,
     });
+    expect(annotate.clickToAddText).toBe(true);
     expect([animations, upscale]).toEqual(['auto', true]);
   });
 

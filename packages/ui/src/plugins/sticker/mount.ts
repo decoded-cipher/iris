@@ -36,6 +36,7 @@ import { paintImageLayer, paintMarqueeLayer, paintShapesLayer } from '../annotat
 import { buildSelectionLayer } from '../annotate/selection.js';
 import { attachShapeKeyboard } from '../annotate/shape-keyboard.js';
 import { buildShapeToolbar } from '../annotate/shape-toolbar.js';
+import { buildSnapping } from '../annotate/snapping.js';
 import { buildAnnotateStage } from '../annotate/stage.js';
 import type { ToolGestureContext } from '../annotate/tools.js';
 import type { LibrarySticker } from './assets.js';
@@ -112,6 +113,9 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     setLiveShape: () => {},
     commit,
     getScale: () => viewport.scale,
+    snap: kit.choices.annotate.snap
+      ? buildSnapping({ stage: stage.container, store, getViewport: () => viewport })
+      : undefined,
   };
 
   const selectionLayer = buildSelectionLayer(kit, stage.handlesLayer, toolContext, () =>

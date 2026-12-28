@@ -32,6 +32,7 @@ export type StyleField =
 const LINE: ReadonlyArray<StyleField> = ['lineColor', 'lineWidth'];
 const BOX: ReadonlyArray<StyleField> = ['fillColor', 'outlineColor', 'outlineWidth'];
 const FIELDS: Record<AnnotateTool | 'emoji' | 'sticker', ReadonlyArray<StyleField>> = {
+  view: [],
   freehand: LINE,
   path: LINE,
   line: LINE,

@@ -143,6 +143,7 @@ export {
   MIN_SAMPLE_DISTANCE,
   tracePath,
 } from './plugins/annotate/smooth.js';
+export { type Snapped, snapBox } from './plugins/annotate/snap.js';
 export {
   type AnnotateState,
   type AnnotateTool,

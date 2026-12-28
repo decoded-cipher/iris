@@ -34,9 +34,24 @@ export interface CropOptions {
   readonly autoCenter?: boolean | undefined;
 }
 
+export interface AnnotateOptions {
+  /** Choosing Text, Line, Arrow, Rectangle or Ellipse puts one on the picture. Off by default. */
+  readonly addOnSelect?: boolean | undefined;
+  /** A tool that moves the picture while it is zoomed. Off by default. */
+  readonly viewTool?: boolean | undefined;
+  /** With Text, a click on the picture adds one. On by default; when off, a drag adds it. */
+  readonly clickToAddText?: boolean | undefined;
+  /**
+   * Drawings and stickers that are moved stick to the edges and middles of the others, and of
+   * the picture. Off by default.
+   */
+  readonly snap?: boolean | undefined;
+}
+
 export interface ChoiceOptions {
   readonly layout?: LayoutOptions | undefined;
   readonly crop?: CropOptions | undefined;
+  readonly annotate?: AnnotateOptions | undefined;
   /** By default they follow the setting of the system. */
   readonly animations?: 'auto' | 'always' | 'never' | undefined;
   /** Show a small picture as large as the editor allows, not at its own size. On by default. */
@@ -49,6 +64,7 @@ type Filled<T> = { readonly [K in keyof T]-?: Exclude<T[K], undefined> };
 export interface Choices {
   readonly layout: Filled<LayoutOptions>;
   readonly crop: Filled<CropOptions>;
+  readonly annotate: Filled<AnnotateOptions>;
   readonly animations: 'auto' | 'always' | 'never';
   readonly upscale: boolean;
 }
@@ -69,6 +85,10 @@ export function readChoices(given: ChoiceOptions): Choices {
     crop: fill(
       { drag: 'picture', corners: 'circle', size: false, boundary: false, autoCenter: false },
       given.crop,
+    ),
+    annotate: fill(
+      { addOnSelect: false, viewTool: false, clickToAddText: true, snap: false },
+      given.annotate,
     ),
     animations: given.animations ?? 'auto',
     upscale: given.upscale ?? true,

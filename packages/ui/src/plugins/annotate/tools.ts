@@ -38,6 +38,7 @@ import {
   translateShape,
 } from 'iris-editor-core';
 import type { DragHandlers } from '../../dom/pointer-drag.js';
+import type { StartSnapping } from './snapping.js';
 
 /**
  * Shift-modifier constraint helpers. Three flavours, all returning
@@ -90,6 +91,8 @@ export interface ToolGestureContext {
   commit(): void;
   /** Display pixels per image pixel. */
   getScale?(): number;
+  /** What is moved sticks to the other shapes. */
+  readonly snap?: StartSnapping | undefined;
 }
 
 /** `pixels` on screen as a distance in the image; 1:1 while the stage has no size. */
@@ -295,6 +298,7 @@ export function startMoveGesture(
 ): DragHandlers {
   const start = ctx.toImageSpace(origin);
   const initial = selectedShapesOf(ctx.store.get());
+  const snap = ctx.snap?.(initial);
   const put = (shapes: ReadonlyArray<Shape>): void =>
     ctx.store.update((current) => replaceShapes(current, shapes));
   let dragged = false;
@@ -303,12 +307,18 @@ export function startMoveGesture(
       const here = ctx.toImageSpace(point);
       const [dx, dy] = [here.x - start.x, here.y - start.y];
       dragged ||= Math.hypot(dx, dy) >= onScreen(ctx, CLICK_SLOP);
-      if (dragged) put(initial.map((shape) => translateShape(shape, dx, dy)));
+      if (!dragged) return;
+      const { x, y } = snap?.to(dx, dy) ?? { x: dx, y: dy };
+      put(initial.map((shape) => translateShape(shape, x, y)));
     },
     onCommit() {
+      snap?.end();
       if (dragged) ctx.commit();
       else onClick?.();
     },
-    onCancel: () => put(initial),
+    onCancel() {
+      snap?.end();
+      put(initial);
+    },
   };
 }

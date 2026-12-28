@@ -24,7 +24,7 @@ Only `src` is needed.
 | `cropPresetFilter` | `'landscape'` or `'portrait'`, to offer only those |
 | `output` | How pictures are saved: `format`, `quality`, `stripMetadata`, `maxWidth`, `maxHeight` |
 | `layout` | [Where things go](customize.md#where-things-go), such as `{ bar: 'bottom' }` |
-| `crop` | [How Crop works](customize.md#how-the-tools-work), such as `{ corners: 'hook' }` |
+| `crop`, `annotate` | [How these tools work](customize.md#how-the-tools-work), such as `{ corners: 'hook' }` |
 | `animations` | `'always'`, `'never'`, or `'auto'` to follow the system |
 | `upscale` | `false` to show a small picture at its own size |
 | `theme` | `'dark'`, `'light'`, or `'auto'` to follow the system |

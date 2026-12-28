@@ -266,6 +266,77 @@ test('it goes back after the picture is straightened too', async ({ page }) => {
   expect(await offCentre()).toBeLessThan(1);
 });
 
+test('a shape can be added as its tool is chosen, and a text only by a drag', async ({ page }) => {
+  const tool = (id: string): Locator => page.locator(`.iris-annotate-tool[data-tool="${id}"]`);
+  const kinds = async (): Promise<string[]> =>
+    ((await edits(page)).annotate ?? []).map(({ kind }) => kind);
+
+  await open(page, { tool: 'annotate', annotate: { addOnSelect: true } });
+  await tool('rect').click();
+  await tool('arrow').click();
+  await tool('freehand').click();
+  expect(await kinds()).toEqual(['rect', 'arrow']);
+
+  await open(page, { tool: 'annotate', annotate: { clickToAddText: false } });
+  await tool('text').click();
+  const { x, y } = await boxOf(page.locator(STAGE));
+  await page.mouse.click(x + 300, y + 200);
+  await expect(page.locator('.iris-annotate-text-editor')).toBeHidden();
+  await drag(page, [x + 300, y + 200], [80, 30]);
+  await expect(page.locator('.iris-annotate-text-editor')).toBeFocused();
+});
+
+test('View moves a zoomed picture and draws nothing', async ({ page }) => {
+  await open(page, { tool: 'annotate' });
+  await expect(page.locator('.iris-annotate-tool[data-tool="view"]')).toHaveCount(0);
+
+  const rect = { kind: 'rect', x: 500, y: 300, width: 200, height: 200 };
+  const drawn = {
+    version: 1,
+    picture: { width: 1200, height: 800 },
+    annotate: [{ ...rect, strokeColor: '#ffffff', fillColor: '#ffffff', strokeWidth: 8 }],
+  };
+  await open(page, { tool: 'annotate', annotate: { viewTool: true }, edits: drawn });
+  await page.locator('.iris-annotate-tool[data-tool="view"]').click();
+  const stage = await boxOf(page.locator(STAGE));
+  const pixel = (dx: number): Promise<number> =>
+    page.locator('canvas.iris-annotate-shapes').evaluate(
+      (element, [left, top]) => {
+        const canvas = element as HTMLCanvasElement;
+        const { x, y, width } = canvas.getBoundingClientRect();
+        const scale = canvas.width / width;
+        const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+        return ctx.getImageData((left - x) * scale, (top - y) * scale, 1, 1).data[3] ?? 0;
+      },
+      [stage.x + stage.width / 2 + dx, stage.y + stage.height / 2] as const,
+    );
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(() => pixel(0)).toBe(255);
+  await drag(page, [stage.x + stage.width / 2, stage.y + stage.height / 2], [-260, 0]);
+  await expect.poll(() => pixel(0)).toBe(0);
+  expect(await pixel(-260)).toBe(255);
+  expect((await edits(page)).annotate).toHaveLength(1);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+});
+
+test('moved drawings stick to the middle of the picture, with a line', async ({ page }) => {
+  await open(page, { tool: 'sticker', annotate: { snap: true } });
+  await page.locator('.iris-sticker-tile').first().click();
+  const { x, y, width, height } = await boxOf(page.locator(STAGE));
+  const centre: [number, number] = [x + width / 2, y + height / 2];
+  const placed = (await edits(page)).annotate?.[0];
+  await page.mouse.move(...centre);
+  await page.mouse.down();
+  await page.mouse.move(centre[0] + 40, centre[1] + 3, { steps: 6 });
+  await expect(page.locator('.iris-snap-line[data-axis="y"]')).toBeVisible();
+  await expect(page.locator('.iris-snap-line[data-axis="x"]')).toBeHidden();
+  await page.mouse.up();
+  await expect(page.locator('.iris-snap-line[data-axis="y"]')).toBeHidden();
+  const moved = (await edits(page)).annotate?.[0];
+  expect(moved?.x).toBeGreaterThan((placed?.x ?? 0) + 20);
+  expect(moved?.y).toBeCloseTo(placed?.y ?? 0, 0);
+});
+
 test('animations can go against the setting of the system', async ({ page }) => {
   const shape = page.getByRole('button', { name: 'Crop shape' });
   const lasts = (): Promise<number> =>

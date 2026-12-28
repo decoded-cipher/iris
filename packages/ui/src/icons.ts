@@ -19,6 +19,7 @@ import {
   FileImage,
   Focus as FocusIcon,
   Grid3x3,
+  Hand,
   Highlighter,
   History as HistoryIcon,
   Italic as ItalicIcon,
@@ -217,7 +218,8 @@ export type IconName =
   | 'more'
   | 'rotateLeft'
   | 'cropShape'
-  | 'cropBoundary';
+  | 'cropBoundary'
+  | 'view';
 
 // Every `as IconNode` below narrows Lucide's node type: its attribute values
 // are typed `string | number | undefined`, but Lucide's icon data never holds
@@ -338,6 +340,8 @@ function resolve(name: IconName): IconNode {
       return STACKED_SQUARES;
     case 'cropBoundary':
       return SQUARE_IN_BORDER;
+    case 'view':
+      return Hand as IconNode;
   }
 }
 

@@ -26,6 +26,7 @@ import {
   type ViewportController,
 } from 'iris-editor-core';
 import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
+import { stagePadding } from '../../canvas/preview-canvas.js';
 import { attachPointerDrag, clientToElement } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
 import { SELECTION_TEXT } from '../../dom/text.js';
@@ -40,6 +41,7 @@ import { paintImageLayer, paintLiveLayer, paintMarqueeLayer, paintShapesLayer } 
 import { buildSelectionLayer } from './selection.js';
 import { attachShapeKeyboard } from './shape-keyboard.js';
 import { buildShapeToolbar } from './shape-toolbar.js';
+import { buildSnapping } from './snapping.js';
 import { buildAnnotateStage } from './stage.js';
 import { fieldsFor, restyleShape, styleOfShape } from './style-fields.js';
 import { ANNOTATE_TEXT } from './text.js';
@@ -69,6 +71,7 @@ export interface MountAnnotateHandle {
 export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnotateHandle {
   const { kit, stageHost, utilHost, source, store, viewport: controller } = options;
   const words = kit.text(ANNOTATE_TEXT);
+  const choices = kit.choices.annotate;
   const commit = options.onCommit ?? (() => {});
   const announce = options.onAnnounce ?? (() => {});
   const unit = store.get().unit ?? 1;
@@ -123,7 +126,21 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     setLiveShape,
     commit,
     getScale: () => viewport.scale,
+    snap: choices.snap
+      ? buildSnapping({ stage: stage.container, store, getViewport: () => viewport })
+      : undefined,
   };
+
+  /** Not where all of it is in view: it would jump there once it is zoomed. */
+  function panBy(dx: number, dy: number): void {
+    if (!view) return;
+    const { stage: size, whole } = view;
+    const free = stagePadding(size);
+    controller?.panBy(
+      whole.width > size.width - free.x * 2 ? dx : 0,
+      whole.height > size.height - free.y * 2 ? dy : 0,
+    );
+  }
 
   const selectionLayer = buildSelectionLayer(kit, stage.handlesLayer, toolContext, () =>
     updateSelection(store.get()),
@@ -166,6 +183,8 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       newText: words.newText,
       pathTool,
       text,
+      clickToAddText: choices.clickToAddText,
+      panBy,
       startMarquee: (event) => startMarqueeGesture(toolContext, event, setMarquee),
     }),
   );
@@ -245,6 +264,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     onSelectTool: (tool) => {
       pathTool.finish();
       store.update((current) => setActiveTool(current, tool));
+      if (choices.addOnSelect) insertDefaultAtCenter(false);
     },
     onStyle: applyStyle,
     onInsertAtCenter: insertDefaultAtCenter,

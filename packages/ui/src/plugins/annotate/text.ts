@@ -15,6 +15,8 @@ export const ANNOTATE_TEXT = textGroup('annotate', {
   highlight: 'Highlight',
   select: 'Select',
   selectHint: 'Click a drawing, or drag over several',
+  view: 'View',
+  viewHint: 'Drag to move the picture when it is zoomed',
 
   insert: 'Insert',
   insertHint: 'Insert annotation at image centre',

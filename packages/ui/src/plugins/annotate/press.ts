@@ -40,6 +40,10 @@ export interface PressOptions {
   readonly ctx: ToolGestureContext;
   readonly pathTool: PathTool;
   readonly text: TextSession;
+  /** Off, a text takes a drag, so that a click by mistake adds none. */
+  readonly clickToAddText: boolean;
+  /** Move the picture, in display pixels. */
+  panBy(dx: number, dy: number): void;
   /** Drag over empty space with the Select tool. */
   startMarquee(event: PointerEvent): DragHandlers;
 }
@@ -56,6 +60,22 @@ export function buildPress(options: PressOptions): (event: PointerEvent) => Drag
     return shape;
   }
 
+  function addText(point: Point): void {
+    const shape = add((id, { currentStyle }): TextShape => {
+      const { fontSize, lineHeight = TEXT_LINE_HEIGHT } = currentStyle;
+      const y = point.y - (fontSize * lineHeight) / 2;
+      return {
+        id,
+        kind: 'text',
+        x: point.x,
+        y,
+        text: options.newText,
+        ...textLookOf(currentStyle),
+      };
+    });
+    if (shape.kind === 'text') text.open(shape, true);
+  }
+
   /** A click that drew nothing, on empty space with nothing selected. */
   function placeDefault(point: Point): void {
     const { activeTool } = store.get();
@@ -66,21 +86,7 @@ export function buildPress(options: PressOptions): (event: PointerEvent) => Drag
       };
       add((id, { currentStyle }) => boxShape(activeTool, id, currentStyle, point, end));
       ctx.commit();
-    } else if (activeTool === 'text') {
-      const shape = add((id, { currentStyle }): TextShape => {
-        const { fontSize, lineHeight = TEXT_LINE_HEIGHT } = currentStyle;
-        const y = point.y - (fontSize * lineHeight) / 2;
-        return {
-          id,
-          kind: 'text',
-          x: point.x,
-          y,
-          text: options.newText,
-          ...textLookOf(currentStyle),
-        };
-      });
-      if (shape.kind === 'text') text.open(shape, true);
-    }
+    } else if (activeTool === 'text' && options.clickToAddText) addText(point);
   }
 
   function startDrawing(event: PointerEvent, state: AnnotateState): DragHandlers {
@@ -94,6 +100,8 @@ export function buildPress(options: PressOptions): (event: PointerEvent) => Drag
       case 'freehand':
       case 'highlight':
         return startFreehandGesture(ctx, event, { kind: state.activeTool });
+      case 'text':
+        return { onMove() {}, onCommit: () => addText(ctx.toImageSpace(event)), onCancel() {} };
       default:
         return { onMove() {}, onCommit() {}, onCancel() {} };
     }
@@ -102,6 +110,7 @@ export function buildPress(options: PressOptions): (event: PointerEvent) => Drag
   return (event) => {
     if (text.endedBy(event)) return null;
     const state = store.get();
+    if (state.activeTool === 'view') return startPan(event, options.panBy);
     if (state.activeTool === 'eraser') {
       return startEraseGesture(ctx, event, ctx.getScale?.() ?? 1);
     }
@@ -157,5 +166,17 @@ export function buildPress(options: PressOptions): (event: PointerEvent) => Drag
       },
       onCancel: () => drawing.onCancel(),
     };
+  };
+}
+
+function startPan(event: PointerEvent, panBy: PressOptions['panBy']): DragHandlers {
+  let last: { clientX: number; clientY: number } = event;
+  return {
+    onMove(point) {
+      panBy(point.clientX - last.clientX, point.clientY - last.clientY);
+      last = point;
+    },
+    onCommit() {},
+    onCancel() {},
   };
 }

@@ -9,10 +9,11 @@ export type ShapeKind =
   'text' | 'rect' | 'ellipse' | 'arrow' | 'path' | 'freehand' | 'highlight' | 'emoji' | 'sticker';
 
 /**
- * Tools the annotation plugin exposes. `select` is the picker. Stickers are
- * placed from the Sticker tab's library, not drawn with a tool.
+ * Tools the annotation plugin exposes. `select` is the picker, and `view` moves the picture.
+ * Stickers are placed from the Sticker tab's library, not drawn with a tool.
  */
-export type AnnotateTool = Exclude<ShapeKind, 'emoji' | 'sticker'> | 'select' | 'line' | 'eraser';
+export type AnnotateTool =
+  Exclude<ShapeKind, 'emoji' | 'sticker'> | 'select' | 'line' | 'eraser' | 'view';
 
 /** What an arrow or line draws at one of its ends. */
 export type ArrowEnd =
