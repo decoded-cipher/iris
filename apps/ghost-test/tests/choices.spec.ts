@@ -16,19 +16,23 @@ type FixtureWindow = { openEditor(options?: object): Editor; editor?: Editor };
 
 const crop = (page: Page): Locator => page.locator('.iris-util-nav-button[data-utility-id="crop"]');
 
-async function open(page: Page, options: object): Promise<void> {
+/** `size` makes the picture that large instead of 1200 × 800. */
+async function open(page: Page, options: object, size?: [number, number]): Promise<void> {
   if (page.url() === 'about:blank') await page.goto('/');
   await page.waitForFunction(() => 'openEditor' in window);
-  await page.evaluate((given) => {
-    const w = window as unknown as FixtureWindow;
-    w.editor?.destroy();
-    const canvas = document.createElement('canvas');
-    [canvas.width, canvas.height] = [1200, 800];
-    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-    ctx.fillStyle = '#4a90d9';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    w.editor = w.openEditor({ src: canvas.toDataURL(), ...given });
-  }, options);
+  await page.evaluate(
+    ({ given, sides }) => {
+      const w = window as unknown as FixtureWindow;
+      w.editor?.destroy();
+      const canvas = document.createElement('canvas');
+      [canvas.width, canvas.height] = sides ?? [1200, 800];
+      const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+      ctx.fillStyle = '#4a90d9';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      w.editor = w.openEditor({ src: canvas.toDataURL(), ...given });
+    },
+    { given: options, sides: size },
+  );
   await expect(crop(page)).toBeEnabled();
 }
 
@@ -145,6 +149,18 @@ test('the buttons for the controls can come before them', async ({ page }) => {
   expect(await order(page, 'y', parts)).toEqual([dial, tabs]);
   await open(page, { layout: { controlTabs: 'above' } });
   expect(await order(page, 'y', parts)).toEqual([tabs, dial]);
+});
+
+test('a small picture is only made larger on the screen if that is wanted', async ({ page }) => {
+  const width = async (): Promise<number> => {
+    const left = await boxOf(page.locator('.iris-handles button[data-direction="l"]'));
+    const right = await boxOf(page.locator('.iris-handles button[data-direction="r"]'));
+    return right.x + right.width / 2 - left.x - left.width / 2;
+  };
+  await open(page, {}, [200, 100]);
+  expect(await width()).toBeGreaterThan(600);
+  await open(page, { upscale: false }, [200, 100]);
+  expect(await width()).toBeCloseTo(200, 0);
 });
 
 test('animations can go against the setting of the system', async ({ page }) => {

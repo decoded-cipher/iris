@@ -78,7 +78,7 @@ export function buildZoomControls(
     const { width, height } = stage.getBoundingClientRect();
     if (!image || width <= 0 || height <= 0) return;
     const { scale } = computeViewport(
-      { width, height, padding: stagePadding({ width, height }) },
+      { width, height, padding: stagePadding({ width, height }), maxFit: viewport.maxFit },
       image,
       viewport.getTransform(),
     );

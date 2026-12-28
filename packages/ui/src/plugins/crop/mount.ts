@@ -85,6 +85,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   const rotate = options.geometry?.rotate ?? createStore<RotateState>(initialRotateState());
 
   const fill = options.geometry?.fill;
+  const maxFit = kit.choices.upscale ? Number.POSITIVE_INFINITY : 1;
 
   const stage = buildStageElements(kit);
   stage.handlesLayer.hidden = kit.hides('cropHandles');
@@ -218,7 +219,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     const size = { width, height };
     const crop = store.get();
     const { rect, imageSize, round } = crop;
-    viewport = focusedViewport(size, focus, imageSize);
+    viewport = focusedViewport(size, focus, imageSize, maxFit);
     paintTransformed(
       stage.imageCanvas,
       size,
@@ -290,7 +291,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     getViewport() {
       const { width, height } = stage.container.getBoundingClientRect();
       if (dragging || width <= 0 || height <= 0) return undefined;
-      return focusedViewport({ width, height }, focus, store.get().imageSize);
+      return focusedViewport({ width, height }, focus, store.get().imageSize, maxFit);
     },
     change(crop) {
       const { rect } = store.get();

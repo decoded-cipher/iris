@@ -31,12 +31,18 @@ export class ViewportController {
   shown: Rect | null = null;
   /** Set by a tool that has no zoom of its own view, while it is open. */
   mover: PictureMover | null = null;
+  /** Largest scale to fit a picture at (see `StageDimensions`). */
+  readonly maxFit: number;
   private current: ViewportTransform;
   private isPinching: boolean;
   private readonly listeners: Set<ViewportControllerListener>;
 
-  constructor(initial: ViewportTransform = IDENTITY_VIEWPORT_TRANSFORM) {
+  constructor(
+    initial: ViewportTransform = IDENTITY_VIEWPORT_TRANSFORM,
+    maxFit = Number.POSITIVE_INFINITY,
+  ) {
     this.current = clampTransform(initial);
+    this.maxFit = maxFit;
     this.isPinching = false;
     this.listeners = new Set();
   }

@@ -1,5 +1,6 @@
 import {
   type CropState,
+  computeViewport,
   effectiveAngleDeg,
   type FlipState,
   type Insets,
@@ -15,12 +16,18 @@ import {
   fadeOutside,
   paintLater,
   paintPreview,
-  stageViewport,
+  stagePadding,
 } from '../../canvas/preview-canvas.js';
 
 /** Viewport that fits `focus`, a part of the image, to the stage; the rest runs past the edges. */
-export function focusedViewport(stage: Size, focus: Rect, imageSize: Size): Viewport {
-  const { scale, displayRect } = stageViewport(stage, focus);
+export function focusedViewport(
+  stage: Size,
+  focus: Rect,
+  imageSize: Size,
+  maxFit = Number.POSITIVE_INFINITY,
+): Viewport {
+  const dims = { ...stage, padding: stagePadding(stage), maxFit };
+  const { scale, displayRect } = computeViewport(dims, focus);
   return {
     scale,
     displayRect: {

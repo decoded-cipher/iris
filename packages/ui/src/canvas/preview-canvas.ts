@@ -24,7 +24,8 @@ export function stageViewport(
   controller?: ViewportController,
   margins: Insets = NO_INSETS,
 ): Viewport {
-  const dims = { width: stage.width, height: stage.height, padding: stagePadding(stage) };
+  const maxFit = controller?.maxFit ?? Number.POSITIVE_INFINITY;
+  const dims = { ...stage, padding: stagePadding(stage), maxFit };
   const outer = {
     width: image.width + margins.left + margins.right,
     height: image.height + margins.top + margins.bottom,

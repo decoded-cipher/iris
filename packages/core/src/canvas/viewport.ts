@@ -7,6 +7,8 @@ export interface StageDimensions {
   readonly height: number;
   /** Space kept free around the image, in CSS pixels: on every side, or beside it and above. */
   readonly padding: number | { readonly x: number; readonly y: number };
+  /** Largest scale to fit an image at. Without it a small one fills the stage. */
+  readonly maxFit?: number;
 }
 
 /**
@@ -61,7 +63,11 @@ export function computeViewport(
     };
   }
 
-  const fitScale = Math.min(innerWidth / image.width, innerHeight / image.height);
+  const fitScale = Math.min(
+    innerWidth / image.width,
+    innerHeight / image.height,
+    stage.maxFit ?? Number.POSITIVE_INFINITY,
+  );
   const zoom = Math.max(0, transform.zoom || 0);
   const scale = fitScale * zoom;
 

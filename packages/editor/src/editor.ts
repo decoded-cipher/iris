@@ -42,7 +42,8 @@ export function openEditor(
   const words = kit.text(EDITOR_TEXT);
   const errors = kit.text(ERROR_TEXT);
   const bus = new EventBus<EditorEventPayloads>();
-  const viewport = new ViewportController();
+  const maxFit = kit.choices.upscale ? undefined : 1;
+  const viewport = new ViewportController(undefined, maxFit);
   const storageScope = options.storageScope ?? window.location.origin;
   const preferences = createPreferences(storageScope, options.storage);
 

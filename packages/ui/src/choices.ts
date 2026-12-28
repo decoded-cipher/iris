@@ -22,6 +22,8 @@ export interface ChoiceOptions {
   readonly layout?: LayoutOptions | undefined;
   /** By default they follow the setting of the system. */
   readonly animations?: 'auto' | 'always' | 'never' | undefined;
+  /** Show a small picture as large as the editor allows, not at its own size. On by default. */
+  readonly upscale?: boolean | undefined;
 }
 
 type Filled<T> = { readonly [K in keyof T]-?: Exclude<T[K], undefined> };
@@ -30,6 +32,7 @@ type Filled<T> = { readonly [K in keyof T]-?: Exclude<T[K], undefined> };
 export interface Choices {
   readonly layout: Filled<LayoutOptions>;
   readonly animations: 'auto' | 'always' | 'never';
+  readonly upscale: boolean;
 }
 
 export function readChoices(given: ChoiceOptions): Choices {
@@ -46,6 +49,7 @@ export function readChoices(given: ChoiceOptions): Choices {
       given.layout,
     ),
     animations: given.animations ?? 'auto',
+    upscale: given.upscale ?? true,
   };
 }
 

@@ -75,7 +75,10 @@ openEditor({
 | `controls` | `bottom`, `top`: the controls of the open tool |
 | `controlTabs` | `below`, `above`: the buttons that choose what the controls are for |
 
-`animations` is `auto`, `always` or `never`. `auto` follows the system.
+Two more options are for the whole editor:
+
+- `animations` is `auto`, `always` or `never`. `auto` follows the system.
+- `upscale: false` shows a small picture at its own size. Otherwise it is as large as the editor allows.
 
 ## Your own parts
 
