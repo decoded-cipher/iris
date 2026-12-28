@@ -1,12 +1,26 @@
-# Iris
+[![Iris: powerful image editing in just 128 KB](docs/images/banner.png)](https://decoded-cipher.github.io/iris/)
 
-A light image editor for any web page. Use it as a function, as an HTML element or as a React component. It works in [Ghost](docs/ghost.md) too.
+**[Try it in your browser](https://decoded-cipher.github.io/iris/)** · [Docs](https://decoded-cipher.github.io/iris/docs/) · [npm](https://www.npmjs.com/package/iris-editor)
 
-Named after the Greek goddess of the rainbow.
+Iris is the powerful, lightweight image editor for the web. It brings nine tools to any page, in 128 KB and with no dependencies. Named after the Greek goddess of the rainbow.
+
+![The editor with drawings on a photo, and with filters on a phone](docs/images/editor.webp)
+
+## Why Iris
+
+- **Powerful.** Crop, filters, drawing, text, redaction, frames and more in one editor. Move, turn and resize several drawings at once, and undo any step.
+- **Light.** 128 KB compressed, with every tool in it and no other packages. With a build step the first load is about 76 KB, and each tool follows when it is opened.
+- **No edit is final.** Keep the edits as JSON and open them again another day. Each one can still be changed.
+- **Quick with big photos.** Heavy work runs in the background, so your page keeps answering.
+- **Yours to shape.** Choose the tools, layout, words, icons and colours, or add a tool of your own.
+- **At home anywhere.** A function, an HTML element or a React component, on phones and desktops, with fingers, a mouse or only the keyboard. It works in [Ghost](docs/ghost.md) too.
+- **Private.** Pictures are edited in the browser, and Iris sends no usage data.
+
+It needs a browser from 2024 or later.
 
 > Versions below 1.0 can change names and options. [What has changed](CHANGELOG.md) says how.
 
-## What it does
+## Nine tools
 
 - **Crop**: drag the handles or the picture, pick a shape, or type exact pixels. It can reach outside the picture to add space around it, or cut out a circle. Rotate, flip, straighten and scale are here too.
 - **Filter**: thirteen ready-made looks.
@@ -17,8 +31,6 @@ Named after the Greek goddess of the rainbow.
 - **Fill**: a colour behind the see-through parts of a picture.
 - **Sticker**: emoji, numbered markers, AI-content labels, and your own images.
 - **Resize**: set the width, the height or both, up to 8000 pixels a side.
-
-Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 128 KB compressed, or less with a build step, where the code of a tool loads when it is first opened. It sends no usage data.
 
 ## Add it to your page
 
@@ -37,6 +49,13 @@ Two files work on any page. Download `iris.js` and `iris.css` from the [latest r
     const picture = event.detail.dest; // the edited picture, as a File
   });
 </script>
+```
+
+Or load the same two files from jsDelivr, with nothing to download:
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/iris-editor-ghost@0.1/dist/iris.css" />
+<script type="module" src="https://cdn.jsdelivr.net/npm/iris-editor-ghost@0.1/dist/iris.js"></script>
 ```
 
 ### With npm

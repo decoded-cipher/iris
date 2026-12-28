@@ -1,6 +1,19 @@
+[![Iris: powerful image editing in just 128 KB](https://raw.githubusercontent.com/decoded-cipher/iris/master/docs/images/banner.png)](https://decoded-cipher.github.io/iris/)
+
 # iris-editor
 
-An image editor for any web page: crop, filters, colours, redaction, drawing, text, frames, stickers and resize. Every edit stays changeable until it is saved, and can be saved to change it later.
+The powerful, lightweight image editor for the web: crop, filters, colours, redaction, drawing, text, frames, stickers and resize. **[Try it in your browser](https://decoded-cipher.github.io/iris/).**
+
+![The editor with drawings on a photo, and with filters on a phone](https://raw.githubusercontent.com/decoded-cipher/iris/master/docs/images/editor.webp)
+
+- **Light.** No dependencies, and about 76 KB compressed on the first load. Each tool follows when it is opened, and all of them together are about 121 KB.
+- **No edit is final.** Keep the edits as JSON and open them again another day.
+- **Quick with big photos.** Heavy work runs in the background.
+- **Yours to shape.** Choose the tools, layout, words, icons and colours, or add a tool of your own.
+
+```bash
+npm install iris-editor
+```
 
 ```js
 import { openEditor } from 'iris-editor';
@@ -34,10 +47,10 @@ import 'iris-editor/styles.css';
 <IrisEditor src="photo.jpg" style={{ height: 600 }} onProcess={({ dest }) => upload(dest)} />;
 ```
 
-- [Vue, Svelte, Angular and others](https://github.com/decoded-cipher/iris/blob/master/docs/frameworks.md)
-- [Options, methods and events](https://github.com/decoded-cipher/iris/blob/master/docs/api.md)
-- [Your own look, language and tools](https://github.com/decoded-cipher/iris/blob/master/docs/customize.md)
+- [Vue, Svelte, Angular and others](https://decoded-cipher.github.io/iris/docs/frameworks.html)
+- [Options, methods and events](https://decoded-cipher.github.io/iris/docs/api.html)
+- [Your own look, language and tools](https://decoded-cipher.github.io/iris/docs/customize.html)
 
-It is written in TypeScript and brings its types. It needs a browser from 2024 or later.
+It brings its own types, and needs a browser from 2024 or later.
 
 MIT. Parts come from other projects: see `THIRD-PARTY-NOTICES.md`.

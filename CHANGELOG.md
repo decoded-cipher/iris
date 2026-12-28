@@ -6,11 +6,11 @@ Versions below 1.0 can change names and options.
 
 29 December 2026
 
-The first version for any web page.
+The first version for any web page: nine tools in 128 KB, with no dependencies.
 
 **On any page**
 
-- Iris is no longer only for Ghost. Use it as a function, as the `<iris-editor>` element or as a React component.
+- Iris is no longer only for Ghost. Install it with `npm install iris-editor`, or download two files. Use it as a function, as the `<iris-editor>` element or as a React component.
 - It opens over the whole screen or inside an element of your page, and fits itself to the space it has.
 - Load, export, undo and redo from code, and hear about every load, change and save.
 - Keep the edits of a picture as JSON and open them again another day. Each one can still be changed.
