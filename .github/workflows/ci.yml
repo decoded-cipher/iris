@@ -104,8 +104,9 @@ jobs:
           name: build
           path: packages
 
+      # Without --with-deps: the machine has the libraries, and the fonts it adds can take minutes.
       - name: Install Chromium
-        run: pnpm --filter iris-editor-ghost-test exec playwright install --with-deps --only-shell chromium
+        run: pnpm --filter iris-editor-ghost-test exec playwright install --only-shell chromium
 
       - name: Test
         run: pnpm --filter iris-editor-ghost-test test:axe --fully-parallel --shard=${{ matrix.part }}/4
