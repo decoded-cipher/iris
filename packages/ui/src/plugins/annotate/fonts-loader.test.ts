@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import type { Shape } from 'iris-editor-core';
+import type { SavedShape } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { prepareTextFonts, requestAnnotateFonts, watchFonts } from './fonts-loader.js';
 
@@ -45,9 +45,8 @@ describe('fonts for text', () => {
   });
 });
 
-describe('fonts of texts to bake', () => {
-  const TEXT: Shape = {
-    id: 's_1',
+describe('fonts of texts that come with a picture', () => {
+  const TEXT: SavedShape = {
     kind: 'text',
     x: 0,
     y: 0,

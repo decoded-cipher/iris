@@ -32,6 +32,14 @@ export {
   type ViewportControllerListener,
   type ViewportControllerSnapshot,
 } from './canvas/viewport-controller.js';
+export {
+  EDITS_VERSION,
+  readSavedEdits,
+  type SavedCrop,
+  type SavedEdits,
+  type SavedRegion,
+  type SavedShape,
+} from './edits/saved-edits.js';
 export type { EventListener, Unsubscribe as EventUnsubscribe } from './events/event-bus.js';
 export { EventBus } from './events/event-bus.js';
 
@@ -227,6 +235,7 @@ export {
   cropScale,
   mirrorCrop,
   openCrop,
+  reopenCrop,
   scaleRect,
   setCropScale,
   straightenCrop,

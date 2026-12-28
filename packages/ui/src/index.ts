@@ -47,6 +47,7 @@ export {
   type KeyboardShortcut,
   type KeyboardShortcutContext,
 } from './keyboard-shortcuts.js';
+export { prepareTextFonts } from './plugins/annotate/fonts-loader.js';
 export type {
   MountAnnotateHandle,
   MountAnnotateOptions,

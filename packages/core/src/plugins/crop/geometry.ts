@@ -148,6 +148,24 @@ export function zoomCrop(crop: CropState, factor: number, at: Point): CropState 
   return { ...crop, rect: clampRectInside(next, cropBounds(crop)) };
 }
 
+/** The crop of a picture that was turned to this size, kept from before or else all of it. */
+export function reopenCrop(
+  crop: CropState,
+  imageSize: Size,
+  kept?: Rect & { readonly ratio?: number; readonly room?: boolean; readonly round?: boolean },
+): CropState {
+  const { ratio, room = false, round = false, ...rect } = kept ?? { x: 0, y: 0, ...imageSize };
+  return {
+    ...crop,
+    imageSize,
+    room,
+    round,
+    rect: clampRectInside(rect, cropBounds({ imageSize, room })),
+    aspectRatio: ratio,
+    activePresetIndex: ratio === undefined ? crop.activePresetIndex : presetIndexFor(crop, ratio),
+  };
+}
+
 /** The whole picture, for a crop that is free to change shape. */
 export function openCrop(crop: CropState): CropState {
   if (crop.aspectRatio !== undefined || crop.room) return crop;

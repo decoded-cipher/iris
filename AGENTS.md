@@ -40,6 +40,7 @@ iris/
 │   ├── core/                 # framework-agnostic editor engine
 │   │   └── src/
 │   │       ├── canvas/       # image loading, viewport, bake
+│   │       ├── edits/        # the format edits are saved in, and its checks
 │   │       ├── events/       # event bus
 │   │       ├── geometry/     # rect/point/size math
 │   │       ├── history/      # snapshot-based undo/redo
@@ -67,6 +68,7 @@ iris/
 │   │       ├── editor.ts     # opens, saves and closes an editor
 │   │       ├── workspace.ts  # the open picture: its tools, history and file
 │   │       ├── session.ts    # every tool's state for one picture
+│   │       ├── saved-edits.ts # that state as data to keep, and back
 │   │       ├── tools.ts      # the tools, and the order edits apply in
 │   │       ├── screens.ts    # the tools that have a screen
 │   │       └── pictures.ts   # what each tool shows as its picture, cached
@@ -96,6 +98,17 @@ in (`pictures.ts` caches those), and paints the later ones on top live
 When the picture is turned, flipped, straightened or cropped, `placement/` moves
 drawings and redactions with it. Undo restores every tool's state, and opens the
 tool the step was made in. Looking around in a tool must record nothing.
+
+### Saved edits
+
+`getEdits` gives the edits as JSON, which pages keep for years. So:
+
+- A new field in a tool's state also goes into `core/src/edits/`, as an optional one: older
+  edits don't have it. The version 1 example in the test there must always stay readable.
+- Raise `EDITS_VERSION` when an older editor would get the picture wrong without the new
+  field, and keep reading the older versions.
+- They come from outside, so nothing in them is used unchecked. A wrong part stops the
+  picture from opening; left out quietly, it could show what was meant to be hidden.
 
 ### On a page or over it
 

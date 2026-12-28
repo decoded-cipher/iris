@@ -3,6 +3,7 @@
 import {
   type EditorEvents,
   EventBus,
+  type SavedEdits,
   type Size,
   type SourceImage,
   type UtilityHandle,
@@ -14,6 +15,7 @@ import type { EditorDependencies } from './dependencies.js';
 import type { OpenedPicture } from './open-picture.js';
 import { createPictures, type Pictures, type Stage } from './pictures.js';
 import type { EditorPreferences } from './preferences.js';
+import { applyEdits, packEdits } from './saved-edits.js';
 import type { ScreenId } from './screens.js';
 import {
   createSession,
@@ -32,6 +34,7 @@ import type { ChangeEvent, ExportOptions } from './types.js';
 interface Opened extends Session {
   readonly pictures: Pictures;
   readonly cropPicture: () => SourceImage;
+  readonly hadEdits: boolean;
 }
 
 export interface WorkspaceOptions {
@@ -54,6 +57,8 @@ export interface Workspace {
   readonly isOpen: boolean;
   /** What the page and the bar's buttons can know of the edits. */
   readonly state: ChangeEvent;
+  /** Whether there is work in it that wasn't there when the picture opened. */
+  readonly hasNewEdits: boolean;
   /** Size of the picture on the stage, in its own pixels. */
   shownSize(): Size | undefined;
   /** Start over with this picture, on the tool that is open. */
@@ -61,6 +66,7 @@ export interface Workspace {
   switchTo(id: ScreenId): Promise<void>;
   stepHistory(direction: 'undo' | 'redo'): Promise<void>;
   revert(): Promise<void>;
+  getEdits(): SavedEdits;
   makeFile(options?: ExportOptions): Promise<File>;
   destroy(): void;
 }
@@ -167,22 +173,28 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     get state() {
       return readState();
     },
+    get hasNewEdits() {
+      if (!session || !(session.hadEdits || hasEdits(session.tools))) return false;
+      return session.history.isChanged(takeSnapshot(session));
+    },
     shownSize() {
       if (!session) return undefined;
       const { picture, framed } = currentPlacements(session.source, session.tools);
       return active?.id === 'crop' ? picture.size : framed.size;
     },
-    async open({ source, file }) {
+    async open({ source, file, edits }) {
       const screen = active?.id ?? options.firstScreen;
       // Not `closeTool`, which would record an edit of the picture that goes.
       dropTool();
       session?.pictures.clear();
       const tools = createTools(options.plugins, { source, bus, viewport });
       preferences.rememberDrawingStyle(tools.annotate.store);
+      if (edits) applyEdits(source, tools, edits);
       const opened = createSession(source, file, tools);
       session = Object.assign(opened, {
         pictures: createPictures(source, tools),
         cropPicture: createCropPicture(opened),
+        hadEdits: hasEdits(tools),
       });
       viewport.resetToFit();
       await openTool(screen);
@@ -212,8 +224,12 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
       await openTool(active.id);
       shell.announce('All changes reverted.');
     },
+    getEdits() {
+      if (!session) throw noPicture();
+      return packEdits(session);
+    },
     async makeFile({ format, quality, stripMetadata } = {}) {
-      if (!session) throw new Error('No picture is open.');
+      if (!session) throw noPicture();
       const { tools, file } = session;
       const chosen = preferences.output.get();
       // Read before the work starts: the tools stay in use meanwhile.
@@ -238,3 +254,5 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     },
   };
 }
+
+const noPicture = (): Error => new Error('No picture is open.');

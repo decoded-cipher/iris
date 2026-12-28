@@ -18,7 +18,7 @@ Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.
 - **Sticker**: emoji, numbered markers, AI-content labels, and your own images.
 - **Resize**: set the width, the height or both, up to 8000 pixels a side.
 
-Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 107 KB compressed and sends no usage data.
+Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 111 KB compressed and sends no usage data.
 
 ## Install
 
@@ -70,6 +70,7 @@ await editor.load('another.jpg'); // drops the edits, without asking
 await editor.undo();
 await editor.redo();
 await editor.reset();
+const edits = await editor.getEdits();
 const file = await editor.export({ format: 'image/webp', quality: 0.8 });
 
 editor.on('change', ({ hasEdits, canUndo, canRedo }) => {});
@@ -81,9 +82,29 @@ editor.on('change', ({ hasEdits, canUndo, canRedo }) => {});
 |---|---|
 | `load` | A picture is open, with its `width` and `height` |
 | `change` | An edit was made, undone, redone or reset |
-| `process` | The user pressed Save, with the picture as `dest` |
+| `process` | The user pressed Save, with the picture as `dest` and its `edits` |
 | `loaderror`, `saveerror` | Opening or saving failed, with a `message` |
 | `destroy` | The editor has closed |
+
+### Saving edits to change them later
+
+A saved picture is flat: nothing in it can be moved any more. Keep the edits beside it, and the user can go on from there another day.
+
+```js
+editor.on('process', ({ dest, edits }) => {
+  localStorage.setItem('photo.jpg', JSON.stringify(edits));
+});
+
+// Later, with the original picture:
+const edits = JSON.parse(localStorage.getItem('photo.jpg'));
+window.iris.openEditor({ src: 'photo.jpg', edits });
+```
+
+`edits` is plain data, so it can be kept wherever JSON can. `null` means there are none. `editor.load(src, { edits })` takes them too, and `editor.getEdits()` gives them at any time.
+
+- They don't contain the picture, so **keep the original**. If something in it was redacted, keep it where only its owner can get it. The edits hold every text and sticker as well, so treat them the same way.
+- They only fit the picture they were made on. If its size is different, or the edits can't be read, the picture isn't opened and `loaderror` says why.
+- Newer versions of Iris can open edits saved by older ones.
 
 ### Your own parts
 
@@ -100,7 +121,7 @@ All options, methods and events are described in [`types.ts`](packages/editor/sr
 
 ## Fonts and stickers
 
-- The built-in text fonts load from [fonts.bunny.net](https://fonts.bunny.net) once you use the Text tool. If it can't be reached, Iris uses the system font. With a content security policy, allow it in `style-src` and `font-src`.
+- The built-in text fonts load from [fonts.bunny.net](https://fonts.bunny.net) once you use the Text tool, or open edits that have a text in one of them. If it can't be reached, Iris uses the system font. With a content security policy, allow it in `style-src` and `font-src`.
 - Emoji use the device's own emoji font, so nothing extra is downloaded.
 - Your own stickers and preferences stay in your browser.
 

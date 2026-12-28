@@ -4,7 +4,7 @@ import type { EditorOptions, PictureSource } from './types.js';
 
 export interface PictureLoader {
   /** Get a picture and show it, in place of a load that is still going. */
-  load(src: PictureSource): Promise<void>;
+  load(src: PictureSource, edits: unknown): Promise<void>;
   /** Until the picture being loaded now, or one that replaces it, is shown or couldn't be. */
   settled(): Promise<void> | undefined;
   stop(reason: Error): void;
@@ -13,6 +13,7 @@ export interface PictureLoader {
 export function createPictureLoader(options: {
   readonly dependencies: EditorDependencies;
   readonly fetch: EditorOptions['fetch'];
+  readonly hasOwnFonts: boolean;
   /** Runs once everything asked for before is done. */
   queue(task: () => Promise<void>): Promise<void>;
   show(picture: OpenedPicture): Promise<void>;
@@ -22,10 +23,14 @@ export function createPictureLoader(options: {
   let current = new AbortController();
   let going: Promise<void> | undefined;
 
-  async function getAndShow(src: PictureSource, signal: AbortSignal): Promise<void> {
+  async function getAndShow(
+    src: PictureSource,
+    edits: unknown,
+    signal: AbortSignal,
+  ): Promise<void> {
     try {
-      const { dependencies, fetch } = options;
-      const picture = await openPicture(src, dependencies, { fetch, signal });
+      const { dependencies, fetch, hasOwnFonts } = options;
+      const picture = await openPicture(src, dependencies, { fetch, signal, edits, hasOwnFonts });
       await options.queue(async () => {
         if (signal.aborted) throw signal.reason;
         await options.show(picture);
@@ -47,10 +52,10 @@ export function createPictureLoader(options: {
   }
 
   return {
-    load(src) {
+    load(src, edits) {
       current.abort(new DOMException('Another picture was opened instead.', 'AbortError'));
       current = new AbortController();
-      const mine = getAndShow(src, current.signal);
+      const mine = getAndShow(src, edits, current.signal);
       going = mine;
       const forget = (): void => {
         if (going === mine) going = undefined;

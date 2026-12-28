@@ -19,7 +19,13 @@ import { createPreferences } from './preferences.js';
 import { readScreens, screenFor } from './screens.js';
 import { createTaskQueue } from './task-queue.js';
 import { buildHistoryControls, buildZoomControls } from './top-bar.js';
-import type { EditorEventPayloads, EditorInstance, EditorOptions, PictureSource } from './types.js';
+import type {
+  EditorEventPayloads,
+  EditorInstance,
+  EditorOptions,
+  LoadOptions,
+  PictureSource,
+} from './types.js';
 import { createWorkspace } from './workspace.js';
 
 export function openEditor(
@@ -127,7 +133,7 @@ export function openEditor(
     willClose: options.willClose,
     question() {
       if (saving) return 'The picture is still being saved. Close without saving?';
-      return workspace.state.hasEdits ? 'Close without saving your changes?' : undefined;
+      return workspace.hasNewEdits ? 'Close without saving your changes?' : undefined;
     },
     makeWay() {
       const resumeKeys = pauseKeys(shell.editor);
@@ -156,16 +162,17 @@ export function openEditor(
   const loader = createPictureLoader({
     dependencies,
     fetch: options.fetch,
+    hasOwnFonts: Array.isArray(options.fonts),
     queue,
     show: showPicture,
     onError: reportLoadError,
   });
-  void load(options.src);
+  void load(options.src, options);
 
-  function load(src: PictureSource): Promise<void> {
+  function load(src: PictureSource, { edits }: LoadOptions = {}): Promise<void> {
     if (destroyed) return refused();
     if (!workspace.isOpen) showStatus('Loading image…');
-    return loader.load(src);
+    return loader.load(src, edits);
   }
 
   async function showPicture(picture: OpenedPicture): Promise<void> {
@@ -222,9 +229,11 @@ export function openEditor(
     try {
       // Let "Saving…" show before the heavy work starts.
       await new Promise((resolve) => setTimeout(resolve, 20));
+      // Together, as the tools stay in use while the file is made.
+      const edits = workspace.getEdits();
       const file = await workspace.makeFile();
       if (destroyed) return;
-      bus.emit('process', { dest: file });
+      bus.emit('process', { dest: file, edits });
       // Before closing, while the live region still exists.
       shell.announce('Image saved.');
       // `willClose` can refuse Close and Escape, not Save.
@@ -281,6 +290,11 @@ export function openEditor(
         const file = await workspace.makeFile(wanted);
         if (destroyed) throw closedError();
         return file;
+      }),
+    getEdits: () =>
+      afterLoad(async () => {
+        if (destroyed) throw closedError();
+        return workspace.getEdits();
       }),
     undo: () => afterLoad(unlessClosed(() => workspace.stepHistory('undo'))),
     redo: () => afterLoad(unlessClosed(() => workspace.stepHistory('redo'))),

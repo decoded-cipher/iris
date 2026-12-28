@@ -6,14 +6,24 @@ import type {
   FontChoice,
   FramePresetId,
   OutputMimeChoice,
+  SavedEdits,
 } from 'iris-editor-core';
 import type { KeyValueStorage } from 'iris-editor-ui';
 
 /** An address, or a file. */
 export type PictureSource = string | Blob | File;
 
-export interface EditorOptions {
-  /** The picture to open. */
+export interface LoadOptions {
+  /**
+   * Edits made on this same picture before, from `getEdits` or `process`. They can all be
+   * changed again. If they can't be read or are for a picture of another size, it isn't
+   * opened at all: without them it could show what they hide.
+   */
+  edits?: SavedEdits | null | undefined;
+}
+
+export interface EditorOptions extends LoadOptions {
+  /** The picture to open: the original, if there are `edits`. */
   src: PictureSource;
   /**
    * An element to put the editor in, which it fills; the whole screen by default.
@@ -67,6 +77,8 @@ export type EditorEventName = keyof EditorEventPayloads;
 export interface ProcessEvent {
   /** The edited image. In a `container` the editor stays open, so each Save sends one. */
   dest: File;
+  /** What `getEdits` gives, for the picture in `dest`. */
+  edits: SavedEdits;
 }
 
 /** A picture is open and can be edited: the first one, and each one after `load`. */
@@ -131,13 +143,18 @@ export interface EditorInstance {
    * one is ready, or for good if that fails; then this rejects and `loaderror` is emitted.
    * A later `load` takes the place of one that is still going.
    */
-  load(src: PictureSource): Promise<void>;
+  load(src: PictureSource, options?: LoadOptions): Promise<void>;
   /**
    * The edited picture, without closing the editor or emitting `process`. Rejects when
    * it can't be made, no picture is open, or the editor closes first. A text being written
    * is in it; a number still being typed is not.
    */
   export(options?: ExportOptions): Promise<File>;
+  /**
+   * The edits as they are now, to open again later with the same original picture: plain data
+   * that can be kept as JSON, without the picture. Rejects when no picture is open.
+   */
+  getEdits(): Promise<SavedEdits>;
   /** Undo, redo and reset do what the buttons do. With nothing to do, or once closed, they do nothing. */
   undo(): Promise<void>;
   redo(): Promise<void>;

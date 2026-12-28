@@ -389,8 +389,8 @@ export function defaultStylePalette(unit = 1, fontSize = 76 * unit): StylePalett
 /**
  * Fill any missing font fields on a text shape with defaults. Defensive
  * against partial literals (tests) and stale undo snapshots from a prior dev
- * build during hot reload — shapes are never persisted, so this is a safety
- * net, not a schema migration.
+ * build during hot reload. Saved edits are checked when they are opened, so
+ * this is a safety net, not a schema migration.
  */
 export function normalizeTextShape(shape: TextShape): TextShape {
   if (

@@ -4,7 +4,7 @@
  * family, after a limited wait.
  */
 
-import { fontDefFor, loadShapeFonts, type Shape, TEXT_FONTS } from 'iris-editor-core';
+import { fontDefFor, loadShapeFonts, type SavedShape, TEXT_FONTS } from 'iris-editor-core';
 
 const LINK_ID = 'iris-annotate-fonts';
 
@@ -50,14 +50,17 @@ export function requestAnnotateFonts(): Promise<void> {
  * be saved with the wrong ones. A page with fonts of its own loads those itself.
  */
 export async function prepareTextFonts(
-  shapes: readonly Shape[],
+  shapes: readonly SavedShape[],
   hasOwnFonts: boolean,
 ): Promise<void> {
   if (!('fonts' in document)) return;
-  const isFromService = (shape: Shape): boolean =>
+  const isFromService = (shape: SavedShape): boolean =>
     shape.kind === 'text' && fontDefFor(shape.fontFamily).bunnyName !== null;
   if (!hasOwnFonts && shapes.some(isFromService)) await requestAnnotateFonts();
-  await loadShapeFonts(shapes, LONGEST_WAIT_MS);
+  await loadShapeFonts(
+    shapes.map((shape) => ({ ...shape, id: '' })),
+    LONGEST_WAIT_MS,
+  );
 }
 
 /**

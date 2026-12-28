@@ -86,9 +86,11 @@ function initialPlacements(source: SourceImage, tools: Tools): Placements {
   return {
     redactions: { placement: picture, origins: {} },
     drawings: { placement: framed, origins: {} },
-    sideways: false,
+    sideways: isSideways(tools),
   };
 }
+
+const isSideways = (tools: Tools): boolean => tools.rotate.store.get().quarterTurns % 2 === 1;
 
 /** Bring redactions, drawings and the resize scales along after a crop, turn or frame change. */
 export function followPicture(session: Session): void {
@@ -114,7 +116,7 @@ export function followPicture(session: Session): void {
     const { width, height } = framed.size;
     tools.annotate.store.set({ shapes: drawings.items, imageSize: { width, height } });
   }
-  const sideways = tools.rotate.store.get().quarterTurns % 2 === 1;
+  const sideways = isSideways(tools);
   if (sideways !== placements.sideways) {
     const { scaleX, scaleY } = tools.resize.store.get();
     if (scaleX !== scaleY) tools.resize.store.set({ scaleX: scaleY, scaleY: scaleX });

@@ -117,4 +117,11 @@ describe('History', () => {
     }
     expect(current.get('crop')).toEqual({ v: 5 });
   });
+
+  it('knows when the edits are back to how they started', () => {
+    const history = new History(snap([['crop', { v: 0 }]]));
+    history.commit(snap([['crop', { v: 1 }]]));
+    expect(history.isChanged(snap([['crop', { v: 1 }]]))).toBe(true);
+    expect(history.isChanged(snap([['crop', { v: 0 }]]))).toBe(false);
+  });
 });

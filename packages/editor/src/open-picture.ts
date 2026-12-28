@@ -1,6 +1,14 @@
 /** Gets the picture and makes sure it can be edited. */
 
-import { MAX_PICTURE_PIXELS, MAX_PICTURE_SIDE, type SourceImage } from 'iris-editor-core';
+import {
+  MAX_PICTURE_PIXELS,
+  MAX_PICTURE_SIDE,
+  readSavedEdits,
+  type SavedEdits,
+  type Size,
+  type SourceImage,
+} from 'iris-editor-core';
+import { prepareTextFonts } from 'iris-editor-ui';
 import type { EditorDependencies } from './dependencies.js';
 import type { EditorOptions, PictureSource } from './types.js';
 
@@ -8,24 +16,45 @@ export interface OpenedPicture {
   readonly source: SourceImage;
   /** The original file, for its name and its EXIF data. */
   readonly file: File;
+  /** Made on this picture before. */
+  readonly edits: SavedEdits | undefined;
 }
 
 export function openPicture(
   src: PictureSource,
   dependencies: Pick<EditorDependencies, 'sourceToFile' | 'loadImage'>,
-  options: { readonly fetch: EditorOptions['fetch']; readonly signal: AbortSignal },
+  options: {
+    readonly fetch: EditorOptions['fetch'];
+    readonly signal: AbortSignal;
+    /** From the page, so not checked yet. */
+    readonly edits: unknown;
+    readonly hasOwnFonts: boolean;
+  },
 ): Promise<OpenedPicture> {
   // A page's own `fetch` may take no notice of the signal.
   return Promise.race([read(), whenAborted(options.signal)]);
 
   async function read(): Promise<OpenedPicture> {
+    const edits = options.edits == null ? undefined : readSavedEdits(options.edits);
     const file = await dependencies.sourceToFile(src, options);
     const { element, width, height } = await dependencies.loadImage(file);
     if (Math.max(width, height) > MAX_PICTURE_SIDE || width * height > MAX_PICTURE_PIXELS) {
       throw new Error(`It is too large to edit here (${width} × ${height} pixels).`);
     }
-    return { file, source: { bitmap: element, width, height, mimeType: file.type || 'image/png' } };
+    if (edits) {
+      checkSize(edits, { width, height });
+      await prepareTextFonts(edits.annotate ?? [], options.hasOwnFonts);
+    }
+    const mimeType = file.type || 'image/png';
+    return { file, edits, source: { bitmap: element, width, height, mimeType } };
   }
+}
+
+function checkSize({ picture }: SavedEdits, { width, height }: Size): void {
+  if (picture.width === width && picture.height === height) return;
+  throw new Error(
+    `The saved edits are for a picture of ${picture.width} × ${picture.height} pixels, and this one has ${width} × ${height}.`,
+  );
 }
 
 function whenAborted(signal: AbortSignal): Promise<never> {

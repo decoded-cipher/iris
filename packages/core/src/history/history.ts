@@ -34,6 +34,7 @@ export type EditsOf = (id: UtilityId, state: unknown) => unknown;
 export class History {
   private shadow: SessionSnapshot;
   private shadowKey: string;
+  private readonly firstKey: string;
   private undoStack: Entry[] = [];
   private redoStack: Entry[] = [];
   private lastMerge: string | undefined;
@@ -44,6 +45,7 @@ export class History {
   ) {
     this.shadow = structuredClone(initial);
     this.shadowKey = this.keyOf(initial);
+    this.firstKey = this.shadowKey;
   }
 
   /** Record a step, and return whether an edit changed. If none did, redo is kept. */
@@ -58,6 +60,11 @@ export class History {
     this.shadow = structuredClone(current);
     this.shadowKey = key;
     return true;
+  }
+
+  /** Whether the edits are other than at the start. */
+  isChanged(current: SessionSnapshot): boolean {
+    return this.keyOf(current) !== this.firstKey;
   }
 
   canUndo(): boolean {
