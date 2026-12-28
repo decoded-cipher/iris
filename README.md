@@ -8,7 +8,7 @@ Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.
 
 ## What it does
 
-- **Crop**: drag the handles or the picture, pick a shape, or type exact pixels. Rotate, flip, straighten and scale are here too.
+- **Crop**: drag the handles or the picture, pick a shape, or type exact pixels. It can reach outside the picture to add space around it. Rotate, flip, straighten and scale are here too.
 - **Filter**: six ready-made looks.
 - **Finetune**: brightness, contrast, saturation, exposure, clarity and gamma.
 - **Redact**: hide parts of a picture with pixels, blur or a solid block.

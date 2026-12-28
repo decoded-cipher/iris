@@ -32,7 +32,6 @@ const PROBE_SIDE = 512;
 
 /** Whether a fill colour would show anywhere. */
 export function hasSeeThroughParts(source: SourceImage): boolean {
-  if (source.mimeType === 'image/jpeg') return false;
   const scale = Math.min(1, PROBE_SIDE / Math.max(source.width, source.height));
   const width = Math.max(1, Math.round(source.width * scale));
   const height = Math.max(1, Math.round(source.height * scale));

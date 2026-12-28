@@ -1,6 +1,7 @@
 import type { ViewportController } from '../canvas/viewport-controller.js';
 import type { EventBus } from '../events/event-bus.js';
 import type { Store } from '../state/store.js';
+import type { FillState } from './fill/state.js';
 import type { FinetuneState } from './finetune/state.js';
 import type { FlipState } from './flip/state.js';
 import type { Insets } from './frame/bake.js';
@@ -75,10 +76,11 @@ export interface UtilityContext {
     readonly before: readonly FinetuneState[];
     readonly after: readonly FinetuneState[];
   };
-  /** Flip and rotate state, for the Crop screen, which edits all three together. */
+  /** For the Crop screen, which flips and turns too, and shows the fill around the picture. */
   readonly geometry?: {
     readonly flip: Store<FlipState>;
     readonly rotate: Store<RotateState>;
+    readonly fill?: Store<FillState>;
   };
 }
 

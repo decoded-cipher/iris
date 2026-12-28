@@ -13,6 +13,7 @@ import {
 import { buildDropdown } from '../dom/dropdown.js';
 import { trackFill } from '../dom/field.js';
 import { openNestedModal } from '../dom/nested-modal.js';
+import { buildToggle } from '../dom/toggle.js';
 import { DEFAULT_PREFERENCES } from '../preferences/storage.js';
 
 export interface OpenSettingsOptions {
@@ -70,19 +71,19 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
   readout.className = 'iris-settings-readout';
   readout.setAttribute('aria-hidden', 'true');
 
-  const metadata = toggle('Remove location and camera details', (checked) => {
+  const metadata = buildToggle('Remove location and camera details', (checked) => {
     output.update((state) => setStripMetadata(state, checked));
   });
   const metadataHint = document.createElement('p');
   metadataHint.className = 'iris-settings-hint';
   metadataHint.setAttribute('aria-live', 'polite');
 
-  const remember = toggle('Remember my drawing colour and width', (checked) =>
+  const remember = buildToggle('Remember my drawing colour and width', (checked) =>
     options.onRememberDrawingStyle(checked),
   );
   remember.input.checked = options.rememberDrawingStyle;
 
-  const glass = toggle('Glass background', (checked) => options.onGlassBackground(checked));
+  const glass = buildToggle('Glass background', (checked) => options.onGlassBackground(checked));
   glass.input.checked = options.glassBackground;
 
   const reset = button('Reset', 'iris-settings-reset', () => {
@@ -159,22 +160,6 @@ function row(label: string, ...controls: HTMLElement[]): HTMLLabelElement {
   text.textContent = label;
   element.append(text, ...controls);
   return element;
-}
-
-function toggle(
-  label: string,
-  onChange: (checked: boolean) => void,
-): { readonly row: HTMLLabelElement; readonly input: HTMLInputElement } {
-  const element = document.createElement('label');
-  element.className = 'iris-settings-toggle';
-  const input = document.createElement('input');
-  input.type = 'checkbox';
-  input.setAttribute('role', 'switch');
-  input.addEventListener('change', () => onChange(input.checked));
-  const text = document.createElement('span');
-  text.textContent = label;
-  element.append(text, input);
-  return { row: element, input };
 }
 
 function button(label: string, className: string, onClick: () => void): HTMLButtonElement {

@@ -100,7 +100,12 @@ const drawingEdits = (state: AnnotateState): unknown => [
 ];
 
 const EDITS: { readonly [K in ToolId]: (state: ToolStates[K]) => unknown } = {
-  crop: ({ rect, aspectRatio, activePresetIndex }) => [rect, aspectRatio, activePresetIndex],
+  crop: ({ rect, aspectRatio, activePresetIndex, room }) => [
+    rect,
+    aspectRatio,
+    activePresetIndex,
+    room,
+  ],
   rotate: (state) => state,
   flip: (state) => state,
   filter: (state) => state,

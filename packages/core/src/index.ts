@@ -73,6 +73,7 @@ export {
   resolveOutputMime,
 } from './pipeline/encode.js';
 export { copyJpegExif } from './pipeline/exif.js';
+export { bakePlacement } from './placement/bake.js';
 export { type Followed, followPlacement } from './placement/follow.js';
 export {
   isOnFrame,
@@ -198,6 +199,13 @@ export {
   fitRectToBoundsWithRatio,
 } from './plugins/crop/aspect-ratio.js';
 export { bakeCrop, type CropBakeInput } from './plugins/crop/bake.js';
+export {
+  cropBounds,
+  MAX_PICTURE_PIXELS,
+  MAX_PICTURE_SIDE,
+  reachesOutside,
+  setCropRoom,
+} from './plugins/crop/bounds.js';
 export {
   type CropGeometry,
   cropScale,

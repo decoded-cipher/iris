@@ -120,7 +120,8 @@ everything else through its own `iris-*` namespace. There is no
 Tools shipped (each matches a `utils[]` entry Ghost passes; `'trim'` is in
 Ghost's list but never invoked on images, so it isn't implemented):
 
-- **Crop** — free crop, aspect-ratio presets, pointer-drag handles,
+- **Crop** — free crop, aspect-ratio presets, optional space around the
+  picture (`room`; bounds in `crop/bounds.ts`), pointer-drag handles,
   keyboard-accessible coord inputs.
 - **Rotate** and **Flip** — quarter-turn (lossless), free-angle straighten
   (−45°…+45°) and mirroring. Controls live in Crop's toolbar and dial; the two

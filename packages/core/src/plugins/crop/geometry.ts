@@ -9,6 +9,7 @@ import { type FlipState, toggleFlip } from '../flip/state.js';
 import { rotatedOutputSize } from '../rotate/output-size.js';
 import { type RotateState, rotateCounterClockwise, setFreeAngle } from '../rotate/state.js';
 import { fitRectToBoundsWithRatio } from './aspect-ratio.js';
+import { cropBounds } from './bounds.js';
 import type { CropState } from './state.js';
 
 export interface CropGeometry {
@@ -71,7 +72,7 @@ export function straightenCrop(
   const rotate = setFreeAngle(geometry.rotate, angleDeg);
   const { crop } = geometry;
   const imageSize = rotatedOutputSize(source, rotate);
-  const bounds: Rect = { x: 0, y: 0, ...imageSize };
+  const bounds = cropBounds({ imageSize, room: crop.room });
   return {
     ...geometry,
     rotate,
@@ -110,7 +111,7 @@ export function setCropScale(crop: CropState, percent: number): CropState {
   const share = 1 - (Math.min(100, Math.max(0, percent)) / 100) * (1 - SMALLEST_SHARE);
   const width = Math.max(1, largest.width * share);
   const height = Math.max(1, largest.height * share);
-  const { rect, imageSize } = crop;
+  const { rect } = crop;
   return {
     ...crop,
     rect: clampRectInside(
@@ -120,13 +121,13 @@ export function setCropScale(crop: CropState, percent: number): CropState {
         width,
         height,
       },
-      { x: 0, y: 0, ...imageSize },
+      cropBounds(crop),
     ),
   };
 }
 
 function largestSameShape(crop: CropState): Rect {
-  const bounds: Rect = { x: 0, y: 0, ...crop.imageSize };
+  const bounds = cropBounds(crop);
   if (crop.rect.width === bounds.width && crop.rect.height === bounds.height) return bounds;
   return fitRectToBoundsWithRatio(bounds, crop.rect.width / crop.rect.height);
 }

@@ -1,6 +1,7 @@
 import { createBakeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js';
 import { type Rect, roundRect, type Size } from '../../geometry/rect.js';
 import type { SourceImage } from '../utility.js';
+import { reachesOutside } from './bounds.js';
 
 export interface CropBakeInput {
   /** The cropped region, in image-space pixels. */
@@ -9,6 +10,17 @@ export interface CropBakeInput {
 
 /** The whole pixels a crop keeps of an image of size `bounds`. */
 export function cropPixels(rect: Rect, bounds: Size): Rect {
+  if (reachesOutside(rect, bounds)) {
+    // Edges, not sizes: rounded apart, position and size can leave an empty line.
+    const left = Math.round(rect.x);
+    const top = Math.round(rect.y);
+    return {
+      x: left,
+      y: top,
+      width: Math.max(1, Math.round(rect.x + rect.width) - left),
+      height: Math.max(1, Math.round(rect.y + rect.height) - top),
+    };
+  }
   const rounded = roundRect(rect);
   const x = clamp(rounded.x, 0, bounds.width);
   const y = clamp(rounded.y, 0, bounds.height);

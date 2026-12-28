@@ -3,11 +3,12 @@ import type { Rect } from 'inovus-iris-core';
 export interface CropDimensionsRow {
   readonly container: HTMLDivElement;
   sync(rect: Rect): void;
+  setBounds(bounds: Rect): void;
 }
 
 interface BuildCropDimensionsRowOptions {
   readonly initial: Rect;
-  readonly bounds: { readonly width: number; readonly height: number };
+  readonly bounds: Rect;
   onCommit(rect: Rect): void;
 }
 
@@ -18,10 +19,10 @@ export function buildCropDimensionsRow(options: BuildCropDimensionsRowOptions): 
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Crop region dimensions');
 
-  const xInput = makeNumericInput('Left', options.initial.x, 0, options.bounds.width);
-  const yInput = makeNumericInput('Top', options.initial.y, 0, options.bounds.height);
-  const wInput = makeNumericInput('Width', options.initial.width, 1, options.bounds.width);
-  const hInput = makeNumericInput('Height', options.initial.height, 1, options.bounds.height);
+  const xInput = makeNumericInput('Left', options.initial.x);
+  const yInput = makeNumericInput('Top', options.initial.y);
+  const wInput = makeNumericInput('Width', options.initial.width);
+  const hInput = makeNumericInput('Height', options.initial.height);
 
   function readRect(): Rect {
     return {
@@ -54,14 +55,28 @@ export function buildCropDimensionsRow(options: BuildCropDimensionsRowOptions): 
       hInput.input.value = String(Math.round(rect.height));
   }
 
-  return { container, sync };
+  function setBounds({ x, y, width, height }: Rect): void {
+    setRange(xInput.input, x, x + width);
+    setRange(yInput.input, y, y + height);
+    setRange(wInput.input, 1, width);
+    setRange(hInput.input, 1, height);
+  }
+  setBounds(options.bounds);
+
+  return { container, sync, setBounds };
+}
+
+function setRange(input: HTMLInputElement, min: number, max: number): void {
+  input.min = String(min);
+  input.max = String(max);
+  // The number pad on an iPhone has no minus sign.
+  if (min < 0) input.removeAttribute('inputmode');
+  else input.setAttribute('inputmode', 'numeric');
 }
 
 function makeNumericInput(
   label: string,
   value: number,
-  min: number,
-  max: number,
 ): { wrapper: HTMLLabelElement; input: HTMLInputElement } {
   const wrapper = document.createElement('label');
   wrapper.className = 'iris-crop-dims-field';
@@ -73,11 +88,8 @@ function makeNumericInput(
   const input = document.createElement('input');
   input.type = 'number';
   input.className = 'iris-crop-dims-input';
-  input.min = String(min);
-  input.max = String(max);
   input.step = '1';
   input.value = String(Math.round(value));
-  input.inputMode = 'numeric';
   input.setAttribute('aria-label', `${label} (pixels)`);
 
   wrapper.appendChild(labelSpan);

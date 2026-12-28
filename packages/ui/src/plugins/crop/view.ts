@@ -1,4 +1,5 @@
 import {
+  type CropState,
   effectiveAngleDeg,
   type FlipState,
   type LaterEdits,
@@ -31,6 +32,42 @@ export function focusedViewport(
   };
 }
 
+/** Share of the crop left free around it when it can grow, so there is somewhere to drag to. */
+const ROOM_SHARE = 0.18;
+
+/** The part of the image to fit to the stage for a crop. */
+export function focusFor({ rect, room }: CropState): Rect {
+  if (!room) return rect;
+  const margin = Math.max(rect.width, rect.height) * ROOM_SHARE;
+  return {
+    x: rect.x - margin,
+    y: rect.y - margin,
+    width: rect.width + 2 * margin,
+    height: rect.height + 2 * margin,
+  };
+}
+
+/** Whether two views look the same on the stage. */
+export function isSameView(a: Rect, b: Rect, scale: number): boolean {
+  const off = Math.max(
+    Math.abs(a.x - b.x),
+    Math.abs(a.y - b.y),
+    Math.abs(a.width - b.width),
+    Math.abs(a.height - b.height),
+  );
+  return off * scale < 2;
+}
+
+export function mixRects(a: Rect, b: Rect, t: number): Rect {
+  const mix = (from: number, to: number): number => from + (to - from) * t;
+  return {
+    x: mix(a.x, b.x),
+    y: mix(a.y, b.y),
+    width: mix(a.width, b.width),
+    height: mix(a.height, b.height),
+  };
+}
+
 const DEFAULT_SHADE = 'rgba(0, 0, 0, 0.72)';
 
 /**
@@ -45,6 +82,7 @@ export function paintTransformed(
   viewport: Viewport,
   flip: FlipState,
   rotate: RotateState,
+  fill: string | null,
   later?: LaterEdits,
 ): void {
   const { displayRect, scale } = viewport;
@@ -57,6 +95,12 @@ export function paintTransformed(
     ctx.drawImage(source.bitmap, -width / 2, -height / 2, width, height);
     ctx.restore();
     const kept = rectImageToDisplay(crop, viewport);
+    if (fill) {
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.fillStyle = fill;
+      ctx.fillRect(kept.x, kept.y, kept.width, kept.height);
+      ctx.globalCompositeOperation = 'source-over';
+    }
     paintLater(ctx, later, viewport);
     // Only over what is drawn: a tilted picture reaches past its own bounds.
     ctx.globalCompositeOperation = 'source-atop';

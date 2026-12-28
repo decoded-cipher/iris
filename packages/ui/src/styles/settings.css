@@ -52,7 +52,7 @@
   display: none;
 }
 
-.iris-settings-toggle {
+.iris-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -61,7 +61,7 @@
   cursor: pointer;
 }
 
-.iris-settings-toggle input[type="checkbox"] {
+.iris-toggle input[type="checkbox"] {
   position: relative;
   flex: none;
   width: 36px;
@@ -75,7 +75,7 @@
   transition: var(--iris-transition);
 }
 
-.iris-settings-toggle input[type="checkbox"]::after {
+.iris-toggle input[type="checkbox"]::after {
   content: "";
   position: absolute;
   inset: 3px auto 3px 3px;
@@ -85,16 +85,16 @@
   transition: transform 0.18s var(--iris-ease);
 }
 
-.iris-settings-toggle input[type="checkbox"]:checked {
+.iris-toggle input[type="checkbox"]:checked {
   background: rgb(var(--color-foreground));
 }
 
-.iris-settings-toggle input[type="checkbox"]:checked::after {
+.iris-toggle input[type="checkbox"]:checked::after {
   background: rgb(var(--iris-raised));
   transform: translateX(14px);
 }
 
-.iris-settings-toggle input[type="checkbox"]:focus-visible {
+.iris-toggle input[type="checkbox"]:focus-visible {
   outline: none;
   box-shadow: var(--iris-focus-shadow);
 }

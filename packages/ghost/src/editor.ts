@@ -3,6 +3,8 @@
 import {
   type EditorEvents,
   EventBus,
+  MAX_PICTURE_PIXELS,
+  MAX_PICTURE_SIDE,
   type SourceImage,
   type UtilityContext,
   type UtilityHandle,
@@ -44,10 +46,6 @@ import {
 import { createTaskQueue } from './task-queue.js';
 import { createTools, hasEdits, type Tool } from './tools.js';
 import { buildHistoryControls, buildZoomControls } from './top-bar.js';
-
-/** Past these, browsers hand out blank canvases instead of an error. */
-const MAX_SIDE = 16_384;
-const MAX_PIXELS = 120_000_000;
 
 interface Opened extends Session {
   readonly pictures: Pictures;
@@ -155,7 +153,7 @@ export function openDefaultEditor(
     const file = await dependencies.sourceToFile(options.src);
     const { element, width, height } = await dependencies.loadImage(file);
     if (destroyed) return;
-    if (Math.max(width, height) > MAX_SIDE || width * height > MAX_PIXELS) {
+    if (Math.max(width, height) > MAX_PICTURE_SIDE || width * height > MAX_PICTURE_PIXELS) {
       throw new Error(`It is too large to edit here (${width} × ${height} pixels).`);
     }
     const source = { bitmap: element, width, height, mimeType: file.type || 'image/png' };
@@ -229,14 +227,16 @@ export function openDefaultEditor(
   }
 
   function contextFor(of: Opened, id: ScreenId, source: SourceImage): UtilityContext {
-    const { filter, finetune, flip, rotate } = of.tools;
+    const { fill, filter, finetune, flip, rotate } = of.tools;
     const later = laterEdits(of, id);
     return {
       source,
       bus: toolBus,
       viewport,
       ...(later ? { later } : {}),
-      ...(id === 'crop' ? { geometry: { flip: flip.store, rotate: rotate.store } } : {}),
+      ...(id === 'crop'
+        ? { geometry: { flip: flip.store, rotate: rotate.store, fill: fill.store } }
+        : {}),
       ...(id === 'filter' ? { tones: { before: [], after: [finetune.store.get()] } } : {}),
       ...(id === 'finetune' ? { tones: { before: [filter.store.get()], after: [] } } : {}),
     };

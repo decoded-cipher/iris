@@ -44,17 +44,17 @@
     font-size: 15px;
   }
 
-  .iris-settings-toggle input[type="checkbox"] {
+  .iris-toggle input[type="checkbox"] {
     width: 46px;
     height: 28px;
     border-radius: 14px;
   }
 
-  .iris-settings-toggle input[type="checkbox"]::after {
+  .iris-toggle input[type="checkbox"]::after {
     width: 22px;
   }
 
-  .iris-settings-toggle input[type="checkbox"]:checked::after {
+  .iris-toggle input[type="checkbox"]:checked::after {
     transform: translateX(18px);
   }
 

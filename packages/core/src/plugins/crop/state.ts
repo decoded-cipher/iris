@@ -1,5 +1,5 @@
 import type { Rect, Size } from '../../geometry/rect.js';
-import { fitRectToBoundsWithRatio } from './aspect-ratio.js';
+import { cropOfRatio } from './bounds.js';
 import type { CropPreset, CropPresetFilter } from './preset-filter.js';
 
 export interface CropState {
@@ -11,8 +11,10 @@ export interface CropState {
   readonly activePresetIndex: number;
   /** Visible presets after applying `cropSelectPresetFilter`. */
   readonly presets: readonly CropPreset[];
-  /** Image dimensions, in pixels. The bounds the crop can move within. */
+  /** Image dimensions, in pixels. */
   readonly imageSize: Size;
+  /** Whether the crop may reach outside the picture. */
+  readonly room: boolean;
 }
 
 export interface InitialCropStateInput {
@@ -30,6 +32,7 @@ export function initialCropState(input: InitialCropStateInput): CropState {
     activePresetIndex: findCustomIndex(input.presets),
     presets: input.presets,
     imageSize: input.imageSize,
+    room: false,
   };
 }
 
@@ -40,14 +43,12 @@ export function applyPresetByIndex(state: CropState, presetIndex: number): CropS
   if (ratio === undefined) {
     return { ...state, aspectRatio: undefined, activePresetIndex: presetIndex };
   }
-  const bounds: Rect = {
-    x: 0,
-    y: 0,
-    width: state.imageSize.width,
-    height: state.imageSize.height,
+  return {
+    ...state,
+    rect: cropOfRatio(state, ratio),
+    aspectRatio: ratio,
+    activePresetIndex: presetIndex,
   };
-  const fitted = fitRectToBoundsWithRatio(bounds, ratio);
-  return { ...state, rect: fitted, aspectRatio: ratio, activePresetIndex: presetIndex };
 }
 
 function findCustomIndex(presets: readonly CropPreset[]): number {

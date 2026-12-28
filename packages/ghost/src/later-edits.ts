@@ -13,6 +13,7 @@ import {
   paintRedactRegion,
   paintShape,
   placementOf,
+  type Rect,
   type Shape,
   type Size,
 } from 'inovus-iris-core';
@@ -59,10 +60,12 @@ function paintShapes(
   ctx: CanvasRenderingContext2D,
   shapes: readonly Shape[],
   { width, height }: Size,
+  beyond?: Rect,
 ): void {
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, width, height);
+  if (beyond) ctx.rect(beyond.x, beyond.y, beyond.width, beyond.height);
   ctx.clip();
   for (const shape of shapes) paintShape(ctx, shape);
   ctx.restore();
@@ -122,7 +125,7 @@ function drawingsOnWholePicture(session: Session): LaterEdits {
     paint(ctx) {
       const flip = tools.flip.store.get();
       const whole = placementOf({ source, flip, rotate: tools.rotate.store.get() });
-      paintShapes(ctx, shapesAt(whole), whole.size);
+      paintShapes(ctx, shapesAt(whole), whole.size, tools.crop.store.get().rect);
     },
   };
 }

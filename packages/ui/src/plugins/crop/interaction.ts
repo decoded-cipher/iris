@@ -1,5 +1,6 @@
 import {
   type CropState,
+  cropBounds,
   type HandleDirection,
   pointDisplayToImage,
   type Rect,
@@ -60,12 +61,7 @@ function attachResizeGesture(
   return attachCropDrag(element, ctx, () => {
     const viewport = ctx.getViewport();
     const initial = store.get();
-    const bounds: Rect = {
-      x: 0,
-      y: 0,
-      width: initial.imageSize.width,
-      height: initial.imageSize.height,
-    };
+    const bounds = cropBounds(initial);
     const aspectRatio = initial.aspectRatio;
 
     return {
@@ -96,12 +92,7 @@ function attachTranslateGesture(
   return attachCropDrag(element, ctx, (event) => {
     const viewport = ctx.getViewport();
     const initial = store.get();
-    const bounds: Rect = {
-      x: 0,
-      y: 0,
-      width: initial.imageSize.width,
-      height: initial.imageSize.height,
-    };
+    const bounds = cropBounds(initial);
     const originStage = clientToStage(element, event.clientX, event.clientY);
     const moveTo = (rect: Rect): void => {
       const from = store.get().rect;

@@ -18,7 +18,7 @@ export interface Placement {
   readonly source: Size;
   readonly flip: FlipState;
   readonly rotate: RotateState;
-  /** The kept part of the turned picture, in whole pixels. */
+  /** The kept part of the turned picture, in whole pixels. It may reach outside. */
   readonly crop: Rect;
   /** Where the kept part starts inside the frame. */
   readonly inset: Point;
@@ -68,7 +68,7 @@ interface Matrix {
 }
 
 /** Source pixels to placed pixels. */
-function matrixOf({ source, flip, rotate, crop, inset }: Placement): Matrix {
+export function placementMatrix({ source, flip, rotate, crop, inset }: Placement): Matrix {
   const { cos, sin } = turn(effectiveAngleDeg(rotate));
   const sx = flip.horizontal ? -1 : 1;
   const sy = flip.vertical ? -1 : 1;
@@ -96,8 +96,8 @@ function turn(degrees: number): { cos: number; sin: number } {
 
 /** From one placement's pixels to another's. */
 function matrixBetween(from: Placement, to: Placement): Matrix {
-  const m = matrixOf(from);
-  const n = matrixOf(to);
+  const m = placementMatrix(from);
+  const n = placementMatrix(to);
   // The linear part is a rotation with an optional mirror, so its inverse is its transpose.
   const a = n.a * m.a + n.c * m.c;
   const b = n.b * m.a + n.d * m.c;

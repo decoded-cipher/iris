@@ -6,6 +6,7 @@ import {
   type CropState,
   clampRectInside,
   createStore,
+  cropBounds,
   cropScale,
   type FlipState,
   initialFlipState,
@@ -38,7 +39,7 @@ import { buildCropDialPanel } from './dial-panel.js';
 import { bindCropInteractions } from './interaction.js';
 import { openShapePopover } from './shape-popover.js';
 import { buildCropToolbar } from './toolbar.js';
-import { focusedViewport, paintTransformed } from './view.js';
+import { focusedViewport, focusFor, isSameView, mixRects, paintTransformed } from './view.js';
 
 export interface MountCropOptions {
   readonly stageHost: HTMLElement;
@@ -49,7 +50,7 @@ export interface MountCropOptions {
   readonly presets: readonly CropPreset[];
   readonly presetFilter: CropPresetFilter | undefined;
   readonly store: Store<CropState>;
-  /** Flip and rotate stores. Without them the screen keeps its own. */
+  /** Flip, rotate and fill stores. Without the first two the screen keeps its own. */
   readonly geometry?: UtilityContext['geometry'];
   readonly later?: LaterEdits | undefined;
   /** Editor-level zoom + pan. Optional — falls back to fit-only viewports when absent. */
@@ -62,6 +63,7 @@ export interface MountCropHandle {
 }
 
 const MOVE_MS = 260;
+const JPEG_SPACE = '#ffffff';
 
 /** Mount the crop UI. Expects the store pre-initialised via `initialCropState`. */
 export function mountCropUtility(options: MountCropOptions): MountCropHandle {
@@ -69,6 +71,8 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   const commit = options.onCommit ?? (() => {});
   const flip = options.geometry?.flip ?? createStore<FlipState>(initialFlipState());
   const rotate = options.geometry?.rotate ?? createStore<RotateState>(initialRotateState());
+
+  const fill = options.geometry?.fill;
 
   const stage = buildStageElements();
   const recenter = document.createElement('button');
@@ -83,7 +87,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
 
   // The part of the image fitted to the stage. Dragging a handle leaves it, so the
   // picture holds still; the recentre button moves it back onto the crop.
-  let focus: Rect = store.get().rect;
+  let focus: Rect = focusFor(store.get());
   let dragging = false;
   let moving = false;
   let moveCount = 0;
@@ -105,7 +109,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     onRotateLeft: () => {
       const before = viewport.scale;
       const next = turnCropLeft(read());
-      write(next, next.crop.rect);
+      write(next, focusFor(next.crop));
       paint();
       turnPicture(
         stage.container,
@@ -116,7 +120,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     },
     onFlip: (axis) => {
       const next = mirrorCrop(read(), axis);
-      write(next, next.crop.rect);
+      write(next, focusFor(next.crop));
       paint();
       turnPicture(stage.container, controller, axis === 'horizontal' ? 'scaleX(-1)' : 'scaleY(-1)');
       commit();
@@ -142,7 +146,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     onScale: (percent) => {
       const base = dialStart();
       const crop = setCropScale(base.geometry.crop, percent);
-      write({ ...base.geometry, crop }, crop.rect);
+      write({ ...base.geometry, crop }, focusFor(crop));
     },
     onCommit: () => {
       dialBase = undefined;
@@ -166,14 +170,25 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       onPreset: (index) => {
         const crop = applyPresetByIndex(store.get(), index);
         write({ ...read(), crop }, focus);
-        moveFocus(crop.rect);
+        moveFocus(focusFor(crop));
         commit();
       },
       onRect: (rect) => {
-        const { imageSize } = store.get();
-        const next = clampRectInside(rect, { x: 0, y: 0, ...imageSize });
-        store.set({ rect: next });
-        moveFocus(next);
+        store.set({ rect: clampRectInside(rect, cropBounds(store.get())) });
+        moveFocus(focusFor(store.get()));
+        commit();
+      },
+      onCrop: (crop) => {
+        // A JPEG saves empty space as white, so show it white from the start.
+        if (source.mimeType === 'image/jpeg') {
+          fill?.update((state) =>
+            crop.room
+              ? { color: state.color ?? JPEG_SPACE }
+              : { color: state.color === JPEG_SPACE ? null : state.color },
+          );
+        }
+        write({ ...read(), crop }, focus);
+        moveFocus(focusFor(crop));
         commit();
       },
       onClose: () => {
@@ -198,6 +213,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       viewport,
       flip.get(),
       rotate.get(),
+      fill?.get().color ?? null,
       later,
     );
     if (controller) controller.shown = rectImageToDisplay(rect, viewport);
@@ -209,7 +225,8 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       edgeHandles: stage.handles,
       bodyHitArea: stage.bodyHitArea,
     });
-    recenter.hidden = dragging || moving || isCentred(focus, rect, viewport.scale);
+    recenter.hidden =
+      dragging || moving || isSameView(focus, focusFor(store.get()), viewport.scale);
     recenter.style.left = `${viewport.displayRect.x + (rect.x + rect.width / 2) * viewport.scale}px`;
     recenter.style.top = `${viewport.displayRect.y + (rect.y + rect.height / 2) * viewport.scale}px`;
   }
@@ -253,7 +270,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     };
     requestAnimationFrame(step);
   }
-  recenter.addEventListener('click', () => moveFocus(store.get().rect));
+  recenter.addEventListener('click', () => moveFocus(focusFor(store.get())));
 
   paint();
 
@@ -265,6 +282,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   resizeObserver.observe(stage.container);
   const unsubscribeViewport = controller?.subscribe(schedulePaint);
   const unsubscribeFlip = flip.subscribe(schedulePaint);
+  const unsubscribeFill = fill?.subscribe(schedulePaint);
   const stopStickerWatch = later ? onStickerImageReady(schedulePaint) : undefined;
   const syncPanel = (): void =>
     panel.sync({ angle: rotate.get().freeAngle, scale: cropScale(store.get()) });
@@ -307,6 +325,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       themeObserver.disconnect();
       unsubscribe();
       unsubscribeFlip();
+      unsubscribeFill?.();
       stopStickerWatch?.();
       unsubscribeRotate();
       unsubscribeViewport?.();
@@ -315,25 +334,5 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       toolbar.container.remove();
       panel.container.remove();
     },
-  };
-}
-
-function isCentred(focus: Rect, rect: Rect, scale: number): boolean {
-  const off = Math.max(
-    Math.abs(focus.x - rect.x),
-    Math.abs(focus.y - rect.y),
-    Math.abs(focus.width - rect.width),
-    Math.abs(focus.height - rect.height),
-  );
-  return off * scale < 2;
-}
-
-function mixRects(a: Rect, b: Rect, t: number): Rect {
-  const mix = (from: number, to: number): number => from + (to - from) * t;
-  return {
-    x: mix(a.x, b.x),
-    y: mix(a.y, b.y),
-    width: mix(a.width, b.width),
-    height: mix(a.height, b.height),
   };
 }
