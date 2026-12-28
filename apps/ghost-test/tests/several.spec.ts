@@ -151,14 +151,20 @@ async function differenceFrom(page: Page, turn: DOMMatrixInit | null): Promise<n
       w.exported = now;
       return 0;
     }
-    const [width, height] = [now.width / 10, now.height / 10];
-    const small = (draw: (ctx: OffscreenCanvasRenderingContext2D) => void): Uint8ClampedArray => {
+    const { width, height } = now;
+    // Averaged here: browsers shrink a picture each in their own way.
+    const small = (draw: (ctx: OffscreenCanvasRenderingContext2D) => void): Float64Array => {
       const canvas = new OffscreenCanvas(width, height);
       const ctx = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.scale(0.1, 0.1);
       draw(ctx);
-      return ctx.getImageData(0, 0, width, height).data;
+      const squares = new Float64Array((width / 10) * (height / 10) * 4);
+      ctx.getImageData(0, 0, width, height).data.forEach((value, index) => {
+        const pixel = index >> 2;
+        const [x, y] = [Math.floor((pixel % width) / 10), Math.floor(pixel / width / 10)];
+        const square = (y * (width / 10) + x) * 4 + (index & 3);
+        squares[square] = (squares[square] ?? 0) + value / 100;
+      });
+      return squares;
     };
     const expected = small((ctx) => {
       ctx.translate(now.width / 2, now.height / 2);
@@ -175,9 +181,9 @@ test('drawings turn and mirror with the picture, as if painted on it', async ({ 
   await differenceFrom(page, null);
   await page.locator('.iris-util-nav-button[data-utility-id="crop"]').click();
   await page.getByRole('button', { name: 'Rotate left' }).click();
-  expect(await differenceFrom(page, { a: 0, b: -1, c: 1, d: 0 })).toBeLessThan(40);
+  expect(await differenceFrom(page, { a: 0, b: -1, c: 1, d: 0 })).toBeLessThan(25);
   await page.getByRole('button', { name: 'Flip horizontal' }).click();
-  expect(await differenceFrom(page, { a: 0, b: -1, c: -1, d: 0 })).toBeLessThan(40);
+  expect(await differenceFrom(page, { a: 0, b: -1, c: -1, d: 0 })).toBeLessThan(25);
 });
 
 test('drawings scaled and turned together come back from JSON', async ({ page }) => {

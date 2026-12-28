@@ -179,6 +179,7 @@ test.describe('with a mouse', () => {
 test.describe('with a finger', () => {
   // Still, or a button is measured while it slides in.
   test.use({ hasTouch: true, isMobile: true, contextOptions: { reducedMotion: 'reduce' } });
+  test.skip(({ browserName }) => browserName === 'firefox', 'no phone mode in Firefox');
 
   for (const [name, width, height] of [
     ['upright', 390, 760],

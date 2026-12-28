@@ -280,7 +280,7 @@ test('uses the fonts and the storage of the page, for each editor its own', asyn
   );
   const field = await startText(page, editor);
   await page.keyboard.type('iiii');
-  await expect(field).toHaveCSS('font-family', /^"Courier New", monospace/);
+  await expect(field).toHaveCSS('font-family', /^"?Courier New"?, monospace/);
   await editor.getByRole('combobox', { name: 'Font', exact: true }).click();
   await expect(page.getByRole('option')).toHaveText(['Wide', 'Narrow']);
   await page.getByRole('option', { name: 'Narrow' }).click();

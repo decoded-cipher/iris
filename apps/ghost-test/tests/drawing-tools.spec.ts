@@ -211,7 +211,11 @@ test.describe('touch', () => {
   });
 
   for (const tool of ['eraser', 'path', 'freehand', 'select']) {
-    test(`a pinch zooms and leaves the drawing alone with ${tool}`, async ({ page }) => {
+    test(`a pinch zooms and leaves the drawing alone with ${tool}`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== 'chromium', 'only Chromium takes two fingers from a test');
       await openAnnotate(page);
       await useTool(page, 'line');
       await drag(page, [100, 400], [1100, 400]);

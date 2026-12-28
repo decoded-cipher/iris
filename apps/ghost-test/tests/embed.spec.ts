@@ -113,7 +113,7 @@ test('each editor is laid out for the space it has, and leaves the page alone', 
   });
   await expect
     .poll(async () => (await wide.locator('.iris-editor').boundingBox())?.height)
-    .toBe(400);
+    .toBeCloseTo(400, 1);
   expect(await rowOf(wide)).toBe(true);
   const [box, save] = [
     await wide.boundingBox(),

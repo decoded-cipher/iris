@@ -453,6 +453,8 @@ test.describe('touch', () => {
 
   /** Two fingers on the page: each step says where they are. */
   async function twoFingers(page: Page, steps: [Finger, Finger][]): Promise<void> {
+    const engine = page.context().browser()?.browserType().name();
+    test.skip(engine !== 'chromium', 'only Chromium takes two fingers from a test');
     const cdp = await page.context().newCDPSession(page);
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', fingers: Finger[]) =>
       cdp.send('Input.dispatchTouchEvent', {
