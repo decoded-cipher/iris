@@ -86,8 +86,7 @@ test('zooming out ends with the whole picture in the frame', async ({ page }) =>
   // Another turn of the wheel after a rest.
   await page.waitForTimeout(400);
   await wheel(page, 100, 1);
-  await expect.poll(async () => (await frame(page)).height).toBeCloseTo(whole.height, 0);
-  expectSame(await frame(page), whole);
+  await expect(async () => expectSame(await frame(page), whole)).toPass({ timeout: 5000 });
 });
 
 test('the zoom of the other tools neither changes nor shows on Crop and Resize', async ({
