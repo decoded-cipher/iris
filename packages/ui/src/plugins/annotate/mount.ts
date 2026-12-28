@@ -236,7 +236,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   function loadFontsFor(state: AnnotateState): void {
     if (stopFontWatch) return;
     if (state.activeTool !== 'text' && !state.shapes.some(({ kind }) => kind === 'text')) return;
-    if (!options.fonts) requestAnnotateFonts();
+    if (!options.fonts) void requestAnnotateFonts();
     stopFontWatch = watchFonts(() => {
       paintShapes();
       updateSelection(store.get());

@@ -1,14 +1,10 @@
 /**
  * Loads the text-annotation web fonts from fonts.bunny.net, a
- * GDPR-friendly service. Injection is idempotent: if the link is already
- * present (we ran before), it's a no-op.
- *
- * The bake awaits `document.fonts.load` (with a timeout) before painting, so a
- * slow load never produces a wrong baked image — it just falls back to the
- * generic family if the face isn't ready in time.
+ * GDPR-friendly service. A slow or missing font falls back to the generic
+ * family, after a limited wait.
  */
 
-import { TEXT_FONTS } from 'iris-editor-core';
+import { fontDefFor, loadShapeFonts, type Shape, TEXT_FONTS } from 'iris-editor-core';
 
 const LINK_ID = 'iris-annotate-fonts';
 
@@ -21,14 +17,47 @@ function buildBunnyUrl(): string {
   return `https://fonts.bunny.net/css?family=${familyParam}&display=swap`;
 }
 
-/** Ask for the fonts, once for the whole page. */
-export function requestAnnotateFonts(): void {
-  if (typeof document === 'undefined' || document.getElementById(LINK_ID)) return;
+/** A font that never comes must not keep a picture from opening or being saved. */
+const LONGEST_WAIT_MS = 3000;
+
+let listing: Promise<void> | undefined;
+
+/**
+ * Ask for the fonts, once for the whole page. Resolves when the browser knows them, though
+ * their files only load once a text uses them, or when that failed or took too long.
+ */
+export function requestAnnotateFonts(): Promise<void> {
+  if (listing && document.getElementById(LINK_ID)) return listing;
   const link = document.createElement('link');
   link.id = LINK_ID;
   link.rel = 'stylesheet';
   link.href = buildBunnyUrl();
+  listing = new Promise((resolve) => {
+    link.addEventListener('load', () => resolve(), { once: true });
+    link.addEventListener('error', () => {
+      // So that the next one to ask tries again.
+      link.remove();
+      resolve();
+    });
+    setTimeout(resolve, LONGEST_WAIT_MS);
+  });
   document.head.appendChild(link);
+  return listing;
+}
+
+/**
+ * Have the fonts of these texts ready. A picture baked without them is kept, so it would
+ * be saved with the wrong ones. A page with fonts of its own loads those itself.
+ */
+export async function prepareTextFonts(
+  shapes: readonly Shape[],
+  hasOwnFonts: boolean,
+): Promise<void> {
+  if (!('fonts' in document)) return;
+  const isFromService = (shape: Shape): boolean =>
+    shape.kind === 'text' && fontDefFor(shape.fontFamily).bunnyName !== null;
+  if (!hasOwnFonts && shapes.some(isFromService)) await requestAnnotateFonts();
+  await loadShapeFonts(shapes, LONGEST_WAIT_MS);
 }
 
 /**

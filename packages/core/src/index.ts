@@ -93,6 +93,7 @@ export {
 export {
   type AnnotateBakeInput,
   bakeAnnotate,
+  loadShapeFonts,
   paintShape,
 } from './plugins/annotate/bake.js';
 export {
