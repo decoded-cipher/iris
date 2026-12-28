@@ -8,6 +8,7 @@ import {
   moveShape,
   NO_INSETS,
   type Placement,
+  paintFill,
   paintFrame,
   paintRedactRegion,
   paintShape,
@@ -27,11 +28,13 @@ export function laterEdits(session: Session, id: ToolId): LaterEdits | undefined
     case 'filter':
     case 'finetune': {
       const redacted = !isUntouched(tools, 'redact');
-      if (!drawn && !redacted && isUntouched(tools, 'frame')) return undefined;
+      if (!drawn && !redacted && isUntouched(tools, 'fill') && isUntouched(tools, 'frame')) {
+        return undefined;
+      }
       const regions = tools.redact.store.get().regions;
       const { width, height } = currentPlacements(session.source, tools).picture.size;
       return {
-        ...frameAndDrawings(session),
+        ...fillFrameAndDrawings(session),
         redact(ctx, canvas, scale) {
           for (const region of regions) {
             paintRedactRegion(ctx, canvas, region, { width, height }, scale);
@@ -40,6 +43,10 @@ export function laterEdits(session: Session, id: ToolId): LaterEdits | undefined
       };
     }
     case 'redact':
+      return drawn || !isUntouched(tools, 'fill') || !isUntouched(tools, 'frame')
+        ? fillFrameAndDrawings(session)
+        : undefined;
+    case 'fill':
       return drawn || !isUntouched(tools, 'frame') ? frameAndDrawings(session) : undefined;
     case 'frame':
       return drawn ? drawingsOnLiveFrame(session) : undefined;
@@ -59,6 +66,19 @@ function paintShapes(
   ctx.clip();
   for (const shape of shapes) paintShape(ctx, shape);
   ctx.restore();
+}
+
+function fillFrameAndDrawings(session: Session): LaterEdits {
+  const { source, tools } = session;
+  const { width, height } = currentPlacements(source, tools).picture.size;
+  const rest = frameAndDrawings(session);
+  return {
+    margins: rest.margins,
+    paint(ctx) {
+      paintFill(ctx, tools.fill.store.get(), width, height);
+      rest.paint(ctx);
+    },
+  };
 }
 
 /** Drawn over the cropped picture, whose corner is inside the frame. */

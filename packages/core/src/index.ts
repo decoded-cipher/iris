@@ -226,6 +226,9 @@ export {
   type InitialCropStateInput,
   initialCropState,
 } from './plugins/crop/state.js';
+export { bakeFill, hasSeeThroughParts, paintFill } from './plugins/fill/bake.js';
+export type { FillState } from './plugins/fill/state.js';
+export { initialFillState, isFillNoOp } from './plugins/fill/state.js';
 export {
   FILTER_PRESETS,
   type FilterPreset,

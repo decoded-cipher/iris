@@ -5,6 +5,7 @@ import {
   type CropState,
   type EncodeOptions,
   encodeSourceImage,
+  type FillState,
   type FinetuneState,
   type FlipState,
   type FramePresetId,
@@ -20,6 +21,7 @@ import {
 import {
   createAnnotatePlugin,
   createCropPlugin,
+  createFillPlugin,
   createFilterPlugin,
   createFinetunePlugin,
   createFlipPlugin,
@@ -59,6 +61,7 @@ export interface EditorDependencies {
   createAnnotatePlugin(options: PanelHost): UtilityPlugin<AnnotateState>;
   createStickerPlugin(options: PanelHost & { siteScope: string }): UtilityPlugin<AnnotateState>;
   createRedactPlugin(options: PanelHost): UtilityPlugin<RedactState>;
+  createFillPlugin(options: PanelHost): UtilityPlugin<FillState>;
   createResizePlugin(options: PanelHost): UtilityPlugin<ResizeState>;
   createFramePlugin(
     options: PanelHost & { labels?: Partial<Record<FramePresetId, string>> | undefined },
@@ -78,6 +81,7 @@ export const defaultDependencies: EditorDependencies = {
   createStickerPlugin,
   createRedactPlugin,
   createResizePlugin,
+  createFillPlugin,
   createFramePlugin,
 };
 
@@ -99,6 +103,7 @@ export function createPlugins(
     filter: dependencies.createFilterPlugin({ panelHost }),
     finetune: dependencies.createFinetunePlugin({ panelHost }),
     redact: dependencies.createRedactPlugin({ panelHost }),
+    fill: dependencies.createFillPlugin({ panelHost }),
     frame: dependencies.createFramePlugin({ panelHost, labels: readFrameLabels(options) }),
     annotate: dependencies.createAnnotatePlugin({ panelHost }),
     sticker: dependencies.createStickerPlugin({

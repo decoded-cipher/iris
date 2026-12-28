@@ -22,6 +22,7 @@ export type UtilityId =
   | 'annotate'
   | 'sticker'
   | 'trim'
+  | 'fill'
   | 'frame'
   | 'resize';
 

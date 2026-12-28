@@ -14,6 +14,7 @@ Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.
 - **Redact**: hide parts of a picture with pixels, blur or a solid block.
 - **Annotate**: freehand, highlighter, eraser, paths, lines, arrows, rectangles, ellipses and text.
 - **Frame**: ready-made borders in any colour.
+- **Fill**: a colour behind the see-through parts of a picture.
 - **Sticker**: emoji, AI-content labels, and your own images.
 - **Resize**: set the width, height or a percentage.
 

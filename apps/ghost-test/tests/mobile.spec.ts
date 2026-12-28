@@ -67,7 +67,7 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
     // The nav scrolls horizontally on narrow viewports; all buttons
     // are in the DOM regardless of visibility.
     const tabs = page.locator('.iris-util-nav-button');
-    await expect(tabs).toHaveCount(8);
+    await expect(tabs).toHaveCount(9);
 
     // `scrollIntoViewIfNeeded` before tap mirrors the runtime behaviour:
     // a user scrolls the strip to reach an off-screen tab.
@@ -77,6 +77,7 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
       'redact',
       'annotate',
       'frame',
+      'fill',
       'sticker',
       'resize',
       'crop',

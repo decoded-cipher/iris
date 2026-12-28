@@ -15,6 +15,7 @@ export const SCREENS: readonly (UtilityNavEntry & { readonly id: ScreenId })[] =
   { id: 'redact', label: 'Redact', icon: 'redact' },
   { id: 'annotate', label: 'Annotate', icon: 'annotate' },
   { id: 'frame', label: 'Frame', icon: 'frame' },
+  { id: 'fill', label: 'Fill', icon: 'fill' },
   { id: 'sticker', label: 'Sticker', icon: 'sticker' },
   { id: 'resize', label: 'Resize', icon: 'resize' },
 ];

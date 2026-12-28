@@ -53,6 +53,7 @@ const PLUGIN_TABS = [
   'redact',
   'annotate',
   'frame',
+  'fill',
   'sticker',
   'resize',
 ] as const;

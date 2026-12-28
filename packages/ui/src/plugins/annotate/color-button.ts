@@ -3,7 +3,7 @@
 import { expandHex, parseHex } from '../../dom/hex.js';
 import { type NestedModalHandle, openNestedModal } from '../../dom/nested-modal.js';
 
-const PRESET_COLORS: ReadonlyArray<{ readonly value: string; readonly name: string }> = [
+export const PRESET_COLORS: ReadonlyArray<{ readonly value: string; readonly name: string }> = [
   { value: '#ff3b30', name: 'Red' },
   { value: '#ff9500', name: 'Orange' },
   { value: '#ffcc00', name: 'Yellow' },

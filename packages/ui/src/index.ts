@@ -7,6 +7,7 @@ import './styles/annotate.css';
 import './styles/finetune.css';
 import './styles/filter.css';
 import './styles/redact.css';
+import './styles/fill.css';
 import './styles/frame.css';
 import './styles/sticker.css';
 import './styles/sticker-emoji-picker.css';
@@ -57,6 +58,8 @@ export type { MountCropHandle, MountCropOptions } from './plugins/crop/mount.js'
 export { mountCropUtility } from './plugins/crop/mount.js';
 export type { CropPluginOptions } from './plugins/crop/plugin.js';
 export { createCropPlugin } from './plugins/crop/plugin.js';
+export type { FillPluginOptions } from './plugins/fill/plugin.js';
+export { createFillPlugin } from './plugins/fill/plugin.js';
 export type {
   MountFilterHandle,
   MountFilterOptions,

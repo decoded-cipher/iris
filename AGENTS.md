@@ -50,7 +50,7 @@ iris/
 │   │       ├── plugins/      # per-tool state + bake (no DOM here)
 │   │       │   ├── crop/ rotate/ flip/ resize/ finetune/
 │   │       │   ├── filter/   # presets of finetune values
-│   │       │   ├── annotate/ redact/ frame/
+│   │       │   ├── annotate/ redact/ fill/ frame/
 │   │       └── state/        # observable store primitive
 │   ├── ui/                   # default UI — DOM + plain CSS, no framework
 │   │   └── src/
@@ -139,6 +139,8 @@ Ghost's list but never invoked on images, so it isn't implemented):
   different host get a separate library).
 - **Redact** — pixelate / blur / solid-fill regions.
 - **Frame** — preset borders plus colour control.
+- **Fill** — a colour behind the see-through parts, under the frame. Not in
+  Ghost's `utils[]`, like Sticker; both always show.
 
 Around the tools: the Settings panel (format, quality, removing photo details;
 remembered per site in LocalStorage, scoped by origin + Ghost content-root), EXIF

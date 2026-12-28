@@ -6,6 +6,7 @@ import type {
   CropState,
   EditorEvents,
   EventBus,
+  FillState,
   FinetuneState,
   FlipState,
   FrameState,
@@ -144,6 +145,12 @@ function makeStubDeps(overrides: Partial<EditorDependencies> = {}): EditorDepend
     mount: () => ({ destroy: () => {} }),
     bake: async (_state, source: SourceImage) => source,
   };
+  const stubFill: UtilityPlugin<FillState> = {
+    id: 'fill',
+    init: () => ({ color: null }),
+    mount: () => ({ destroy: () => {} }),
+    bake: async (_state, source: SourceImage) => source,
+  };
   const stubFrame: UtilityPlugin<FrameState> = {
     id: 'frame',
     init: () => ({ presetId: 'none', color: '#000000' }),
@@ -171,6 +178,7 @@ function makeStubDeps(overrides: Partial<EditorDependencies> = {}): EditorDepend
     createStickerPlugin: () => stubSticker,
     createRedactPlugin: () => stubRedact,
     createResizePlugin: () => stubResize,
+    createFillPlugin: () => stubFill,
     createFramePlugin: () => stubFrame,
     ...overrides,
   };
@@ -460,6 +468,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
       'redact',
       'annotate',
       'frame',
+      'fill',
       'sticker',
       'resize',
     ]);
@@ -478,7 +487,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
 
   it.each([[[]], [['nonsense']]])('shows every tool when none in %j is known', (tools) => {
     openDefaultEditor({ src: sourceFile, tools }, makeStubDeps());
-    expect(document.querySelectorAll('.iris-util-nav-button')).toHaveLength(8);
+    expect(document.querySelectorAll('.iris-util-nav-button')).toHaveLength(9);
     expect(activeTab()).toBe('crop');
   });
 

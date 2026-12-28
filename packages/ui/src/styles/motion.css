@@ -84,6 +84,7 @@
   .iris-sticker-tile,
   .iris-filter-thumb,
   .iris-frame-thumb,
+  .iris-fill-swatch,
   .iris-color-button,
   .iris-annotate-swatch
 ):active:not(:disabled, [aria-disabled="true"]) {
@@ -125,6 +126,7 @@
   .iris-panel-controls,
   .iris-annotate-toolbar,
   .iris-finetune-choices,
+  .iris-fill-strip,
   .iris-filter-strip,
   .iris-frame-strip,
   .iris-sticker-strip {
@@ -201,6 +203,7 @@
       .iris-panel-controls,
       .iris-annotate-toolbar,
       .iris-finetune-choices,
+      .iris-fill-strip,
       .iris-filter-strip,
       .iris-frame-strip,
       .iris-sticker-strip

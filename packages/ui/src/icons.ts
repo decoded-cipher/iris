@@ -32,6 +32,7 @@ import {
   Link2Off,
   Minus,
   MousePointer2,
+  PaintBucket,
   Pencil,
   PenLine,
   Plus as PlusIcon,
@@ -126,6 +127,7 @@ export type IconName =
   | 'finetune'
   | 'redact'
   | 'annotate'
+  | 'fill'
   | 'frame'
   | 'sticker'
   | 'resize'
@@ -218,6 +220,8 @@ function resolve(name: IconName): IconNode {
       return Grid3x3 as IconNode;
     case 'annotate':
       return PenLine as IconNode;
+    case 'fill':
+      return PaintBucket as IconNode;
     case 'frame':
       return FrameIcon as IconNode;
     case 'sticker':

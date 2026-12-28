@@ -4,9 +4,11 @@ import {
   type AnnotateState,
   type CropState,
   createStore,
+  type FillState,
   type FinetuneState,
   type FlipState,
   type FrameState,
+  isFillNoOp,
   isFinetuneNoOp,
   isFlipNoOp,
   isFrameNoOp,
@@ -28,6 +30,7 @@ export interface ToolStates {
   filter: FinetuneState;
   finetune: FinetuneState;
   redact: RedactState;
+  fill: FillState;
   frame: FrameState;
   annotate: AnnotateState;
   sticker: AnnotateState;
@@ -56,6 +59,8 @@ export const EDIT_ORDER = [
   'filter',
   'finetune',
   'redact',
+  // Before Frame, whose rounded corners must stay see-through.
+  'fill',
   'frame',
   'annotate',
   'resize',
@@ -74,6 +79,7 @@ export function createTools(plugins: ToolPlugins, ctx: UtilityContext): Tools {
     filter: tool(plugins.filter),
     finetune: tool(plugins.finetune),
     redact: tool(plugins.redact),
+    fill: tool(plugins.fill),
     frame: tool(plugins.frame),
     annotate,
     sticker: { plugin: plugins.sticker, store: annotate.store },
@@ -100,6 +106,7 @@ const EDITS: { readonly [K in ToolId]: (state: ToolStates[K]) => unknown } = {
   filter: (state) => state,
   finetune: (state) => state,
   redact: ({ regions }) => regions,
+  fill: (state) => state,
   frame: (state) => state,
   annotate: drawingEdits,
   sticker: drawingEdits,
@@ -119,6 +126,7 @@ const UNTOUCHED: { readonly [K in ToolId]: (state: ToolStates[K]) => boolean } =
   filter: isFinetuneNoOp,
   finetune: isFinetuneNoOp,
   redact: ({ regions }) => regions.length === 0,
+  fill: isFillNoOp,
   frame: isFrameNoOp,
   annotate: hasNoDrawings,
   sticker: hasNoDrawings,

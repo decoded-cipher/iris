@@ -41,6 +41,18 @@ export interface Session {
   placements: Placements;
 }
 
+/** Tools whose whole state is their edit. */
+const WHOLE_STATES = [
+  'crop',
+  'rotate',
+  'flip',
+  'filter',
+  'finetune',
+  'fill',
+  'frame',
+  'resize',
+] as const satisfies readonly ToolId[];
+
 // Kept in the snapshot beside the tools' states, though it isn't a tool.
 const PLACEMENTS_KEY = '__placements__' as UtilityId;
 
@@ -130,7 +142,7 @@ export function restoreSnapshot(session: Session, snapshot: SessionSnapshot): vo
   const { tools } = session;
   // Snapshots only ever come from `snapshotOf`.
   const saved = <K extends ToolId>(id: K): ToolStates[K] => snapshot.get(id) as ToolStates[K];
-  for (const id of ['crop', 'rotate', 'flip', 'filter', 'finetune', 'frame', 'resize'] as const) {
+  for (const id of WHOLE_STATES) {
     restoreWhole(tools, id, saved(id));
   }
   const { shapes, selectedId, draftPathId, imageSize } = saved('annotate');
@@ -157,7 +169,7 @@ function restoreWhole<K extends ToolId>(tools: Tools, id: K, state: ToolStates[K
 /** Drop every edit. The chosen drawing and redaction settings stay. */
 export function resetSession(session: Session, ctx: UtilityContext): void {
   const { source, tools } = session;
-  for (const id of ['crop', 'rotate', 'flip', 'filter', 'finetune', 'frame', 'resize'] as const) {
+  for (const id of WHOLE_STATES) {
     resetTool(tools, id, ctx);
   }
   const imageSize = { width: source.width, height: source.height };

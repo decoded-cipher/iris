@@ -4,18 +4,19 @@ import type { SourceImage } from 'inovus-iris-core';
 import { EDIT_ORDER, editsOf, isUntouched, type ToolId, type Tools } from './tools.js';
 
 export type Stage =
-  'filter' | 'finetune' | 'redact' | 'frame' | 'annotate' | 'sticker' | 'resize' | 'saved';
+  'filter' | 'finetune' | 'redact' | 'fill' | 'frame' | 'annotate' | 'sticker' | 'resize' | 'saved';
 
 /** How many of `EDIT_ORDER` are baked into the picture a tool gets. It previews the rest live. */
 const BAKED: Readonly<Record<Stage, number>> = {
   filter: 3,
   finetune: 3,
   redact: 5,
-  frame: 6,
-  annotate: 7,
-  sticker: 7,
-  resize: 8,
-  saved: 9,
+  fill: 6,
+  frame: 7,
+  annotate: 8,
+  sticker: 8,
+  resize: 9,
+  saved: 10,
 };
 
 /** Total size of the pictures kept for reuse. The last one is kept whatever its size. */

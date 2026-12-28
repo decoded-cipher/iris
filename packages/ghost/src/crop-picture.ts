@@ -1,13 +1,16 @@
 import {
   applyFinetuneToImageData,
   createBakeCanvas,
+  type FillState,
   type FinetuneState,
   followPlacement,
   getBakeContext2D,
   initialFlipState,
   initialRotateState,
+  isFillNoOp,
   isFinetuneNoOp,
   moveRegion,
+  paintFill,
   paintRedactRegion,
   placementOf,
   type RedactRegion,
@@ -20,7 +23,7 @@ const MAX_SIDE = 2560;
 
 /**
  * The picture for the Crop screen, which turns and crops it live: the original, or
- * with colour changes or redactions a smaller copy that shows them. The copy
+ * with colour changes, redactions or a fill a smaller copy that shows them. The copy
  * reports the original's size, so the crop still counts in its pixels.
  */
 export function createCropPicture(session: Session): () => SourceImage {
@@ -31,9 +34,10 @@ export function createCropPicture(session: Session): () => SourceImage {
       (state) => !isFinetuneNoOp(state),
     );
     const regions = regionsOnSource(session);
-    if (tones.length === 0 && regions.length === 0) return source;
-    const key = JSON.stringify([tones, regions]);
-    if (last?.key !== key) last = { key, picture: paintCopy(source, tones, regions) };
+    const fill = tools.fill.store.get();
+    if (tones.length === 0 && regions.length === 0 && isFillNoOp(fill)) return source;
+    const key = JSON.stringify([tones, regions, fill]);
+    if (last?.key !== key) last = { key, picture: paintCopy(source, tones, regions, fill) };
     return last.picture;
   };
 }
@@ -48,6 +52,7 @@ function paintCopy(
   source: SourceImage,
   tones: readonly FinetuneState[],
   regions: readonly RedactRegion[],
+  fill: FillState,
 ): SourceImage {
   const scale = Math.min(1, MAX_SIDE / Math.max(source.width, source.height));
   const width = Math.max(1, Math.round(source.width * scale));
@@ -66,5 +71,6 @@ function paintCopy(
     ctx.putImageData(pixels, 0, 0);
   }
   for (const region of regions) paintRedactRegion(ctx, copy.canvas, region, source, scale);
+  paintFill(ctx, fill, width, height);
   return { ...source, bitmap: copy.canvas };
 }
