@@ -1,4 +1,4 @@
-// Builds the page in tests/fixtures/package-host from the built packages, in parts.
+// Builds the pages in tests/fixtures/package-host from the built packages, in parts.
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
@@ -10,6 +10,11 @@ export default defineConfig({
     outDir: resolve(import.meta.dirname, 'dist/package-host'),
     emptyOutDir: true,
     // So a test can tell the parts apart.
-    rolldownOptions: { output: { chunkFileNames: '[name]-[hash].js' } },
+    rolldownOptions: {
+      input: ['index.html', 'react.html'].map((file) =>
+        resolve(import.meta.dirname, 'tests/fixtures/package-host', file),
+      ),
+      output: { chunkFileNames: '[name]-[hash].js' },
+    },
   },
 });

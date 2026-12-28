@@ -70,6 +70,7 @@ iris/
 │   │   └── src/
 │   │       ├── types.ts      # its options, events and instance
 │   │       ├── element.ts    # <iris-editor>
+│   │       ├── react.ts      # <IrisEditor>
 │   │       ├── editor.ts     # opens, saves and closes an editor
 │   │       ├── look.ts       # the page's own words, icons and theme
 │   │       ├── workspace.ts  # the open picture: its tools, history and file
@@ -192,6 +193,15 @@ With a `container` the editor is part of a page; without one it covers the scree
 - Focus given by a script passes `preventScroll`, or the page jumps.
 - Only the full-screen editor takes the focus, keeps Tab inside, and closes on Escape
   or after Save.
+
+### The element and the React component
+
+Both only wrap `openEditor`, so whatever they need goes into the editor first. And:
+
+- Only a new picture loads again. Frameworks set everything anew on each render, and pages
+  hand back the `edits` of the last save; neither may drop what the user is doing.
+- They can be loaded on a server, where there is no `document` or `HTMLElement`.
+- React stays out of every other entry of the package, as most pages don't have it.
 
 ### Called from code
 
