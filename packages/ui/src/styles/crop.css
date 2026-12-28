@@ -39,8 +39,10 @@
   z-index: 1;
 }
 
+/* The whole stage: the picture can be dragged from outside the crop too. */
 .iris-stage-body {
   position: absolute;
+  inset: 0;
   z-index: 2;
   cursor: grab;
   touch-action: none;

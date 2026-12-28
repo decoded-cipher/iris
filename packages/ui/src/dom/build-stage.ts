@@ -11,7 +11,7 @@ export interface StageElements {
    * three of them end up off-screen.
    */
   readonly cornerAnchors: Readonly<Record<CornerHandle, HTMLDivElement>>;
-  /** Body drag surface — under handles, above canvases in z-order. */
+  /** Dragging it moves the picture. Under the handles, over the canvases. */
   readonly bodyHitArea: HTMLDivElement;
 }
 

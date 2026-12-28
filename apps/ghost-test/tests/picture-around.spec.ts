@@ -6,54 +6,72 @@ test.use({ baseURL: 'http://localhost:5175', viewport: { width: 1280, height: 80
 
 type FixtureWindow = { openEditor: (options?: object) => unknown };
 
-async function open(page: Page): Promise<void> {
+async function open(page: Page, isRamp = false): Promise<void> {
   await page.goto('/');
   await page.waitForFunction(() => 'openEditor' in window);
-  // A white picture, much bigger than the window.
-  await page.evaluate(() => {
+  // A white picture, or one from black to red, much bigger than the window.
+  await page.evaluate((ramp) => {
     const canvas = document.createElement('canvas');
     canvas.width = 3000;
     canvas.height = 2000;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = '#fff';
+      const reds = ctx.createLinearGradient(0, 0, 3000, 0);
+      reds.addColorStop(0, '#000');
+      reds.addColorStop(1, '#f00');
+      ctx.fillStyle = ramp ? reds : '#fff';
       ctx.fillRect(0, 0, 3000, 2000);
     }
     (window as unknown as FixtureWindow).openEditor({ src: canvas.toDataURL('image/png') });
-  });
+  }, isRamp);
   await expect(tab(page, 'crop')).toBeEnabled();
 }
 
 const tab = (page: Page, tool: string): Locator =>
   page.locator(`.iris-util-nav-button[data-utility-id="${tool}"]`);
 
-/** What the picture's canvas has behind the middle of `control`: red and how solid it is. */
-async function behind(control: Locator): Promise<{ red: number; alpha: number }> {
-  return control.evaluate((element) => {
-    const canvas = document.querySelector('.iris-stage-image') as HTMLCanvasElement;
-    const at = element.getBoundingClientRect();
+/** What the picture's canvas, the lowest one, has at a point of the page. */
+async function pictureAt(
+  page: Page,
+  point: { x: number; y: number },
+): Promise<{ red: number; alpha: number }> {
+  return page.evaluate(({ x, y }) => {
+    const canvas = document.querySelector('canvas.iris-stage-wide') as HTMLCanvasElement;
     const box = canvas.getBoundingClientRect();
     const scale = canvas.width / box.width;
-    const x = (at.x + at.width / 2 - box.x) * scale;
-    const y = (at.y + at.height / 2 - box.y) * scale;
     const [red = 0, , , alpha = 0] =
-      canvas.getContext('2d')?.getImageData(Math.round(x), Math.round(y), 1, 1).data ?? [];
+      canvas
+        .getContext('2d')
+        ?.getImageData(Math.round((x - box.x) * scale), Math.round((y - box.y) * scale), 1, 1)
+        .data ?? [];
     return { red, alpha };
-  });
+  }, point);
+}
+
+const redAt = async (page: Page, point: { x: number; y: number }): Promise<number> =>
+  (await pictureAt(page, point)).red;
+
+/** The same behind the middle of `control`. */
+async function behind(control: Locator): Promise<{ red: number; alpha: number }> {
+  const box = await control.boundingBox();
+  if (!box) throw new Error('Not shown');
+  return pictureAt(control.page(), { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+}
+
+/** The middle of one of the crop's corners. */
+async function corner(page: Page, direction: 'tl' | 'br'): Promise<{ x: number; y: number }> {
+  const box = await page.locator(`.iris-handle[data-direction="${direction}"]`).boundingBox();
+  if (!box) throw new Error('No corner');
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 /** Drag two corners in, so there is picture left on every side, and centre the crop. */
 async function cropIn(page: Page): Promise<void> {
-  const middle = async (direction: string): Promise<{ x: number; y: number }> => {
-    const box = await page.locator(`.iris-handle[data-direction="${direction}"]`).boundingBox();
-    if (!box) throw new Error('No corner');
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  };
   for (const [from, to] of [
     ['br', 'tl'],
     ['tl', 'br'],
   ] as const) {
-    const [a, b] = [await middle(from), await middle(to)];
+    const [a, b] = [await corner(page, from), await corner(page, to)];
     await page.mouse.move(a.x, a.y);
     await page.mouse.down();
     await page.mouse.move(a.x + (b.x - a.x) * 0.3, a.y + (b.y - a.y) * 0.3, { steps: 6 });
@@ -62,6 +80,8 @@ async function cropIn(page: Page): Promise<void> {
   const centre = page.getByRole('button', { name: 'Centre the crop' });
   await centre.click();
   await expect(centre).toBeHidden();
+  // Until the frame has arrived.
+  await page.waitForTimeout(400);
 }
 
 test('a crop leaves the rest of the picture faint behind the controls', async ({ page }) => {
@@ -89,6 +109,30 @@ test('Resize shows the picture past its area as well', async ({ page }) => {
   const { red } = await behind(tab(page, 'resize'));
   expect(red).toBeGreaterThan(50);
   expect(red).toBeLessThan(80);
+});
+
+test('a drag beside the crop moves the picture under a still frame', async ({ page }) => {
+  await open(page, true);
+  await cropIn(page);
+  const [from, to] = [await corner(page, 'tl'), await corner(page, 'br')];
+  const undo = page.locator('.iris-history-undo');
+  const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+  const before = await redAt(page, middle);
+
+  // From the left of the frame, and well into it.
+  const [x, y] = [from.x - 25, middle.y];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 120, y, { steps: 6 });
+  await page.mouse.up();
+  // The picture gets redder to the right, so its left part came to the middle.
+  await expect.poll(async () => before - (await redAt(page, middle))).toBeGreaterThan(10);
+  expect(await corner(page, 'tl')).toEqual(from);
+  expect(await corner(page, 'br')).toEqual(to);
+  // Nothing to centre: the frame never moved.
+  await expect(page.getByRole('button', { name: 'Centre the crop' })).toBeHidden();
+  await undo.click();
+  await expect.poll(() => redAt(page, middle)).toBe(before);
 });
 
 test('other tools have a plain background', async ({ page }) => {

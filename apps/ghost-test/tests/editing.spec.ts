@@ -467,7 +467,16 @@ test.describe('touch', () => {
     await touch('touchEnd', []);
   }
 
-  const cropFrame = (page: Page) => page.locator('.iris-stage-body').boundingBox();
+  /** The crop's frame, from the middles of two corners. */
+  async function cropFrame(page: Page) {
+    const middle = async (direction: string): Promise<Finger> => {
+      const box = await page.locator(`.iris-handle[data-direction="${direction}"]`).boundingBox();
+      if (!box) throw new Error('No corner');
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const [a, b] = [await middle('tl'), await middle('br')];
+    return { ...a, width: b.x - a.x, height: b.y - a.y };
+  }
 
   test('a pinch on the crop box makes the picture larger inside it', async ({ page }) => {
     await open(page);
@@ -481,10 +490,10 @@ test.describe('touch', () => {
     const undo = page.locator('.iris-history-undo');
     await expect(undo).toBeEnabled();
     expect(await cropFrame(page)).toEqual({
-      x: expect.closeTo(before?.x ?? 0, 0),
-      y: expect.closeTo(before?.y ?? 0, 0),
-      width: expect.closeTo(before?.width ?? 0, 0),
-      height: expect.closeTo(before?.height ?? 0, 0),
+      x: expect.closeTo(before.x, 0),
+      y: expect.closeTo(before.y, 0),
+      width: expect.closeTo(before.width, 0),
+      height: expect.closeTo(before.height, 0),
     });
     // One step, however many moves it took.
     await undo.click();
@@ -510,7 +519,6 @@ test.describe('touch', () => {
 
     // As wide as the picture, so already the largest of its shape.
     const box = await cropFrame(page);
-    if (!box) throw new Error('No crop');
     const corner = page.locator('.iris-handle[data-direction="b"]');
     const from = await corner.boundingBox();
     if (!from) throw new Error('No handle');

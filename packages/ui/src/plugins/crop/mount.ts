@@ -232,7 +232,6 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       viewport,
       cornerAnchors: stage.cornerAnchors,
       edgeHandles: stage.handles,
-      bodyHitArea: stage.bodyHitArea,
     });
     recenter.hidden =
       dragging || moving || isSameView(focus, focusFor(store.get()), viewport.scale);

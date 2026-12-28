@@ -7,7 +7,7 @@ import {
 } from 'iris-editor-core';
 
 /**
- * Position corner anchors, edge handles, and body hit-area to match the crop rect.
+ * Position corner anchors and edge handles to match the crop rect.
  *
  * Corner buttons aren't positioned directly: they live inside an anchor that sits at the
  * corner point, and `crop.css` shifts the button
@@ -19,19 +19,13 @@ export interface PositionHandlesInput {
   readonly viewport: Viewport;
   readonly cornerAnchors: Readonly<Record<CornerHandle, HTMLElement>>;
   readonly edgeHandles: Readonly<Record<EdgeHandle, HTMLElement>>;
-  readonly bodyHitArea: HTMLElement;
 }
 
 const CORNER_INSET = 12;
 
 export function positionHandles(input: PositionHandlesInput): void {
   const display = rectImageToDisplay(input.cropRectImage, input.viewport);
-  const { cornerAnchors, edgeHandles, bodyHitArea } = input;
-
-  bodyHitArea.style.left = `${display.x}px`;
-  bodyHitArea.style.top = `${display.y}px`;
-  bodyHitArea.style.width = `${display.width}px`;
-  bodyHitArea.style.height = `${display.height}px`;
+  const { cornerAnchors, edgeHandles } = input;
 
   setAnchor(cornerAnchors.tl, display.x, display.y);
   setAnchor(cornerAnchors.tr, display.x + display.width, display.y);
