@@ -272,6 +272,7 @@
   font: inherit;
   font-size: var(--iris-text-size);
   font-weight: 500;
+  letter-spacing: -0.012em;
   white-space: nowrap;
   cursor: pointer;
   transition: var(--iris-transition);
@@ -289,7 +290,7 @@
 }
 
 .iris-annotate-tool[aria-pressed="true"] {
-  border-color: var(--iris-active);
+  border-color: var(--iris-tile);
   background: var(--iris-active);
   color: var(--iris-foreground);
 }

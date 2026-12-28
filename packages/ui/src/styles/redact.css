@@ -40,5 +40,5 @@
 
 .iris-root[data-tab="redact"] .iris-util-main {
   min-height: 0;
-  padding-block: 0 16px;
+  padding-block: 0 4px;
 }

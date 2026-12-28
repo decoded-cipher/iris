@@ -33,12 +33,10 @@
   box-shadow: var(--iris-focus-shadow);
 }
 
+/* Not set by the user: what it is, or what follows from the other side. */
 .iris-resize-field:has(:placeholder-shown) {
-  color: color-mix(in srgb, var(--iris-foreground) 55%, transparent);
-}
-
-[data-theme="light"] .iris-resize-field:has(:placeholder-shown) {
-  color: var(--iris-muted);
+  background: var(--iris-track);
+  color: var(--iris-caption);
 }
 
 .iris-editor .iris-resize-field .iris-resize-input {
@@ -50,6 +48,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+.iris-editor .iris-resize-input:placeholder-shown,
 .iris-resize-input::placeholder {
   color: inherit;
 }

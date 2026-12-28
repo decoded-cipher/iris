@@ -4,6 +4,11 @@
   max-width: 660px;
 }
 
+.iris-root[data-tab="filter"] .iris-util-main {
+  min-height: 110px;
+  padding-block: 6px 16px;
+}
+
 .iris-filter-strip {
   display: flex;
   justify-content: safe center;
@@ -23,7 +28,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2.5px;
   width: 60px;
   padding: 0;
   border: 0;
@@ -53,6 +58,11 @@
   border-radius: var(--iris-radius-lg);
 }
 
+/* A hairline between the looks of a group. */
+.iris-filter-thumb + .iris-filter-thumb .iris-filter-thumb-image {
+  border-left: 0.5px solid color-mix(in srgb, var(--iris-background) 60%, transparent);
+}
+
 .iris-filter-thumb-canvas {
   display: block;
   width: 100%;
@@ -75,7 +85,7 @@
 
 .iris-filter-thumb[aria-checked="true"] .iris-filter-thumb-image::after {
   background: color-mix(in srgb, var(--iris-accent), transparent 60%);
-  box-shadow: inset 0 0 0 2px var(--iris-accent);
+  box-shadow: inset 0 0 0 1px var(--iris-accent);
 }
 
 .iris-filter-thumb:focus-visible {
@@ -89,7 +99,7 @@
 }
 
 .iris-filter-thumb-label {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
   line-height: 13px;
 }

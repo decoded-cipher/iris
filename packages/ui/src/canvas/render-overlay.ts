@@ -1,6 +1,6 @@
 import { type Rect, rectImageToDisplay, type Viewport } from 'iris-editor-core';
 
-const OUTLINE_WIDTH = 2;
+const OUTLINE_WIDTH = 1;
 const GRID_HALO = 'rgba(0, 0, 0, 0.25)';
 const GRID_HALO_WIDTH = 2;
 const GRID_STROKE = 'rgba(255, 255, 255, 0.55)';

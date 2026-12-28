@@ -16,11 +16,11 @@
   --iris-dots: linear-gradient(
     to right,
     transparent,
-    #000 25%,
-    #000 calc(50% - 22px),
-    transparent calc(50% - 14px) calc(50% + 14px),
-    #000 calc(50% + 22px),
-    #000 75%,
+    #000 40px,
+    #000 calc(50% - 48px),
+    transparent calc(50% - 9px) calc(50% + 9px),
+    #000 calc(50% + 48px),
+    #000 calc(100% - 40px),
     transparent
   );
   position: absolute;
@@ -49,11 +49,11 @@
 
 .iris-dial-dot {
   position: absolute;
-  width: 2px;
-  height: 2px;
-  margin: -1px 0 0 -1px;
+  width: 1.25px;
+  height: 1.25px;
+  margin: -0.625px 0 0 -0.625px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--iris-foreground) 60%, transparent);
+  background: color-mix(in srgb, var(--iris-foreground) 85%, transparent);
 }
 
 .iris-dial-dot[data-major] {
@@ -70,7 +70,7 @@
   top: calc(var(--iris-dial-line) - 21px);
   left: 50%;
   height: 11px;
-  border-left: 1px solid color-mix(in srgb, var(--iris-foreground) 28%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--iris-foreground) 18%, transparent);
 }
 
 .iris-dial-readout {
