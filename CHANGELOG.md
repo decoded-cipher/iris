@@ -12,7 +12,10 @@ Not released yet. It is what you get when you build Iris yourself today.
 - It opens over the whole screen or inside an element of your page, and fits itself to the space it has.
 - Load, export, undo and redo from code, and hear about every load, change and save.
 - Keep the edits of a picture as JSON and open them again another day. Each one can still be changed.
-- Leave out what you don't need: the top bar, the tool list, or single controls of Crop.
+- Leave out what you don't need: the top bar, the tool list, or single controls of a tool.
+- Put the tools, the buttons and the controls on the side you want.
+- Choose how Crop and Annotate work: what a drag moves, how the corners look, and whether drawings snap to each other.
+- Take pictures that are dropped on the editor or pasted.
 - Choose the tools and their order, the words, icons, colours, corners and font, and the format and largest size of the saved file.
 - Add tools of your own.
 - With a build step, the code of a tool loads when it is first opened.

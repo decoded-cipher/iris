@@ -64,6 +64,7 @@ iris/
 │   │       ├── settings/     # the Settings panel
 │   │       ├── preferences/  # what it remembers, per site
 │   │       ├── kit.ts        # the words and icons of one editor
+│   │       ├── choices.ts    # the page's choices about layout and tools, and their defaults
 │   │       ├── english.ts    # every word, from the `text.ts` beside each part
 │   │       ├── plugins/      # per-tool mount + panel DOM + CSS
 │   │       │   └── custom/   # the screen and the bake of a page's own tool
@@ -297,7 +298,7 @@ and the `?` keyboard cheatsheet.
 Non-negotiable for the published bundle:
 
 - Bundle size: < 300 KB gzipped for `iris.js + iris.css` combined
-  (currently ~124 KB).
+  (currently ~127 KB).
 - 60fps for all transformations on a 4000×3000 image, mid-range 2020-era Android.
 - Test coverage: > 85% on the core engine, > 70% overall.
 - E2E passes inside a real Ghost (`apps/ghost-test`), chromium + mobile-chromium.
