@@ -100,11 +100,12 @@ const drawingEdits = (state: AnnotateState): unknown => [
 ];
 
 const EDITS: { readonly [K in ToolId]: (state: ToolStates[K]) => unknown } = {
-  crop: ({ rect, aspectRatio, activePresetIndex, room }) => [
+  crop: ({ rect, aspectRatio, activePresetIndex, room, round }) => [
     rect,
     aspectRatio,
     activePresetIndex,
     room,
+    round,
   ],
   rotate: (state) => state,
   flip: (state) => state,
@@ -121,7 +122,8 @@ const EDITS: { readonly [K in ToolId]: (state: ToolStates[K]) => unknown } = {
 const hasNoDrawings = (state: AnnotateState): boolean => visibleShapes(state).length === 0;
 
 const UNTOUCHED: { readonly [K in ToolId]: (state: ToolStates[K]) => boolean } = {
-  crop: ({ rect, imageSize }) =>
+  crop: ({ rect, imageSize, round }) =>
+    !round &&
     rect.x === 0 &&
     rect.y === 0 &&
     rect.width === imageSize.width &&

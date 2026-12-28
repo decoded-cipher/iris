@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-/** A crop that reaches outside the picture: what the Crop screen shows is what gets saved. */
+/** Crops that reach outside the picture, and round ones: what the Crop screen shows is what gets saved. */
 
 test.use({
   baseURL: 'http://localhost:5175',
@@ -161,4 +161,43 @@ test('turning it on is one step to undo, and turning it off brings the crop back
   for (let i = 0; i < 3; i++) await undo.click();
   await expect(undo).toBeDisabled();
   await expect(page.locator('.iris-history-revert')).toBeDisabled();
+});
+
+for (const type of ['image/jpeg', 'image/png'] as const) {
+  test(`a round crop of a ${type} loses its corners, also when tilted out of the picture`, async ({
+    page,
+  }) => {
+    await open(page, type);
+    await page.getByRole('button', { name: 'Crop shape' }).click();
+    await page.getByRole('switch', { name: 'Round', exact: true }).click();
+    await expect(page.getByRole('radio', { name: 'Square' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await page.getByRole('switch', { name: 'Space around the picture' }).click();
+    await page.keyboard.press('Escape');
+    await straighten(page, 12);
+    if (type === 'image/png') {
+      await goTo(page, 'fill');
+      await page.locator('.iris-fill-swatch[data-color]').nth(4).click();
+      await goTo(page, 'crop');
+    }
+    const shown = await shownColours(page);
+    const { size, colours } = await save(page);
+    expect(size[0]).toBe(size[1]);
+    if (type === 'image/jpeg') expect(isWhite(colours[0])).toBe(true);
+    else expect(colours[0]).toEqual(shown[0]);
+    expect(differences(shown, colours)).toBeLessThanOrEqual(2);
+  });
+}
+
+test('a round crop of a PNG has see-through corners', async ({ page }) => {
+  await open(page, 'image/png');
+  await page.getByRole('button', { name: 'Crop shape' }).click();
+  await page.getByRole('switch', { name: 'Round', exact: true }).click();
+  await page.keyboard.press('Escape');
+  const { size, colours } = await save(page);
+  expect(size).toEqual([800, 800]);
+  expect([0, 8, 72].map((i) => colours[i]?.[3])).toEqual([0, 0, 0]);
+  expect(colours[4]?.[3]).toBe(255);
 });

@@ -7,6 +7,7 @@ import {
   type Rect,
   type Store,
   setCropRoom,
+  setCropRound,
 } from 'inovus-iris-core';
 import { buildPresetRow, setActivePresetButton } from '../../dom/build-preset-row.js';
 import { type NestedModalHandle, openNestedModal } from '../../dom/nested-modal.js';
@@ -46,7 +47,10 @@ export function openShapePopover(options: {
   const room = buildToggle('Space around the picture', (on) =>
     options.onCrop(setCropRoom(store.get(), on)),
   );
-  body.append(row.container, room.row, dimensions.container);
+  const round = buildToggle('Round', (on) => options.onCrop(setCropRound(store.get(), on)));
+  const switches = document.createElement('div');
+  switches.append(room.row, round.row);
+  body.append(row.container, switches, dimensions.container);
 
   function sync(state: CropState): void {
     const active = presets[state.activePresetIndex];
@@ -54,6 +58,7 @@ export function openShapePopover(options: {
     dimensions.setBounds(cropBounds(state));
     dimensions.sync(state.rect);
     room.input.checked = state.room;
+    round.input.checked = state.round;
   }
   sync(store.get());
   const unsubscribe = store.subscribe(sync);

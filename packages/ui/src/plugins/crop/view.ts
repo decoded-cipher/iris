@@ -78,7 +78,7 @@ export function paintTransformed(
   canvas: HTMLCanvasElement,
   stage: Size,
   source: SourceImage,
-  crop: Rect,
+  { rect, round }: CropState,
   viewport: Viewport,
   flip: FlipState,
   rotate: RotateState,
@@ -94,12 +94,18 @@ export function paintTransformed(
     const { width, height } = source;
     ctx.drawImage(source.bitmap, -width / 2, -height / 2, width, height);
     ctx.restore();
-    const kept = rectImageToDisplay(crop, viewport);
+    const kept = rectImageToDisplay(rect, viewport);
     if (fill) {
       ctx.globalCompositeOperation = 'destination-over';
       ctx.fillStyle = fill;
       ctx.fillRect(kept.x, kept.y, kept.width, kept.height);
       ctx.globalCompositeOperation = 'source-over';
+      if (round) {
+        ctx.beginPath();
+        ctx.rect(kept.x, kept.y, kept.width, kept.height);
+        addEllipse(ctx, kept);
+        ctx.fill('evenodd');
+      }
     }
     paintLater(ctx, later, viewport);
     // Only over what is drawn: a tilted picture reaches past its own bounds.
@@ -108,8 +114,15 @@ export function paintTransformed(
       getComputedStyle(canvas).getPropertyValue('--iris-crop-shade').trim() || DEFAULT_SHADE;
     ctx.beginPath();
     ctx.rect(0, 0, stage.width, stage.height);
-    ctx.rect(kept.x, kept.y, kept.width, kept.height);
+    // A fill colour already hides the corners of a round crop.
+    if (round && !fill) addEllipse(ctx, kept);
+    else ctx.rect(kept.x, kept.y, kept.width, kept.height);
     ctx.fill('evenodd');
     ctx.globalCompositeOperation = 'source-over';
   });
+}
+
+function addEllipse(ctx: CanvasRenderingContext2D, { x, y, width, height }: Rect): void {
+  ctx.moveTo(x + width, y + height / 2);
+  ctx.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
 }

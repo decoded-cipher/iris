@@ -48,7 +48,7 @@ export function createCropPlugin(options: CropPluginOptions): UtilityPlugin<Crop
       return { destroy: () => handle.destroy() };
     },
     async bake(state, source) {
-      return bakeCrop(source, { rect: state.rect });
+      return bakeCrop(source, { rect: state.rect, round: state.round });
     },
   };
 }

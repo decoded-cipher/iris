@@ -69,6 +69,18 @@ export function setCropRoom(crop: CropState, room: boolean): CropState {
   return { ...next, rect: overlap(crop.rect, cropBounds(next)) };
 }
 
+/** Keep a circle of the picture, or all of it again. A free crop becomes a square first. */
+export function setCropRound(crop: CropState, round: boolean): CropState {
+  if (!round || crop.aspectRatio !== undefined) return { ...crop, round };
+  return {
+    ...crop,
+    round,
+    rect: cropOfRatio(crop, 1),
+    aspectRatio: 1,
+    activePresetIndex: crop.presets.findIndex(([ratio]) => ratio === 1),
+  };
+}
+
 /** What two rects share, or all of `b` when they don't meet. */
 function overlap(a: Rect, b: Rect): Rect {
   const x = Math.max(a.x, b.x);

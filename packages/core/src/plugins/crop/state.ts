@@ -15,6 +15,8 @@ export interface CropState {
   readonly imageSize: Size;
   /** Whether the crop may reach outside the picture. */
   readonly room: boolean;
+  /** Whether only a circle, or an ellipse in other shapes, is kept. */
+  readonly round: boolean;
 }
 
 export interface InitialCropStateInput {
@@ -33,6 +35,7 @@ export function initialCropState(input: InitialCropStateInput): CropState {
     presets: input.presets,
     imageSize: input.imageSize,
     room: false,
+    round: false,
   };
 }
 

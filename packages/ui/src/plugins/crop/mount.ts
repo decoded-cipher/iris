@@ -182,7 +182,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
         // A JPEG saves empty space as white, so show it white from the start.
         if (source.mimeType === 'image/jpeg') {
           fill?.update((state) =>
-            crop.room
+            crop.room || crop.round
               ? { color: state.color ?? JPEG_SPACE }
               : { color: state.color === JPEG_SPACE ? null : state.color },
           );
@@ -203,13 +203,14 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     const { width, height } = stage.container.getBoundingClientRect();
     if (width <= 0 || height <= 0) return;
     const size = { width, height };
-    const { rect, imageSize } = store.get();
+    const crop = store.get();
+    const { rect, imageSize, round } = crop;
     viewport = focusedViewport(size, focus, imageSize, controller);
     paintTransformed(
       stage.imageCanvas,
       size,
       source,
-      rect,
+      crop,
       viewport,
       flip.get(),
       rotate.get(),
@@ -217,7 +218,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       later,
     );
     if (controller) controller.shown = rectImageToDisplay(rect, viewport);
-    renderOverlayCanvas(stage.overlayCanvas, rect, width, height, viewport);
+    renderOverlayCanvas(stage.overlayCanvas, rect, width, height, viewport, round);
     positionHandles({
       cropRectImage: rect,
       viewport,

@@ -54,9 +54,10 @@ export function createPictures(source: SourceImage, tools: Tools): Pictures {
   /** Flip, rotate and crop as one step, for a crop that reaches outside the picture. */
   function placingStep(): Step {
     const { picture } = currentPlacements(source, tools);
+    const { round } = tools.crop.store.get();
     return {
-      key: JSON.stringify(['placed', picture]),
-      bake: async (image) => bakePlacement(image, picture),
+      key: JSON.stringify(['placed', picture, round]),
+      bake: async (image) => bakePlacement(image, picture, round),
     };
   }
 

@@ -11,13 +11,14 @@ const GRID_HALO_WIDTH = 2;
 const GRID_STROKE = 'rgba(255, 255, 255, 0.55)';
 const GRID_WIDTH = 1;
 
-/** Repaint the overlay: the crop's outline and rule-of-thirds grid. */
+/** Repaint the overlay: the crop's outline, its circle, and rule-of-thirds grid. */
 export function renderOverlayCanvas(
   canvas: HTMLCanvasElement,
   cropRectImage: Rect,
   stageWidth: number,
   stageHeight: number,
   viewport: Viewport,
+  round = false,
 ): void {
   const dpr = Math.max(1, window.devicePixelRatio || 1);
   const targetW = Math.max(1, Math.round(stageWidth * dpr));
@@ -39,12 +40,18 @@ export function renderOverlayCanvas(
   const y = display.y + 0.5;
   const w = display.width - 1;
   const h = display.height - 1;
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  if (round && w > 0 && h > 0) {
+    ctx.moveTo(x + w, y + h / 2);
+    ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  }
   ctx.strokeStyle = OUTLINE_HALO;
   ctx.lineWidth = OUTLINE_HALO_WIDTH;
-  ctx.strokeRect(x, y, w, h);
+  ctx.stroke();
   ctx.strokeStyle = OUTLINE_STROKE;
   ctx.lineWidth = OUTLINE_WIDTH;
-  ctx.strokeRect(x, y, w, h);
+  ctx.stroke();
 
   drawGridLines(ctx, display, GRID_HALO, GRID_HALO_WIDTH);
   drawGridLines(ctx, display, GRID_STROKE, GRID_WIDTH);

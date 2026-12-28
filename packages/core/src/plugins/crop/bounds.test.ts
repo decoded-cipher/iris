@@ -6,6 +6,7 @@ import {
   MAX_PICTURE_SIDE,
   reachesOutside,
   setCropRoom,
+  setCropRound,
 } from './bounds.js';
 import { cropScale, mirrorCrop, setCropScale, straightenCrop, turnCropLeft } from './geometry.js';
 import { applyPresetByIndex, type CropState, initialCropState } from './state.js';
@@ -74,6 +75,20 @@ describe('setCropRoom', () => {
   it('goes back to the whole picture when the crop was beside it', () => {
     const crop = { ...roomy, rect: { x: -500, y: 0, width: 300, height: 300 } };
     expect(setCropRoom(crop, false).rect).toEqual(start.rect);
+  });
+});
+
+describe('setCropRound', () => {
+  it('makes a free crop a square, and leaves it one', () => {
+    const round = setCropRound(start, true);
+    expect(round).toMatchObject({ round: true, aspectRatio: 1, activePresetIndex: 1 });
+    expect(round.rect).toEqual({ x: 200, y: 0, width: 800, height: 800 });
+    expect(setCropRound(round, false)).toEqual({ ...round, round: false });
+  });
+
+  it('keeps a shape that was already chosen', () => {
+    const wide = applyPresetByIndex(start, 2);
+    expect(setCropRound(wide, true)).toEqual({ ...wide, round: true });
   });
 });
 

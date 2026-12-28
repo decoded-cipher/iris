@@ -205,6 +205,7 @@ export {
   MAX_PICTURE_SIDE,
   reachesOutside,
   setCropRoom,
+  setCropRound,
 } from './plugins/crop/bounds.js';
 export {
   type CropGeometry,
