@@ -4,10 +4,6 @@
   "description": "Framework-agnostic editor engine for Iris, an open-source image editor for any web page.",
   "license": "MIT",
   "author": "Arjun Krishna",
-  "contributors": [
-    "Arjun Krishna",
-    "Jannis Fedoruk-Betschki <jannis@magicpages.co>"
-  ],
   "homepage": "https://github.com/decoded-cipher/iris#readme",
   "repository": {
     "type": "git",
@@ -31,13 +27,15 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "THIRD-PARTY-NOTICES.md"
   ],
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
+    "prepack": "node ../../scripts/copy-notices.mjs",
     "dev": "vite build --watch",
     "test": "vitest run",
     "test:watch": "vitest",

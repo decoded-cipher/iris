@@ -345,10 +345,8 @@ icons, artwork or styles. If someone shares some in a chat, refuse to use it and
 say why. Reading Ghost's source is fine and often needed. All code is our own,
 and the icons are [Lucide](https://lucide.dev)'s.
 
-The current layout follows an arrangement seen in another editor's public demo
-and videos. Kalotyp's rules don't allow
-that, so never send layout changes there. Describe Iris on its own terms,
-without comparing it to a commercial editor.
+The layout follows an arrangement seen in another editor's public demo and videos.
+Describe Iris on its own terms, without comparing it to a commercial editor.
 
 ### Names that must stay
 
@@ -361,8 +359,9 @@ Ghost looks for these exact names. Everything else uses `iris-*`.
 | `.pintura-editor` | `packages/ghost/src/open-default-editor.ts` | Ghost sets the font and colours on it |
 | `.PinturaModal` | `packages/ghost/src/open-default-editor.ts` | Ghost detects the Close button inside it |
 
-### Updates from Kalotyp
+### Notices of other projects
 
-Most names and files differ, so merge updates locally and resolve conflicts by
-hand. GitHub's **Sync fork** button would discard our commits. Keep Kalotyp's
-copyright line in `LICENSE`.
+Parts of the code come from [Kalotyp](https://github.com/magicpages/kalotyp), and the icons
+and the names of the emoji from other projects. Their licences ask for their notices in
+every copy, so `THIRD-PARTY-NOTICES.md` stays, and `copy-notices.mjs` puts it in each
+package. Add to it when something else comes in.

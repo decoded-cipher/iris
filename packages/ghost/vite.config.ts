@@ -62,6 +62,9 @@ export default defineConfig({
         // Rolldown-native `output.minify` forces a full JS minify. Don't remove
         // it: the gzip diff is small but the raw/parse cost is not.
         minify: true,
+        // People upload this file on its own.
+        postBanner:
+          '/*! Iris, MIT License. Notices: https://github.com/decoded-cipher/iris/blob/master/THIRD-PARTY-NOTICES.md */',
         assetFileNames: '[name][extname]',
       },
     },

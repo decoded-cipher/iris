@@ -2,6 +2,9 @@ CLAUDE.md
 private/
 node_modules/
 dist/
+# Copied from the root when a package is packed.
+packages/*/LICENSE
+packages/*/THIRD-PARTY-NOTICES.md
 *.tsbuildinfo
 playwright-report/
 test-results/

@@ -5,10 +5,6 @@
   "description": "Open-source image editor for any web page.",
   "license": "MIT",
   "author": "Arjun Krishna",
-  "contributors": [
-    "Arjun Krishna",
-    "Jannis Fedoruk-Betschki <jannis@magicpages.co>"
-  ],
   "homepage": "https://github.com/decoded-cipher/iris#readme",
   "repository": {
     "type": "git",
