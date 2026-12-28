@@ -2,6 +2,7 @@ import type { UtilityId } from 'iris-editor-core';
 import { buildShellDom, type ShellDom } from './dom/build-shell-dom.js';
 import { registerEditor } from './dom/key-owner.js';
 import { keepAboveKeyboard } from './dom/keyboard-space.js';
+import { reducedMotion } from './dom/reveal.js';
 import { attachStripScroll } from './dom/strip-scroll.js';
 import type { Kit } from './kit.js';
 import { EDITOR_TEXT } from './text.js';
@@ -72,6 +73,7 @@ export function mountShell(options: ShellOptions): ShellHandle {
   // Only on a real tool change: undo rebuilds the same panel and must not replay it.
   let entranceTimer: ReturnType<typeof setTimeout> | undefined;
   function showEntrance(): void {
+    if (reducedMotion(dom.editor)) return;
     clearTimeout(entranceTimer);
     dom.root.dataset.entering = '';
     entranceTimer = setTimeout(() => {

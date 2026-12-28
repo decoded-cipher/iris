@@ -50,6 +50,19 @@ test('the picture glides to its new place and settles there', async ({ page }) =
 
 test('reduced motion turns every movement off', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.waitForFunction(() => 'openEditor' in window);
+  const opening = await page.evaluate(async () => {
+    (window as unknown as FixtureWindow).openEditor();
+    while (!document.querySelector('.iris-crop-toolbar')) await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return document
+      .getAnimations()
+      .filter((a) => a.timeline instanceof DocumentTimeline)
+      .map((a) => (a as CSSAnimation).animationName);
+  });
+  expect(opening).toEqual([]);
+
   await open(page);
   expect(await switchTool(page, 'filter')).toEqual(['none', 'none']);
   await page.getByRole('button', { name: 'Close image editor' }).hover();
