@@ -17,6 +17,7 @@ export interface ShellDom {
   readonly closeButton: HTMLButtonElement;
   readonly settingsButton: HTMLButtonElement;
   readonly exportButton: HTMLButtonElement;
+  readonly exportLabel: HTMLElement;
   /** Visually-hidden polite live region for one-shot announcements. */
   readonly liveRegion: HTMLElement;
   readonly titleId: string;
@@ -165,6 +166,7 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
     closeButton,
     settingsButton,
     exportButton,
+    exportLabel,
     liveRegion,
     titleId,
   };

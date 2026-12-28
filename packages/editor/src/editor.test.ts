@@ -564,6 +564,8 @@ describe('openEditor', () => {
     );
     expect(save?.getAttribute('aria-disabled')).toBe('false');
     expect(save?.textContent).toContain('Done');
+    // The tick, which is all there is on a phone.
+    expect(save?.querySelector('svg')?.childElementCount).toBeGreaterThan(0);
   });
 
   it('never delivers a picture after it was closed mid-save', async () => {

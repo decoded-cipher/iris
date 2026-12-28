@@ -104,13 +104,9 @@ export function mountShell(options: ShellOptions): ShellHandle {
     noticeTimer = setTimeout(dismissNotice, NOTICE_MS);
   }
 
-  const labels = [...dom.exportButton.children].map((label) => ({
-    label,
-    text: label.textContent ?? '',
-  }));
   function setSaving(saving: boolean): void {
     if (saving) dismissNotice();
-    for (const { label, text } of labels) label.textContent = saving ? words.saving : text;
+    dom.exportLabel.textContent = saving ? words.saving : words.save;
     // Stays focusable, so keyboard users are not thrown out of the editor.
     dom.exportButton.setAttribute('aria-disabled', String(saving));
     const others = [...dom.barStart.children].filter((child) => child !== dom.closeButton);
