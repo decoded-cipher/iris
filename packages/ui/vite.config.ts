@@ -10,7 +10,7 @@ export default defineConfig(({ command }) => ({
   },
   build: {
     target: 'es2022',
-    sourcemap: true,
+    sourcemap: false,
     emptyOutDir: true,
     // Needed for a stylesheet as an entry.
     cssCodeSplit: true,

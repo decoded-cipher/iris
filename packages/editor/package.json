@@ -1,7 +1,7 @@
 {
   "name": "iris-editor",
   "version": "0.1.0-alpha.1",
-  "description": "The Iris image editor, for any web page: the engine and the interface put together.",
+  "description": "An image editor for any web page: crop, filters, drawing, redaction and more. As a function, an HTML element or a React component.",
   "license": "MIT",
   "author": "Arjun Krishna",
   "homepage": "https://github.com/decoded-cipher/iris#readme",
@@ -12,7 +12,13 @@
   },
   "keywords": [
     "image-editor",
-    "canvas"
+    "photo-editor",
+    "crop",
+    "annotate",
+    "canvas",
+    "web-component",
+    "custom-element",
+    "react"
   ],
   "type": "module",
   "sideEffects": [

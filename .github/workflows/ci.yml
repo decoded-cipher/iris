@@ -45,6 +45,9 @@ jobs:
       - name: Bundle-size budget
         run: pnpm size
 
+      - name: Contents of the packages
+        run: pnpm check:packages
+
       - name: Install Playwright Chromium
         run: pnpm --filter iris-editor-ghost-test exec playwright install --with-deps chromium
 

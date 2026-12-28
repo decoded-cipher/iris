@@ -18,6 +18,7 @@ setting). Only an alpha is out.
 - `pnpm typecheck` — `tsc --noEmit` per package.
 - `pnpm lint` — Biome check (lint + format). `pnpm lint:fix` to apply.
 - `pnpm size` — bundle-size budget check.
+- `pnpm check:packages` — packs each package and checks what is in it.
 - `pnpm --filter iris-editor-ghost-test test:axe` — the browser tests
   that need no Ghost.
 

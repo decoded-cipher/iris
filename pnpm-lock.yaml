@@ -143,13 +143,13 @@ importers:
       iris-editor-core:
         specifier: workspace:*
         version: link:../core
-      lucide:
-        specifier: ^1.53.0
-        version: 1.53.0
     devDependencies:
       jsdom:
         specifier: 31.3.0
         version: 31.3.0
+      lucide:
+        specifier: ^1.53.0
+        version: 1.53.0
       typescript:
         specifier: 6.0.3
         version: 6.0.3

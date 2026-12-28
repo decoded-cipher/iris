@@ -5,6 +5,8 @@
     "outDir": "./dist",
     "noEmit": false,
     "emitDeclarationOnly": true,
+    // They would point at the source, which is not in the package.
+    "declarationMap": false,
     "skipLibCheck": true
   },
   "include": ["src/**/*"],

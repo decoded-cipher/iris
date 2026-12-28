@@ -25,7 +25,8 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "size": "node ./scripts/check-bundle-size.mjs",
-    "gen:emoji": "node ./scripts/gen-emoji-data.mjs"
+    "gen:emoji": "node ./scripts/gen-emoji-data.mjs",
+    "check:packages": "node ./scripts/check-packages.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

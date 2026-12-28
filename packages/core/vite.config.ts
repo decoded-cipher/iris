@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   build: {
     target: 'es2022',
-    sourcemap: true,
+    sourcemap: false,
     emptyOutDir: true,
     lib: {
       entry: resolve(__dirname, 'src/index.ts'),

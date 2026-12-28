@@ -1,7 +1,7 @@
 {
   "name": "iris-editor-ghost",
   "version": "0.1.0-alpha.1",
-  "description": "Iris for Ghost CMS: the bundle Ghost loads (iris.js + iris.css).",
+  "description": "The Iris image editor for Ghost, in the two files that Ghost loads.",
   "license": "MIT",
   "author": "Arjun Krishna",
   "homepage": "https://github.com/decoded-cipher/iris#readme",
