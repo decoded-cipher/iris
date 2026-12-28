@@ -8,6 +8,7 @@ import { FRAME_PRESET_IDS, type FrameState } from '../plugins/frame/state.js';
 import { REDACT_MODES, type RedactRegion } from '../plugins/redact/state.js';
 import type { ResizeState } from '../plugins/resize/state.js';
 import { FREE_ANGLE_MAX, FREE_ANGLE_MIN, type RotateState } from '../plugins/rotate/state.js';
+import { plainCopy } from './plain.js';
 import {
   between,
   flag,
@@ -18,14 +19,18 @@ import {
   optional,
   orNull,
   positive,
+  type Read,
   recordOf,
 } from './reader.js';
 import { color, type SavedShape, shape } from './shape-fields.js';
 
 export type { SavedShape };
 
-/** Raise it when older editors can't read what is saved, and keep reading the old ones. */
-export const EDITS_VERSION = 1;
+/**
+ * The newest version. Raise it when older editors can't read what is saved, and keep reading
+ * the old ones. Edits get the lowest version that can hold them: 2 is only for `custom`.
+ */
+export const EDITS_VERSION = 2;
 
 export interface SavedCrop extends Rect {
   /** Width divided by height, when the shape is held. */
@@ -43,7 +48,7 @@ export type SavedRegion = Omit<RedactRegion, 'id'>;
  * plain values, so it can be kept as JSON.
  */
 export interface SavedEdits {
-  readonly version: typeof EDITS_VERSION;
+  readonly version: 1 | 2;
   /** Size of the original picture. The edits fit no other size. */
   readonly picture: Size;
   readonly flip?: FlipState;
@@ -58,6 +63,8 @@ export interface SavedEdits {
   readonly frame?: FrameState;
   /** Drawings, texts and stickers, the lowest one first, in pixels of the framed picture. */
   readonly annotate?: readonly SavedShape[];
+  /** The states of the page's own tools, by id. */
+  readonly custom?: Readonly<Record<string, object>>;
   readonly resize?: ResizeState;
 }
 
@@ -75,8 +82,15 @@ const tones = object<FinetuneState>({
 const percent = optional(between(0, 100));
 const size = object<Size>({ width: positive, height: positive });
 
+/** Only the page's tools themselves can tell whether their states are right. */
+const customStates: Read<Readonly<Record<string, object>>> = (value, path) => {
+  const states = plainCopy(recordOf(value, path), path);
+  for (const [id, state] of Object.entries(states)) recordOf(state, `${path}.${id}`);
+  return states as Readonly<Record<string, object>>;
+};
+
 const readFields = object<SavedEdits>({
-  version: oneOf(EDITS_VERSION),
+  version: oneOf(1, EDITS_VERSION),
   picture: size,
   flip: optional(object<FlipState>({ horizontal: flag, vertical: flag })),
   rotate: optional(
@@ -124,6 +138,7 @@ const readFields = object<SavedEdits>({
     }),
   ),
   annotate: optional(listOf(shape)),
+  custom: optional(customStates),
   resize: optional(
     object<ResizeState>({
       scaleX: positive,

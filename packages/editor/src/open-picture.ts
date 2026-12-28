@@ -8,7 +8,8 @@ import {
   type Size,
   type SourceImage,
 } from 'iris-editor-core';
-import { prepareTextFonts } from 'iris-editor-ui';
+import { type CustomPlugin, prepareTextFonts } from 'iris-editor-ui';
+import { openCustomEdits } from './custom-tools.js';
 import type { EditorDependencies } from './dependencies.js';
 import type { EditorOptions, PictureSource } from './types.js';
 
@@ -29,6 +30,7 @@ export function openPicture(
     /** From the page, so not checked yet. */
     readonly edits: unknown;
     readonly hasOwnFonts: boolean;
+    readonly customTools: readonly CustomPlugin[];
     /** Gets what else is needed to show it, at the same time. */
     prepare(): unknown;
   },
@@ -42,7 +44,8 @@ export function openPicture(
   }
 
   async function read(): Promise<OpenedPicture> {
-    const edits = options.edits == null ? undefined : readSavedEdits(options.edits);
+    const saved = options.edits == null ? undefined : readSavedEdits(options.edits);
+    const edits = saved && (await openCustomEdits(saved, options.customTools));
     const file = await dependencies.sourceToFile(src, options);
     const { element, width, height } = await dependencies.loadImage(file);
     if (Math.max(width, height) > MAX_PICTURE_SIDE || width * height > MAX_PICTURE_PIXELS) {

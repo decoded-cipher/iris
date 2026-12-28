@@ -32,6 +32,7 @@ export {
   type ViewportControllerListener,
   type ViewportControllerSnapshot,
 } from './canvas/viewport-controller.js';
+export { isSamePlain, plainCopy } from './edits/plain.js';
 export {
   EDITS_VERSION,
   readSavedEdits,
@@ -391,6 +392,7 @@ export {
   setFreeAngle,
 } from './plugins/rotate/state.js';
 export type {
+  CustomId,
   EditorEvents,
   EditPlugin,
   LaterEdits,

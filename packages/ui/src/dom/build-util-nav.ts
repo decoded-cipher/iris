@@ -5,7 +5,8 @@ import { revealIn } from './reveal.js';
 export interface UtilityNavEntry {
   readonly id: UtilityId;
   readonly label: string;
-  readonly icon: IconName;
+  /** One of ours, or an `<svg>` as text for a page's own tool. */
+  readonly icon: IconName | { readonly svg: string };
 }
 
 export interface UtilityNavElements {
@@ -41,7 +42,10 @@ export function buildUtilityNav(
     button.setAttribute('aria-selected', entry.id === initialActive ? 'true' : 'false');
     button.setAttribute('aria-controls', options.panelId);
     button.tabIndex = entry.id === initialActive ? 0 : -1;
-    button.innerHTML = icon(entry.icon, { width: 17, height: 17, 'stroke-width': 2 });
+    button.innerHTML =
+      typeof entry.icon === 'string'
+        ? icon(entry.icon, { width: 17, height: 17, 'stroke-width': 2 })
+        : entry.icon.svg;
     const label = document.createElement('span');
     label.textContent = entry.label;
     button.appendChild(label);

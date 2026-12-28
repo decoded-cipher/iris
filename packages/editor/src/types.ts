@@ -8,7 +8,7 @@ import type {
   OutputMimeChoice,
   SavedEdits,
 } from 'iris-editor-core';
-import type { KeyValueStorage } from 'iris-editor-ui';
+import type { CustomTool, KeyValueStorage } from 'iris-editor-ui';
 
 /** An address, or a file. */
 export type PictureSource = string | Blob | File;
@@ -32,6 +32,11 @@ export interface EditorOptions extends LoadOptions {
   container?: HTMLElement | undefined;
   /** The tools to show, by id; all of them by default. */
   tools?: readonly string[] | undefined;
+  /**
+   * Tools of the page's own. They draw on the finished picture, over everything but Resize, and
+   * come after the built-in tools. If `tools` is given too, their ids have to be in it to show.
+   */
+  customTools?: readonly CustomTool[] | undefined;
   /** The tool to open first. */
   tool?: string | undefined;
   /** Shapes offered in Crop: width divided by height, or undefined for a free crop, and a label. */

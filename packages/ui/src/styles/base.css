@@ -390,6 +390,13 @@
   color: rgb(var(--color-foreground));
 }
 
+/* An icon of the page's own comes in any size. */
+.iris-util-nav-button > svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+
 .iris-util-nav-button:disabled {
   opacity: 0.4;
   cursor: default;
@@ -478,7 +485,8 @@
 /* ----- Shared controls ----- */
 
 .iris-action,
-.iris-choice {
+.iris-choice,
+:where(.iris-custom-panel button) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -498,7 +506,8 @@
 
 @media (hover: hover) {
   .iris-action:hover,
-  .iris-choice:hover:not(:disabled) {
+  .iris-choice:hover:not(:disabled),
+  :where(.iris-custom-panel button:hover:not(:disabled)) {
     background: var(--iris-soft);
   }
 }
@@ -514,7 +523,8 @@
 }
 
 .iris-action:focus-visible,
-.iris-choice:focus-visible {
+.iris-choice:focus-visible,
+:where(.iris-custom-panel button:focus-visible) {
   outline: 2px solid var(--iris-focus-ring);
   outline-offset: -2px;
 }

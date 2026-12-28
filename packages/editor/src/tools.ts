@@ -3,6 +3,7 @@
 import {
   type AnnotateState,
   type CropState,
+  type CustomId,
   createStore,
   type EditPlugin,
   type FillState,
@@ -15,6 +16,7 @@ import {
   isFrameNoOp,
   isResizeNoOp,
   isRotateNoOp,
+  plainCopy,
   type RedactState,
   type ResizeState,
   type RotateState,
@@ -23,6 +25,7 @@ import {
   type UtilityContext,
   type UtilityPlugin,
 } from 'iris-editor-core';
+import type { CustomPlugin } from 'iris-editor-ui';
 
 export interface ToolStates {
   crop: CropState;
@@ -57,14 +60,23 @@ export interface Tool<TState extends object> extends ToolRules<TState> {
   readonly store: Store<TState>;
 }
 
-export type Tools = { readonly [K in ToolId]: Tool<ToolStates[K]> };
+/** A tool of the page's own. */
+export interface OwnTool extends Tool<object> {
+  readonly plugin: CustomPlugin;
+}
+
+export type Tools = { readonly [K in ToolId]: Tool<ToolStates[K]> } & {
+  readonly custom: readonly OwnTool[];
+};
 
 /** Tools without a screen of their own: they are used on the Crop screen. */
 export type HiddenId = 'rotate' | 'flip';
 
 export type ToolPlugins = {
   readonly [K in Exclude<ToolId, HiddenId>]: UtilityPlugin<ToolStates[K]>;
-} & { readonly [K in HiddenId]: EditPlugin<ToolStates[K]> };
+} & { readonly [K in HiddenId]: EditPlugin<ToolStates[K]> } & {
+  readonly custom: readonly CustomPlugin[];
+};
 
 const isBlankText = (shape: Shape): boolean => shape.kind === 'text' && shape.text.trim() === '';
 
@@ -150,6 +162,13 @@ export function createTools(plugins: ToolPlugins, ctx: UtilityContext): Tools {
     annotate,
     // Stickers are drawings.
     sticker: { ...annotate, plugin: plugins.sticker },
+    custom: plugins.custom.map((plugin) => ({
+      plugin,
+      store: createStore(plugin.init(ctx)),
+      isUntouched: plugin.isUntouched,
+      // The history has a copy of its own, which the page's code must not get to change.
+      restore: (_, then) => plainCopy(then),
+    })),
     resize: tool(RULES.resize, plugins.resize),
   };
 }
@@ -166,16 +185,23 @@ const EDIT_ORDER = [
   'fill',
   'frame',
   'annotate',
+  // In the order the page gave them.
+  'custom',
   'resize',
-] as const satisfies readonly ToolId[];
+] as const satisfies readonly (keyof Tools)[];
 
 /** The tools with a state of their own, in the order their edits apply. */
 export function stepsOf(tools: Tools): readonly Tool<object>[] {
-  return EDIT_ORDER.map((id) => tools[id]);
+  return EDIT_ORDER.flatMap<Tool<object>>((id) => tools[id]);
 }
 
-export function toolOf(tools: Tools, id: ToolId): Tool<object> {
-  return tools[id];
+export function toolOf(tools: Tools, id: ToolId | CustomId): Tool<object> {
+  return tools.custom.find(({ plugin }) => plugin.id === id) ?? tools[id as ToolId];
+}
+
+/** The page's own tools that draw something. */
+export function usedOwnTools({ custom }: Tools): readonly OwnTool[] {
+  return custom.filter((tool) => !isUntouched(tool));
 }
 
 /** The part of a tool's state that changes the picture. */

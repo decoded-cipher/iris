@@ -35,6 +35,12 @@ export type { AnnotatePluginOptions } from './plugins/annotate/plugin.js';
 export { createAnnotatePlugin } from './plugins/annotate/plugin.js';
 export type { CropPluginOptions } from './plugins/crop/plugin.js';
 export { createCropPlugin } from './plugins/crop/plugin.js';
+export type { CustomTool, ToolControls } from './plugins/custom/custom-tool.js';
+export {
+  type CustomPlugin,
+  type CustomPluginOptions,
+  createCustomPlugin,
+} from './plugins/custom/plugin.js';
 export type { FillPluginOptions } from './plugins/fill/plugin.js';
 export { createFillPlugin } from './plugins/fill/plugin.js';
 export type { FilterPluginOptions } from './plugins/filter/plugin.js';

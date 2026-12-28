@@ -10,6 +10,7 @@ import {
   addShape,
   createCenteredEmoji,
   createCenteredSticker,
+  type LaterEdits,
   mintShapeId,
   onStickerImageReady,
   type Point,
@@ -49,6 +50,7 @@ export interface MountStickerOptions {
   readonly store: Store<AnnotateState>;
   readonly library: StickerLibrary;
   readonly viewport?: ViewportController;
+  readonly later?: LaterEdits | undefined;
   /** `merge` joins this step to the last one with the same name. */
   readonly onCommit?: (merge?: string) => void;
   readonly onAnnounce?: (message: string) => void;
@@ -81,7 +83,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   }
 
   function paintShapes(): void {
-    if (view) paintShapesLayer(shapesCanvas, source, store.get().shapes, view);
+    if (view) paintShapesLayer(shapesCanvas, source, store.get().shapes, view, options.later);
   }
 
   function paintAll(): void {

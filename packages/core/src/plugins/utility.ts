@@ -7,11 +7,15 @@ import type { FlipState } from './flip/state.js';
 import type { Insets } from './frame/bake.js';
 import type { RotateState } from './rotate/state.js';
 
+/** The id of a page's own tool, once it is known not to be one of ours. */
+export type CustomId = string & { readonly isCustom: true };
+
 /**
  * The tools' ids. `'rotate'` and `'flip'` have no screen of their own: they are
  * edited in Crop.
  */
 export type UtilityId =
+  | CustomId
   | 'crop'
   | 'rotate'
   | 'flip'

@@ -45,6 +45,7 @@ export function createAnnotatePlugin(options: AnnotatePluginOptions): UtilityPlu
           source: ctx.source,
           store,
           viewport: ctx.viewport,
+          later: ctx.later,
           onCommit: (merge) => ctx.bus.emit('commit', { utility: 'annotate', merge }),
           onAnnounce: (message) => ctx.bus.emit('announce', { message }),
         });

@@ -28,7 +28,14 @@ import {
 } from './session.js';
 import { contextFor } from './tool-context.js';
 import type { ToolScreens } from './tool-screens.js';
-import { createTools, hasEdits, type ToolPlugins, toolOf } from './tools.js';
+import {
+  createTools,
+  hasEdits,
+  type ToolPlugins,
+  type Tools,
+  toolOf,
+  usedOwnTools,
+} from './tools.js';
 import type { ChangeEvent, ExportOptions } from './types.js';
 
 interface Opened extends Session {
@@ -97,11 +104,11 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     const mount = screen instanceof Promise ? await screen : screen;
     if (destroyed) return;
     // The open tool still works while the picture bakes, so take what is current at the end.
-    let picture = pictureFor(session, id);
+    let picture = getReady(session.tools) ?? pictureFor(session, id);
     while (picture instanceof Promise) {
       await picture;
       if (destroyed) return;
-      picture = pictureFor(session, id);
+      picture = getReady(session.tools) ?? pictureFor(session, id);
     }
     const isNew = active?.id !== id;
     const from = active ? pictureOnPage(shell.stage, viewport) : null;
@@ -132,6 +139,14 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     active?.handle.destroy();
     closingTool = false;
     active = undefined;
+  }
+
+  /** What the page's own tools draw is on every screen, so it is waited for. A failure isn't one here. */
+  function getReady(tools: Tools): Promise<unknown> | undefined {
+    const waiting = usedOwnTools(tools).flatMap(
+      ({ plugin, store }) => plugin.prepare(store.get()) ?? [],
+    );
+    return waiting.length > 0 ? Promise.allSettled(waiting) : undefined;
   }
 
   /** What a tool works on, or without one the finished picture. */

@@ -18,7 +18,7 @@ Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.
 - **Sticker**: emoji, numbered markers, AI-content labels, and your own images.
 - **Resize**: set the width, the height or both, up to 8000 pixels a side.
 
-Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 111 KB compressed and sends no usage data.
+Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 114 KB compressed and sends no usage data.
 
 ## Install
 
@@ -105,6 +105,45 @@ window.iris.openEditor({ src: 'photo.jpg', edits });
 - They don't contain the picture, so **keep the original**. If something in it was redacted, keep it where only its owner can get it. The edits hold every text and sticker as well, so treat them the same way.
 - They only fit the picture they were made on. If its size is different, or the edits can't be read, the picture isn't opened and `loaderror` says why.
 - Newer versions of Iris can open edits saved by older ones.
+
+### Your own tools
+
+A page can add tools to the editor. One draws on the picture, and gets a panel for its controls. This one writes a line at the bottom:
+
+```js
+const caption = {
+  id: 'caption',
+  label: 'Caption',
+  icon: '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4 18h16M4 13h10"/></svg>',
+  state: { text: '' }, // what it starts with: nothing is drawn yet
+  open({ panel, state, set, commit }) {
+    const field = document.createElement('input');
+    field.type = 'text';
+    field.placeholder = 'Caption';
+    field.value = state.text;
+    field.addEventListener('input', () => set({ text: field.value }));
+    field.addEventListener('change', () => commit());
+    panel.append(field);
+  },
+  paint(ctx, { text }, { width, height }) {
+    const size = height / 20;
+    ctx.font = `600 ${size}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'white';
+    ctx.fillText(text, width / 2, height - size);
+  },
+};
+
+window.iris.openEditor({ src: 'photo.jpg', customTools: [caption] });
+```
+
+`set` changes the state and draws again, and `commit` makes the changes one step to undo. `paint` draws both what is on the screen and the saved picture, always in the picture's own pixels. The rest works by itself: undo, revert, and saving the edits.
+
+- The state has to be plain data that JSON can hold.
+- If `paint` needs an image or a font, load it in `prepare(state)` and return a promise. The editor waits for it. An image from another site needs its permission (CORS), or the picture can't be saved.
+- Give the tool to every editor that opens its edits. Without it the picture isn't opened, as the drawing would be missing.
+- Edits can come from anywhere. `read(saved)` lets the tool check its state first.
+- These tools draw over all other edits, and only Resize comes after them. They can't change the pixels under them, and get no presses on the picture.
 
 ### Your own parts
 

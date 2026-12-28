@@ -4,13 +4,12 @@ import {
   type FillState,
   hasSeeThroughParts,
   type LaterEdits,
-  onStickerImageReady,
+  paintFill,
   type SourceImage,
   type Store,
   type ViewportController,
 } from 'iris-editor-core';
-import { paintSpread, spreadPicture } from '../../canvas/picture-spread.js';
-import { buildPreviewCanvas, paintLater } from '../../canvas/preview-canvas.js';
+import { showLivePicture } from '../../canvas/live-picture.js';
 import { buildFillPanel } from './panel.js';
 
 export interface MountFillOptions {
@@ -24,10 +23,14 @@ export interface MountFillOptions {
 }
 
 export function mountFillUtility(options: MountFillOptions): { destroy(): void } {
-  const { stageHost, utilHost, source, store, viewport: controller, later, onCommit } = options;
-  const preview = buildPreviewCanvas();
-  stageHost.appendChild(preview.container);
-  const spread = spreadPicture(stageHost, preview.container, [preview.canvas], controller);
+  const { stageHost, utilHost, source, store, viewport, later, onCommit } = options;
+  const picture = showLivePicture({
+    stageHost,
+    source,
+    viewport,
+    later,
+    paint: (ctx) => paintFill(ctx, store.get(), source.width, source.height),
+  });
 
   const panel = buildFillPanel({
     color: store.get().color,
@@ -40,51 +43,15 @@ export function mountFillUtility(options: MountFillOptions): { destroy(): void }
   utilHost.appendChild(panel.container);
   panel.revealActive();
 
-  function repaint(): void {
-    const view = spread.measure(source, later?.margins);
-    if (!view) return;
-    paintSpread(preview.canvas, view, (ctx) => {
-      const { x, y, width, height } = view.viewport.displayRect;
-      const { color } = store.get();
-      if (color) {
-        ctx.fillStyle = color;
-        ctx.fillRect(x, y, width, height);
-      }
-      ctx.drawImage(source.bitmap, x, y, width, height);
-      paintLater(ctx, later, view.viewport);
-    });
-  }
-
-  let scheduled = false;
-  let destroyed = false;
-  function schedule(): void {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(() => {
-      scheduled = false;
-      if (!destroyed) repaint();
-    });
-  }
-
-  repaint();
-  const resizeObserver = new ResizeObserver(repaint);
-  resizeObserver.observe(preview.container);
-  const unsubscribeViewport = controller?.subscribe(schedule);
-  const stopStickerWatch = later ? onStickerImageReady(schedule) : undefined;
   const unsubscribe = store.subscribe(({ color }) => {
     panel.setColor(color);
-    schedule();
+    picture.refresh();
   });
 
   return {
     destroy() {
-      destroyed = true;
       unsubscribe();
-      unsubscribeViewport?.();
-      stopStickerWatch?.();
-      resizeObserver.disconnect();
-      spread.remove();
-      preview.container.remove();
+      picture.destroy();
       panel.container.remove();
     },
   };

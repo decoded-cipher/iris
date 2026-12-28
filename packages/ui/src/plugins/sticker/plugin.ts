@@ -39,6 +39,7 @@ export function createStickerPlugin(options: StickerPluginOptions): UtilityPlugi
           store,
           library: stickers,
           viewport: ctx.viewport,
+          later: ctx.later,
           onCommit: (merge) => ctx.bus.emit('commit', { utility: 'sticker', merge }),
           onAnnounce: (message) => ctx.bus.emit('announce', { message }),
         });

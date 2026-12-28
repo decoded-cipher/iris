@@ -2,7 +2,7 @@
 
 import type { MountTool, UtilityPlugin } from 'iris-editor-core';
 import type { ScreenId } from './screens.js';
-import type { ToolPlugins } from './tools.js';
+import type { HiddenId, ToolId, ToolPlugins } from './tools.js';
 
 export interface ToolScreens {
   /** What puts a tool on the screen: right away once it has been loaded. */
@@ -14,8 +14,7 @@ export function createToolScreens(plugins: ToolPlugins): ToolScreens {
 
   async function load(id: ScreenId): Promise<MountTool<object>> {
     try {
-      // Every kind of tool is only ever given its own state.
-      const mount = await (plugins[id] as UtilityPlugin<object>).load();
+      const mount = await pluginOf(plugins, id).load();
       loaded.set(id, mount);
       return mount;
     } catch (cause) {
@@ -27,4 +26,12 @@ export function createToolScreens(plugins: ToolPlugins): ToolScreens {
   }
 
   return { get: (id) => loaded.get(id) ?? load(id) };
+}
+
+function pluginOf(plugins: ToolPlugins, id: ScreenId): UtilityPlugin<object> {
+  return (
+    plugins.custom.find((plugin) => plugin.id === id) ??
+    // Every kind of tool is only ever given its own state.
+    (plugins[id as Exclude<ToolId, HiddenId>] as UtilityPlugin<object>)
+  );
 }

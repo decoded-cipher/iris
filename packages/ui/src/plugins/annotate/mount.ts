@@ -7,6 +7,7 @@ import {
   type FontChoice,
   isKeyboardPlaceableKind,
   type KeyboardPlaceableKind,
+  type LaterEdits,
   mintShapeId,
   onStickerImageReady,
   type Point,
@@ -48,6 +49,7 @@ export interface MountAnnotateOptions {
   readonly fonts?: readonly FontChoice[] | undefined;
   /** Editor-level zoom + pan controller. Optional in jsdom tests. */
   readonly viewport?: ViewportController;
+  readonly later?: LaterEdits | undefined;
   /** Called after each change. `merge` joins this step to the last one with the same name. */
   readonly onCommit?: (merge?: string) => void;
   /** Say something to screen readers when focus doesn't move, such as a cleared selection. */
@@ -79,7 +81,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   }
 
   function paintShapes(): void {
-    if (view) paintShapesLayer(shapesCanvas, source, store.get().shapes, view);
+    if (view) paintShapesLayer(shapesCanvas, source, store.get().shapes, view, options.later);
   }
   function setLiveShape(shape: Shape | null): void {
     if (view) paintLiveLayer(liveCanvas, shape, view);

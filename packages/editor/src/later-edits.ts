@@ -17,12 +17,14 @@ import {
   type Shape,
   type Size,
 } from 'iris-editor-core';
+import type { ScreenId } from './screens.js';
 import { currentPlacements, type Session } from './session.js';
-import { isUntouched, type ToolId, visibleShapes } from './tools.js';
+import { isUntouched, type OwnTool, usedOwnTools, visibleShapes } from './tools.js';
 
-export function laterEdits(session: Session, id: ToolId): LaterEdits | undefined {
+export function laterEdits(session: Session, id: ScreenId): LaterEdits | undefined {
   const { tools } = session;
-  const drawn = !isUntouched(tools.annotate);
+  const own = usedOwnTools(tools);
+  const drawn = !isUntouched(tools.annotate) || own.length > 0;
   switch (id) {
     case 'crop':
       return drawn ? drawingsOnWholePicture(session) : undefined;
@@ -51,9 +53,30 @@ export function laterEdits(session: Session, id: ToolId): LaterEdits | undefined
       return drawn || !isUntouched(tools.frame) ? frameAndDrawings(session) : undefined;
     case 'frame':
       return drawn ? drawingsOnLiveFrame(session) : undefined;
-    default:
+    case 'annotate':
+    case 'sticker':
+      return ownDrawings(session, own);
+    case 'resize':
       return undefined;
+    default: {
+      const place = tools.custom.findIndex(({ plugin }) => plugin.id === id);
+      return ownDrawings(
+        session,
+        own.filter((tool) => tools.custom.indexOf(tool) > place),
+      );
+    }
   }
+}
+
+/** The page's own tools, whose picture is the framed one. */
+function paintOwn(ctx: CanvasRenderingContext2D, own: readonly OwnTool[], size: Size): void {
+  for (const { plugin, store } of own) plugin.paint(ctx, store.get(), size);
+}
+
+function ownDrawings({ source, tools }: Session, own: readonly OwnTool[]): LaterEdits | undefined {
+  if (own.length === 0) return undefined;
+  const { size } = currentPlacements(source, tools).framed;
+  return { margins: NO_INSETS, paint: (ctx) => paintOwn(ctx, own, size) };
 }
 
 function paintShapes(
@@ -97,6 +120,7 @@ function frameAndDrawings({ source, tools }: Session): LaterEdits {
       ctx.save();
       ctx.translate(-framed.inset.x, -framed.inset.y);
       paintShapes(ctx, shapes, framed.size);
+      paintOwn(ctx, usedOwnTools(tools), framed.size);
       ctx.restore();
     },
   };
@@ -109,6 +133,7 @@ function drawingsOnLiveFrame(session: Session): LaterEdits {
     paint(ctx) {
       const { framed } = currentPlacements(session.source, session.tools);
       paintShapes(ctx, shapesAt(framed), framed.size);
+      paintOwn(ctx, usedOwnTools(session.tools), framed.size);
     },
   };
 }
@@ -125,7 +150,17 @@ function drawingsOnWholePicture(session: Session): LaterEdits {
     paint(ctx) {
       const flip = tools.flip.store.get();
       const whole = placementOf({ source, flip, rotate: tools.rotate.store.get() });
-      paintShapes(ctx, shapesAt(whole), whole.size, tools.crop.store.get().rect);
+      const { rect } = tools.crop.store.get();
+      paintShapes(ctx, shapesAt(whole), whole.size, rect);
+      // These follow the crop itself: a mark in the corner stays in the corner.
+      const { inset, size } = currentPlacements(source, tools).framed;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rect.x, rect.y, rect.width, rect.height);
+      ctx.clip();
+      ctx.translate(rect.x - inset.x, rect.y - inset.y);
+      paintOwn(ctx, usedOwnTools(tools), size);
+      ctx.restore();
     },
   };
 }

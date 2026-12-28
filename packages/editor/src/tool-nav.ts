@@ -22,7 +22,7 @@ export function buildToolNav(
   options: EditorOptions,
   on: { pick(id: ScreenId): void; error(error: unknown): void },
 ): ToolNav {
-  const entries = readScreens(options);
+  const entries = readScreens(options, plugins.custom);
   const screens = createToolScreens(plugins);
   const first = screenFor(options.tool, entries);
   const pick = createToolSwitch({

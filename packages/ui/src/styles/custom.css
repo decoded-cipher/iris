@@ -1,0 +1,23 @@
+/* The controls of a page's own tool. `:where`, so that the page's own styles always win. */
+
+.iris-custom-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  width: 100%;
+  padding-inline: 12px;
+}
+
+:where(.iris-custom-panel label) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--iris-text);
+  font-size: var(--iris-text-size);
+}
+
+:where(.iris-custom-panel :is(input[type="text"], input[type="number"], input[type="search"])) {
+  padding-inline: 10px;
+}

@@ -3,6 +3,7 @@
 import { EventBus, ViewportController } from 'iris-editor-core';
 import { attachStageGestures, installFocusTrap, mountShell, pauseKeys } from 'iris-editor-ui';
 import { createCloseRequest } from './close-request.js';
+import { readCustomTools } from './custom-tools.js';
 import { createPlugins, defaultDependencies, type EditorDependencies } from './dependencies.js';
 import { installKeyboardShortcuts } from './keyboard.js';
 import type { OpenedPicture } from './open-picture.js';
@@ -25,6 +26,8 @@ export function openEditor(
   options: EditorOptions,
   dependencies: EditorDependencies = defaultDependencies,
 ): EditorInstance {
+  // First, as it throws for a mistake.
+  const customTools = readCustomTools(options);
   const bus = new EventBus<EditorEventPayloads>();
   const viewport = new ViewportController();
   const storageScope = options.storageScope ?? window.location.origin;
@@ -65,6 +68,14 @@ export function openEditor(
     dependencies,
     { ...options, storageScope },
     { panel: shell.utilMain, toolbar: shell.utilToolbar },
+    {
+      tools: customTools,
+      onError({ label }, error) {
+        if (!destroyed) shell.warn(`“${label}” doesn’t work. ${messageOf(error)}`);
+        // For whoever made it: the console shows where it happened.
+        reportError(error);
+      },
+    },
   );
   const nav = buildToolNav(shell, plugins, options, {
     pick: (id) => act(() => workspace.switchTo(id)),
@@ -151,6 +162,7 @@ export function openEditor(
     dependencies,
     fetch: options.fetch,
     hasOwnFonts: Array.isArray(options.fonts),
+    customTools: plugins.custom,
     queue,
     prepare: () => nav.screens.get(nav.first),
     show: showPicture,

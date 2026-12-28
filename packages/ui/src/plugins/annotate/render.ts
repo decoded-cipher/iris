@@ -15,8 +15,15 @@
  * shape).
  */
 
-import { paintShape, type Rect, type Shape, type SourceImage } from 'iris-editor-core';
+import {
+  type LaterEdits,
+  paintShape,
+  type Rect,
+  type Shape,
+  type SourceImage,
+} from 'iris-editor-core';
 import { paintSpread, type StageView } from '../../canvas/picture-spread.js';
+import { paintLater } from '../../canvas/preview-canvas.js';
 
 export function paintImageLayer(
   canvas: HTMLCanvasElement,
@@ -27,21 +34,26 @@ export function paintImageLayer(
   paintSpread(canvas, view, (ctx) => ctx.drawImage(source.bitmap, x, y, width, height));
 }
 
-/** Paint a list of shapes, which are in image space. */
+/** Paint a list of shapes, which are in image space, and what later tools put over them. */
 export function paintShapesLayer(
   canvas: HTMLCanvasElement,
   source: SourceImage,
   shapes: ReadonlyArray<Shape>,
   view: StageView,
+  later?: LaterEdits,
 ): void {
   paintSpread(canvas, view, (ctx) => {
-    if (shapes.length === 0) return;
-    toImageSpace(ctx, view);
-    if (shapes.some(({ kind }) => kind === 'highlight')) {
-      // Highlights blend with what is under them on the same canvas.
-      ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
+    if (shapes.length > 0) {
+      ctx.save();
+      toImageSpace(ctx, view);
+      if (shapes.some(({ kind }) => kind === 'highlight')) {
+        // Highlights blend with what is under them on the same canvas.
+        ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
+      }
+      for (const shape of shapes) paintShape(ctx, shape);
+      ctx.restore();
     }
-    for (const shape of shapes) paintShape(ctx, shape);
+    paintLater(ctx, later, view.viewport);
   });
 }
 

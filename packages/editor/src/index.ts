@@ -1,5 +1,5 @@
 export type { FontChoice, OutputMimeChoice, SavedEdits } from 'iris-editor-core';
-export type { KeyValueStorage } from 'iris-editor-ui';
+export type { CustomTool, KeyValueStorage, ToolControls } from 'iris-editor-ui';
 export { openEditor } from './editor.js';
 export type {
   ChangeEvent,

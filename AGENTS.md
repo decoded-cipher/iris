@@ -61,6 +61,7 @@ iris/
 │   │       ├── settings/     # the Settings panel
 │   │       ├── preferences/  # what it remembers, per site
 │   │       ├── plugins/      # per-tool mount + panel DOM + CSS
+│   │       │   └── custom/   # the screen and the bake of a page's own tool
 │   │       └── styles/       # base / mobile / per-plugin stylesheets
 │   ├── editor/               # the editor for any page: core and ui put together
 │   │   └── src/
@@ -70,6 +71,7 @@ iris/
 │   │       ├── session.ts    # every tool's state for one picture
 │   │       ├── saved-edits.ts # that state as data to keep, and back
 │   │       ├── tools.ts      # the tools, and the order edits apply in
+│   │       ├── custom-tools.ts # checks the page's own tools
 │   │       ├── screens.ts    # the tools that have a screen
 │   │       ├── tool-screens.ts # loads a screen's code when it is first needed
 │   │       ├── tool-nav.ts   # the tools' buttons
@@ -114,6 +116,18 @@ Nobody should download a tool they don't open. So:
   ones. `pnpm size` fails if the bundle would load anything else.
 - `on-demand.spec.ts` checks what is downloaded, on a page built from the packages' `dist`.
 
+### A page's own tools
+
+`customTools` go through the same code as the built-in ones: the same history, previews,
+order and saved edits. So:
+
+- Their code can throw at any time. On the screen that is reported once and stops nothing;
+  while saving it stops Save, as a drawing must not be missing without a word.
+- Their state is copied and frozen on the way in, from an undo too, so that nothing the page
+  keeps can change the history.
+- They draw on the framed picture, after Annotate and before Resize. A screen of a tool
+  that comes earlier paints them live, through `later-edits.ts`.
+
 ### Saved edits
 
 `getEdits` gives the edits as JSON, which pages keep for years. So:
@@ -121,7 +135,8 @@ Nobody should download a tool they don't open. So:
 - A new field in a tool's state also goes into `core/src/edits/`, as an optional one: older
   edits don't have it. The version 1 example in the test there must always stay readable.
 - Raise `EDITS_VERSION` when an older editor would get the picture wrong without the new
-  field, and keep reading the older versions.
+  field, and keep reading the older versions. Write the lowest version that can hold the
+  edits: 2 is only for those of a page's own tools.
 - They come from outside, so nothing in them is used unchecked. A wrong part stops the
   picture from opening; left out quietly, it could show what was meant to be hidden.
 
@@ -231,7 +246,7 @@ and the `?` keyboard cheatsheet.
 Non-negotiable for the published bundle:
 
 - Bundle size: < 300 KB gzipped for `iris.js + iris.css` combined
-  (currently ~107 KB).
+  (currently ~114 KB).
 - 60fps for all transformations on a 4000×3000 image, mid-range 2020-era Android.
 - Test coverage: > 85% on the core engine, > 70% overall.
 - E2E passes inside a real Ghost (`apps/ghost-test`), chromium + mobile-chromium.

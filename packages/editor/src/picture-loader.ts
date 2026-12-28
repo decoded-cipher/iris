@@ -1,3 +1,4 @@
+import type { CustomPlugin } from 'iris-editor-ui';
 import type { EditorDependencies } from './dependencies.js';
 import { type OpenedPicture, openPicture } from './open-picture.js';
 import type { EditorOptions, PictureSource } from './types.js';
@@ -14,6 +15,7 @@ export function createPictureLoader(options: {
   readonly dependencies: EditorDependencies;
   readonly fetch: EditorOptions['fetch'];
   readonly hasOwnFonts: boolean;
+  readonly customTools: readonly CustomPlugin[];
   /** Runs once everything asked for before is done. */
   queue(task: () => Promise<void>): Promise<void>;
   /** Gets what else is needed to show a picture. */
@@ -31,12 +33,13 @@ export function createPictureLoader(options: {
     signal: AbortSignal,
   ): Promise<void> {
     try {
-      const { dependencies, fetch, hasOwnFonts, prepare } = options;
+      const { dependencies, fetch, hasOwnFonts, customTools, prepare } = options;
       const picture = await openPicture(src, dependencies, {
         fetch,
         signal,
         edits,
         hasOwnFonts,
+        customTools,
         prepare,
       });
       await options.queue(async () => {

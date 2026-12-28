@@ -21,8 +21,11 @@ import {
   type UtilityPlugin,
 } from 'iris-editor-core';
 import {
+  type CustomPluginOptions,
+  type CustomTool,
   createAnnotatePlugin,
   createCropPlugin,
+  createCustomPlugin,
   createFillPlugin,
   createFilterPlugin,
   createFinetunePlugin,
@@ -95,6 +98,10 @@ export function createPlugins(
   dependencies: EditorDependencies,
   options: EditorOptions & { readonly storageScope: string },
   hosts: { readonly panel: HTMLElement; readonly toolbar: HTMLElement },
+  own: {
+    readonly tools: readonly CustomTool[];
+    readonly onError: CustomPluginOptions['onError'];
+  },
 ): ToolPlugins {
   const panelHost = hosts.panel;
   return {
@@ -117,6 +124,7 @@ export function createPlugins(
       storageScope: options.storageScope,
       storage: options.storage,
     }),
+    custom: own.tools.map((tool) => createCustomPlugin(tool, { panelHost, onError: own.onError })),
     resize: dependencies.createResizePlugin({ panelHost }),
   };
 }

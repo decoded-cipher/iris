@@ -54,6 +54,7 @@ function startSession(edits?: SavedEdits): Session {
     frame: deps.createFramePlugin(host),
     annotate: deps.createAnnotatePlugin(host),
     sticker: deps.createStickerPlugin({ ...host, storageScope: 'x' }),
+    custom: [],
     resize: deps.createResizePlugin(host),
   } satisfies ToolPlugins;
   const tools: Tools = createTools(plugins, { source } as UtilityContext);

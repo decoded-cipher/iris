@@ -11,7 +11,14 @@ import {
   type SourceImage,
 } from 'iris-editor-core';
 import { currentPlacements, followPicture, type Session } from './session.js';
-import { isUntouched, restoreTool, type ToolId, type Tools, visibleShapes } from './tools.js';
+import {
+  isUntouched,
+  restoreTool,
+  type ToolId,
+  type Tools,
+  usedOwnTools,
+  visibleShapes,
+} from './tools.js';
 
 /** Tools whose state is saved as it is. */
 const PLAIN = [
@@ -31,7 +38,7 @@ export function packEdits(session: Session): SavedEdits {
   followPicture(session);
   const { source, tools } = session;
   const edits: Draft = {
-    version: EDITS_VERSION,
+    version: 1,
     picture: { width: source.width, height: source.height },
   };
   for (const id of PLAIN) {
@@ -43,6 +50,11 @@ export function packEdits(session: Session): SavedEdits {
   if (regions.length > 0) edits.redact = regions.map(({ id: _, ...region }) => region);
   const shapes = visibleShapes(tools.annotate.store.get());
   if (shapes.length > 0) edits.annotate = shapes.map(({ id: _, ...shape }) => shape);
+  const own = usedOwnTools(tools);
+  if (own.length > 0) {
+    edits.version = EDITS_VERSION;
+    edits.custom = Object.fromEntries(own.map(({ plugin, store }) => [plugin.id, store.get()]));
+  }
   return structuredClone(edits);
 }
 
@@ -87,4 +99,9 @@ export function applyEdits(source: SourceImage, tools: Tools, edits: SavedEdits)
     const { width, height } = framed.size;
     return { ...state, shapes, nextShapeNumber, imageSize: { width, height } };
   });
+  const custom = new Map(Object.entries(edits.custom ?? {}));
+  for (const { plugin, store } of tools.custom) {
+    const state = custom.get(plugin.id);
+    if (state) store.update(() => state);
+  }
 }
