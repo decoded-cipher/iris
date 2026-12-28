@@ -401,6 +401,8 @@ export function normalizeTextShape(shape: TextShape): TextShape {
 }
 
 export interface InitialAnnotateStateInput {
+  /** The font key new texts start with. */
+  readonly fontFamily?: string | undefined;
   readonly imageSize: { readonly width: number; readonly height: number };
 }
 
@@ -408,11 +410,12 @@ export function initialAnnotateState(input: InitialAnnotateStateInput): Annotate
   const unit = drawingUnit(input.imageSize);
   const { width, height } = input.imageSize;
   const fontSize = Math.max(8, Math.round((width + height) * TEXT_DEFAULT_SHARE));
+  const style = defaultStylePalette(unit, fontSize);
   return {
     shapes: [],
     selectedId: null,
     activeTool: 'freehand',
-    currentStyle: defaultStylePalette(unit, fontSize),
+    currentStyle: { ...style, fontFamily: input.fontFamily ?? style.fontFamily },
     unit,
     imageSize: input.imageSize,
     nextShapeNumber: 1,

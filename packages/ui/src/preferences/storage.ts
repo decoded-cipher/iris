@@ -1,10 +1,11 @@
 /**
- * Preferences kept in `localStorage`, one set per storage scope: how pictures are saved,
+ * Preferences kept in the browser, one set per storage scope: how pictures are saved,
  * and the last drawing colour and line width. Edits are never carried over from
  * one picture to the next.
  */
 
 import type { OutputMimeChoice } from 'iris-editor-core';
+import { type KeyValueStorage, openStorage } from './key-value.js';
 
 export interface IrisPreferences {
   readonly outputMimeChoice: OutputMimeChoice;
@@ -50,10 +51,12 @@ function storageKey(storageScope: string): string {
  * editor. Any read error (no storage, quota, parse failure) returns
  * the defaults — preferences are best-effort.
  */
-export function loadPreferences(storageScope: string): IrisPreferences {
+export function loadPreferences(
+  storageScope: string,
+  storage?: KeyValueStorage | null,
+): IrisPreferences {
   try {
-    if (typeof localStorage === 'undefined') return DEFAULT_PREFERENCES;
-    const raw = localStorage.getItem(storageKey(storageScope));
+    const raw = openStorage(storage)?.getItem(storageKey(storageScope));
     if (!raw) return DEFAULT_PREFERENCES;
     const parsed = JSON.parse(raw) as Partial<IrisPreferences>;
     return mergeWithDefaults(parsed);
@@ -68,11 +71,14 @@ export function loadPreferences(storageScope: string): IrisPreferences {
  * crashes the editor. Validation happens here too — any non-finite
  * or out-of-range value is replaced with the default before write.
  */
-export function savePreferences(storageScope: string, prefs: IrisPreferences): void {
+export function savePreferences(
+  storageScope: string,
+  prefs: IrisPreferences,
+  storage?: KeyValueStorage | null,
+): void {
   try {
-    if (typeof localStorage === 'undefined') return;
     const sanitised = mergeWithDefaults(prefs);
-    localStorage.setItem(storageKey(storageScope), JSON.stringify(sanitised));
+    openStorage(storage)?.setItem(storageKey(storageScope), JSON.stringify(sanitised));
   } catch {
     // Quota exceeded, storage disabled, etc. Best-effort: ignore.
   }

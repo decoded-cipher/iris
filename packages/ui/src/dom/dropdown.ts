@@ -24,6 +24,8 @@ export interface Dropdown<T extends string> {
   set(value: T): void;
   /** Grey a choice out, with the reason next to it. */
   disable(value: T, reason: string): void;
+  /** Close the list, if it is open. */
+  close(): void;
 }
 
 export interface DropdownOptions<T extends string> {
@@ -209,6 +211,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
     disable: (choice, reason) => {
       disabled.set(choice, reason);
     },
+    close: () => menu?.close(),
   };
 }
 

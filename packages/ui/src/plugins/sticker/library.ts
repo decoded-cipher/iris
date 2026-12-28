@@ -9,6 +9,7 @@
  * refused live here, for the rest of the session.
  */
 
+import type { KeyValueStorage } from '../../preferences/key-value.js';
 import {
   type EuLabelVariant,
   euLabelStickers,
@@ -51,7 +52,10 @@ export interface StickerLibrary {
   subscribe(listener: () => void): () => void;
 }
 
-export function createStickerLibrary(storageScope: string): StickerLibrary {
+export function createStickerLibrary(
+  storageScope: string,
+  storage?: KeyValueStorage | null,
+): StickerLibrary {
   // Uploads storage refused to save, and saved stickers whose removal it
   // refused to save: both apply on top of storage for this session.
   let sessionOnly: LibrarySticker[] = [];
@@ -63,7 +67,7 @@ export function createStickerLibrary(storageScope: string): StickerLibrary {
   }
 
   function custom(): LibrarySticker[] {
-    const saved = loadCustomStickers(storageScope).filter((s) => !hiddenIds.has(s.id));
+    const saved = loadCustomStickers(storageScope, storage).filter((s) => !hiddenIds.has(s.id));
     const savedIds = new Set(saved.map((s) => s.id));
     return [...saved, ...sessionOnly.filter((s) => !savedIds.has(s.id))];
   }
@@ -91,17 +95,18 @@ export function createStickerLibrary(storageScope: string): StickerLibrary {
           sticker,
         };
       }
-      const saved = saveCustomStickers(storageScope, [
-        ...loadCustomStickers(storageScope),
-        sticker,
-      ]);
+      const saved = saveCustomStickers(
+        storageScope,
+        [...loadCustomStickers(storageScope, storage), sticker],
+        storage,
+      );
       if (!saved) sessionOnly = [...sessionOnly, sticker];
       notify();
       return saved
         ? { status: 'saved', message: `${sticker.label} added to your stickers.`, sticker }
         : {
             status: 'session',
-            message: `${sticker.label} added for this session. Your browser didn't let Iris save it for next time.`,
+            message: `${sticker.label} added for this session. It couldn't be kept for next time.`,
             sticker,
           };
     },
@@ -115,10 +120,13 @@ export function createStickerLibrary(storageScope: string): StickerLibrary {
         notify();
         return removed;
       }
-      const stored = loadCustomStickers(storageScope);
+      const stored = loadCustomStickers(storageScope, storage);
       const remaining = stored.filter((s) => s.id !== sticker.id);
       // Already gone (another editor removed it) counts as removed.
-      if (remaining.length === stored.length || saveCustomStickers(storageScope, remaining)) {
+      if (
+        remaining.length === stored.length ||
+        saveCustomStickers(storageScope, remaining, storage)
+      ) {
         notify();
         return removed;
       }
@@ -126,7 +134,7 @@ export function createStickerLibrary(storageScope: string): StickerLibrary {
       notify();
       return {
         status: 'session',
-        message: `${sticker.label} removed for this session. Your browser didn't let Iris save the change, so it will be back next time.`,
+        message: `${sticker.label} removed for this session. The change couldn't be kept, so it will be back next time.`,
       };
     },
     subscribe(listener) {

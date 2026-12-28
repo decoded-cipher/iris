@@ -1,6 +1,7 @@
 import {
   type AnnotateState,
   bakeAnnotate,
+  type FontChoice,
   initialAnnotateState,
   type UtilityPlugin,
 } from 'iris-editor-core';
@@ -14,6 +15,8 @@ export interface AnnotatePluginOptions {
    * (see `crop/plugin.ts`).
    */
   readonly panelHost: HTMLElement;
+  /** The page's own fonts, offered instead of the built-in ones. */
+  readonly fonts?: readonly FontChoice[] | undefined;
 }
 
 /**
@@ -28,11 +31,15 @@ export function createAnnotatePlugin(options: AnnotatePluginOptions): UtilityPlu
   return {
     id: 'annotate',
     init: (ctx) =>
-      initialAnnotateState({ imageSize: { width: ctx.source.width, height: ctx.source.height } }),
+      initialAnnotateState({
+        imageSize: { width: ctx.source.width, height: ctx.source.height },
+        fontFamily: options.fonts?.[0]?.family,
+      }),
     mount(stageHost, ctx, store) {
       const handle = mountAnnotateUtility({
         stageHost,
         utilHost: options.panelHost,
+        fonts: options.fonts,
         source: ctx.source,
         store,
         viewport: ctx.viewport,

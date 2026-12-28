@@ -35,7 +35,7 @@ export {
   type InstallFocusTrapOptions,
   installFocusTrap,
 } from './dom/focus-trap.js';
-export { ownsKey } from './dom/key-owner.js';
+export { ownsKey, pauseKeys } from './dom/key-owner.js';
 export {
   type NestedModalHandle,
   type NestedModalOptions,
@@ -96,6 +96,7 @@ export type { MountStickerHandle, MountStickerOptions } from './plugins/sticker/
 export { mountStickerUtility } from './plugins/sticker/mount.js';
 export type { StickerPluginOptions } from './plugins/sticker/plugin.js';
 export { createStickerPlugin } from './plugins/sticker/plugin.js';
+export type { KeyValueStorage } from './preferences/key-value.js';
 export {
   DEFAULT_PREFERENCES,
   type IrisPreferences,

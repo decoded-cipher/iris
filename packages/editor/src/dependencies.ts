@@ -8,6 +8,7 @@ import {
   type FillState,
   type FinetuneState,
   type FlipState,
+  type FontChoice,
   type FramePresetId,
   type FrameState,
   type LoadedImage,
@@ -30,11 +31,13 @@ import {
   createResizePlugin,
   createRotatePlugin,
   createStickerPlugin,
+  type KeyValueStorage,
 } from 'iris-editor-ui';
 import { DEFAULT_CROP_PRESETS } from './default-presets.js';
-import { sourceToFile } from './source-image.js';
+import { readFonts } from './fonts.js';
+import { type SourceOptions, sourceToFile } from './source-image.js';
 import type { ToolPlugins } from './tools.js';
-import type { EditorOptions } from './types.js';
+import type { EditorOptions, PictureSource } from './types.js';
 
 interface PanelHost {
   readonly panelHost: HTMLElement;
@@ -42,8 +45,8 @@ interface PanelHost {
 
 /** What the editor is built from. Tests swap parts that need a real browser. */
 export interface EditorDependencies {
-  sourceToFile(src: string | Blob | File): Promise<File>;
-  loadImage(src: string | Blob | File): Promise<LoadedImage>;
+  sourceToFile(src: PictureSource, options?: SourceOptions): Promise<File>;
+  loadImage(src: PictureSource): Promise<LoadedImage>;
   encodeSourceImage(source: SourceImage, options: EncodeOptions): Promise<File>;
   createCropPlugin(
     options: PanelHost & {
@@ -56,8 +59,12 @@ export interface EditorDependencies {
   createFlipPlugin(): UtilityPlugin<FlipState>;
   createFinetunePlugin(options: PanelHost): UtilityPlugin<FinetuneState>;
   createFilterPlugin(options: PanelHost): UtilityPlugin<FinetuneState>;
-  createAnnotatePlugin(options: PanelHost): UtilityPlugin<AnnotateState>;
-  createStickerPlugin(options: PanelHost & { storageScope: string }): UtilityPlugin<AnnotateState>;
+  createAnnotatePlugin(
+    options: PanelHost & { fonts?: readonly FontChoice[] | undefined },
+  ): UtilityPlugin<AnnotateState>;
+  createStickerPlugin(
+    options: PanelHost & { storageScope: string; storage?: KeyValueStorage | null | undefined },
+  ): UtilityPlugin<AnnotateState>;
   createRedactPlugin(options: PanelHost): UtilityPlugin<RedactState>;
   createFillPlugin(options: PanelHost): UtilityPlugin<FillState>;
   createResizePlugin(options: PanelHost): UtilityPlugin<ResizeState>;
@@ -103,10 +110,11 @@ export function createPlugins(
     redact: dependencies.createRedactPlugin({ panelHost }),
     fill: dependencies.createFillPlugin({ panelHost }),
     frame: dependencies.createFramePlugin({ panelHost, labels: options.frameLabels }),
-    annotate: dependencies.createAnnotatePlugin({ panelHost }),
+    annotate: dependencies.createAnnotatePlugin({ panelHost, fonts: readFonts(options.fonts) }),
     sticker: dependencies.createStickerPlugin({
       panelHost,
       storageScope: options.storageScope,
+      storage: options.storage,
     }),
     resize: dependencies.createResizePlugin({ panelHost }),
   };

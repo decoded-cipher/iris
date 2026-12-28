@@ -18,7 +18,7 @@ Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.
 - **Sticker**: emoji, numbered markers, AI-content labels, and your own images.
 - **Resize**: set the width, the height or both, up to 8000 pixels a side.
 
-Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 105 KB compressed and sends no usage data.
+Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 107 KB compressed and sends no usage data.
 
 ## Install
 
@@ -61,11 +61,46 @@ The same two files work on any page.
 
 The editor fills the container and arranges itself for that size, so give the container a height. It needs at least 320 × 400 pixels, and more is comfortable. A page can hold several editors. Each one stays open after Save, until you call `editor.destroy()`.
 
-Leave `container` out and the editor covers the whole screen until it is saved or closed. The other options are listed in [`types.ts`](packages/editor/src/types.ts).
+Leave `container` out and the editor covers the whole screen until it is saved or closed.
+
+### From code
+
+```js
+await editor.load('another.jpg'); // drops the edits, without asking
+await editor.undo();
+await editor.redo();
+await editor.reset();
+const file = await editor.export({ format: 'image/webp', quality: 0.8 });
+
+editor.on('change', ({ hasEdits, canUndo, canRedo }) => {});
+```
+
+`export` neither closes the editor nor emits `process`, so it also suits a Save button of your own, or saving now and then. The calls wait for the picture to open, and run in the order you make them.
+
+| Event | When |
+|---|---|
+| `load` | A picture is open, with its `width` and `height` |
+| `change` | An edit was made, undone, redone or reset |
+| `process` | The user pressed Save, with the picture as `dest` |
+| `loaderror`, `saveerror` | Opening or saving failed, with a `message` |
+| `destroy` | The editor has closed |
+
+### Your own parts
+
+These options take the place of what the editor uses by itself:
+
+| Option | Instead of | Give it |
+|---|---|---|
+| `confirm` | The browser's question before edits are lost | A function that gets the question and returns true or false, or a promise of it |
+| `fetch` | `window.fetch` for a picture's address | A function like it, to add a sign-in header for example |
+| `storage` | `localStorage` for settings and stickers | An object like it, or `null` to keep nothing |
+| `fonts` | The built-in text fonts | A list such as `[{ label: 'Acme', family: '"Acme Sans", sans-serif' }]`. Load the fonts in your page |
+
+All options, methods and events are described in [`types.ts`](packages/editor/src/types.ts).
 
 ## Fonts and stickers
 
-- Text fonts load from [fonts.bunny.net](https://fonts.bunny.net) once you use the Text tool. If it can't be reached, Iris uses the system font. With a content security policy, allow it in `style-src` and `font-src`.
+- The built-in text fonts load from [fonts.bunny.net](https://fonts.bunny.net) once you use the Text tool. If it can't be reached, Iris uses the system font. With a content security policy, allow it in `style-src` and `font-src`.
 - Emoji use the device's own emoji font, so nothing extra is downloaded.
 - Your own stickers and preferences stay in your browser.
 

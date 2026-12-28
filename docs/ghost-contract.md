@@ -101,7 +101,7 @@ Ghost subscribes to two events on the returned instance:
 
 | Event | Payload | Trigger |
 | --- | --- | --- |
-| `loaderror` | (none) | Source image failed to load |
+| `loaderror` | (none) | Source image failed to load. A failed save is not reported here: the editor says so itself, stays open and emits `saveerror` |
 | `process` | `result` with `result.dest: File` | User clicked the save button |
 | `destroy` | (none) | The editor has torn itself down and left the DOM |
 

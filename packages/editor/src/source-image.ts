@@ -1,20 +1,34 @@
+import type { EditorOptions, PictureSource } from './types.js';
+
+export interface SourceOptions {
+  readonly fetch?: EditorOptions['fetch'];
+  readonly signal?: AbortSignal;
+}
+
 /**
  * Resolve any source input into a `File`. A `File` (not a `Blob`), so the
  * saved picture keeps a sensible name.
  */
-export async function sourceToFile(src: string | Blob | File): Promise<File> {
+export async function sourceToFile(src: PictureSource, options: SourceOptions = {}): Promise<File> {
   if (src instanceof File && src.type.startsWith('image/')) return src;
-  if (typeof src === 'string') return fetchUrlAsFile(src);
+  if (typeof src === 'string') return fetchUrlAsFile(src, options);
   const type = await imageTypeOf(src);
   return new File([src], src instanceof File ? src.name : inferFileName('', type), { type });
 }
 
-async function fetchUrlAsFile(src: string): Promise<File> {
+async function fetchUrlAsFile(
+  src: string,
+  { fetch = (url, init) => window.fetch(url, init), signal }: SourceOptions,
+): Promise<File> {
   const url = new URL(
     src,
     typeof window !== 'undefined' ? window.location.href : 'http://localhost',
   );
-  const response = await fetch(url.href, { credentials: 'omit', mode: 'cors' });
+  const response = await fetch(url.href, {
+    credentials: 'omit',
+    mode: 'cors',
+    ...(signal ? { signal } : {}),
+  });
   if (!response.ok) {
     throw new Error(`Source fetch failed: ${response.status} ${response.statusText}`);
   }

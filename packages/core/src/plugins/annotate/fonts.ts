@@ -184,9 +184,28 @@ export const TEXT_FONTS: readonly FontDef[] = [
 
 const FONT_BY_KEY = new Map<string, FontDef>(TEXT_FONTS.map((f) => [f.key, f]));
 
-/** Resolve a font key to its CSS family stack, falling back to the system stack. */
+/** A font of the page's own. The page loads it; drawings keep its `family` as their font key. */
+export interface FontChoice {
+  /** The name to show. */
+  readonly label: string;
+  /** A CSS `font-family` value, such as `"Acme Sans", sans-serif`. */
+  readonly family: string;
+}
+
+/** The CSS families for a font key, which is one of `TEXT_FONTS` or a page's own family. */
 export function fontStackFor(key: string): string {
-  return FONT_BY_KEY.get(key)?.stack ?? SYSTEM_FONT_STACK;
+  const own = key ? `${key}, ${SYSTEM_FONT_STACK}` : SYSTEM_FONT_STACK;
+  return FONT_BY_KEY.get(key)?.stack ?? own;
+}
+
+/** Whether a canvas can use the family. It skips a wrong one without a word, and draws in the last font. */
+export function isFontFamily(family: string): boolean {
+  if (typeof document === 'undefined') return true;
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!ctx) return true;
+  ctx.font = '1px serif';
+  ctx.font = `2px ${family}`;
+  return ctx.font.startsWith('2px');
 }
 
 /** Look up a font definition by key, or the default if unknown. */

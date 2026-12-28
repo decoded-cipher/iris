@@ -3,6 +3,7 @@
 interface OpenEditor {
   readonly element: HTMLElement;
   readonly isFullPage: boolean;
+  isPaused: boolean;
 }
 
 const editors: OpenEditor[] = [];
@@ -23,7 +24,7 @@ export function registerEditor(element: HTMLElement, isFullPage: boolean): () =>
     document.addEventListener('pointerdown', noteUse, true);
     document.addEventListener('focusin', noteUse, true);
   }
-  const editor = { element, isFullPage };
+  const editor = { element, isFullPage, isPaused: false };
   editors.push(editor);
   return () => {
     const index = editors.indexOf(editor);
@@ -36,10 +37,20 @@ export function registerEditor(element: HTMLElement, isFullPage: boolean): () =>
   };
 }
 
+/** Leave every key to the page, while it shows a dialog of its own. Returns how to go on. */
+export function pauseKeys(element: HTMLElement): () => void {
+  const editor = editors.find((open) => open.element === element);
+  if (editor) editor.isPaused = true;
+  return () => {
+    if (editor) editor.isPaused = false;
+  };
+}
+
 /** Whether a key press is for the editor that `part` is in. */
 export function ownsKey(part: Element, event: KeyboardEvent): boolean {
   const own = editors.find(({ element }) => element.contains(part));
   if (!own) return true;
+  if (editors.some(({ isPaused }) => isPaused)) return false;
   // It covers everything else, the other editors included.
   const onTop = editors.filter(({ isFullPage }) => isFullPage).at(-1);
   if (onTop) return own === onTop;

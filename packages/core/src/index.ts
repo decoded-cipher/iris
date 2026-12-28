@@ -97,9 +97,11 @@ export {
 export {
   cssFontString,
   EMOJI_FONT_STACK,
+  type FontChoice,
   type FontDef,
   fontDefFor,
   fontStackFor,
+  isFontFamily,
   SYSTEM_FONT_STACK,
   TEXT_FONTS,
 } from './plugins/annotate/fonts.js';

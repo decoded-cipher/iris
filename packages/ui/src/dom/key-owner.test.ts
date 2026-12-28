@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ownsKey, registerEditor } from './key-owner.js';
+import { ownsKey, pauseKeys, registerEditor } from './key-owner.js';
 
 function add(markup: string): HTMLElement {
   document.body.insertAdjacentHTML('beforeend', markup);
@@ -33,6 +33,17 @@ describe('ownsKey', () => {
     field = add('<input />');
     stops = [registerEditor(first, false), registerEditor(second, false)];
   });
+  it('leaves every key to the page while it asks something', () => {
+    const over = add('<div id="over"></div>');
+    stops.push(registerEditor(over, true));
+    const resume = pauseKeys(over);
+    expect(ownsKey(over, new KeyboardEvent('keydown'))).toBe(false);
+    press(first);
+    expect(ownersOf(document.body)).toEqual([]);
+    resume();
+    expect(ownsKey(over, new KeyboardEvent('keydown'))).toBe(true);
+  });
+
   afterEach(() => {
     for (const stop of stops) stop();
     document.body.replaceChildren();

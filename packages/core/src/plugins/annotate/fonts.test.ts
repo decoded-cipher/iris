@@ -28,8 +28,9 @@ describe('fontStackFor', () => {
     expect(fontStackFor('inter')).toContain('Inter');
   });
 
-  it('falls back to the system stack for an unknown key', () => {
-    expect(fontStackFor('does-not-exist')).toBe(SYSTEM_FONT_STACK);
+  it("takes any other key as a page's own family, with the system fonts behind it", () => {
+    expect(fontStackFor('"Acme Sans"')).toBe(`"Acme Sans", ${SYSTEM_FONT_STACK}`);
+    expect(fontStackFor('')).toBe(SYSTEM_FONT_STACK);
   });
 });
 

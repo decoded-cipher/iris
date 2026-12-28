@@ -1,10 +1,11 @@
 /**
- * The per-site "Your stickers" library, persisted to `localStorage` under its
+ * The per-site "Your stickers" library, kept in the browser under its
  * own key (separate from preferences: stickers are image data and can run to
  * hundreds of KB, preferences stay tiny). Kept under the same storage scope
  * as the preferences.
  */
 
+import { type KeyValueStorage, openStorage } from '../../preferences/key-value.js';
 import type { LibrarySticker } from './assets.js';
 
 const STORAGE_KEY_PREFIX = 'iris:stickers:v1';
@@ -21,10 +22,12 @@ function storageKey(storageScope: string): string {
 }
 
 /** Read the library; malformed entries are dropped, unreadable storage yields `[]`. */
-export function loadCustomStickers(storageScope: string): LibrarySticker[] {
+export function loadCustomStickers(
+  storageScope: string,
+  storage?: KeyValueStorage | null,
+): LibrarySticker[] {
   try {
-    if (typeof localStorage === 'undefined') return [];
-    const raw = localStorage.getItem(storageKey(storageScope));
+    const raw = openStorage(storage)?.getItem(storageKey(storageScope));
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -42,11 +45,13 @@ export function loadCustomStickers(storageScope: string): LibrarySticker[] {
 export function saveCustomStickers(
   storageScope: string,
   stickers: ReadonlyArray<LibrarySticker>,
+  storage?: KeyValueStorage | null,
 ): boolean {
   try {
-    if (typeof localStorage === 'undefined') return false;
-    if (stickers.length === 0) localStorage.removeItem(storageKey(storageScope));
-    else localStorage.setItem(storageKey(storageScope), JSON.stringify(stickers));
+    const place = openStorage(storage);
+    if (!place) return false;
+    if (stickers.length === 0) place.removeItem(storageKey(storageScope));
+    else place.setItem(storageKey(storageScope), JSON.stringify(stickers));
     return true;
   } catch {
     return false;

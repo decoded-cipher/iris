@@ -65,6 +65,7 @@ iris/
 │   │   └── src/
 │   │       ├── types.ts      # its options, events and instance
 │   │       ├── editor.ts     # opens, saves and closes an editor
+│   │       ├── workspace.ts  # the open picture: its tools, history and file
 │   │       ├── session.ts    # every tool's state for one picture
 │   │       ├── tools.ts      # the tools, and the order edits apply in
 │   │       ├── screens.ts    # the tools that have a screen
@@ -109,6 +110,18 @@ With a `container` the editor is part of a page; without one it covers the scree
 - Only the full-screen editor takes the focus, keeps Tab inside, and closes on Escape
   or after Save.
 
+### Called from code
+
+A page can act while the user does. So:
+
+- Whatever changes the picture goes through the one queue in `editor.ts`, buttons and
+  calls alike.
+- A call from code doesn't move the focus, and has no press before it that closes an
+  open text box. Record or keep what is being written.
+- A page's own `confirm`, `fetch`, `storage` or `fonts` can fail or never answer. Two
+  editors on a page can have different ones, so nothing about them is kept in a module.
+- `change` is for edits only. Looking around must not emit it.
+
 ### The split between `core`, `ui`, `editor` and `ghost`
 
 `editor` puts `core` and `ui` together and knows nothing about any one site or CMS.
@@ -126,7 +139,7 @@ from a URL stored in `settings.pinturaJsUrl`. The module assigns itself to
 `window.pintura`, exposing a single entry point `openDefaultEditor(options)`, which
 turns Ghost's options into the editor's own. Any other page uses
 `window.iris.openEditor`, with the options in `packages/editor/src/types.ts`.
-The returned instance exposes `.on(name, handler)` for `loaderror` and
+Ghost uses the returned instance's `.on(name, handler)` for `loaderror` and
 `process`. Save fires `process` with a `{ dest: File }` payload that Ghost POSTs
 to `/ghost/api/admin/images/upload`. Ghost reads four CSS custom properties for
 theming. The adapter adds two Ghost-named class hooks — `.pintura-editor`
@@ -188,7 +201,7 @@ and the `?` keyboard cheatsheet.
 Non-negotiable for the published bundle:
 
 - Bundle size: < 300 KB gzipped for `iris.js + iris.css` combined
-  (currently ~105 KB).
+  (currently ~107 KB).
 - 60fps for all transformations on a 4000×3000 image, mid-range 2020-era Android.
 - Test coverage: > 85% on the core engine, > 70% overall.
 - E2E passes inside a real Ghost (`apps/ghost-test`), chromium + mobile-chromium.

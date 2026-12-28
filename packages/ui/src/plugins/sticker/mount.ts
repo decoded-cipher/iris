@@ -278,6 +278,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
       unsubscribeViewport?.();
       resizeObserver.disconnect();
       positionPopover.close();
+      panel.closePopovers();
       coordInputs.destroy();
       emojiPicker.destroy();
       shapeToolbar.destroy();

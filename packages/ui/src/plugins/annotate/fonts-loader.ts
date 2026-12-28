@@ -21,29 +21,32 @@ function buildBunnyUrl(): string {
   return `https://fonts.bunny.net/css?family=${familyParam}&display=swap`;
 }
 
+/** Ask for the fonts, once for the whole page. */
+export function requestAnnotateFonts(): void {
+  if (typeof document === 'undefined' || document.getElementById(LINK_ID)) return;
+  const link = document.createElement('link');
+  link.id = LINK_ID;
+  link.rel = 'stylesheet';
+  link.href = buildBunnyUrl();
+  document.head.appendChild(link);
+}
+
 /**
- * Inject the Bunny stylesheet once (idempotent) and invoke `onFontsChanged`
- * whenever font faces finish loading. Web fonts arrive asynchronously: the
- * canvas first paints with a fallback face, then the real face swaps in with
- * different metrics — so the caller must repaint the shapes when fonts load,
- * or committed text appears to shift on the next interaction. `loadingdone`
- * fires for each batch the document loads (including fonts the page itself
- * asks for), and `fonts.ready` covers any already-pending load. Returns a
- * cleanup that detaches the listener.
+ * Call back whenever fonts finish loading, the page's own included, until the returned
+ * function is called. The canvas first paints with a fallback font, and the real one has
+ * other measurements, so without a repaint a text jumps at the next change.
  */
-export function ensureAnnotateFontsLoaded(onFontsChanged?: () => void): () => void {
-  if (typeof document === 'undefined') return () => {};
-  if (!document.getElementById(LINK_ID)) {
-    const link = document.createElement('link');
-    link.id = LINK_ID;
-    link.rel = 'stylesheet';
-    link.href = buildBunnyUrl();
-    document.head.appendChild(link);
-  }
-  if (!onFontsChanged || !('fonts' in document)) return () => {};
-  const onLoadingDone = (): void => onFontsChanged();
+export function watchFonts(onFontsChanged: () => void): () => void {
+  if (typeof document === 'undefined' || !('fonts' in document)) return () => {};
+  let isStopped = false;
+  const onLoadingDone = (): void => {
+    if (!isStopped) onFontsChanged();
+  };
   document.fonts.addEventListener('loadingdone', onLoadingDone);
   // Also catch fonts already pending when we mount.
-  void document.fonts.ready.then(() => onFontsChanged());
-  return () => document.fonts.removeEventListener('loadingdone', onLoadingDone);
+  void document.fonts.ready.then(onLoadingDone);
+  return () => {
+    isStopped = true;
+    document.fonts.removeEventListener('loadingdone', onLoadingDone);
+  };
 }

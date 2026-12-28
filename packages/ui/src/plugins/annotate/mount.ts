@@ -4,6 +4,7 @@ import {
   type AnnotateState,
   addShape,
   createCenteredShape,
+  type FontChoice,
   isKeyboardPlaceableKind,
   type KeyboardPlaceableKind,
   mintShapeId,
@@ -25,7 +26,7 @@ import { stageViewport } from '../../canvas/preview-canvas.js';
 import { attachPointerDrag, clientToElement } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
 import { buildCoordInputs } from './coord-inputs.js';
-import { ensureAnnotateFontsLoaded } from './fonts-loader.js';
+import { requestAnnotateFonts, watchFonts } from './fonts-loader.js';
 import { startMarqueeGesture } from './marquee.js';
 import { buildAnnotatePanel } from './panel.js';
 import { buildPathTool, draftPathOf } from './path-tool.js';
@@ -44,6 +45,7 @@ export interface MountAnnotateOptions {
   readonly utilHost: HTMLElement;
   readonly source: SourceImage;
   readonly store: Store<AnnotateState>;
+  readonly fonts?: readonly FontChoice[] | undefined;
   /** Editor-level zoom + pan controller. Optional in jsdom tests. */
   readonly viewport?: ViewportController;
   /** Called after each change. `merge` joins this step to the last one with the same name. */
@@ -217,6 +219,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     initialTool: initialState.activeTool,
     unit,
     fontPercent: (source.width + source.height) / 100,
+    fonts: options.fonts,
     onSelectTool: (tool) => {
       pathTool.finish();
       store.update((current) => setActiveTool(current, tool));
@@ -233,7 +236,8 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   function loadFontsFor(state: AnnotateState): void {
     if (stopFontWatch) return;
     if (state.activeTool !== 'text' && !state.shapes.some(({ kind }) => kind === 'text')) return;
-    stopFontWatch = ensureAnnotateFontsLoaded(() => {
+    if (!options.fonts) requestAnnotateFonts();
+    stopFontWatch = watchFonts(() => {
       paintShapes();
       updateSelection(store.get());
       text.sync();

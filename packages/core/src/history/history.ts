@@ -46,10 +46,10 @@ export class History {
     this.shadowKey = this.keyOf(initial);
   }
 
-  /** Record a step. Nothing is recorded, and redo is kept, when no edit changed. */
-  commit(current: SessionSnapshot, { tool, merge }: CommitOptions = {}): void {
+  /** Record a step, and return whether an edit changed. If none did, redo is kept. */
+  commit(current: SessionSnapshot, { tool, merge }: CommitOptions = {}): boolean {
     const key = this.keyOf(current);
-    if (key === this.shadowKey) return;
+    if (key === this.shadowKey) return false;
     if (merge === undefined || merge !== this.lastMerge) {
       this.push(this.undoStack, { snapshot: this.shadow, tool });
     }
@@ -57,6 +57,7 @@ export class History {
     this.redoStack.length = 0;
     this.shadow = structuredClone(current);
     this.shadowKey = key;
+    return true;
   }
 
   canUndo(): boolean {

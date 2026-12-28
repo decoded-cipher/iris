@@ -1,5 +1,10 @@
 import { type AnnotateState, createStore, type OutputState, type Store } from 'iris-editor-core';
-import { type IrisPreferences, loadPreferences, savePreferences } from 'iris-editor-ui';
+import {
+  type IrisPreferences,
+  type KeyValueStorage,
+  loadPreferences,
+  savePreferences,
+} from 'iris-editor-ui';
 
 const SAVE_DELAY_MS = 250;
 
@@ -13,8 +18,11 @@ export interface EditorPreferences {
   flush(): void;
 }
 
-export function createPreferences(storageScope: string): EditorPreferences {
-  let current = loadPreferences(storageScope);
+export function createPreferences(
+  storageScope: string,
+  storage?: KeyValueStorage | null,
+): EditorPreferences {
+  let current = loadPreferences(storageScope, storage);
   let unsaved: Partial<IrisPreferences> = {};
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -23,7 +31,8 @@ export function createPreferences(storageScope: string): EditorPreferences {
     clearTimeout(timer);
     timer = undefined;
     // Another editor may have saved something else since.
-    savePreferences(storageScope, { ...loadPreferences(storageScope), ...unsaved });
+    const saved = loadPreferences(storageScope, storage);
+    savePreferences(storageScope, { ...saved, ...unsaved }, storage);
     unsaved = {};
   }
   function update(patch: Partial<IrisPreferences>): void {

@@ -56,6 +56,7 @@ export interface StickerPanel {
   setBusy(busy: boolean): void;
   /** Show an upload problem under the tiles; `null` clears it. */
   setNotice(message: string | null): void;
+  closePopovers(): void;
   /** Return focus to "More emoji" (after the picker closes). */
   focusEmojiTile(): void;
   /** Focus the chosen set's button, which is always on screen. */
@@ -241,6 +242,7 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
       uploadButton.setAttribute('aria-busy', String(busy));
     },
     setNotice,
+    closePopovers: () => variantPicker.close(),
     focusActiveSet: () => setButtons.get(activeSet)?.focus({ preventScroll: true }),
     focusEmojiTile() {
       if (emojiButton.isConnected) emojiButton.focus({ preventScroll: true });

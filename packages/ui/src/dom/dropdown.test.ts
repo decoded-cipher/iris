@@ -87,6 +87,15 @@ describe('buildDropdown', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('can be closed from code, open or not', () => {
+    const { button, close } = setup();
+    close();
+    button.click();
+    close();
+    expect(list()).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('leaves the keys alone after its editor is gone', () => {
     const { button } = setup();
     button.click();

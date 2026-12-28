@@ -1,0 +1,240 @@
+/** The open picture: its tools on screen, its history, and the file made of it. */
+
+import {
+  type EditorEvents,
+  EventBus,
+  type Size,
+  type SourceImage,
+  type UtilityHandle,
+  type ViewportController,
+} from 'iris-editor-core';
+import { glidePicture, pictureOnPage, type ShellHandle } from 'iris-editor-ui';
+import { createCropPicture } from './crop-picture.js';
+import type { EditorDependencies } from './dependencies.js';
+import type { OpenedPicture } from './open-picture.js';
+import { createPictures, type Pictures, type Stage } from './pictures.js';
+import type { EditorPreferences } from './preferences.js';
+import type { ScreenId } from './screens.js';
+import {
+  createSession,
+  currentPlacements,
+  followPicture,
+  resetSession,
+  restoreSnapshot,
+  type Session,
+  takeSnapshot,
+  tidyTool,
+} from './session.js';
+import { contextFor } from './tool-context.js';
+import { createTools, hasEdits, type Tool, type ToolPlugins } from './tools.js';
+import type { ChangeEvent, ExportOptions } from './types.js';
+
+interface Opened extends Session {
+  readonly pictures: Pictures;
+  readonly cropPicture: () => SourceImage;
+}
+
+export interface WorkspaceOptions {
+  readonly shell: ShellHandle;
+  readonly viewport: ViewportController;
+  readonly plugins: ToolPlugins;
+  readonly preferences: EditorPreferences;
+  readonly encode: EditorDependencies['encodeSourceImage'];
+  readonly firstScreen: ScreenId;
+  /** The screen that shows a tool. */
+  screenOf(tool: string): ScreenId;
+  /** Mark this screen as the open one, before its tool is put in it. */
+  onScreen(id: ScreenId): void;
+  /** Something the bar's buttons show may have changed. */
+  onRefresh(): void;
+  onChange(change: ChangeEvent): void;
+}
+
+export interface Workspace {
+  readonly isOpen: boolean;
+  /** What the page and the bar's buttons can know of the edits. */
+  readonly state: ChangeEvent;
+  /** Size of the picture on the stage, in its own pixels. */
+  shownSize(): Size | undefined;
+  /** Start over with this picture, on the tool that is open. */
+  open(picture: OpenedPicture): Promise<void>;
+  switchTo(id: ScreenId): Promise<void>;
+  stepHistory(direction: 'undo' | 'redo'): Promise<void>;
+  revert(): Promise<void>;
+  makeFile(options?: ExportOptions): Promise<File>;
+  destroy(): void;
+}
+
+export function createWorkspace(options: WorkspaceOptions): Workspace {
+  const { shell, viewport, preferences } = options;
+  const bus = new EventBus<EditorEvents>();
+  let session: Opened | undefined;
+  let active: { readonly id: ScreenId; readonly handle: UtilityHandle } | undefined;
+  let closingTool = false;
+  let changed = false;
+  let destroyed = false;
+
+  // Closing a tool can finish an open text box; `closeTool` records that itself.
+  bus.on('commit', ({ merge }) => {
+    if (!closingTool) record(merge);
+  });
+  bus.on('announce', ({ message }) => shell.announce(message));
+
+  /**
+   * Show a tool, or show the open one again after its state changed. `restored`:
+   * the state just came out of the history, so closing the old tool must not edit it.
+   */
+  async function openTool(id: ScreenId, restored = false): Promise<void> {
+    if (!session) return;
+    // The open tool still works while the picture bakes, so take what is current at the end.
+    let picture = pictureFor(session, id);
+    while (picture instanceof Promise) {
+      await picture;
+      if (destroyed) return;
+      picture = pictureFor(session, id);
+    }
+    const isNew = active?.id !== id;
+    const from = active ? pictureOnPage(shell.stage, viewport) : null;
+    closeTool(restored);
+    options.onScreen(id);
+    // The next picture can have another shape, so the old position means nothing.
+    if (isNew) viewport.resetPan();
+    const tool = session.tools[id] as Tool<object>;
+    const context = contextFor(session, id, picture, { bus, viewport });
+    active = { id, handle: tool.plugin.mount(shell.stage, context, tool.store) };
+    if (isNew) shell.showEntrance();
+    glidePicture(shell.stage, viewport, from);
+    options.onRefresh();
+  }
+
+  function closeTool(restored: boolean): void {
+    if (!active || !session) return;
+    const { id } = active;
+    dropTool();
+    if (restored) return;
+    tidyTool(session.tools, id);
+    record(undefined, id);
+  }
+
+  function dropTool(): void {
+    closingTool = true;
+    active?.handle.destroy();
+    closingTool = false;
+    active = undefined;
+  }
+
+  function pictureFor(of: Opened, id: ScreenId | 'saved'): SourceImage | Promise<SourceImage> {
+    followPicture(of);
+    return id === 'crop' ? of.cropPicture() : of.pictures.at(id satisfies Stage);
+  }
+
+  /** Add an undo step if anything changed. */
+  function record(merge?: string, tool = active?.id): void {
+    if (!session) return;
+    followPicture(session);
+    if (session.history.commit(takeSnapshot(session), { tool, merge })) noteChange();
+    options.onRefresh();
+  }
+
+  /** Take in a number still being typed, as a press on a button does. */
+  function finishTyping(): void {
+    const field = document.activeElement;
+    if (field instanceof HTMLInputElement && shell.editor.contains(field)) field.blur();
+  }
+
+  /** Tell the page, once for all that happens in one go. Later, as it may close the editor. */
+  function noteChange(): void {
+    if (changed) return;
+    changed = true;
+    queueMicrotask(() => {
+      changed = false;
+      if (!destroyed) options.onChange(readState());
+    });
+  }
+
+  function readState(): ChangeEvent {
+    return {
+      hasEdits: session !== undefined && hasEdits(session.tools),
+      canUndo: session?.history.canUndo() ?? false,
+      canRedo: session?.history.canRedo() ?? false,
+    };
+  }
+
+  return {
+    get isOpen() {
+      return session !== undefined;
+    },
+    get state() {
+      return readState();
+    },
+    shownSize() {
+      if (!session) return undefined;
+      const { picture, framed } = currentPlacements(session.source, session.tools);
+      return active?.id === 'crop' ? picture.size : framed.size;
+    },
+    async open({ source, file }) {
+      const screen = active?.id ?? options.firstScreen;
+      // Not `closeTool`, which would record an edit of the picture that goes.
+      dropTool();
+      session?.pictures.clear();
+      const tools = createTools(options.plugins, { source, bus, viewport });
+      preferences.rememberDrawingStyle(tools.annotate.store);
+      const opened = createSession(source, file, tools);
+      session = Object.assign(opened, {
+        pictures: createPictures(source, tools),
+        cropPicture: createCropPicture(opened),
+      });
+      viewport.resetToFit();
+      await openTool(screen);
+    },
+    async switchTo(id) {
+      if (active?.id !== id) await openTool(id);
+    },
+    async stepHistory(direction) {
+      if (!session) return;
+      finishTyping();
+      record();
+      const step = session.history[direction](takeSnapshot(session));
+      if (!step) return;
+      restoreSnapshot(session, step.snapshot);
+      noteChange();
+      const screen = step.tool ? options.screenOf(step.tool) : active?.id;
+      await openTool(screen ?? options.firstScreen, true);
+    },
+    async revert() {
+      if (!session || !active) return;
+      finishTyping();
+      // A text still being written is no step yet, and undo has to bring it back.
+      record();
+      if (!hasEdits(session.tools)) return;
+      resetSession(session, { source: session.source, bus, viewport });
+      record();
+      await openTool(active.id);
+      shell.announce('All changes reverted.');
+    },
+    async makeFile({ format, quality, stripMetadata } = {}) {
+      if (!session) throw new Error('No picture is open.');
+      const { tools, file } = session;
+      const chosen = preferences.output.get();
+      // Read before the work starts: the tools stay in use meanwhile.
+      const hideSourceName = tools.redact.store.get().regions.length > 0;
+      const picture = await pictureFor(session, 'saved');
+      return options.encode(picture, {
+        output: {
+          mimeChoice: format ?? chosen.mimeChoice,
+          quality: quality ?? chosen.quality,
+          stripMetadata: stripMetadata ?? chosen.stripMetadata,
+        },
+        sourceName: file.name,
+        sourceBlob: file,
+        hideSourceName,
+      });
+    },
+    destroy() {
+      destroyed = true;
+      dropTool();
+      bus.clear();
+      session?.pictures.clear();
+    },
+  };
+}

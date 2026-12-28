@@ -1,10 +1,20 @@
 /** What a page passes to the editor, and what it gets back. */
 
-import type { CropPreset, CropPresetFilter, FramePresetId } from 'iris-editor-core';
+import type {
+  CropPreset,
+  CropPresetFilter,
+  FontChoice,
+  FramePresetId,
+  OutputMimeChoice,
+} from 'iris-editor-core';
+import type { KeyValueStorage } from 'iris-editor-ui';
+
+/** An address, or a file. */
+export type PictureSource = string | Blob | File;
 
 export interface EditorOptions {
-  /** The picture: an address, or a file. */
-  src: string | Blob | File;
+  /** The picture to open. */
+  src: PictureSource;
   /**
    * An element to put the editor in, which it fills; the whole screen by default.
    * It has no Close button there, and stays open after Save. Give the element a height.
@@ -33,16 +43,48 @@ export interface EditorOptions {
   storageScope?: string | undefined;
   /** Asked when the user closes a full-screen editor, but not after Save. Returning false keeps it open. */
   willClose?: (() => boolean) | undefined;
+  /**
+   * Asks the user before closing loses something, instead of `window.confirm`. It gets the
+   * question and gives the answer, or a promise of it. Until then the editor leaves the keys
+   * to the page. A full-screen editor covers the page, so show the question above it.
+   */
+  confirm?: ((question: string) => boolean | Promise<boolean>) | undefined;
+  /** Gets a picture given as an address, instead of `window.fetch`; to add a sign-in header, say. */
+  fetch?: ((url: string, init: RequestInit) => Promise<Response>) | undefined;
+  /**
+   * Where preferences and saved stickers are kept, instead of `localStorage`. Like that, it
+   * answers at once, not with a promise. Null keeps nothing once the editor closes.
+   */
+  storage?: KeyValueStorage | null | undefined;
+  /**
+   * The fonts to offer for text, the first one by default, instead of the built-in ones. The
+   * page loads them, and nothing is asked of the font service. An empty list leaves the
+   * system font.
+   */
+  fonts?: readonly FontChoice[] | undefined;
 }
 
-export type EditorEventName = 'process' | 'loaderror' | 'destroy';
+export type EditorEventName = keyof EditorEventPayloads;
 
 export interface ProcessEvent {
   /** The edited image. In a `container` the editor stays open, so each Save sends one. */
   dest: File;
 }
 
-export interface LoadErrorEvent {
+/** A picture is open and can be edited: the first one, and each one after `load`. */
+export interface LoadEvent {
+  width: number;
+  height: number;
+}
+
+/** An edit was made, undone, redone or reset. */
+export interface ChangeEvent {
+  hasEdits: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+export interface EditorErrorEvent {
   message: string;
   cause?: unknown;
 }
@@ -51,11 +93,27 @@ export interface LoadErrorEvent {
 export type DestroyEvent = Record<string, never>;
 
 export type EditorEventPayloads = {
+  load: LoadEvent;
+  change: ChangeEvent;
   process: ProcessEvent;
-  loaderror: LoadErrorEvent;
+  /** The picture couldn't be opened. The one before it, if any, stays. */
+  loaderror: EditorErrorEvent;
+  /** Save failed. The editor has told the user, and stays open. */
+  saveerror: EditorErrorEvent;
   destroy: DestroyEvent;
 };
 
+/** How to export. What is left out follows the user's choice in Settings. */
+export interface ExportOptions {
+  /** `auto` keeps the picture's own format. A format the browser can't make becomes another one. */
+  format?: OutputMimeChoice | undefined;
+  /** 0 to 1, for every format but PNG. */
+  quality?: number | undefined;
+  /** Leave out the camera's details and the place. They can only be kept from JPEG to JPEG. */
+  stripMetadata?: boolean | undefined;
+}
+
+/** Calls wait for the picture to open and for each other, so they run in the order made. */
 export interface EditorInstance {
   /** The editor's outermost element, for a page's own class names or variables. */
   readonly element: HTMLElement;
@@ -67,6 +125,26 @@ export interface EditorInstance {
     event: K,
     listener: (payload: EditorEventPayloads[K]) => void,
   ): void;
+  readonly hasEdits: boolean;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  /**
+   * Open another picture and drop the edits, without asking. The old one stays until the new
+   * one is ready, or for good if that fails; then this rejects and `loaderror` is emitted.
+   * A later `load` takes the place of one that is still going.
+   */
+  load(src: PictureSource): Promise<void>;
+  /**
+   * The edited picture, without closing the editor or emitting `process`. Rejects when
+   * it can't be made, no picture is open, or the editor closes first. A text being written
+   * is in it; a number still being typed is not.
+   */
+  export(options?: ExportOptions): Promise<File>;
+  /** Undo, redo and reset do what the buttons do. With nothing to do, or once closed, they do nothing. */
+  undo(): Promise<void>;
+  redo(): Promise<void>;
+  /** Drop every edit. This can be undone. */
+  reset(): Promise<void>;
   /**
    * Close the editor and remove it from the page, emitting `destroy`. Unlike the
    * Close button it never asks `willClose`: a page that is going away can't be

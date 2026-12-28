@@ -3,6 +3,7 @@
 import {
   type AnnotateTool,
   type ArrowEnd,
+  type FontChoice,
   fontStackFor,
   isKeyboardPlaceableKind,
   type StylePalette,
@@ -31,6 +32,7 @@ export interface AnnotatePanelOptions {
   readonly unit: number;
   /** Image pixels in one percent of font size. */
   readonly fontPercent: number;
+  readonly fonts?: readonly FontChoice[] | undefined;
   onSelectTool(tool: AnnotateTool): void;
   /** `done` is false while a slider is still being dragged. */
   onStyle(change: Partial<StylePalette>, done: boolean): void;
@@ -163,6 +165,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
       value: String(items[0]?.value),
       onChange: (value) => onPick(Number(value)),
     });
+    popovers.push(control);
     return { control, show: (value) => control.set(String(nearestSize(items, value)?.value)) };
   }
 
@@ -248,6 +251,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
         onStyle(side === 'start' ? { arrowStart: value } : { arrowEnd: value }, true),
     });
     picker.button.dataset.side = side;
+    popovers.push(picker);
     return picker;
   });
   if (start && end) {
@@ -275,17 +279,19 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   );
   add('textColor', 'font color', textColor.button, (shown) => textColor.set(seen(shown.textColor)));
 
+  const fonts = options.fonts?.map(({ label, family }) => ({ key: family, label })) ?? TEXT_FONTS;
   const font = buildDropdown({
     label: 'Font',
     className: 'iris-annotate-font',
-    items: TEXT_FONTS.map(({ key, label }) => ({
+    items: fonts.map(({ key, label }) => ({
       value: key,
       label,
       fontFamily: fontStackFor(key),
     })),
-    value: TEXT_FONTS[0]?.key ?? '',
+    value: fonts[0]?.key ?? '',
     onChange: (fontFamily) => onStyle({ fontFamily }, true),
   });
+  popovers.push(font);
   add('font', 'font', font.button, (shown) => font.set(shown.fontFamily));
 
   const fontStyle = buildDropdown({
@@ -307,6 +313,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
         true,
       ),
   });
+  popovers.push(fontStyle);
   add('fontStyle', 'font style', fontStyle.button, (shown) =>
     fontStyle.set(`${shown.fontWeight} ${shown.fontStyle}`),
   );

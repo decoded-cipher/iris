@@ -4,6 +4,7 @@ import {
   initialAnnotateState,
   type UtilityPlugin,
 } from 'iris-editor-core';
+import type { KeyValueStorage } from '../../preferences/key-value.js';
 import { createStickerLibrary } from './library.js';
 import { mountStickerUtility } from './mount.js';
 
@@ -12,6 +13,7 @@ export interface StickerPluginOptions {
   readonly panelHost: HTMLElement;
   /** Where "Your stickers" are kept; pass the same value as for the preferences. */
   readonly storageScope: string;
+  readonly storage?: KeyValueStorage | null | undefined;
 }
 
 /**
@@ -20,7 +22,7 @@ export interface StickerPluginOptions {
  * annotate ones, which lets a sticker commit bake through this slot directly.
  */
 export function createStickerPlugin(options: StickerPluginOptions): UtilityPlugin<AnnotateState> {
-  const library = createStickerLibrary(options.storageScope);
+  const library = createStickerLibrary(options.storageScope, options.storage);
   return {
     id: 'sticker',
     init: (ctx) =>

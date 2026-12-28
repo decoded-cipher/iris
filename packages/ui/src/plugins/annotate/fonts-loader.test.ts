@@ -1,6 +1,6 @@
 /* @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ensureAnnotateFontsLoaded } from './fonts-loader.js';
+import { requestAnnotateFonts, watchFonts } from './fonts-loader.js';
 
 // jsdom's `document.fonts` doesn't implement the FontFaceSet event API, so
 // install a minimal EventTarget-backed stub to exercise the load→repaint path.
@@ -15,10 +15,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('ensureAnnotateFontsLoaded', () => {
+describe('fonts for text', () => {
   it('injects the Bunny stylesheet link once (idempotent)', () => {
-    ensureAnnotateFontsLoaded();
-    ensureAnnotateFontsLoaded();
+    requestAnnotateFonts();
+    requestAnnotateFonts();
     const links = document.querySelectorAll('#iris-annotate-fonts');
     expect(links.length).toBe(1);
     expect((links[0] as HTMLLinkElement).href).toContain('fonts.bunny.net');
@@ -26,7 +26,7 @@ describe('ensureAnnotateFontsLoaded', () => {
 
   it('calls onFontsChanged when a font batch finishes loading', () => {
     const onChanged = vi.fn();
-    const stop = ensureAnnotateFontsLoaded(onChanged);
+    const stop = watchFonts(onChanged);
     // A web font swaps in async with different metrics; the canvas must repaint
     // on this event or committed text renders stale and "jumps" on next interaction.
     document.fonts.dispatchEvent(new Event('loadingdone'));
@@ -36,7 +36,7 @@ describe('ensureAnnotateFontsLoaded', () => {
 
   it('stops notifying after cleanup', () => {
     const onChanged = vi.fn();
-    const stop = ensureAnnotateFontsLoaded(onChanged);
+    const stop = watchFonts(onChanged);
     stop();
     onChanged.mockClear();
     document.fonts.dispatchEvent(new Event('loadingdone'));
