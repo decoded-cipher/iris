@@ -361,7 +361,7 @@ export {
   setRegionColor as setRedactRegionColor,
   setRegionMode as setRedactRegionMode,
 } from './plugins/redact/state.js';
-export { bakeResize } from './plugins/resize/bake.js';
+export { bakeResize, shrinkToFit } from './plugins/resize/bake.js';
 export {
   clearSide as clearResizeSide,
   effectivePercent,

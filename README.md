@@ -145,15 +145,18 @@ window.iris.openEditor({ src: 'photo.jpg', customTools: [caption] });
 - Edits can come from anywhere. `read(saved)` lets the tool check its state first.
 - These tools draw over all other edits, and only Resize comes after them. They can't change the pixels under them, and get no presses on the picture.
 
-### Your own tools and look
+### Your own tools, look and files
 
 ```js
 window.iris.openEditor({
   src: 'photo.jpg',
   tools: ['crop', 'filter', 'annotate'], // only these, in this order
   theme: 'auto', // follows the system; or 'dark' or 'light'
+  output: { format: 'image/webp', maxWidth: 2000 },
 });
 ```
+
+`output` takes `format`, `quality`, `stripMetadata`, `maxWidth` and `maxHeight`. What you set there disappears from the user's Settings. A picture over the largest size is made smaller only as it is saved, so Resize still shows its full size.
 
 Colours, corners and the font are set in your own styles:
 

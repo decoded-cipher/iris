@@ -49,7 +49,7 @@ export function openEditor(
     onSettingsClick: () => popUps.toggleSettings(),
   });
 
-  const popUps = createPopUps(shell, preferences);
+  const popUps = createPopUps({ shell, preferences, output: options.output });
 
   const queue = createTaskQueue();
   /** Do it once everything asked for before is done, unless the editor closes first. */
@@ -105,6 +105,7 @@ export function openEditor(
     shell,
     viewport,
     preferences,
+    output: options.output,
     plugins,
     screens: nav.screens,
     encode: dependencies.encodeSourceImage,

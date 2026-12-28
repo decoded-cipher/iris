@@ -50,6 +50,11 @@ export interface EditorOptions extends LoadOptions {
   /** Dark by default. `auto` follows the system. */
   theme?: 'dark' | 'light' | 'auto' | undefined;
   /**
+   * How pictures are saved. What is given here is no longer in Settings, and the user chooses
+   * the rest.
+   */
+  output?: ExportOptions | undefined;
+  /**
    * Preferences and saved stickers are kept in the browser under this name.
    * Editors with the same name share them. The page's origin by default.
    */
@@ -118,7 +123,7 @@ export type EditorEventPayloads = {
   destroy: DestroyEvent;
 };
 
-/** How to export. What is left out follows the user's choice in Settings. */
+/** How to export. What is left out follows `output`, and then the user's choice in Settings. */
 export interface ExportOptions {
   /** `auto` keeps the picture's own format. A format the browser can't make becomes another one. */
   format?: OutputMimeChoice | undefined;
@@ -126,6 +131,12 @@ export interface ExportOptions {
   quality?: number | undefined;
   /** Leave out the camera's details and the place. They can only be kept from JPEG to JPEG. */
   stripMetadata?: boolean | undefined;
+  /**
+   * The largest size, in pixels. A larger picture is made smaller to fit, and keeps its shape.
+   * That is no edit: `getEdits` doesn't have it, and Resize still shows the size before.
+   */
+  maxWidth?: number | undefined;
+  maxHeight?: number | undefined;
 }
 
 /** Calls wait for the picture to open and for each other, so they run in the order made. */

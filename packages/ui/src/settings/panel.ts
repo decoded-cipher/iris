@@ -20,6 +20,14 @@ export interface OpenSettingsOptions {
   readonly host: HTMLElement;
   readonly anchor: HTMLElement;
   readonly output: Store<OutputState>;
+  /** What the page decides itself. The user isn't asked for it. */
+  readonly decided?:
+    | {
+        readonly format?: OutputMimeChoice | undefined;
+        readonly quality?: number | undefined;
+        readonly stripMetadata?: boolean | undefined;
+      }
+    | undefined;
   readonly rememberDrawingStyle: boolean;
   onRememberDrawingStyle(remember: boolean): void;
   onClose(): void;
@@ -42,7 +50,7 @@ const FORMATS: ReadonlyArray<{
 ];
 
 export function openSettings(options: OpenSettingsOptions): SettingsHandle {
-  const { host, anchor, output } = options;
+  const { host, anchor, output, decided = {} } = options;
 
   const format = buildDropdown({
     label: 'Format',
@@ -92,12 +100,15 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
 
   const body = document.createElement('div');
   body.className = 'iris-settings';
+  // Quality means nothing to a PNG, and the details can only be kept in a JPEG.
+  const asksQuality = decided.quality === undefined && decided.format !== 'image/png';
+  const asksMetadata =
+    decided.stripMetadata === undefined &&
+    [undefined, 'auto', 'image/jpeg'].includes(decided.format);
   body.append(
-    row('Format', format.button),
-    hint,
-    row('Quality', quality, readout),
-    metadata.row,
-    metadataHint,
+    ...(decided.format === undefined ? [row('Format', format.button), hint] : []),
+    ...(asksQuality ? [row('Quality', quality, readout)] : []),
+    ...(asksMetadata ? [metadata.row, metadataHint] : []),
     remember.row,
     footer,
   );
@@ -108,7 +119,7 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
     const percent = Math.round(state.quality * 100);
     quality.value = String(percent);
     // PNG is always full quality.
-    quality.disabled = state.mimeChoice === 'image/png';
+    quality.disabled = (decided.format ?? state.mimeChoice) === 'image/png';
     syncQualityFill();
     readout.textContent = quality.disabled ? '' : String(percent);
     metadata.input.checked = state.stripMetadata;

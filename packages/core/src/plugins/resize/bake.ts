@@ -11,7 +11,24 @@ export async function bakeResize(state: ResizeState, source: SourceImage): Promi
   if (isResizeNoOp(state)) return source;
   const { width: targetW, height: targetH } = resolveOutputSize(state, source);
   if (targetW <= 0 || targetH <= 0) return source;
+  return scaleTo(source, targetW, targetH);
+}
 
+/** Make a picture smaller if it is over a limit, and keep its shape. */
+export function shrinkToFit(
+  source: SourceImage,
+  maxWidth: number | undefined,
+  maxHeight: number | undefined,
+): SourceImage {
+  const { width, height } = source;
+  const scaleFor = (side: number, max = 0): number => (max > 0 ? max / side : 1);
+  const scale = Math.min(1, scaleFor(width, maxWidth), scaleFor(height, maxHeight));
+  if (scale === 1) return source;
+  const scaled = (side: number): number => Math.max(1, Math.round(side * scale));
+  return scaleTo(source, scaled(width), scaled(height));
+}
+
+function scaleTo(source: SourceImage, targetW: number, targetH: number): SourceImage {
   const halvings = countHalvingsNeeded(source.width, source.height, targetW, targetH);
 
   let current: { bitmap: CanvasImageSource; width: number; height: number } = {

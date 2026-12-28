@@ -91,6 +91,18 @@ test('an automatic theme follows the system while the editor is open', async ({ 
   await expect.poll(() => colorOf(page, '.iris-modal')).toBe('rgb(33, 34, 36)');
 });
 
+test('the page decides the format and the largest size', async ({ page }) => {
+  await open(page, { output: { format: 'image/webp', maxWidth: 600, maxHeight: 5000 } });
+  expect(await savedAs(page)).toMatchObject({ type: 'image/webp', width: 600, height: 400 });
+  const edits = await page.evaluate(() =>
+    (window as unknown as FixtureWindow).editor.getEdits().then(Object.keys),
+  );
+  expect(edits).not.toContain('resize');
+  await page.locator('.iris-button-settings').click();
+  await expect(page.locator('.iris-settings')).toBeVisible();
+  await expect(page.locator('.iris-settings-format')).toHaveCount(0);
+});
+
 test('the order of the buttons changes nothing in the picture', async ({ page }) => {
   await open(page);
   await page.locator('.iris-util-nav-button[data-utility-id="filter"]').click();

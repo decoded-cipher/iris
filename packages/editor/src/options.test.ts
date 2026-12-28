@@ -1,3 +1,4 @@
+import type { EncodeOptions, SourceImage } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openEditor } from './editor.js';
 import { makeStubDeps, sourceFile } from './stub-dependencies.js';
@@ -73,5 +74,47 @@ describe('theme', () => {
     system.matches = false;
     system.dispatchEvent(new Event('change'));
     expect(editor.element.dataset.theme).toBe('light');
+  });
+});
+
+describe('output', () => {
+  function spyOnFile() {
+    const made: EncodeOptions['output'][] = [];
+    const dependencies = makeStubDeps({
+      encodeSourceImage: async (_picture: SourceImage, { output }) => {
+        made.push(output);
+        return sourceFile;
+      },
+    });
+    return { made, dependencies };
+  }
+
+  it('goes before Settings, and `export` before both', async () => {
+    const { made, dependencies } = spyOnFile();
+    const editor = open({ output: { format: 'image/webp', quality: 0.6 } }, dependencies);
+    await editor.export();
+    await editor.export({ quality: 0.3, format: undefined });
+    expect(made).toEqual([
+      { mimeChoice: 'image/webp', quality: 0.6, stripMetadata: true },
+      { mimeChoice: 'image/webp', quality: 0.3, stripMetadata: true },
+    ]);
+  });
+
+  it('is no longer asked for in Settings', () => {
+    const labels = (output: EditorOptions['output']) => {
+      const { element } = open({ output });
+      element.querySelector<HTMLElement>('.iris-button-settings')?.click();
+      return [...element.querySelectorAll('.iris-settings label')].map((row) =>
+        row.querySelector('span')?.textContent?.trim(),
+      );
+    };
+    expect(labels(undefined)).toHaveLength(4);
+    expect(labels({ quality: 0.8 })).not.toContain('Quality');
+    expect(labels({ format: 'image/webp' })).toEqual([
+      'Quality',
+      'Remember my drawing colour and width',
+    ]);
+    expect(labels({ format: 'image/png' })).toHaveLength(1);
+    expect(labels({ format: 'image/jpeg' })).toHaveLength(3);
   });
 });

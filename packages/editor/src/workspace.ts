@@ -6,6 +6,7 @@ import {
   type SavedEdits,
   type Size,
   type SourceImage,
+  shrinkToFit,
   type UtilityHandle,
   type ViewportController,
 } from 'iris-editor-core';
@@ -50,6 +51,8 @@ export interface WorkspaceOptions {
   readonly plugins: ToolPlugins;
   readonly screens: ToolScreens;
   readonly preferences: EditorPreferences;
+  /** What the page decides about the file. */
+  readonly output: ExportOptions | undefined;
   readonly encode: EditorDependencies['encodeSourceImage'];
   readonly firstScreen: ScreenId;
   /** The screen that shows a tool. */
@@ -249,14 +252,18 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
       if (!session) throw noPicture();
       return packEdits(session);
     },
-    async makeFile({ format, quality, stripMetadata } = {}) {
+    async makeFile(wanted = {}) {
       if (!session) throw noPicture();
       const { tools, file } = session;
+      const { format, quality, stripMetadata, maxWidth, maxHeight } = withDefaults(
+        wanted,
+        options.output,
+      );
       const chosen = preferences.output.get();
       // Read before the work starts: the tools stay in use meanwhile.
       const hideSourceName = tools.redact.store.get().regions.length > 0;
       const picture = await pictureFor(session);
-      return options.encode(picture, {
+      return options.encode(shrinkToFit(picture, maxWidth, maxHeight), {
         output: {
           mimeChoice: format ?? chosen.mimeChoice,
           quality: quality ?? chosen.quality,
@@ -274,6 +281,12 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
       session?.pictures.clear();
     },
   };
+}
+
+/** What is left out, or undefined, in the first comes from the second. */
+function withDefaults(first: ExportOptions, second: ExportOptions = {}): ExportOptions {
+  const given = Object.entries(first).filter(([, value]) => value !== undefined);
+  return { ...second, ...Object.fromEntries(given) };
 }
 
 const noPicture = (): Error => new Error('No picture is open.');
