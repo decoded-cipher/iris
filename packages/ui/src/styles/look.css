@@ -1,0 +1,47 @@
+/* The looks a host can ask for: light instead of dark, glass instead of solid. */
+
+.pintura-editor[data-theme="light"] {
+  --color-background: 255, 255, 255;
+  --color-foreground: 20, 18, 16;
+  --iris-raised: 255, 255, 255;
+  --iris-muted: rgba(var(--color-foreground), 0.8);
+  --iris-active: rgba(var(--color-foreground), 0.1);
+  --iris-soft: rgba(var(--color-foreground), 0.06);
+  --iris-crop-shade: rgba(255, 255, 255, 0.72);
+  --iris-shadow: 0 16px 48px rgba(20, 18, 16, 0.18), 0 2px 8px rgba(20, 18, 16, 0.1);
+  color-scheme: light;
+}
+
+.PinturaModal {
+  isolation: isolate;
+}
+
+.iris-backdrop {
+  position: absolute;
+  z-index: -1;
+  /* Past the edges, so the blur does not pale there. */
+  inset: -64px;
+  display: none;
+  width: calc(100% + 128px);
+  height: calc(100% + 128px);
+  object-fit: cover;
+  filter: blur(40px) saturate(1.5);
+  /* As strong as it can be with small text still readable over any photo. */
+  opacity: 0.34;
+  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0.45) 15%, #000 85%);
+  mask-image: linear-gradient(rgba(0, 0, 0, 0.45) 15%, #000 85%);
+  pointer-events: none;
+}
+
+.pintura-editor[data-background="glass"] .iris-backdrop {
+  display: block;
+  animation: iris-fade-in 0.7s ease-out;
+}
+
+/* Lifted, or a dark photo turns white into a dull grey. */
+.pintura-editor[data-theme="light"] .iris-backdrop {
+  filter: blur(40px) brightness(1.5) saturate(1.9);
+  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0.45) 15%, rgba(0, 0, 0, 0.7) 85%);
+  mask-image: linear-gradient(rgba(0, 0, 0, 0.45) 15%, rgba(0, 0, 0, 0.7) 85%);
+  opacity: 0.4;
+}

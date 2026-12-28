@@ -53,11 +53,15 @@ export function buildDial(options: DialOptions): Dial {
     track.appendChild(dot);
   }
 
+  const dots = document.createElement('div');
+  dots.className = 'iris-dial-window';
+  dots.appendChild(track);
+
   const readout = document.createElement('span');
   readout.className = 'iris-dial-readout';
   readout.setAttribute('aria-hidden', 'true');
 
-  container.append(input, track, readout);
+  container.append(input, dots, readout);
 
   function setValue(next: number): void {
     value = next;

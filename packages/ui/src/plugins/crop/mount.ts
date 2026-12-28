@@ -190,7 +190,16 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     const size = { width, height };
     const { rect, imageSize } = store.get();
     viewport = focusedViewport(size, focus, imageSize, controller);
-    paintTransformed(stage.imageCanvas, size, source, viewport, flip.get(), rotate.get(), later);
+    paintTransformed(
+      stage.imageCanvas,
+      size,
+      source,
+      rect,
+      viewport,
+      flip.get(),
+      rotate.get(),
+      later,
+    );
     if (controller) controller.shown = rectImageToDisplay(rect, viewport);
     renderOverlayCanvas(stage.overlayCanvas, rect, width, height, viewport);
     positionHandles({
@@ -248,6 +257,10 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
 
   paint();
 
+  // The shade outside the crop is painted in the theme's colour.
+  const themeObserver = new MutationObserver(schedulePaint);
+  const editor = stageHost.closest('.iris-editor');
+  if (editor) themeObserver.observe(editor, { attributeFilter: ['data-theme'] });
   const resizeObserver = new ResizeObserver(paint);
   resizeObserver.observe(stage.container);
   const unsubscribeViewport = controller?.subscribe(schedulePaint);
@@ -291,6 +304,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       destroyed = true;
       shapePopover?.close();
       interactions.destroy();
+      themeObserver.disconnect();
       unsubscribe();
       unsubscribeFlip();
       stopStickerWatch?.();

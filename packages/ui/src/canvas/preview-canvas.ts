@@ -9,9 +9,9 @@ import {
   type ViewportController,
 } from 'inovus-iris-core';
 
-/** Space around the picture: 32px, less on small screens. */
+/** Space around the picture: 20px, less on small screens. */
 export function stagePadding(stage: Size): number {
-  return Math.min(32, Math.max(12, Math.round(Math.min(stage.width, stage.height) * 0.06)));
+  return Math.min(20, Math.max(12, Math.round(Math.min(stage.width, stage.height) * 0.06)));
 }
 
 /**

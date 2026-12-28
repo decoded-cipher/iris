@@ -4,11 +4,18 @@ export function revealIn(
   item: HTMLElement,
   behavior: ScrollBehavior = 'smooth',
 ): void {
-  if (strip.scrollWidth <= strip.clientWidth) return;
+  const isWide = strip.scrollWidth > strip.clientWidth;
+  const isTall = strip.scrollHeight > strip.clientHeight;
+  if (!isWide && !isTall) return;
   const outer = strip.getBoundingClientRect();
   const inner = item.getBoundingClientRect();
-  const offset = inner.left + inner.width / 2 - (outer.left + outer.width / 2);
-  strip.scrollBy({ left: offset, behavior: reducedMotion() ? 'auto' : behavior });
+  const left = inner.left + inner.width / 2 - (outer.left + outer.width / 2);
+  const top = inner.top + inner.height / 2 - (outer.top + outer.height / 2);
+  strip.scrollBy({
+    left: isWide ? left : 0,
+    top: isTall ? top : 0,
+    behavior: reducedMotion() ? 'auto' : behavior,
+  });
 }
 
 export function reducedMotion(): boolean {

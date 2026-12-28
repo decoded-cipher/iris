@@ -4,6 +4,7 @@ import {
   type LaterEdits,
   type Rect,
   type RotateState,
+  rectImageToDisplay,
   type Size,
   type SourceImage,
   type Viewport,
@@ -30,11 +31,17 @@ export function focusedViewport(
   };
 }
 
-/** Draw the flipped, rotated image under the crop. Nothing is baked, so dragging stays cheap. */
+const DEFAULT_SHADE = 'rgba(0, 0, 0, 0.72)';
+
+/**
+ * Draw the flipped, rotated image under the crop, dimmed outside it. Nothing is baked, so
+ * dragging stays cheap.
+ */
 export function paintTransformed(
   canvas: HTMLCanvasElement,
   stage: Size,
   source: SourceImage,
+  crop: Rect,
   viewport: Viewport,
   flip: FlipState,
   rotate: RotateState,
@@ -49,6 +56,16 @@ export function paintTransformed(
     const { width, height } = source;
     ctx.drawImage(source.bitmap, -width / 2, -height / 2, width, height);
     ctx.restore();
+    const kept = rectImageToDisplay(crop, viewport);
     paintLater(ctx, later, viewport);
+    // Only over what is drawn: a tilted picture reaches past its own bounds.
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle =
+      getComputedStyle(canvas).getPropertyValue('--iris-crop-shade').trim() || DEFAULT_SHADE;
+    ctx.beginPath();
+    ctx.rect(0, 0, stage.width, stage.height);
+    ctx.rect(kept.x, kept.y, kept.width, kept.height);
+    ctx.fill('evenodd');
+    ctx.globalCompositeOperation = 'source-over';
   });
 }

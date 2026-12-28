@@ -1,4 +1,5 @@
 import './styles/base.css';
+import './styles/look.css';
 import './styles/dial.css';
 import './styles/crop.css';
 import './styles/transform.css';
@@ -21,6 +22,7 @@ export {
   type OpenCheatsheetOptions,
   openCheatsheet,
 } from './cheatsheet/modal.js';
+export { buildBackdrop } from './dom/build-backdrop.js';
 export {
   buildUtilityNav,
   setActiveUtilityButton,

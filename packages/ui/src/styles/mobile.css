@@ -128,7 +128,7 @@
   }
 
   .iris-util-toolbar {
-    padding: 0 8px;
+    padding: 10px 8px 0;
   }
 
   .iris-dial {
@@ -140,13 +140,13 @@
     justify-content: center;
     gap: 2px;
     height: 44px;
-    padding: 0 10px;
+    padding: 0 8px;
     border-radius: 8px;
     font-size: 11px;
   }
 
   .iris-util-main {
-    min-height: 136px;
+    min-height: 128px;
     padding: 4px 10px;
   }
 
@@ -191,22 +191,22 @@
   }
 
   .iris-nav-tools {
-    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    padding: 4px 0 calc(6px + env(safe-area-inset-bottom));
   }
 
   .iris-util-nav {
     flex-direction: row;
-    gap: 0;
+    gap: 2px;
+    padding: 0 8px;
     overflow: auto hidden;
   }
 
   .iris-util-nav-button {
-    flex: 1 1 0;
+    flex: 1 0 60px;
     width: auto;
-    min-width: 40px;
-    height: 52px;
-    font-size: 10px;
-    letter-spacing: -0.01em;
+    border-color: transparent;
+    height: 54px;
+    font-size: 11px;
   }
 }
 
@@ -234,9 +234,11 @@
     gap: 0;
   }
 
-  /* Icons alone; the name stays for screen readers. All eight fit a 360px high screen. */
+  /* Icons alone; the name stays for screen readers. */
   .iris-util-nav-button {
     flex: 0 1 40px;
+    border-color: transparent;
+    border-radius: var(--iris-radius);
     width: 44px;
     min-height: 34px;
   }

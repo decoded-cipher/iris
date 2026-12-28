@@ -78,8 +78,10 @@
   touch-action: none;
 }
 
-/* Corner brackets, drawn inside a 28px target. */
+/* A dot on each corner, inside a 28px target. */
 .iris-handle[data-shape="circle"] {
+  top: -14px;
+  left: -14px;
   width: 28px;
   height: 28px;
 }
@@ -87,46 +89,17 @@
 .iris-handle[data-shape="circle"]::after {
   content: "";
   position: absolute;
-  width: 20px;
-  height: 20px;
-  border: 0 solid rgb(var(--color-foreground));
+  inset: 7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.3),
+    0 1px 5px rgba(0, 0, 0, 0.35);
+  transition: transform 0.18s var(--iris-ease);
 }
 
-.iris-handle[data-direction="tl"] {
-  left: -5px;
-  top: -5px;
-}
-.iris-handle[data-direction="tl"]::after {
-  left: 3px;
-  top: 3px;
-  border-width: 4px 0 0 4px;
-}
-.iris-handle[data-direction="tr"] {
-  left: -23px;
-  top: -5px;
-}
-.iris-handle[data-direction="tr"]::after {
-  right: 3px;
-  top: 3px;
-  border-width: 4px 4px 0 0;
-}
-.iris-handle[data-direction="bl"] {
-  left: -5px;
-  top: -23px;
-}
-.iris-handle[data-direction="bl"]::after {
-  left: 3px;
-  bottom: 3px;
-  border-width: 0 0 4px 4px;
-}
-.iris-handle[data-direction="br"] {
-  left: -23px;
-  top: -23px;
-}
-.iris-handle[data-direction="br"]::after {
-  right: 3px;
-  bottom: 3px;
-  border-width: 0 4px 4px 0;
+.iris-handle[data-shape="circle"]:active::after {
+  transform: scale(1.25);
 }
 
 /* Cursor direction follows the standard browser convention for
@@ -180,6 +153,12 @@
 .iris-recenter:focus-visible {
   outline: none;
   box-shadow: var(--iris-focus-shadow);
+}
+
+@media (hover: hover) {
+  .iris-handle[data-shape="circle"]:hover::after {
+    transform: scale(1.25);
+  }
 }
 
 .iris-crop-toolbar {

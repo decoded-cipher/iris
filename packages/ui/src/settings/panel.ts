@@ -21,6 +21,9 @@ export interface OpenSettingsOptions {
   readonly output: Store<OutputState>;
   readonly rememberDrawingStyle: boolean;
   onRememberDrawingStyle(remember: boolean): void;
+  readonly glassBackground: boolean;
+  /** `undefined` goes back to what the host asked for. Returns what is shown now. */
+  onGlassBackground(glass: boolean | undefined): boolean;
   onClose(): void;
 }
 
@@ -79,10 +82,14 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
   );
   remember.input.checked = options.rememberDrawingStyle;
 
+  const glass = toggle('Glass background', (checked) => options.onGlassBackground(checked));
+  glass.input.checked = options.glassBackground;
+
   const reset = button('Reset', 'iris-settings-reset', () => {
     output.update(() => DEFAULT_OUTPUT_STATE);
     remember.input.checked = DEFAULT_PREFERENCES.rememberAnnotationStyle;
     options.onRememberDrawingStyle(remember.input.checked);
+    glass.input.checked = options.onGlassBackground(undefined);
   });
   const done = button('Done', 'iris-settings-done', () => handle.close());
   const footer = document.createElement('footer');
@@ -98,6 +105,7 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
     metadata.row,
     metadataHint,
     remember.row,
+    glass.row,
     footer,
   );
 

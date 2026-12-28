@@ -121,6 +121,7 @@
 }
 
 @supports (animation-timeline: scroll(self inline)) {
+  .iris-crop-toolbar,
   .iris-panel-controls,
   .iris-annotate-toolbar,
   .iris-finetune-choices,
@@ -146,10 +147,57 @@
   }
 }
 
+@supports (animation-timeline: scroll(self inline)) {
+  @media (max-width: 768px) and (min-height: 501px) {
+    .iris-util-nav {
+      -webkit-mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--iris-fade-start),
+        #000 calc(100% - var(--iris-fade-end)),
+        transparent
+      );
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--iris-fade-start),
+        #000 calc(100% - var(--iris-fade-end)),
+        transparent
+      );
+      animation: iris-edge-fade linear;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
+
+/* The rail scrolls up and down when the editor is short. */
+@supports (animation-timeline: scroll(self block)) {
+  @media (min-width: 769px) and (min-height: 501px) {
+    .iris-util-nav {
+      -webkit-mask-image: linear-gradient(
+        transparent,
+        #000 var(--iris-fade-start),
+        #000 calc(100% - var(--iris-fade-end)),
+        transparent
+      );
+      mask-image: linear-gradient(
+        transparent,
+        #000 var(--iris-fade-start),
+        #000 calc(100% - var(--iris-fade-end)),
+        transparent
+      );
+      animation: iris-edge-fade linear;
+      animation-timeline: scroll(self block);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .iris-editor,
   .iris-editor
     :not(
+      .iris-util-nav,
+      .iris-crop-toolbar,
       .iris-panel-controls,
       .iris-annotate-toolbar,
       .iris-finetune-choices,

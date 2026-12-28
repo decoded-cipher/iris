@@ -21,11 +21,16 @@
   --iris-border: rgba(var(--color-foreground), 0.16);
   --iris-border-strong: rgba(var(--color-foreground), 0.36);
   --iris-muted: rgba(var(--color-foreground), 0.7);
+  --iris-tile: rgba(var(--color-foreground), 0.14);
+  --iris-crop-shade: rgba(0, 0, 0, 0.72);
   --iris-soft: rgba(var(--color-foreground), 0.1);
   --iris-track: rgba(var(--color-foreground), 0.1);
   --iris-active: rgba(var(--color-foreground), 0.16);
+  --iris-accent: #ffc933;
+  --iris-on-accent: #141210;
   --iris-radius: 8px;
   --iris-radius-lg: 14px;
+  --iris-radius-full: 999px;
   --iris-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --iris-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
   --iris-control-height: 32px;
@@ -96,7 +101,7 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 8px;
-  padding: 16px 20px 8px;
+  padding: 14px 16px 6px;
 }
 
 .iris-bar-start,
@@ -106,11 +111,14 @@
 .iris-zoom-controls {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
-.iris-bar-center {
-  gap: 12px;
+.iris-history-controls,
+.iris-zoom-controls {
+  gap: 0;
+  border: 1px solid var(--iris-tile);
+  border-radius: var(--iris-radius-full);
 }
 
 .iris-bar-end {
@@ -123,11 +131,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 32px;
-  height: 32px;
+  min-width: 36px;
+  height: 34px;
   padding: 0;
   border: 0;
-  border-radius: var(--iris-radius);
+  border-radius: var(--iris-radius-full);
   background: transparent;
   color: rgb(var(--color-foreground));
   font: inherit;
@@ -147,13 +155,22 @@
   box-shadow: var(--iris-focus-shadow);
 }
 
+/* A button on its own gets the ring that a pair shares. */
+:is(.iris-bar-start, .iris-bar-end) > .iris-bar-button {
+  height: 36px;
+  border: 1px solid var(--iris-tile);
+}
+
 .iris-bar-button:disabled {
-  opacity: 0.3;
   cursor: default;
 }
 
+.iris-bar-button:disabled svg {
+  opacity: 0.35;
+}
+
 .iris-zoom-readout {
-  min-width: 48px;
+  min-width: 44px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -168,11 +185,11 @@
   align-items: center;
   justify-content: center;
   height: 36px;
-  padding: 0 16px;
+  padding: 0 18px;
   border: 0;
-  border-radius: var(--iris-radius);
-  background: rgb(var(--color-foreground));
-  color: rgb(var(--color-background));
+  border-radius: var(--iris-radius-full);
+  background: var(--iris-accent);
+  color: var(--iris-on-accent);
   font: inherit;
   font-size: var(--iris-text-size);
   font-weight: 600;
@@ -183,7 +200,7 @@
 
 @media (hover: hover) {
   .iris-button-export:hover {
-    background: rgba(var(--color-foreground), 0.88);
+    background: color-mix(in srgb, var(--iris-accent), #fff 25%);
   }
 }
 
@@ -208,16 +225,35 @@
   grid-area: rail;
   min-width: 0;
   min-height: 0;
-  padding: 24px 0 16px 16px;
+  padding: 8px 0 16px 16px;
 }
 
 .iris-util-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   max-height: 100%;
   overflow-y: auto;
   scrollbar-width: none;
+}
+
+/* Halfway down the window. The space below makes up for the top bar, and goes first when short. */
+@media (min-width: 769px) and (min-height: 501px) {
+  .iris-nav-tools {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .iris-nav-tools::after {
+    content: "";
+    flex: 0 9999 48px;
+  }
+
+  .iris-util-nav {
+    flex: 0 1 auto;
+    min-height: 0;
+    margin-block: auto;
+  }
 }
 
 .iris-util-nav-button {
@@ -227,11 +263,11 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  width: 64px;
-  height: 60px;
+  width: 72px;
+  height: 62px;
   padding: 0;
-  border: 0;
-  border-radius: 8px;
+  border: 1px solid var(--iris-tile);
+  border-radius: var(--iris-radius-lg);
   background: transparent;
   color: rgb(var(--color-foreground));
   font: inherit;
@@ -256,8 +292,10 @@
   outline-offset: -2px;
 }
 
-.iris-util-nav-button[aria-selected="true"] {
+.iris-util-nav-button[aria-selected="true"]:not(:disabled) {
+  border-color: transparent;
   background: var(--iris-active);
+  font-weight: 600;
 }
 
 .iris-util-nav-button:disabled {
@@ -279,7 +317,7 @@
   flex: 0 0 auto;
   display: flex;
   justify-content: center;
-  padding: 4px 16px;
+  padding: 0 16px;
 }
 
 .iris-util-toolbar:empty {
@@ -297,8 +335,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 124px;
-  padding: 8px 24px 16px;
+  min-height: 108px;
+  padding: 4px 24px 12px;
 }
 
 .iris-util-main:focus-visible {
@@ -333,7 +371,7 @@
   height: 32px;
   padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--iris-radius-full);
   background: transparent;
   color: rgb(var(--color-foreground));
   font: inherit;

@@ -417,6 +417,15 @@ describe('openDefaultEditor (Ghost contract)', () => {
     });
   });
 
+  it('opens dark and solid unless the host asks for another look', () => {
+    const look = () => ({ ...document.querySelector<HTMLElement>('.pintura-editor')?.dataset });
+    const editor = openDefaultEditor({ src: sourceFile }, makeStubDeps());
+    expect(look()).toMatchObject({ theme: 'dark', background: 'solid' });
+    editor.destroy();
+    openDefaultEditor({ src: sourceFile, theme: 'light', background: 'glass' }, makeStubDeps());
+    expect(look()).toMatchObject({ theme: 'light', background: 'glass' });
+  });
+
   it('tolerates extra unknown option keys without crashing', () => {
     expect(() =>
       openDefaultEditor(

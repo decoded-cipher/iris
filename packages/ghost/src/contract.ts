@@ -48,6 +48,10 @@ export interface EditorOptions {
   locale?: Partial<Record<string, string>>;
   /** Synchronous veto for close requests. Returning false keeps the editor open. */
   willClose?: () => boolean;
+  /** Iris only. Dark unless a host asks for light. */
+  theme?: 'dark' | 'light';
+  /** Iris only. Glass lets the picture glow behind the controls. Settings can override it. */
+  background?: 'solid' | 'glass';
   /** Set by Koenig + admin-x-settings, not by the Ember admin. */
   previewPad?: boolean;
   /** Permit unknown keys; we don't crash on extras. */

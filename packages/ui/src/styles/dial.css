@@ -8,8 +8,24 @@
   cursor: ew-resize;
   touch-action: none;
   user-select: none;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+}
+
+/* The dots fade at both ends and stop short of the reading. */
+.iris-dial-window {
+  --iris-dots: linear-gradient(
+    to right,
+    transparent,
+    #000 25%,
+    #000 calc(50% - 32px),
+    transparent calc(50% - 24px) calc(50% + 24px),
+    #000 calc(50% + 32px),
+    #000 75%,
+    transparent
+  );
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: var(--iris-dots);
+  mask-image: var(--iris-dots);
 }
 
 /* Keyboard and screen readers use the range input; the pointer drags the ruler. */
@@ -53,8 +69,7 @@
   min-width: 56px;
   padding: 2px 8px;
   transform: translate(-50%, -50%);
-  border-radius: 999px;
-  background: rgb(var(--color-background));
+  border-radius: var(--iris-radius-full);
   font-size: var(--iris-text-size);
   font-variant-numeric: tabular-nums;
   text-align: center;

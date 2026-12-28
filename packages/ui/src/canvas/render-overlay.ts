@@ -1,9 +1,8 @@
 import { type Rect, rectImageToDisplay, type Viewport } from 'inovus-iris-core';
 
-const MASK_FILL = 'rgba(0, 0, 0, 0.75)';
 // Halo pattern (wide soft-black under, 1px white over) stays readable on any background
 // without `mix-blend-mode: difference`, which has known Safari bugs over canvas.
-const OUTLINE_HALO = 'rgba(0, 0, 0, 0.45)';
+const OUTLINE_HALO = 'rgba(0, 0, 0, 0.3)';
 const OUTLINE_HALO_WIDTH = 3;
 const OUTLINE_STROKE = 'rgba(255, 255, 255, 0.95)';
 const OUTLINE_WIDTH = 1;
@@ -12,7 +11,7 @@ const GRID_HALO_WIDTH = 2;
 const GRID_STROKE = 'rgba(255, 255, 255, 0.55)';
 const GRID_WIDTH = 1;
 
-/** Repaint the overlay: dim mask outside the crop rect, outline, and rule-of-thirds grid. */
+/** Repaint the overlay: the crop's outline and rule-of-thirds grid. */
 export function renderOverlayCanvas(
   canvas: HTMLCanvasElement,
   cropRectImage: Rect,
@@ -35,14 +34,6 @@ export function renderOverlayCanvas(
   ctx.clearRect(0, 0, stageWidth, stageHeight);
 
   const display = rectImageToDisplay(cropRectImage, viewport);
-
-  ctx.save();
-  ctx.fillStyle = MASK_FILL;
-  ctx.fillRect(0, 0, stageWidth, stageHeight);
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.fillStyle = '#000';
-  ctx.fillRect(display.x, display.y, display.width, display.height);
-  ctx.restore();
 
   const x = display.x + 0.5;
   const y = display.y + 0.5;

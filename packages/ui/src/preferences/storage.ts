@@ -19,6 +19,8 @@ export interface IrisPreferences {
   readonly lastAnnotationColor: string;
   /** In drawing units (see `drawingUnit`), so it suits a photo of any size. */
   readonly lastAnnotationStrokeWidth: number;
+  /** Unset until the person chooses, so the host's choice shows. */
+  readonly glassBackground?: boolean | undefined;
 }
 
 export const DEFAULT_PREFERENCES: IrisPreferences = {
@@ -145,6 +147,9 @@ function mergeWithDefaults(partial: Partial<IrisPreferences>): IrisPreferences {
     rememberAnnotationStyle,
     lastAnnotationColor,
     lastAnnotationStrokeWidth,
+    ...(typeof partial.glassBackground === 'boolean'
+      ? { glassBackground: partial.glassBackground }
+      : {}),
   };
 }
 

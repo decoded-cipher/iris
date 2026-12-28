@@ -31,7 +31,7 @@ async function at(page: Page, x: number, y: number): Promise<[number, number]> {
   const box = await page.locator('.iris-annotate-stage').boundingBox();
   if (!box) throw new Error('no stage');
   // The same margin as `stagePadding` in packages/ui.
-  const margin = Math.min(32, Math.max(12, Math.round(Math.min(box.width, box.height) * 0.06)));
+  const margin = Math.min(20, Math.max(12, Math.round(Math.min(box.width, box.height) * 0.06)));
   const scale = Math.min(
     (box.width - margin * 2) / IMAGE.width,
     (box.height - margin * 2) / IMAGE.height,

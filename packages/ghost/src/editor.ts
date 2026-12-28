@@ -10,6 +10,7 @@ import {
 } from 'inovus-iris-core';
 import {
   attachStageGestures,
+  buildBackdrop,
   buildUtilityNav,
   type CheatsheetHandle,
   getSiteScope,
@@ -80,6 +81,9 @@ export function openDefaultEditor(
     onCloseClick: () => requestClose('button'),
     onSettingsClick: toggleSettings,
   });
+
+  shell.editor.dataset.theme = options.theme === 'light' ? 'light' : 'dark';
+  showBackground();
 
   const queue = createTaskQueue((error) => {
     if (!destroyed) shell.warn(`That didn’t work. ${messageOf(error)}`);
@@ -154,6 +158,7 @@ export function openDefaultEditor(
       throw new Error(`It is too large to edit here (${width} × ${height} pixels).`);
     }
     const source = { bitmap: element, width, height, mimeType: file.type || 'image/png' };
+    shell.modal.prepend(buildBackdrop(element, width, height));
     const plugins = createPlugins(dependencies, options, {
       panel: shell.utilMain,
       toolbar: shell.utilToolbar,
@@ -326,6 +331,12 @@ export function openDefaultEditor(
     if (agreed) close();
   }
 
+  function showBackground(): boolean {
+    const isGlass = preferences.get().glassBackground ?? options.background === 'glass';
+    shell.editor.dataset.background = isGlass ? 'glass' : 'solid';
+    return isGlass;
+  }
+
   function toggleSettings(): void {
     if (settings) {
       settings.close();
@@ -338,6 +349,11 @@ export function openDefaultEditor(
       rememberDrawingStyle: preferences.get().rememberAnnotationStyle,
       onRememberDrawingStyle: (remember) =>
         preferences.update({ rememberAnnotationStyle: remember }),
+      glassBackground: shell.editor.dataset.background === 'glass',
+      onGlassBackground: (glassBackground) => {
+        preferences.update({ glassBackground });
+        return showBackground();
+      },
       onClose: () => {
         settings = undefined;
       },
