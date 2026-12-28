@@ -5,10 +5,18 @@ import { createKit } from './kit.js';
 
 describe('readChoices', () => {
   it('fills in what the page left out, or gave as undefined', () => {
-    const { layout, animations, upscale } = readChoices({
+    const { layout, crop, animations, upscale } = readChoices({
       layout: { bar: 'bottom', controls: undefined },
+      crop: { size: true },
     });
     expect(layout).toMatchObject({ bar: 'bottom', controls: 'bottom', toolColumn: 'left' });
+    expect(crop).toEqual({
+      drag: 'picture',
+      corners: 'circle',
+      size: true,
+      boundary: false,
+      autoCenter: false,
+    });
     expect([animations, upscale]).toEqual(['auto', true]);
   });
 

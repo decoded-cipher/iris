@@ -80,6 +80,23 @@ Two more options are for the whole editor:
 - `animations` is `auto`, `always` or `never`. `auto` follows the system.
 - `upscale: false` shows a small picture at its own size. Otherwise it is as large as the editor allows.
 
+## How the tools work
+
+```js
+openEditor({
+  src: 'photo.jpg',
+  crop: { drag: 'frame', corners: 'hook', size: true },
+});
+```
+
+| In `crop` | What it does |
+|---|---|
+| `drag` | With `'picture'`, the picture moves under the frame, which stays in the middle. With `'frame'`, all of the picture stays in view and the frame moves |
+| `corners` | `'circle'`, `'hook'` or `'invisible'`. Invisible ones can still be dragged |
+| `size` | `true` shows the size of the crop, in pixels |
+| `boundary` | `true` adds a button that lets the crop reach past the picture. Otherwise it is a switch in the list of shapes |
+| `autoCenter` | `true` brings the crop back to the middle after a drag |
+
 ## Your own parts
 
 These options take the place of what the editor uses by itself:

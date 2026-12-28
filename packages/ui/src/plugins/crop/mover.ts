@@ -20,6 +20,8 @@ const OPEN_AT = 0.9;
 
 export interface CropMoverOptions {
   readonly store: Store<CropState>;
+  /** Two fingers move the crop instead of the picture under it. */
+  readonly movesFrame?: boolean;
   getViewport(): Viewport | undefined;
   /** Put a changed crop in the store and on the stage. */
   change(crop: CropState): void;
@@ -32,6 +34,7 @@ export interface CropMover extends PictureMover {
 
 export function createCropMover({
   store,
+  movesFrame,
   getViewport,
   change,
   commit,
@@ -69,8 +72,9 @@ export function createCropMover({
       const viewport = getViewport();
       if (!viewport) return;
       const crop = store.get();
-      // The picture follows the fingers, so the crop moves the other way.
-      const [x, y] = [-dx / viewport.scale, -dy / viewport.scale];
+      // When the picture follows the fingers, the crop moves the other way.
+      const way = (movesFrame ? 1 : -1) / viewport.scale;
+      const [x, y] = [dx * way, dy * way];
       moveTo({ ...crop, rect: translateClampedRect(crop.rect, x, y, cropBounds(crop)) });
     },
     // The editor itself records what changed when a tool closes.

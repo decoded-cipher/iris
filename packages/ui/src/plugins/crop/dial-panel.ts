@@ -1,4 +1,4 @@
-import { FREE_ANGLE_MAX, FREE_ANGLE_MIN, FREE_ANGLE_STEP } from 'iris-editor-core';
+import { FREE_ANGLE_MAX, FREE_ANGLE_MIN, FREE_ANGLE_STEP, type Size } from 'iris-editor-core';
 import { buildChoiceRow } from '../../dom/build-choice-row.js';
 import { buildDial } from '../../dom/build-dial.js';
 import { stackControls } from '../../dom/stack-controls.js';
@@ -10,14 +10,18 @@ type Mode = (typeof MODES)[number];
 
 export interface CropDialPanel {
   readonly container: HTMLDivElement;
-  sync(values: { angle: number; scale: number }): void;
+  sync(values: { angle: number; scale: number; size: Size }): void;
 }
 
-/** Rotation and Scale dials, one shown at a time. The page can leave out either, or both. */
+/**
+ * Rotation and Scale dials, one shown at a time, and the size of the crop. The page can leave
+ * out any of them.
+ */
 export function buildCropDialPanel(options: {
   kit: Kit;
   angle: number;
   scale: number;
+  size: Size;
   onAngle(degrees: number): void;
   onScale(percent: number): void;
   onCommit(): void;
@@ -69,11 +73,20 @@ export function buildCropDialPanel(options: {
     stackControls(kit, container, shown, choices.container);
   }
 
+  const size = document.createElement('div');
+  size.className = 'iris-crop-size';
+  const showSize = ({ width, height }: Size): void => {
+    size.textContent = `${Math.round(width)} × ${Math.round(height)}`;
+  };
+  showSize(options.size);
+  if (kit.choices.crop.size) container.append(size);
+
   return {
     container,
     sync(values) {
       rotation.setValue(values.angle);
       scale.setValue(Math.round(values.scale));
+      showSize(values.size);
     },
   };
 }

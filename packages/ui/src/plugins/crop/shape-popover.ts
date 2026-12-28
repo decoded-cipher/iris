@@ -108,7 +108,9 @@ export function openShapePopover(options: {
   const room = buildToggle(text.room, (on) => options.onCrop(setCropRoom(store.get(), on)));
   const round = buildToggle(text.round, (on) => options.onCrop(setCropRound(store.get(), on)));
   const switches = document.createElement('div');
-  switches.append(room.row, round.row);
+  // The page can have a button for the first.
+  if (!kit.choices.crop.boundary) switches.append(room.row);
+  switches.append(round.row);
   const extras = document.createElement('div');
   extras.className = 'iris-shape-extras';
   extras.hidden = true;

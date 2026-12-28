@@ -71,6 +71,10 @@ const STACKED_SQUARES: IconNode = [
   ['rect', { x: 6, y: 7, width: 12, height: 14, rx: 1.5, opacity: 0.5, ...SOLID }],
   ['rect', { x: 10, y: 11, width: 12, height: 10, rx: 1.5, opacity: 0.8, ...SOLID }],
 ];
+const SQUARE_IN_BORDER: IconNode = [
+  ['rect', { x: 2, y: 2, width: 20, height: 20, rx: 2, opacity: 0.4, ...SOLID }],
+  ['rect', { x: 6, y: 6, width: 12, height: 12, rx: 1, ...SOLID }],
+];
 const MIRROR_X: IconNode = [
   ['path', { d: 'M10.5 4v16H2Z', ...SOLID }],
   ['path', { d: 'M13.5 4v16H22Z', opacity: 0.5, ...SOLID }],
@@ -212,7 +216,8 @@ export type IconName =
   | 'minus'
   | 'more'
   | 'rotateLeft'
-  | 'cropShape';
+  | 'cropShape'
+  | 'cropBoundary';
 
 // Every `as IconNode` below narrows Lucide's node type: its attribute values
 // are typed `string | number | undefined`, but Lucide's icon data never holds
@@ -331,6 +336,8 @@ function resolve(name: IconName): IconNode {
       return TURNING_SQUARE;
     case 'cropShape':
       return STACKED_SQUARES;
+    case 'cropBoundary':
+      return SQUARE_IN_BORDER;
   }
 }
 

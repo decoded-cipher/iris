@@ -19,6 +19,8 @@ export interface CropInteractionElements {
 
 export interface CropInteractionContext {
   getViewport(): Viewport;
+  /** A drag moves the crop instead of the picture under it. */
+  readonly movesFrame?: boolean;
   /** True while a handle or the picture is held. */
   onDragChange?: (active: boolean) => void;
   /** The crop moved by this much, in image pixels, because the picture was dragged. */
@@ -103,9 +105,9 @@ function attachTranslateGesture(
     return {
       onMove(point) {
         const here = clientToStage(element, point.clientX, point.clientY);
-        // The picture follows the pointer, so the crop moves the other way.
-        const dx = (originStage.x - here.x) / viewport.scale;
-        const dy = (originStage.y - here.y) / viewport.scale;
+        // When the picture follows the pointer, the crop moves the other way.
+        const way = (ctx.movesFrame ? 1 : -1) / viewport.scale;
+        const [dx, dy] = [(here.x - originStage.x) * way, (here.y - originStage.y) * way];
         moveTo(translateClampedRect(initial.rect, dx, dy, bounds));
       },
       onCommit() {

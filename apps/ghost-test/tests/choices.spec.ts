@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-/** What a page can choose about the layout. */
+/** What a page can choose about the layout and about how Crop and Annotate work. */
 
 test.use({
   baseURL: 'http://localhost:5175',
@@ -9,8 +9,13 @@ test.use({
   actionTimeout: 5000,
 });
 
+interface Edits {
+  crop?: { x: number; y: number; width: number; height: number };
+  annotate?: Array<{ kind: string; x: number; y: number; width: number; height: number }>;
+}
 interface Editor {
   destroy(): void;
+  getEdits(): Promise<Edits>;
 }
 type FixtureWindow = { openEditor(options?: object): Editor; editor?: Editor };
 
@@ -36,6 +41,9 @@ async function open(page: Page, options: object, size?: [number, number]): Promi
   await expect(crop(page)).toBeEnabled();
 }
 
+const edits = (page: Page): Promise<Edits> =>
+  page.evaluate(() => (window as unknown as { editor: Editor }).editor.getEdits());
+
 interface Box {
   readonly x: number;
   readonly y: number;
@@ -46,6 +54,13 @@ async function boxOf(target: Locator): Promise<Box> {
   const box = await target.boundingBox();
   if (!box) throw new Error('not on the page');
   return box;
+}
+
+async function drag(page: Page, from: [number, number], by: [number, number]): Promise<void> {
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(from[0] + by[0], from[1] + by[1], { steps: 6 });
+  await page.mouse.up();
 }
 
 /** The parts of the editor in the order they are seen in, from the top or from the left. */
@@ -161,6 +176,94 @@ test('a small picture is only made larger on the screen if that is wanted', asyn
   expect(await width()).toBeGreaterThan(600);
   await open(page, { upscale: false }, [200, 100]);
   expect(await width()).toBeCloseTo(200, 0);
+});
+
+test('a drag can move the frame instead of the picture', async ({ page }) => {
+  const frame = page.locator('.iris-handles button[data-direction="tl"]');
+  const start = { version: 1, picture: { width: 1200, height: 800 } };
+  const middle = { ...start, crop: { x: 300, y: 200, width: 600, height: 400 } };
+
+  await open(page, { edits: middle });
+  const { x, y, width, height } = await boxOf(page.locator(STAGE));
+  const centre: [number, number] = [x + width / 2, y + height / 2];
+  const before = await boxOf(frame);
+  await drag(page, centre, [60, 40]);
+  await expect.poll(async () => (await edits(page)).crop?.x).toBeLessThan(300);
+  expect(await boxOf(frame)).toEqual(before);
+
+  await open(page, { edits: middle, crop: { drag: 'frame' } });
+  const free = await boxOf(frame);
+  await drag(page, centre, [60, 40]);
+  await expect.poll(async () => (await edits(page)).crop?.x).toBeGreaterThan(300);
+  await expect.poll(async () => (await boxOf(frame)).x - free.x).toBeCloseTo(60, 0);
+  expect((await boxOf(frame)).y - free.y).toBeCloseTo(40, 0);
+});
+
+test('Crop shows its size, has a button for its limits, and hides its corners', async ({
+  page,
+}) => {
+  await open(page, { crop: { size: true, boundary: true, corners: 'invisible' } });
+  const size = page.locator('.iris-crop-size');
+  await expect(size).toHaveText('1200 × 800');
+
+  const corner = page.locator('.iris-handles button[data-direction="tl"]');
+  const { x, y, width, height } = await boxOf(corner);
+  await drag(page, [x + width / 2, y + height / 2], [90, 60]);
+  await expect(size).not.toHaveText('1200 × 800');
+
+  await page.getByRole('button', { name: 'Crop shape' }).click();
+  await page.getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('switch', { name: 'Space around the picture' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Crop boundary' }).click();
+  await expect(page.getByRole('radio', { name: 'Edge of image' })).toBeChecked();
+  await page.getByRole('radio', { name: 'None' }).click();
+  await page.getByRole('button', { name: 'Crop boundary' }).click();
+  await expect(page.getByRole('radio', { name: 'None' })).toBeChecked();
+});
+
+test('the crop goes back to the middle by itself', async ({ page }) => {
+  const corner = page.locator('.iris-handles button[data-direction="tl"]');
+  const recenter = page.getByRole('button', { name: 'Centre the crop' });
+  for (const autoCenter of [false, true]) {
+    await open(page, { crop: { autoCenter } });
+    const { x, y, width, height } = await boxOf(corner);
+    await drag(page, [x + width / 2, y + height / 2], [200, 120]);
+    if (autoCenter) {
+      await expect.poll(async () => (await boxOf(corner)).x).toBeLessThan(x + 120);
+      await expect(recenter).toBeHidden();
+    } else {
+      await page.waitForTimeout(1200);
+      expect((await boxOf(corner)).x).toBeCloseTo(x + 200, 0);
+      await expect(recenter).toBeVisible();
+    }
+  }
+});
+
+test('it goes back after the picture is straightened too', async ({ page }) => {
+  const corner = (name: string): Promise<Box> =>
+    boxOf(page.locator(`.iris-handles button[data-direction="${name}"]`));
+  await open(page, { crop: { autoCenter: true } });
+  const stage = await boxOf(page.locator(STAGE));
+  const { x, y, width, height } = await corner('tl');
+  await drag(page, [x + width / 2, y + height / 2], [200, 120]);
+  // At once, before it has gone back from the first drag, and for longer than that takes.
+  const dial = await boxOf(page.locator('.iris-dial:visible'));
+  const [left, top] = [dial.x + dial.width / 2, dial.y + dial.height / 2];
+  await page.mouse.move(left, top);
+  await page.mouse.down();
+  await page.mouse.move(left - 40, top, { steps: 4 });
+  await page.waitForTimeout(700);
+  await page.mouse.move(left - 90, top, { steps: 4 });
+  await page.mouse.up();
+  const offCentre = async (): Promise<number> => {
+    const [start, end] = [await corner('tl'), await corner('br')];
+    return Math.abs((start.x + end.x + end.width) / 2 - stage.x - stage.width / 2);
+  };
+  await expect.poll(offCentre).toBeLessThan(1);
+  await page.waitForTimeout(600);
+  expect(await offCentre()).toBeLessThan(1);
 });
 
 test('animations can go against the setting of the system', async ({ page }) => {

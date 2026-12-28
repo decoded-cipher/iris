@@ -35,22 +35,16 @@ import { renderOverlayCanvas } from '../../canvas/render-overlay.js';
 import { buildStageElements } from '../../dom/build-stage.js';
 import type { NestedModalHandle } from '../../dom/nested-modal.js';
 import { onThemeChange } from '../../dom/on-theme-change.js';
-import { reducedMotion } from '../../dom/reveal.js';
 import type { Kit } from '../../kit.js';
+import { openBoundaryPopover } from './boundary-popover.js';
 import { buildCropDialPanel } from './dial-panel.js';
+import { createCropFocus } from './focus.js';
 import { bindCropInteractions } from './interaction.js';
 import { createCropMover } from './mover.js';
 import { openShapePopover } from './shape-popover.js';
 import { CROP_TEXT } from './text.js';
 import { buildCropToolbar } from './toolbar.js';
-import {
-  focusedViewport,
-  focusFor,
-  followCrop,
-  isSameView,
-  mixRects,
-  paintTransformed,
-} from './view.js';
+import { focusedViewport, followCrop, paintTransformed } from './view.js';
 
 export interface MountCropOptions {
   readonly kit: Kit;
@@ -74,7 +68,6 @@ export interface MountCropHandle {
   destroy(): void;
 }
 
-const MOVE_MS = 260;
 const JPEG_SPACE = '#ffffff';
 
 /** Mount the crop UI. Expects the store pre-initialised via `initialCropState`. */
@@ -85,10 +78,13 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   const rotate = options.geometry?.rotate ?? createStore<RotateState>(initialRotateState());
 
   const fill = options.geometry?.fill;
-  const maxFit = kit.choices.upscale ? Number.POSITIVE_INFINITY : 1;
+  const { choices } = kit;
+  const movesFrame = choices.crop.drag === 'frame';
+  const maxFit = choices.upscale ? Number.POSITIVE_INFINITY : 1;
 
   const stage = buildStageElements(kit);
   stage.handlesLayer.hidden = kit.hides('cropHandles');
+  stage.handlesLayer.dataset.corners = choices.crop.corners;
   const recenter = document.createElement('button');
   recenter.type = 'button';
   recenter.className = 'iris-recenter';
@@ -100,12 +96,17 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   stageHost.appendChild(stage.container);
   spreadCanvas(stage.imageCanvas, stageHost);
 
-  // The part of the image fitted to the stage. Dragging a handle leaves it, so the
-  // picture holds still; the recentre button moves it back onto the crop.
-  let focus: Rect = focusFor(store.get());
+  let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
+  // Dragging a handle leaves it, so the picture holds still; the recentre button moves it
+  // back onto the crop.
+  const focus = createCropFocus({
+    element: stage.container,
+    store,
+    choices: choices.crop,
+    getScale: () => viewport.scale,
+    paint,
+  });
   let dragging = false;
-  let moving = false;
-  let moveCount = 0;
   let destroyed = false;
 
   const read = (): CropGeometry => ({
@@ -114,7 +115,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     crop: store.get(),
   });
   function write(next: CropGeometry, nextFocus: Rect): void {
-    focus = nextFocus;
+    focus.set(nextFocus);
     flip.update(() => next.flip);
     rotate.update(() => next.rotate);
     store.update(() => next.crop);
@@ -125,101 +126,117 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     onRotateLeft: () => {
       const before = viewport.scale;
       const next = turnCropLeft(read());
-      write(next, focusFor(next.crop));
+      write(next, focus.placeFor(next.crop));
       paint();
       turnPicture(stageHost, controller, `rotate(90deg) scale(${before / viewport.scale || 1})`);
       commit();
     },
     onFlip: (axis) => {
       const next = mirrorCrop(read(), axis);
-      write(next, focusFor(next.crop));
+      write(next, focus.placeFor(next.crop));
       paint();
       turnPicture(stageHost, controller, axis === 'horizontal' ? 'scaleX(-1)' : 'scaleY(-1)');
       commit();
     },
-    onShape: () => toggleShapePopover(),
+    onShape: () => togglePopover('shape'),
+    onBoundary: () => togglePopover('boundary'),
   });
   (options.toolbarHost ?? utilHost).appendChild(toolbar.container);
 
   // Every dial step starts from where the drag began, so rounding never builds up.
   let dialBase: { geometry: CropGeometry; focus: Rect } | undefined;
   const dialStart = (): { geometry: CropGeometry; focus: Rect } => {
-    dialBase ??= { geometry: read(), focus };
+    if (!dialBase) {
+      focus.hold();
+      dialBase = { geometry: read(), focus: focus.now };
+    }
     return dialBase;
   };
   const panel = buildCropDialPanel({
     kit,
     angle: rotate.get().freeAngle,
     scale: cropScale(store.get()),
+    size: store.get().rect,
     onAngle: (degrees) => {
       const base = dialStart();
       const next = straightenCrop(base.geometry, source, degrees);
-      write(next, scaleRect(base.focus, base.geometry.crop.imageSize, next.crop.imageSize));
+      write(
+        next,
+        movesFrame
+          ? focus.placeFor(next.crop)
+          : scaleRect(base.focus, base.geometry.crop.imageSize, next.crop.imageSize),
+      );
     },
     onScale: (percent) => {
       const base = dialStart();
       const crop = setCropScale(base.geometry.crop, percent);
-      write({ ...base.geometry, crop }, focusFor(crop));
+      write({ ...base.geometry, crop }, focus.placeFor(crop));
     },
     onCommit: () => {
       dialBase = undefined;
+      focus.settle();
       commit();
     },
   });
   utilHost.appendChild(panel.container);
 
-  let shapePopover: NestedModalHandle | undefined;
-  function toggleShapePopover(): void {
-    if (shapePopover) {
-      shapePopover.close();
-      return;
-    }
-    shapePopover = openShapePopover({
-      kit,
-      host: utilHost.closest<HTMLElement>('.iris-editor') ?? utilHost,
-      anchor: toolbar.shapeButton,
-      store,
-      presets: options.presets,
-      presetFilter: options.presetFilter,
-      onPreset: (index) => {
-        const crop = applyPresetByIndex(store.get(), index);
-        write({ ...read(), crop }, focus);
-        moveFocus(focusFor(crop));
-        commit();
-      },
-      onRect: (rect) => {
-        store.set({ rect: clampRectInside(rect, cropBounds(store.get())) });
-        moveFocus(focusFor(store.get()));
-        commit();
-      },
-      onCrop: (crop) => {
-        // A JPEG saves empty space as white, so show it white from the start.
-        if (source.mimeType === 'image/jpeg') {
-          fill?.update((state) =>
-            crop.room || crop.round
-              ? { color: state.color ?? JPEG_SPACE }
-              : { color: state.color === JPEG_SPACE ? null : state.color },
-          );
-        }
-        write({ ...read(), crop }, focus);
-        moveFocus(focusFor(crop));
-        commit();
-      },
-      onClose: () => {
-        shapePopover = undefined;
-      },
-    });
+  /** A change made in a pop-up: the view slides to the new crop. */
+  function putCrop(crop: CropState): void {
+    write({ ...read(), crop }, focus.now);
+    focus.slideTo(focus.placeFor(crop));
+    commit();
   }
 
-  let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
+  function putLimits(crop: CropState): void {
+    // A JPEG saves empty space as white, so show it white from the start.
+    if (source.mimeType === 'image/jpeg') {
+      fill?.update((state) =>
+        crop.room || crop.round
+          ? { color: state.color ?? JPEG_SPACE }
+          : { color: state.color === JPEG_SPACE ? null : state.color },
+      );
+    }
+    putCrop(crop);
+  }
+
+  let popover: NestedModalHandle | undefined;
+  function togglePopover(kind: 'shape' | 'boundary'): void {
+    if (popover) {
+      popover.close();
+      return;
+    }
+    const shared = {
+      kit,
+      host: utilHost.closest<HTMLElement>('.iris-editor') ?? utilHost,
+      store,
+      onCrop: putLimits,
+      onClose: () => {
+        popover = undefined;
+      },
+    };
+    popover =
+      kind === 'boundary'
+        ? openBoundaryPopover({ ...shared, anchor: toolbar.boundaryButton })
+        : openShapePopover({
+            ...shared,
+            anchor: toolbar.shapeButton,
+            presets: options.presets,
+            presetFilter: options.presetFilter,
+            onPreset: (index) => putCrop(applyPresetByIndex(store.get(), index)),
+            onRect(rect) {
+              const crop = store.get();
+              putCrop({ ...crop, rect: clampRectInside(rect, cropBounds(crop)) });
+            },
+          });
+  }
 
   function paint(): void {
     const { width, height } = stage.container.getBoundingClientRect();
-    if (width <= 0 || height <= 0) return;
+    if (destroyed || width <= 0 || height <= 0) return;
     const size = { width, height };
     const crop = store.get();
     const { rect, imageSize, round } = crop;
-    viewport = focusedViewport(size, focus, imageSize, maxFit);
+    viewport = focusedViewport(size, focus.now, imageSize, maxFit);
     paintTransformed(
       stage.imageCanvas,
       size,
@@ -240,8 +257,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       cornerAnchors: stage.cornerAnchors,
       edgeHandles: stage.handles,
     });
-    recenter.hidden =
-      dragging || moving || isSameView(focus, focusFor(store.get()), viewport.scale);
+    recenter.hidden = dragging || !focus.isAway;
     recenter.style.left = `${viewport.displayRect.x + (rect.x + rect.width / 2) * viewport.scale}px`;
     recenter.style.top = `${viewport.displayRect.y + (rect.y + rect.height / 2) * viewport.scale}px`;
   }
@@ -252,54 +268,33 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     paintScheduled = true;
     requestAnimationFrame(() => {
       paintScheduled = false;
-      if (!destroyed) paint();
+      paint();
     });
   }
 
-  /** Slide the view until `to` fills the stage. */
-  function moveFocus(to: Rect): void {
-    const from = focus;
-    if (reducedMotion(stage.container)) {
-      focus = to;
-      schedulePaint();
-      return;
-    }
-    const move = ++moveCount;
-    const startedAt = performance.now();
-    let last = from;
-    moving = true;
-    const step = (now: number): void => {
-      if (move !== moveCount) return;
-      // Any other change to the view wins over the animation.
-      if (destroyed || focus !== last) {
-        moving = false;
-        return;
-      }
-      const t = Math.min(1, Math.max(0, (now - startedAt) / MOVE_MS));
-      last = t === 1 ? to : mixRects(from, to, 1 - (1 - t) ** 3);
-      focus = last;
-      moving = t < 1;
-      paint();
-      if (moving) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-  recenter.addEventListener('click', () => moveFocus(focusFor(store.get())));
+  recenter.addEventListener('click', () => focus.slideTo(focus.placeFor(store.get())));
 
   const mover = createCropMover({
     store,
+    movesFrame,
     getViewport() {
       const { width, height } = stage.container.getBoundingClientRect();
       if (dragging || width <= 0 || height <= 0) return undefined;
-      return focusedViewport({ width, height }, focus, store.get().imageSize, maxFit);
+      return focusedViewport({ width, height }, focus.now, store.get().imageSize, maxFit);
     },
     change(crop) {
       const { rect } = store.get();
       const keepsShape =
         Math.abs((crop.rect.width * rect.height) / (crop.rect.height * rect.width) - 1) < 1e-6;
-      const view = moving ? focusFor(store.get()) : focus;
-      write({ ...read(), crop }, keepsShape ? followCrop(view, rect, crop.rect) : focus);
-      if (!keepsShape) moveFocus(focusFor(crop));
+      const { now, isSliding } = focus;
+      if (movesFrame) write({ ...read(), crop }, focus.placeFor(crop));
+      else if (keepsShape) {
+        const view = isSliding ? focus.placeFor(store.get()) : now;
+        write({ ...read(), crop }, followCrop(view, rect, crop.rect));
+      } else {
+        write({ ...read(), crop }, now);
+        focus.slideTo(focus.placeFor(crop));
+      }
     },
     // A drag that has begun since then records it all when it ends.
     commit: () => {
@@ -317,7 +312,11 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   const unsubscribeFill = fill?.subscribe(schedulePaint);
   const stopStickerWatch = later ? onStickerImageReady(schedulePaint) : undefined;
   const syncPanel = (): void =>
-    panel.sync({ angle: rotate.get().freeAngle, scale: cropScale(store.get()) });
+    panel.sync({
+      angle: rotate.get().freeAngle,
+      scale: cropScale(store.get()),
+      size: store.get().rect,
+    });
   const unsubscribeRotate = rotate.subscribe(() => {
     syncPanel();
     schedulePaint();
@@ -337,13 +336,17 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     store,
     {
       getViewport: () => viewport,
+      movesFrame,
       onDragChange: (active) => {
         dragging = active;
+        if (active) focus.hold();
+        else focus.settle();
         schedulePaint();
       },
       // Dragging the picture slides it under a still frame, so the view follows the crop.
       onTranslate: (dx, dy) => {
-        focus = { ...focus, x: focus.x + dx, y: focus.y + dy };
+        const { x, y, width, height } = focus.now;
+        if (!movesFrame) focus.set({ x: x + dx, y: y + dy, width, height });
       },
       onCommit: commit,
     },
@@ -352,7 +355,8 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   return {
     destroy() {
       destroyed = true;
-      shapePopover?.close();
+      focus.hold();
+      popover?.close();
       interactions.destroy();
       mover.destroy();
       if (controller) controller.mover = null;

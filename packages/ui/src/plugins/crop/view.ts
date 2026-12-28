@@ -44,13 +44,29 @@ const ROOM_SHARE = 0.18;
 
 /** The part of the image to fit to the stage for a crop. */
 export function focusFor({ rect, room }: CropState): Rect {
-  if (!room) return rect;
-  const margin = Math.max(rect.width, rect.height) * ROOM_SHARE;
+  return room ? withMargin(rect) : rect;
+}
+
+/** All of the image and of the crop. */
+export function wholeView({ rect, room, imageSize }: CropState): Rect {
+  const x = Math.min(0, rect.x);
+  const y = Math.min(0, rect.y);
+  const whole = {
+    x,
+    y,
+    width: Math.max(imageSize.width, rect.x + rect.width) - x,
+    height: Math.max(imageSize.height, rect.y + rect.height) - y,
+  };
+  return room ? withMargin(whole) : whole;
+}
+
+function withMargin({ x, y, width, height }: Rect): Rect {
+  const margin = Math.max(width, height) * ROOM_SHARE;
   return {
-    x: rect.x - margin,
-    y: rect.y - margin,
-    width: rect.width + 2 * margin,
-    height: rect.height + 2 * margin,
+    x: x - margin,
+    y: y - margin,
+    width: width + 2 * margin,
+    height: height + 2 * margin,
   };
 }
 
