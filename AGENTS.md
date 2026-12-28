@@ -104,8 +104,9 @@ in (`pictures.ts` caches those), and paints the later ones on top live
 (`later-edits.ts`). Save bakes the whole order once at full size.
 
 When the picture is turned, flipped, straightened or cropped, `placement/` moves
-drawings and redactions with it. Undo restores every tool's state, and opens the
-tool the step was made in. Looking around in a tool must record nothing.
+drawings and redactions with it, as if they were painted on it. Undo restores every
+tool's state, and opens the tool the step was made in. Looking around in a tool must
+record nothing.
 
 ### Code that loads when it is needed
 

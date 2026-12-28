@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { ArrowShape, RectShape } from '../plugins/annotate/state.js';
+import type { Point } from '../geometry/rect.js';
+import { boundingBoxOf } from '../plugins/annotate/geometry.js';
+import { centerOf, rotateAbout, rotationOf } from '../plugins/annotate/rotate.js';
+import {
+  type ArrowShape,
+  defaultStylePalette,
+  type RectShape,
+  type Shape,
+  type StickerShape,
+  type TextShape,
+  textLookOf,
+} from '../plugins/annotate/state.js';
 import { initialFlipState } from '../plugins/flip/state.js';
 import type { RedactRegion } from '../plugins/redact/state.js';
 import { followPlacement } from './follow.js';
@@ -8,6 +19,7 @@ import {
   moveShape,
   type Placement,
   type PlacementInput,
+  placementMatrix,
   placementOf,
 } from './placement.js';
 
@@ -48,7 +60,78 @@ const region: RedactRegion = {
   color: '#000000',
 };
 
+const text: TextShape = {
+  id: 't',
+  kind: 'text',
+  x: 60,
+  y: 30,
+  text: 'Hello',
+  rotation: 20,
+  ...textLookOf(defaultStylePalette(1, 20)),
+};
+const sticker: StickerShape = {
+  id: 's',
+  kind: 'sticker',
+  x: 200,
+  y: 80,
+  width: 60,
+  height: 40,
+  src: 'data:,',
+  label: 'Star',
+  rotation: 300,
+  flipX: true,
+};
+
+/** Where a point of an upright shape is painted. */
+function painted(shape: Shape, point: Point): Point {
+  const middle = centerOf(boundingBoxOf(shape));
+  const flipped = 'flipX' in shape && shape.flipX;
+  const seen = flipped ? { x: 2 * middle.x - point.x, y: point.y } : point;
+  return rotateAbout(seen, middle, rotationOf(shape));
+}
+
 describe('moveShape', () => {
+  const ways: Array<Partial<PlacementInput>> = [
+    { rotate: { quarterTurns: 1, freeAngle: 0 } },
+    { rotate: { quarterTurns: 3, freeAngle: 12.5 } },
+    { flip: { horizontal: true, vertical: false } },
+    { flip: { horizontal: false, vertical: true } },
+    { flip: { horizontal: true, vertical: true } },
+    { flip: { horizontal: false, vertical: true }, rotate: { quarterTurns: 2, freeAngle: -30 } },
+  ];
+
+  it.each(ways)('paints text and stickers on the same content in %j', (way) => {
+    const to = place(way);
+    const m = placementMatrix(to);
+    for (const shape of [text, sticker]) {
+      const moved = moveShape(shape, place(), to);
+      const [from, now] = [boundingBoxOf(shape), boundingBoxOf(moved)];
+      for (const [across, down] of [
+        [0, 0],
+        [1, 0],
+        [0.3, 1],
+      ] as const) {
+        const before = painted(shape, {
+          x: from.x + from.width * across,
+          y: from.y + from.height * down,
+        });
+        const after = painted(moved, {
+          x: now.x + now.width * across,
+          y: now.y + now.height * down,
+        });
+        expect(after.x).toBeCloseTo(m.a * before.x + m.c * before.y + m.e);
+        expect(after.y).toBeCloseTo(m.b * before.x + m.d * before.y + m.f);
+      }
+    }
+  });
+
+  it('turns a box as much as the picture is straightened', () => {
+    const tilted = place({ rotate: { quarterTurns: 0, freeAngle: 10 } });
+    const moved = moveShape(rect, place(), tilted);
+    expect(moved).toMatchObject({ width: 40, height: 20 });
+    expect(rotationOf(moved)).toBeCloseTo(10);
+  });
+
   it('follows a crop', () => {
     const cropped = place({ crop: { x: 50, y: 20, width: 200, height: 100 } });
     expect(moveShape(rect, place(), cropped)).toMatchObject({ x: 50, y: 30 });

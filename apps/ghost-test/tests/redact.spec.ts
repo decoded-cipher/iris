@@ -7,6 +7,11 @@ test.use({
   contextOptions: { reducedMotion: 'reduce' },
 });
 
+interface Editor {
+  export(options: object): Promise<File>;
+  on(event: string, listener: () => void): void;
+}
+
 const TEXT = 'Card 4929 1234 5678 9001';
 
 async function redactAndSave(
@@ -117,3 +122,63 @@ for (const mode of ['pixelate', 'blur', 'solid']) {
     expect(await textContrast(page)).toBeLessThan(15);
   });
 }
+
+test('an area stays over what it hides when the picture is turned', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => 'openEditor' in window);
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [900, 600];
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    ctx.fillStyle = '#0f0';
+    ctx.fillRect(0, 0, 900, 600);
+    ctx.fillStyle = '#f00';
+    ctx.fillRect(500, 200, 180, 40);
+    const w = window as unknown as { openEditor(options: object): Editor; editor: Editor };
+    w.editor = w.openEditor({
+      src: canvas.toDataURL('image/png'),
+      edits: {
+        version: 1,
+        picture: { width: 900, height: 600 },
+        redact: [{ x: 498, y: 198, width: 184, height: 44, mode: 'solid', color: '#0000ff' }],
+      },
+    });
+    await new Promise<void>((resolve) => w.editor.on('load', resolve));
+  });
+  /** Pixels that show any of the red, and pixels of the area on top of it. */
+  const count = () =>
+    page.evaluate(async () => {
+      const { editor } = window as unknown as { editor: Editor };
+      const bitmap = await createImageBitmap(await editor.export({ format: 'image/png' }));
+      const canvas = document.createElement('canvas');
+      [canvas.width, canvas.height] = [bitmap.width, bitmap.height];
+      const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+      ctx.drawImage(bitmap, 0, 0);
+      const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+      const pixels = { red: 0, area: 0 };
+      for (let i = 0; i < data.length; i += 4) {
+        if ((data[i] ?? 0) > 30) pixels.red++;
+        if ((data[i + 2] ?? 0) > 128) pixels.area++;
+      }
+      return pixels;
+    });
+  const turnLeft = page.getByRole('button', { name: 'Rotate left' });
+  const mirror = page.getByRole('button', { name: 'Flip horizontal' });
+  const tilt = page.getByRole('slider', { name: 'Rotation' });
+  const steps = [
+    () => turnLeft.click(),
+    () => mirror.click(),
+    async () => {
+      for (let i = 0; i < 3; i++) await tilt.press('PageUp');
+    },
+    () => turnLeft.click(),
+    () => mirror.click(),
+  ];
+  for (const step of steps) {
+    await step();
+    const { red, area } = await count();
+    expect(red).toBe(0);
+    expect(area).toBeGreaterThan(8000);
+  }
+  expect(Math.abs(Number(await tilt.inputValue()))).toBeGreaterThan(1);
+});

@@ -112,10 +112,7 @@ const apply = (m: Matrix, { x, y }: Point): Point => ({
   y: m.b * x + m.d * y + m.f,
 });
 
-/**
- * Move a drawing with the picture. Lines and strokes follow it exactly. Boxes,
- * text, emoji and stickers keep their centre on the same spot and stay level.
- */
+/** Move a drawing with the picture: it turns and mirrors along, as if painted on it. */
 export function moveShape(shape: Shape, from: Placement, to: Placement): Shape {
   if (samePlacement(from, to)) return shape;
   const box = boundingBoxOf(shape);
@@ -127,40 +124,25 @@ export function moveShape(shape: Shape, from: Placement, to: Placement): Shape {
     return translateShape(shape, x - centre.x, y - centre.y);
   }
   const m = matrixBetween(from, to);
-  const at = apply(m, centre);
-  const mirrored = m.a * m.d - m.b * m.c < 0;
   switch (shape.kind) {
     case 'rect':
-    case 'ellipse': {
-      const sideways = Math.abs(m.b) > Math.abs(m.a);
-      const width = sideways ? shape.height : shape.width;
-      const height = sideways ? shape.width : shape.height;
-      return {
-        ...shape,
-        x: at.x - width / 2,
-        y: at.y - height / 2,
-        width,
-        height,
-        ...(shape.rotation && mirrored ? { rotation: normalizeAngle(-shape.rotation) } : {}),
-      };
-    }
+    case 'ellipse':
+      return moveBox(shape, m);
+    case 'text':
     case 'emoji':
-    case 'sticker':
+    case 'sticker': {
+      const at = apply(m, centre);
+      const { rotation = 0 } = shape;
+      // A mirror is a left-to-right one and then a turn, whichever way it went.
+      const mirrored = m.a * m.d - m.b * m.c < 0;
+      const side = mirrored ? -1 : 1;
+      const turned = (Math.atan2(m.b * side, m.a * side) * 180) / Math.PI;
       return {
         ...shape,
         x: at.x - box.width / 2,
         y: at.y - box.height / 2,
-        rotation: mirrored ? normalizeAngle(-shape.rotation) : shape.rotation,
-      };
-    case 'text': {
-      const { textAlign } = shape;
-      const swapped = textAlign === 'left' ? 'right' : textAlign === 'right' ? 'left' : textAlign;
-      return {
-        ...shape,
-        x: at.x - box.width / 2,
-        y: at.y - box.height / 2,
-        textAlign: mirrored && m.a < 0 ? swapped : textAlign,
-        ...(shape.rotation && mirrored ? { rotation: normalizeAngle(-shape.rotation) } : {}),
+        rotation: normalizeAngle(turned + (mirrored ? -rotation : rotation)),
+        ...(mirrored ? { flipX: !shape.flipX } : {}),
       };
     }
     case 'arrow': {
@@ -184,11 +166,15 @@ export function isOnFrame({ x, y }: Point, { inset, crop }: Placement): boolean 
 /** Move a redaction with the picture, turning it too, so it keeps covering the same content. */
 export function moveRegion(region: RedactRegion, from: Placement, to: Placement): RedactRegion {
   if (samePlacement(from, to)) return region;
-  const m = matrixBetween(from, to);
-  const at = apply(m, centerOf(region));
-  const { rotation = 0, ...rest } = region;
+  return moveBox(region, matrixBetween(from, to));
+}
+
+/** Move a box that looks the same in a mirror and upside down. */
+function moveBox<T extends Rect & { readonly rotation?: number }>(box: T, m: Matrix): T {
+  const at = apply(m, centerOf(box));
+  const { rotation = 0, ...rest } = box;
   const mirrored = m.a * m.d - m.b * m.c < 0;
-  // A box looks the same upside down, so in a mirror only its tilt changes sides.
+  // Upside down is the same, so a mirror only moves its tilt to the other side.
   const side = mirrored && m.a < 0 ? -1 : 1;
   const turned = (Math.atan2(m.b * side, m.a * side) * 180) / Math.PI;
   const angle = normalizeAngle(turned + (mirrored ? -rotation : rotation));
@@ -196,10 +182,10 @@ export function moveRegion(region: RedactRegion, from: Placement, to: Placement)
   // Exact numbers for quarter turns, and no rotation at all for an upright box.
   const upright = Math.abs(angle - quarter * 90) < 1e-6;
   const sideways = upright && quarter % 2 === 1;
-  const width = sideways ? region.height : region.width;
-  const height = sideways ? region.width : region.height;
+  const width = sideways ? box.height : box.width;
+  const height = sideways ? box.width : box.height;
   return {
-    ...rest,
+    ...(rest as T),
     x: at.x - width / 2,
     y: at.y - height / 2,
     width,
