@@ -48,9 +48,9 @@ let utilHost: HTMLElement;
 let commit: ReturnType<typeof vi.fn<() => void>>;
 
 beforeEach(() => {
-  // A stage of image size plus the padding (12px) gives a 1:1 viewport.
+  // A stage of image size plus the padding (16px and 12px) gives a 1:1 viewport.
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(0, 0, 424, 324),
+    new DOMRect(0, 0, 432, 324),
   );
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   stageHost = document.createElement('div');
@@ -83,7 +83,7 @@ function use(tool: AnnotateTool): void {
 function press(from: [number, number], to: [number, number] = from): void {
   const hit = stageHost.querySelector<HTMLElement>('.iris-annotate-hit');
   const fire = (type: string, [x, y]: [number, number]): void => {
-    const event = new MouseEvent(type, { bubbles: true, clientX: x + 12, clientY: y + 12 });
+    const event = new MouseEvent(type, { bubbles: true, clientX: x + 16, clientY: y + 12 });
     Object.defineProperty(event, 'pointerId', { value: 1 });
     hit?.dispatchEvent(event);
   };

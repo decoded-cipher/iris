@@ -113,23 +113,39 @@
   }
 }
 
-/* Narrow: the rail becomes a strip along the bottom, also when it is short. */
-@container iris ((max-width: 768px) and (min-height: 501px)) or (max-width: 500px) {
+/* Upright or narrow: the tools are a row along the bottom. */
+@container iris (max-width: 500px) or (
+  (min-height: 501px) and ((max-width: 599px) or (orientation: portrait))
+) {
   .iris-root {
     grid-template: "bar" auto "main" minmax(0, 1fr) "rail" auto / minmax(0, 1fr);
   }
 
   .iris-top-bar {
-    padding: 10px 10px 4px;
-    gap: 8px;
+    padding: calc(11px + var(--iris-safe-top)) 10px 4px;
   }
 
+  .iris-nav-tools {
+    padding: 0 0 calc(12px + var(--iris-safe-bottom));
+  }
+
+  .iris-util-nav {
+    flex-direction: row;
+    justify-content: safe center;
+    padding: 0 16px;
+    overflow: auto hidden;
+    --iris-fade-to: right;
+  }
+}
+
+/* Narrow: icons alone, and a tick for Done. */
+@container iris (max-width: 500px) or ((max-width: 599px) and (min-height: 501px)) {
   .iris-bar-end {
     gap: 4px;
   }
 
   .iris-export-label,
-  .iris-action span {
+  .iris-sticker-upload span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -137,7 +153,9 @@
     clip-path: inset(50%);
   }
 
-  .iris-button-export {
+  .iris-button-export,
+  .iris-sticker-upload {
+    justify-content: center;
     width: 28px;
     padding: 0;
   }
@@ -147,23 +165,29 @@
   }
 
   .iris-button-export::before,
-  .iris-action::before {
+  .iris-sticker-upload::before {
     inset: -8px;
   }
 
   .iris-util-toolbar {
-    padding: 8px 8px 0;
+    padding: 11px 8px 0;
   }
 
-  .iris-action {
-    justify-content: center;
-    width: 28px;
-    padding: 0;
+  .iris-crop-toolbar {
+    gap: 8px;
   }
 
   .iris-util-main {
     min-height: 100px;
     padding: 0 0 12px;
+  }
+
+  .iris-root:is([data-tab="crop"], [data-tab="finetune"]) .iris-util-main {
+    padding-bottom: 9px;
+  }
+
+  :is(.iris-crop-panel, .iris-finetune-panel) {
+    gap: 14px;
   }
 
   .iris-panel-controls,
@@ -189,22 +213,14 @@
   }
 
   .iris-util-nav {
-    flex-direction: row;
     gap: 5px;
     padding: 0 12px;
-    overflow: auto hidden;
-    -webkit-mask-image: linear-gradient(
-      to right,
-      transparent,
-      #000 12px calc(100% - 12px),
-      transparent
-    );
-    mask-image: linear-gradient(to right, transparent, #000 12px calc(100% - 12px), transparent);
   }
 
   .iris-util-nav-button {
     width: 40px;
     height: 40px;
+    padding: 0;
     border-radius: 50%;
   }
 
@@ -216,16 +232,158 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
+
+  /* Smaller tiles and words, in line with the sides of the picture. */
+  .iris-util-nav-button > svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.4;
+  }
+
+  .iris-choice,
+  .iris-annotate-tool,
+  .iris-segments > .iris-sticker-set {
+    font-size: 11px;
+  }
+
+  .iris-dial {
+    width: min(380px, 100% - 28px);
+  }
+
+  .iris-finetune-choices,
+  .iris-annotate-toolbar,
+  .iris-filter-strip,
+  .iris-frame-strip,
+  .iris-fill-strip,
+  .iris-sticker-strip {
+    padding-inline: 14px;
+  }
+
+  .iris-root[data-tab="filter"] .iris-util-main {
+    min-height: 0;
+    padding-top: 2px;
+  }
+
+  .iris-filter-thumb,
+  .iris-filter-thumb-image {
+    width: 46px;
+  }
+
+  .iris-filter-thumb-image {
+    height: 56px;
+  }
+
+  .iris-filter-thumb-label {
+    font-size: 9px;
+    line-height: 11px;
+  }
+
+  .iris-root[data-tab="fill"] .iris-util-main {
+    padding-bottom: 8px;
+  }
+
+  .iris-fill-strip,
+  .iris-fill-choices {
+    gap: 6px;
+  }
+
+  .iris-fill-swatch {
+    width: 36px;
+    height: 48px;
+  }
+
+  .iris-frame-strip {
+    gap: 8px;
+  }
+
+  .iris-frame-thumb,
+  .iris-frame-thumb svg {
+    width: 42px;
+    height: 54px;
+  }
+
+  .iris-frame-thumb span {
+    font-size: 7px;
+  }
+
+  .iris-root[data-tab="resize"] .iris-util-main {
+    padding-block: 19px 16px;
+  }
+}
+
+/* Crop's buttons keep their names while all of them fit: four, or three without Flip vertical. */
+@container iris (max-width: 519px) {
+  .iris-crop-toolbar:has(> :nth-child(4)) {
+    gap: 16px;
+  }
+
+  .iris-crop-toolbar:has(> :nth-child(4)) > .iris-action {
+    justify-content: center;
+    width: 28px;
+    padding: 0;
+  }
+
+  .iris-crop-toolbar:has(> :nth-child(4)) > .iris-action::before {
+    inset: -8px;
+  }
+
+  .iris-crop-toolbar:has(> :nth-child(4)) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container iris (max-width: 379px) {
+  .iris-crop-toolbar {
+    gap: 16px;
+  }
+
+  .iris-crop-toolbar > .iris-action {
+    justify-content: center;
+    width: 28px;
+    padding: 0;
+  }
+
+  .iris-crop-toolbar > .iris-action::before {
+    inset: -8px;
+  }
+
+  .iris-crop-toolbar span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The smallest: every button of the bar still fits. */
+@container iris (max-width: 340px) {
+  .iris-top-bar,
+  .iris-bar-center {
+    gap: 6px;
+  }
+
+  .iris-bar-button {
+    min-width: 32px;
+  }
+
+  .iris-zoom-readout {
+    min-width: 42px;
+  }
 }
 
 /* Phones on their side: give the height back to the image. */
 @container iris (min-width: 501px) and (max-height: 500px) {
   .iris-top-bar {
-    padding: 6px 12px 2px;
+    padding: calc(6px + var(--iris-safe-top)) 12px 2px;
   }
 
   .iris-nav-tools {
-    padding: 2px 0 4px 12px;
+    padding: 10px 0 10px 12px;
   }
 
   .iris-util-nav {

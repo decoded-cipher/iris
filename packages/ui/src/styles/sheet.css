@@ -1,6 +1,6 @@
 /* On phones, Settings slides up from the bottom instead of floating. */
 
-@container iris ((max-width: 768px) and (min-height: 501px)) or (max-width: 500px) {
+@container iris (max-width: 500px) or ((max-width: 599px) and (min-height: 501px)) {
   .iris-settings-popover {
     background: rgba(0, 0, 0, 0.6);
     animation: iris-fade-in 0.2s ease-out;

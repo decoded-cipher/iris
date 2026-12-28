@@ -5,8 +5,8 @@ export interface StageDimensions {
   readonly width: number;
   /** Stage height in CSS pixels. */
   readonly height: number;
-  /** Padding on each side around the image, in CSS pixels. */
-  readonly padding: number;
+  /** Space kept free around the image, in CSS pixels: on every side, or beside it and above. */
+  readonly padding: number | { readonly x: number; readonly y: number };
 }
 
 /**
@@ -49,12 +49,14 @@ export function computeViewport(
   image: Size,
   transform: ViewportTransform = IDENTITY_VIEWPORT_TRANSFORM,
 ): Viewport {
-  const innerWidth = Math.max(0, stage.width - stage.padding * 2);
-  const innerHeight = Math.max(0, stage.height - stage.padding * 2);
+  const { padding } = stage;
+  const { x: left, y: top } = typeof padding === 'number' ? { x: padding, y: padding } : padding;
+  const innerWidth = Math.max(0, stage.width - left * 2);
+  const innerHeight = Math.max(0, stage.height - top * 2);
 
   if (image.width <= 0 || image.height <= 0 || innerWidth <= 0 || innerHeight <= 0) {
     return {
-      displayRect: { x: stage.padding, y: stage.padding, width: 0, height: 0 },
+      displayRect: { x: left, y: top, width: 0, height: 0 },
       scale: 0,
     };
   }
@@ -67,14 +69,14 @@ export function computeViewport(
   const height = image.height * scale;
 
   // Centered baseline inside the inner stage area, then add the pan.
-  const baselineX = stage.padding + (innerWidth - width) / 2;
-  const baselineY = stage.padding + (innerHeight - height) / 2;
+  const baselineX = left + (innerWidth - width) / 2;
+  const baselineY = top + (innerHeight - height) / 2;
 
   const x = baselineX + transform.panX;
   const y = baselineY + transform.panY;
 
-  const clampedX = clampAxis(x, baselineX, width, innerWidth, stage.padding);
-  const clampedY = clampAxis(y, baselineY, height, innerHeight, stage.padding);
+  const clampedX = clampAxis(x, baselineX, width, innerWidth, left);
+  const clampedY = clampAxis(y, baselineY, height, innerHeight, top);
 
   return {
     displayRect: { x: clampedX, y: clampedY, width, height },

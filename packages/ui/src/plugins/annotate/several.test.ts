@@ -63,9 +63,9 @@ const commit = vi.fn<(merge?: string) => void>();
 const announce = vi.fn<(message: string) => void>();
 
 beforeEach(() => {
-  // A stage of image size plus the padding (12px) gives a 1:1 viewport.
+  // A stage of image size plus the padding (16px and 12px) gives a 1:1 viewport.
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(0, 0, 424, 324),
+    new DOMRect(0, 0, 432, 324),
   );
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   commit.mockClear();
@@ -108,7 +108,7 @@ function drag(
   { shiftKey = false, on = '.iris-annotate-hit', type = 'pointerup' } = {},
 ): void {
   const fire = (name: string, [x, y]: [number, number]): void => {
-    const at = { clientX: x + 12, clientY: y + 12, shiftKey, bubbles: true };
+    const at = { clientX: x + 16, clientY: y + 12, shiftKey, bubbles: true };
     const event = new MouseEvent(name, at);
     Object.defineProperty(event, 'pointerId', { value: 1 });
     handleOf(on)?.dispatchEvent(event);

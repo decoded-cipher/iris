@@ -21,7 +21,7 @@ export function buildHistoryControls(
   revertButton.classList.add('iris-history-revert');
 
   const container = document.createElement('div');
-  container.className = 'iris-history-controls';
+  container.className = 'iris-bar-group iris-history-controls';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', text.history);
   const undoButton = barButton(text.undo, kit.icon('undo'), handlers.onUndo);
@@ -64,7 +64,7 @@ export function buildZoomControls(
   }
 
   const container = document.createElement('div');
-  container.className = 'iris-zoom-controls';
+  container.className = 'iris-bar-group iris-zoom-controls';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', text.zoom);
   const zoomOut = barButton(text.zoomOut, kit.icon('minus'), () => zoomBy(1 / ZOOM_STEP));

@@ -343,3 +343,31 @@ test('has no accessibility problems', async ({ page }) => {
     .analyze();
   expect(violations.map(({ id, nodes }) => [id, nodes.length])).toEqual([]);
 });
+
+test('the tools stand where the shape of the box leaves room for them', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => 'openEditor' in window);
+  await page.evaluate(() => {
+    document.body.innerHTML = '<div id="box" style="height: 672px"></div>';
+    const container = document.getElementById('box');
+    (window as unknown as FixtureWindow).openEditor({ container });
+  });
+  const box = page.locator('#box');
+  await expect(tab(box, 'crop')).toBeEnabled();
+  const look = (width: number) =>
+    box.evaluate((element, w) => {
+      element.style.width = `${w}px`;
+      const at = (selector: string) => element.querySelector(selector)?.getBoundingClientRect();
+      const [tools, stage] = [at('.iris-nav-tools'), at('.iris-stage')];
+      const name = at('[data-utility-id="crop"] span');
+      if (!tools || !stage || !name) throw new Error('no editor');
+      return {
+        place: tools.right <= stage.left ? 'side' : tools.top >= stage.bottom ? 'below' : 'over',
+        hasNames: name.width > 10,
+        hasTick: (at('.iris-button-export svg')?.width ?? 0) > 0,
+      };
+    }, width);
+  expect(await look(590)).toEqual({ place: 'below', hasNames: false, hasTick: true });
+  expect(await look(660)).toEqual({ place: 'below', hasNames: true, hasTick: false });
+  expect(await look(690)).toEqual({ place: 'side', hasNames: true, hasTick: false });
+});

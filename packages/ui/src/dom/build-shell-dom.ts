@@ -124,7 +124,11 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   exportButton.innerHTML = kit.icon('check');
   exportButton.appendChild(exportLabel);
 
-  if (!options.isEmbedded) barStart.appendChild(closeButton);
+  if (!options.isEmbedded) {
+    // Shared with Revert.
+    barStart.classList.add('iris-bar-group');
+    barStart.appendChild(closeButton);
+  }
   barEnd.append(settingsButton, exportButton);
   topBar.append(barStart, barCenter, barEnd);
 

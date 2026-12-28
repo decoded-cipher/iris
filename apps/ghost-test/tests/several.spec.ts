@@ -83,8 +83,8 @@ const state = (page: Page) =>
 async function at(page: Page, x: number, y: number): Promise<[number, number]> {
   const box = await page.locator('.iris-annotate-stage').boundingBox();
   if (!box) throw new Error('no stage');
-  const margin = 12; // `stagePadding` in packages/ui
-  const scale = Math.min((box.width - margin * 2) / 900, (box.height - margin * 2) / 600);
+  const margin = { x: Math.min(16, box.width * 0.0445), y: 12 }; // `stagePadding` in packages/ui
+  const scale = Math.min((box.width - margin.x * 2) / 900, (box.height - margin.y * 2) / 600);
   return [box.x + box.width / 2 + (x - 450) * scale, box.y + box.height / 2 + (y - 300) * scale];
 }
 

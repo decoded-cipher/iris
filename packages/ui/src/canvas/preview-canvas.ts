@@ -10,8 +10,8 @@ import {
 } from 'iris-editor-core';
 
 /** Space around the picture; room for the crop's corner dots. */
-export function stagePadding(_stage: Size): number {
-  return 12;
+export function stagePadding({ width }: Size): { readonly x: number; readonly y: number } {
+  return { x: Math.min(16, width * 0.0445), y: 12 };
 }
 
 /**

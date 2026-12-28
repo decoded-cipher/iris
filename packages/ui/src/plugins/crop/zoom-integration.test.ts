@@ -7,6 +7,7 @@ import {
   ViewportController,
 } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stagePadding } from '../../canvas/preview-canvas.js';
 import { createKit } from '../../kit.js';
 import { mountCropUtility } from './mount.js';
 
@@ -33,7 +34,6 @@ const SOURCE = {
 } as const;
 
 const STAGE_BOUNDS = { width: 1280, height: 800 };
-const STAGE_PADDING = 12;
 
 function withStubbedBoundingRect<T>(width: number, height: number, body: () => T): T {
   // jsdom returns 0x0 from getBoundingClientRect by default — patch it for this scope.
@@ -127,7 +127,10 @@ describe('crop and zoom', () => {
         const controller = new ViewportController({ zoom, panX: 30, panY: 0 });
         const { store, handle } = openCrop(controller);
         const before = store.get().rect;
-        const fitted = computeViewport({ ...STAGE_BOUNDS, padding: STAGE_PADDING }, before);
+        const fitted = computeViewport(
+          { ...STAGE_BOUNDS, padding: stagePadding(STAGE_BOUNDS) },
+          before,
+        );
         expect(controller.shown).toMatchObject({
           x: expect.closeTo(fitted.displayRect.x),
           width: expect.closeTo(fitted.displayRect.width),

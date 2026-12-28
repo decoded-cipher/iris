@@ -39,10 +39,10 @@ async function goTo(page: Page, tool: string): Promise<void> {
 async function at(page: Page, [x, y]: Point, image = IMAGE): Promise<[number, number]> {
   const box = await page.locator('.iris-stage').boundingBox();
   if (!box) throw new Error('no stage');
-  const margin = 12; // `stagePadding` in packages/ui
+  const margin = { x: Math.min(16, box.width * 0.0445), y: 12 }; // `stagePadding` in packages/ui
   const scale = Math.min(
-    (box.width - margin * 2) / image.width,
-    (box.height - margin * 2) / image.height,
+    (box.width - margin.x * 2) / image.width,
+    (box.height - margin.y * 2) / image.height,
   );
   return [
     box.x + box.width / 2 + (x - image.width / 2) * scale,
