@@ -15,16 +15,20 @@ export interface EditorPreferences {
 
 export function createPreferences(storageScope: string): EditorPreferences {
   let current = loadPreferences(storageScope);
+  let unsaved: Partial<IrisPreferences> = {};
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function flush(): void {
     if (timer === undefined) return;
     clearTimeout(timer);
     timer = undefined;
-    savePreferences(storageScope, current);
+    // Another editor may have saved something else since.
+    savePreferences(storageScope, { ...loadPreferences(storageScope), ...unsaved });
+    unsaved = {};
   }
   function update(patch: Partial<IrisPreferences>): void {
     current = { ...current, ...patch };
+    unsaved = { ...unsaved, ...patch };
     clearTimeout(timer);
     timer = setTimeout(flush, SAVE_DELAY_MS);
   }
