@@ -11,7 +11,7 @@ import {
   type SourceImage,
 } from 'iris-editor-core';
 import { currentPlacements, followPicture, type Session } from './session.js';
-import { isUntouched, type ToolId, type ToolStates, type Tools, visibleShapes } from './tools.js';
+import { isUntouched, restoreTool, type ToolId, type Tools, visibleShapes } from './tools.js';
 
 /** Tools whose state is saved as it is. */
 const PLAIN = [
@@ -35,7 +35,7 @@ export function packEdits(session: Session): SavedEdits {
     picture: { width: source.width, height: source.height },
   };
   for (const id of PLAIN) {
-    if (!isUntouched(tools, id)) Object.assign(edits, { [id]: tools[id].store.get() });
+    if (!isUntouched(tools[id])) Object.assign(edits, { [id]: tools[id].store.get() });
   }
   const crop = packCrop(tools);
   if (crop) edits.crop = crop;
@@ -48,7 +48,7 @@ export function packEdits(session: Session): SavedEdits {
 
 function packCrop(tools: Tools): SavedCrop | undefined {
   const { rect, aspectRatio, room, round } = tools.crop.store.get();
-  if (isUntouched(tools, 'crop') && aspectRatio === undefined && !room) return undefined;
+  if (isUntouched(tools.crop) && aspectRatio === undefined && !room) return undefined;
   return {
     ...rect,
     ...(aspectRatio === undefined ? {} : { ratio: aspectRatio }),
@@ -59,7 +59,10 @@ function packCrop(tools: Tools): SavedCrop | undefined {
 
 /** Put saved edits into tools that have none yet. */
 export function applyEdits(source: SourceImage, tools: Tools, edits: SavedEdits): void {
-  for (const id of PLAIN) applyPlain(tools, id, edits[id]);
+  for (const id of PLAIN) {
+    const state = edits[id];
+    if (state) restoreTool(tools[id], state);
+  }
   const turned = rotatedOutputSize(source, tools.rotate.store.get());
   tools.crop.store.update((crop) => reopenCrop(crop, turned, edits.crop));
 
@@ -84,8 +87,4 @@ export function applyEdits(source: SourceImage, tools: Tools, edits: SavedEdits)
     const { width, height } = framed.size;
     return { ...state, shapes, nextShapeNumber, imageSize: { width, height } };
   });
-}
-
-function applyPlain<K extends ToolId>(tools: Tools, id: K, state: ToolStates[K] | undefined): void {
-  if (state) tools[id].store.update(() => state);
 }

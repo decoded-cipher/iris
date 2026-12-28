@@ -15,14 +15,7 @@ import {
   type UtilityContext,
   type UtilityId,
 } from 'iris-editor-core';
-import {
-  EDIT_ORDER,
-  editsOf,
-  type ToolId,
-  type ToolStates,
-  type Tools,
-  visibleShapes,
-} from './tools.js';
+import { editsOf, restoreTool, stepsOf, type Tools } from './tools.js';
 
 interface Placements {
   /** Redactions are placed on the cropped picture, drawings on the framed one. */
@@ -41,26 +34,16 @@ export interface Session {
   placements: Placements;
 }
 
-/** Tools whose whole state is their edit. */
-const WHOLE_STATES = [
-  'crop',
-  'rotate',
-  'flip',
-  'filter',
-  'finetune',
-  'fill',
-  'frame',
-  'resize',
-] as const satisfies readonly ToolId[];
-
 // Kept in the snapshot beside the tools' states, though it isn't a tool.
 const PLACEMENTS_KEY = '__placements__' as UtilityId;
 
 export function createSession(source: SourceImage, file: File, tools: Tools): Session {
   const placements = initialPlacements(source, tools);
-  const history = new History(snapshotOf(tools, placements), (id, state) =>
-    id === PLACEMENTS_KEY ? null : editsOf(id as ToolId, state as ToolStates[ToolId]),
-  );
+  const byId = new Map(stepsOf(tools).map((tool) => [tool.plugin.id, tool]));
+  const history = new History(snapshotOf(tools, placements), (id, state) => {
+    const tool = byId.get(id);
+    return tool ? editsOf(tool, state as object) : null;
+  });
   return { source, file, tools, history, placements };
 }
 
@@ -130,7 +113,7 @@ export function followPicture(session: Session): void {
 
 function snapshotOf(tools: Tools, placements: Placements): SessionSnapshot {
   const snapshot = new Map<UtilityId, unknown>();
-  for (const id of EDIT_ORDER) snapshot.set(id, tools[id].store.get());
+  for (const { plugin, store } of stepsOf(tools)) snapshot.set(plugin.id, store.get());
   snapshot.set(PLACEMENTS_KEY, placements);
   return snapshot;
 }
@@ -141,58 +124,16 @@ export function takeSnapshot(session: Session): SessionSnapshot {
 
 /** Go back to a snapshot. The chosen tool, colours and sizes stay as they are now. */
 export function restoreSnapshot(session: Session, snapshot: SessionSnapshot): void {
-  const { tools } = session;
   // Snapshots only ever come from `snapshotOf`.
-  const saved = <K extends ToolId>(id: K): ToolStates[K] => snapshot.get(id) as ToolStates[K];
-  for (const id of WHOLE_STATES) {
-    restoreWhole(tools, id, saved(id));
+  for (const tool of stepsOf(session.tools)) {
+    restoreTool(tool, snapshot.get(tool.plugin.id) as object);
   }
-  const { shapes, selectedId, draftPathId, imageSize } = saved('annotate');
-  tools.annotate.store.update((state) => ({
-    ...state,
-    shapes,
-    selectedId,
-    draftPathId: draftPathId ?? null,
-    imageSize,
-    activeTool: draftPathId ? 'path' : state.activeTool,
-  }));
-  const redact = saved('redact');
-  tools.redact.store.set({
-    regions: redact.regions,
-    selectedId: redact.selectedId,
-    imageSize: redact.imageSize,
-  });
   session.placements = snapshot.get(PLACEMENTS_KEY) as Placements;
-}
-
-function restoreWhole<K extends ToolId>(tools: Tools, id: K, state: ToolStates[K]): void {
-  tools[id].store.update(() => state);
 }
 
 /** Drop every edit. The chosen drawing and redaction settings stay. */
 export function resetSession(session: Session, ctx: UtilityContext): void {
   const { source, tools } = session;
-  for (const id of WHOLE_STATES) {
-    resetTool(tools, id, ctx);
-  }
-  const imageSize = { width: source.width, height: source.height };
-  tools.annotate.store.set({ shapes: [], selectedId: null, draftPathId: null, imageSize });
-  tools.redact.store.set({ regions: [], selectedId: null, imageSize });
+  for (const tool of stepsOf(tools)) restoreTool(tool, tool.plugin.init(ctx));
   session.placements = initialPlacements(source, tools);
-}
-
-function resetTool<K extends ToolId>(tools: Tools, id: K, ctx: UtilityContext): void {
-  restoreWhole(tools, id, tools[id].plugin.init(ctx));
-}
-
-/** Clear what only matters while a tool is open: the selection, an open path, an empty text box. */
-export function tidyTool(tools: Tools, id: ToolId): void {
-  if (id === 'redact') tools.redact.store.set({ selectedId: null });
-  if (id !== 'annotate' && id !== 'sticker') return;
-  tools.annotate.store.update((state) => ({
-    ...state,
-    shapes: visibleShapes(state),
-    selectedId: null,
-    draftPathId: null,
-  }));
 }

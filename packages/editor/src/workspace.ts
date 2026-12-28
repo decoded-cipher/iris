@@ -13,7 +13,7 @@ import { glidePicture, pictureOnPage, type ShellHandle } from 'iris-editor-ui';
 import { createCropPicture } from './crop-picture.js';
 import type { EditorDependencies } from './dependencies.js';
 import type { OpenedPicture } from './open-picture.js';
-import { createPictures, type Pictures, type Stage } from './pictures.js';
+import { createPictures, type Pictures } from './pictures.js';
 import type { EditorPreferences } from './preferences.js';
 import { applyEdits, packEdits } from './saved-edits.js';
 import type { ScreenId } from './screens.js';
@@ -25,10 +25,9 @@ import {
   restoreSnapshot,
   type Session,
   takeSnapshot,
-  tidyTool,
 } from './session.js';
 import { contextFor } from './tool-context.js';
-import { createTools, hasEdits, type Tool, type ToolPlugins } from './tools.js';
+import { createTools, hasEdits, type ToolPlugins, toolOf } from './tools.js';
 import type { ChangeEvent, ExportOptions } from './types.js';
 
 interface Opened extends Session {
@@ -105,7 +104,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     options.onScreen(id);
     // The next picture can have another shape, so the old position means nothing.
     if (isNew) viewport.resetPan();
-    const tool = session.tools[id] as Tool<object>;
+    const tool = toolOf(session.tools, id);
     const context = contextFor(session, id, picture, { bus, viewport });
     active = { id, handle: tool.plugin.mount(shell.stage, context, tool.store) };
     if (isNew) shell.showEntrance();
@@ -118,7 +117,8 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     const { id } = active;
     dropTool();
     if (restored) return;
-    tidyTool(session.tools, id);
+    const tool = toolOf(session.tools, id);
+    if (tool.tidy) tool.store.update(tool.tidy);
     record(undefined, id);
   }
 
@@ -129,9 +129,10 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     active = undefined;
   }
 
-  function pictureFor(of: Opened, id: ScreenId | 'saved'): SourceImage | Promise<SourceImage> {
+  /** What a tool works on, or without one the finished picture. */
+  function pictureFor(of: Opened, id?: ScreenId): SourceImage | Promise<SourceImage> {
     followPicture(of);
-    return id === 'crop' ? of.cropPicture() : of.pictures.at(id satisfies Stage);
+    return id === 'crop' ? of.cropPicture() : of.pictures.at(id);
   }
 
   /** Add an undo step if anything changed. */
@@ -234,7 +235,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
       const chosen = preferences.output.get();
       // Read before the work starts: the tools stay in use meanwhile.
       const hideSourceName = tools.redact.store.get().regions.length > 0;
-      const picture = await pictureFor(session, 'saved');
+      const picture = await pictureFor(session);
       return options.encode(picture, {
         output: {
           mimeChoice: format ?? chosen.mimeChoice,

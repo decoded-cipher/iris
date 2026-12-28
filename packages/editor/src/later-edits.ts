@@ -22,14 +22,14 @@ import { isUntouched, type ToolId, visibleShapes } from './tools.js';
 
 export function laterEdits(session: Session, id: ToolId): LaterEdits | undefined {
   const { tools } = session;
-  const drawn = !isUntouched(tools, 'annotate');
+  const drawn = !isUntouched(tools.annotate);
   switch (id) {
     case 'crop':
       return drawn ? drawingsOnWholePicture(session) : undefined;
     case 'filter':
     case 'finetune': {
-      const redacted = !isUntouched(tools, 'redact');
-      if (!drawn && !redacted && isUntouched(tools, 'fill') && isUntouched(tools, 'frame')) {
+      const redacted = !isUntouched(tools.redact);
+      if (!drawn && !redacted && isUntouched(tools.fill) && isUntouched(tools.frame)) {
         return undefined;
       }
       const regions = tools.redact.store.get().regions;
@@ -44,11 +44,11 @@ export function laterEdits(session: Session, id: ToolId): LaterEdits | undefined
       };
     }
     case 'redact':
-      return drawn || !isUntouched(tools, 'fill') || !isUntouched(tools, 'frame')
+      return drawn || !isUntouched(tools.fill) || !isUntouched(tools.frame)
         ? fillFrameAndDrawings(session)
         : undefined;
     case 'fill':
-      return drawn || !isUntouched(tools, 'frame') ? frameAndDrawings(session) : undefined;
+      return drawn || !isUntouched(tools.frame) ? frameAndDrawings(session) : undefined;
     case 'frame':
       return drawn ? drawingsOnLiveFrame(session) : undefined;
     default:

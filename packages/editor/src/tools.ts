@@ -1,4 +1,4 @@
-/** Every tool's plugin and state, and what in that state counts as an edit. */
+/** The tools: their plugins and states, and what in a state counts as an edit. */
 
 import {
   type AnnotateState,
@@ -39,7 +39,19 @@ export interface ToolStates {
 
 export type ToolId = keyof ToolStates;
 
-export interface Tool<TState extends object> {
+/** What in a tool's state is an edit, and what only matters to its screen. */
+interface ToolRules<TState extends object> {
+  /** Whether it leaves the picture as it is. */
+  isUntouched(state: TState): boolean;
+  /** The part that changes the picture, not the selection or the pen colour. All of it by default. */
+  editsOf?(state: TState): unknown;
+  /** Put an older state back, but keep what is no edit. The older state itself by default. */
+  restore?(now: TState, then: TState): TState;
+  /** Clear what only matters while the tool is open. */
+  tidy?(state: TState): TState;
+}
+
+export interface Tool<TState extends object> extends ToolRules<TState> {
   readonly plugin: UtilityPlugin<TState>;
   readonly store: Store<TState>;
 }
@@ -48,11 +60,96 @@ export type Tools = { readonly [K in ToolId]: Tool<ToolStates[K]> };
 
 export type ToolPlugins = { readonly [K in ToolId]: UtilityPlugin<ToolStates[K]> };
 
-/**
- * Tools with a state of their own, in the order their edits apply, whatever order
- * they were made in. Stickers are drawings, so Sticker shares Annotate's.
- */
-export const EDIT_ORDER = [
+const isBlankText = (shape: Shape): boolean => shape.kind === 'text' && shape.text.trim() === '';
+
+/** Drawings that leave a mark; a text box just opened has nothing in it yet. */
+export function visibleShapes({ shapes }: AnnotateState): readonly Shape[] {
+  return shapes.some(isBlankText) ? shapes.filter((shape) => !isBlankText(shape)) : shapes;
+}
+
+const drawing: ToolRules<AnnotateState> = {
+  isUntouched: (state) => visibleShapes(state).length === 0,
+  editsOf: (state) => [visibleShapes(state), state.draftPathId ?? null],
+  restore: (now, { shapes, selectedId, draftPathId, imageSize }) => ({
+    ...now,
+    shapes,
+    selectedId,
+    draftPathId: draftPathId ?? null,
+    imageSize,
+    activeTool: draftPathId ? 'path' : now.activeTool,
+  }),
+  // The selection, an open path and an empty text box.
+  tidy: (state) => ({
+    ...state,
+    shapes: visibleShapes(state),
+    selectedId: null,
+    draftPathId: null,
+  }),
+};
+
+const RULES: { readonly [K in ToolId]: ToolRules<ToolStates[K]> } = {
+  crop: {
+    isUntouched: ({ rect, imageSize, round }) =>
+      !round &&
+      rect.x === 0 &&
+      rect.y === 0 &&
+      rect.width === imageSize.width &&
+      rect.height === imageSize.height,
+    editsOf: ({ rect, aspectRatio, activePresetIndex, room, round }) => [
+      rect,
+      aspectRatio,
+      activePresetIndex,
+      room,
+      round,
+    ],
+  },
+  rotate: { isUntouched: isRotateNoOp },
+  flip: { isUntouched: isFlipNoOp },
+  filter: { isUntouched: isFinetuneNoOp },
+  finetune: { isUntouched: isFinetuneNoOp },
+  redact: {
+    isUntouched: ({ regions }) => regions.length === 0,
+    editsOf: ({ regions }) => regions,
+    restore: (now, { regions, selectedId, imageSize }) => ({
+      ...now,
+      regions,
+      selectedId,
+      imageSize,
+    }),
+    tidy: (state) => ({ ...state, selectedId: null }),
+  },
+  fill: { isUntouched: isFillNoOp },
+  frame: { isUntouched: isFrameNoOp },
+  annotate: drawing,
+  sticker: drawing,
+  resize: { isUntouched: isResizeNoOp },
+};
+
+export function createTools(plugins: ToolPlugins, ctx: UtilityContext): Tools {
+  const tool = <T extends object>(rules: ToolRules<T>, plugin: UtilityPlugin<T>): Tool<T> => ({
+    ...rules,
+    plugin,
+    store: createStore(plugin.init(ctx)),
+  });
+  const annotate = tool(RULES.annotate, plugins.annotate);
+  return {
+    crop: tool(RULES.crop, plugins.crop),
+    rotate: tool(RULES.rotate, plugins.rotate),
+    flip: tool(RULES.flip, plugins.flip),
+    filter: tool(RULES.filter, plugins.filter),
+    finetune: tool(RULES.finetune, plugins.finetune),
+    redact: tool(RULES.redact, plugins.redact),
+    fill: tool(RULES.fill, plugins.fill),
+    frame: tool(RULES.frame, plugins.frame),
+    annotate,
+    // Stickers are drawings.
+    sticker: { ...annotate, plugin: plugins.sticker },
+    resize: tool(RULES.resize, plugins.resize),
+  };
+}
+
+/** The order edits apply in, whatever order they were made in. Sticker's are Annotate's. */
+const EDIT_ORDER = [
   'flip',
   'rotate',
   'crop',
@@ -66,90 +163,29 @@ export const EDIT_ORDER = [
   'resize',
 ] as const satisfies readonly ToolId[];
 
-export function createTools(plugins: ToolPlugins, ctx: UtilityContext): Tools {
-  const tool = <T extends object>(plugin: UtilityPlugin<T>): Tool<T> => ({
-    plugin,
-    store: createStore(plugin.init(ctx)),
-  });
-  const annotate = tool(plugins.annotate);
-  return {
-    crop: tool(plugins.crop),
-    rotate: tool(plugins.rotate),
-    flip: tool(plugins.flip),
-    filter: tool(plugins.filter),
-    finetune: tool(plugins.finetune),
-    redact: tool(plugins.redact),
-    fill: tool(plugins.fill),
-    frame: tool(plugins.frame),
-    annotate,
-    sticker: { plugin: plugins.sticker, store: annotate.store },
-    resize: tool(plugins.resize),
-  };
+/** The tools with a state of their own, in the order their edits apply. */
+export function stepsOf(tools: Tools): readonly Tool<object>[] {
+  return EDIT_ORDER.map((id) => tools[id]);
 }
 
-const isBlankText = (shape: Shape): boolean => shape.kind === 'text' && shape.text.trim() === '';
-
-/** Drawings that leave a mark; a text box just opened has nothing in it yet. */
-export function visibleShapes({ shapes }: AnnotateState): readonly Shape[] {
-  return shapes.some(isBlankText) ? shapes.filter((shape) => !isBlankText(shape)) : shapes;
+export function toolOf(tools: Tools, id: ToolId): Tool<object> {
+  return tools[id];
 }
 
-const drawingEdits = (state: AnnotateState): unknown => [
-  visibleShapes(state),
-  state.draftPathId ?? null,
-];
-
-const EDITS: { readonly [K in ToolId]: (state: ToolStates[K]) => unknown } = {
-  crop: ({ rect, aspectRatio, activePresetIndex, room, round }) => [
-    rect,
-    aspectRatio,
-    activePresetIndex,
-    room,
-    round,
-  ],
-  rotate: (state) => state,
-  flip: (state) => state,
-  filter: (state) => state,
-  finetune: (state) => state,
-  redact: ({ regions }) => regions,
-  fill: (state) => state,
-  frame: (state) => state,
-  annotate: drawingEdits,
-  sticker: drawingEdits,
-  resize: (state) => state,
-};
-
-const hasNoDrawings = (state: AnnotateState): boolean => visibleShapes(state).length === 0;
-
-const UNTOUCHED: { readonly [K in ToolId]: (state: ToolStates[K]) => boolean } = {
-  crop: ({ rect, imageSize, round }) =>
-    !round &&
-    rect.x === 0 &&
-    rect.y === 0 &&
-    rect.width === imageSize.width &&
-    rect.height === imageSize.height,
-  rotate: isRotateNoOp,
-  flip: isFlipNoOp,
-  filter: isFinetuneNoOp,
-  finetune: isFinetuneNoOp,
-  redact: ({ regions }) => regions.length === 0,
-  fill: isFillNoOp,
-  frame: isFrameNoOp,
-  annotate: hasNoDrawings,
-  sticker: hasNoDrawings,
-  resize: isResizeNoOp,
-};
-
-/** The part of a tool's state that changes the picture; not the selection or the pen colour. */
-export function editsOf<K extends ToolId>(id: K, state: ToolStates[K]): unknown {
-  return EDITS[id](state);
+/** The part of a tool's state that changes the picture. */
+export function editsOf(tool: Tool<object>, state: object): unknown {
+  return tool.editsOf ? tool.editsOf(state) : state;
 }
 
-/** Whether a tool leaves the picture as it is. */
-export function isUntouched<K extends ToolId>(tools: Tools, id: K): boolean {
-  return UNTOUCHED[id](tools[id].store.get());
+export function isUntouched(tool: Tool<object>): boolean {
+  return tool.isUntouched(tool.store.get());
 }
 
 export function hasEdits(tools: Tools): boolean {
-  return EDIT_ORDER.some((id) => !isUntouched(tools, id));
+  return stepsOf(tools).some((tool) => !isUntouched(tool));
+}
+
+/** Go back to an older state. The chosen tool, colours and sizes stay as they are now. */
+export function restoreTool(tool: Tool<object>, state: object): void {
+  tool.store.update((now) => (tool.restore ? tool.restore(now, state) : state));
 }
