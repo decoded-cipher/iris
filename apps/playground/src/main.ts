@@ -5,7 +5,8 @@ import { TOOLS } from './content.js';
 import { element } from './dom.js';
 import { highlight } from './highlight.js';
 import { choosePhoto, openOwn, openTool } from './live.js';
-import { FIRST_LOOK, lookCode } from './look.js';
+import { PLAIN_LOOK } from './look.js';
+import { lookCode } from './look-code.js';
 
 const page = element('page');
 const tools = element('tools');
@@ -25,10 +26,12 @@ for (const tool of TOOLS) {
 }
 
 element('choose').addEventListener('click', choosePhoto);
-element('code').innerHTML = highlight(lookCode(FIRST_LOOK, 'js'));
+element('code').innerHTML = highlight(lookCode({ ...PLAIN_LOOK, theme: 'light' }, 'js'));
 
 page.addEventListener('dragover', (event) => event.preventDefault());
 page.addEventListener('drop', (event) => {
+  // The editor takes those dropped on it by itself, unless that is switched off.
+  const isOnEditor = event.target instanceof Element && event.target.closest('#live-editor');
   event.preventDefault();
-  openOwn(event.dataTransfer?.files[0]);
+  if (!isOnEditor) openOwn(event.dataTransfer?.files[0]);
 });

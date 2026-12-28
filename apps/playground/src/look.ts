@@ -1,7 +1,24 @@
-/** The looks to try on the page, and the code that asks for them. */
+/** The looks to try on the page. */
 
-import type { EditorPart, ExportOptions } from 'iris-editor';
+import type {
+  AnnotateOptions,
+  CropOptions,
+  EditorOptions,
+  EditorPart,
+  ExportOptions,
+  LayoutOptions,
+} from 'iris-editor';
 import { TOOLS } from './content.js';
+
+/** The options that need no more than a switch, by the group they are in. */
+export interface Switches {
+  readonly layout: Filled<LayoutOptions>;
+  readonly crop: Filled<CropOptions>;
+  readonly annotate: Filled<AnnotateOptions>;
+  readonly editor: Filled<Pick<EditorOptions, 'animations' | 'upscale' | 'drop' | 'paste'>>;
+}
+
+type Filled<T> = { readonly [K in keyof T]-?: Exclude<T[K], undefined> };
 
 export interface Look {
   readonly theme: 'dark' | 'light';
@@ -14,6 +31,7 @@ export interface Look {
   /** What a photo is saved as, and whether the camera's details are left out. */
   readonly format: keyof typeof FORMATS;
   readonly strip: boolean;
+  readonly switches: Switches;
 }
 
 /** Dark text reads on all of them, as on the editor's own yellow. */
@@ -32,109 +50,78 @@ export const FORMATS = {
   'image/webp': 'Always WebP',
 } as const;
 
-export const FIRST_LOOK = {
-  theme: 'light',
+/** What the editor does when it isn't told. */
+const DEFAULTS: Switches = {
+  layout: {
+    direction: 'auto',
+    bar: 'top',
+    toolColumn: 'left',
+    toolRow: 'bottom',
+    controls: 'bottom',
+    controlTabs: 'below',
+  },
+  crop: { drag: 'picture', corners: 'circle', size: false, boundary: false, autoCenter: false },
+  annotate: { addOnSelect: false, viewTool: false, clickToAddText: true, snap: false },
+  editor: { animations: 'auto', upscale: true, drop: false, paste: false },
+};
+
+/** The editor as it is without any options. */
+export const PLAIN_LOOK = {
+  theme: 'dark',
   corners: 'round',
   accent: ACCENTS[0].color,
   tools: TOOLS.map(({ id }) => id),
   hide: [],
   format: 'auto',
   strip: false,
+  switches: DEFAULTS,
+} satisfies Look;
+
+export const FIRST_LOOK = {
+  ...PLAIN_LOOK,
+  theme: 'light',
+  switches: { ...DEFAULTS, editor: { ...DEFAULTS.editor, drop: true, paste: true } },
 } satisfies Look;
 
 /** The colours and sizes of the editor that differ from its own. */
 export function lookVariables({ corners, accent }: Look): Record<string, string> {
   return {
-    ...(accent === FIRST_LOOK.accent ? {} : { '--iris-accent': accent }),
+    ...(accent === PLAIN_LOOK.accent ? {} : { '--iris-accent': accent }),
     ...(corners === 'round' ? {} : { '--iris-radius': '0px' }),
   };
 }
 
-export const WAYS = ['js', 'html', 'react'] as const;
-export type Way = (typeof WAYS)[number];
-
-/** What to pass as `tools`: nothing for all of them. */
-export const lookTools = ({ tools }: Look): readonly string[] | undefined =>
-  tools.length === TOOLS.length ? undefined : tools;
-
-/** What to pass as `output`: only what the user no longer chooses. */
-export function lookOutput({ format, strip }: Look): ExportOptions | undefined {
-  if (format === 'auto' && !strip) return undefined;
-  return {
+/** The options for a look, without those that say what the editor does anyway. */
+export function lookOptions({
+  theme,
+  tools,
+  hide,
+  format,
+  strip,
+  switches,
+}: Look): Partial<EditorOptions> {
+  const output: ExportOptions = {
     ...(format === 'auto' ? {} : { format }),
     ...(strip ? { stripMetadata: true } : {}),
   };
+  const { editor, ...groups } = switches;
+  const given = {
+    theme: theme === 'dark' ? undefined : theme,
+    tools: tools.length === TOOLS.length ? undefined : tools,
+    hide,
+    output,
+    layout: differing(groups.layout, DEFAULTS.layout),
+    crop: differing(groups.crop, DEFAULTS.crop),
+    annotate: differing(groups.annotate, DEFAULTS.annotate),
+    ...differing(editor, DEFAULTS.editor),
+  };
+  return Object.fromEntries(Object.entries(given).filter(([, value]) => !isEmpty(value)));
 }
 
-/** What a page writes to get this look. */
-export function lookCode(look: Look, way: Way): string {
-  const tools = lookTools(look);
-  const list = (ids: readonly string[] = []): string =>
-    ids.length < 4
-      ? `['${ids.join("', '")}']`
-      : `[${ids.map((id) => `\n    '${id}',`).join('')}\n  ]`;
-  const hide = look.hide.length > 0 && look.hide;
-  const theme = look.theme === 'dark' ? undefined : look.theme;
-  const values = Object.entries(lookOutput(look) ?? {});
-  const output =
-    values.length > 0 &&
-    `{ ${values.map(([key, value]) => `${key}: ${typeof value === 'string' ? `'${value}'` : value}`).join(', ')} }`;
-
-  const code = {
-    js: [
-      "import { openEditor } from 'iris-editor';",
-      "import 'iris-editor/styles.css';",
-      '',
-      'openEditor({',
-      "  src: 'photo.jpg',",
-      "  container: document.getElementById('editor'),",
-      theme && `  theme: '${theme}',`,
-      tools && `  tools: ${list(tools)},`,
-      hide && `  hide: ${list(hide)},`,
-      output && `  output: ${output},`,
-      '});',
-    ],
-    html: [
-      '<link rel="stylesheet" href="iris.css" />',
-      '<script type="module" src="iris.js"></script>',
-      '',
-      '<iris-editor',
-      '  src="photo.jpg"',
-      theme && `  theme="${theme}"`,
-      tools && `  tools="${tools.join(' ')}"`,
-      hide && `  hide="${hide.join(' ')}"`,
-      '  style="height: 640px"',
-      '></iris-editor>',
-      ...(output
-        ? [
-            '',
-            '<script>',
-            "  document.querySelector('iris-editor').options =",
-            `    { output: ${output} };`,
-            '</script>',
-          ]
-        : []),
-    ],
-    react: [
-      "import { IrisEditor } from 'iris-editor/react';",
-      "import 'iris-editor/styles.css';",
-      '',
-      '<IrisEditor',
-      '  src="photo.jpg"',
-      theme && `  theme="${theme}"`,
-      tools && `  tools={${list(tools)}}`,
-      hide && `  hide={${list(hide)}}`,
-      output && `  output={${output}}`,
-      '  style={{ height: 640 }}',
-      '/>',
-    ],
-  }[way].filter((line) => typeof line === 'string');
-
-  const variables = Object.entries(lookVariables(look));
-  if (variables.length > 0) {
-    code.push('', way === 'html' ? '<style>' : '/* in your CSS */', '.iris-editor {');
-    code.push(...variables.map(([name, value]) => `  ${name}: ${value};`), '}');
-    if (way === 'html') code.push('</style>');
-  }
-  return code.join('\n');
+function differing<T extends object>(values: T, defaults: T): Partial<T> {
+  const rows = Object.entries(values).filter(([key, value]) => defaults[key as keyof T] !== value);
+  return Object.fromEntries(rows) as Partial<T>;
 }
+
+const isEmpty = (value: unknown): boolean =>
+  value === undefined || (typeof value === 'object' && Object.keys(value ?? {}).length === 0);

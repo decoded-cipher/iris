@@ -115,7 +115,7 @@
     rotate: 45deg;
   }
 
-  .live-ticks input:disabled {
+  .live-ticks :is(input, .live-choice):disabled {
     opacity: 0.5;
   }
 
@@ -223,6 +223,7 @@
 
   .live-panel .live-choice {
     justify-content: space-between;
+    text-align: start;
     width: 100%;
     min-height: 24px;
     margin-block: 1px 4px;

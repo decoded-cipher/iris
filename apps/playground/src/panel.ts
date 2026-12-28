@@ -3,16 +3,8 @@
 import type { EditorPart } from 'iris-editor';
 import { buildChoice } from './choice.js';
 import { photoUrl, SAMPLES, type Sample, TOOLS, thumbUrl } from './content.js';
-import { ACCENTS, FORMATS, type Look } from './look.js';
-
-const LAYOUT = { topBar: 'Top bar', toolList: 'Tool list' };
-const CROP = {
-  cropShape: 'Crop shape',
-  cropHandles: 'Corner handles',
-  rotation: 'Rotation',
-  scale: 'Scale',
-  flipVertical: 'Flip vertical',
-};
+import { ACCENTS, FORMATS, type Look, type Switches } from './look.js';
+import { SWITCH_GROUPS, type Switch } from './switches.js';
 
 export interface Panel {
   show(look: Look, photo: string | File): void;
@@ -77,17 +69,51 @@ export function buildPanel(
     on.change({ tools: tools.filter((box) => box.checked).map((box) => box.value) });
   });
 
-  const layoutGroup = group('Layout', 'live-ticks');
-  const cropGroup = group('Crop', 'live-ticks');
-  const partsOf = (parent: HTMLElement, names: Partial<Record<EditorPart, string>>) =>
-    Object.entries(names).map(([part, name]) => tick(parent, part, name));
-  const parts = [...partsOf(layoutGroup, LAYOUT), ...partsOf(cropGroup, CROP)];
-  for (const box of parts) {
-    box.addEventListener('change', () => {
-      const hidden = parts.filter(({ checked }) => !checked);
-      on.change({ hide: hidden.map(({ value }) => value as EditorPart) });
-    });
+  /** As they are now: each switch changes one of them. */
+  let switches: Switches;
+  function addSwitch(
+    parent: HTMLElement,
+    [group, key, words, values]: Switch,
+  ): (now: Look) => void {
+    const change = (value: string | boolean): void =>
+      on.change({ switches: { ...switches, [group]: { ...switches[group], [key]: value } } });
+    const read = (now: Look): unknown =>
+      Object.entries(now.switches[group]).find(([k]) => k === key)?.[1];
+    if (!values) {
+      const box = tick(parent, key, words);
+      box.addEventListener('change', () => change(box.checked));
+      return (now) => {
+        box.checked = read(now) === true;
+      };
+    }
+    const choice = buildChoice(words, values, change);
+    parent.append(choice.button);
+    return (now) => {
+      choice.set(String(read(now)));
+      const { direction } = now.switches.layout;
+      choice.button.disabled =
+        (key === 'toolRow' && direction === 'horizontal') ||
+        (key === 'toolColumn' && direction === 'vertical');
+    };
   }
+
+  const parts: HTMLInputElement[] = [];
+  const showGroups = SWITCH_GROUPS.map(({ title, tool, parts: names, switches: list }) => {
+    const fieldset = group(title, 'live-ticks');
+    for (const [part, name] of Object.entries(names)) {
+      const box = tick(fieldset, part, name);
+      parts.push(box);
+      box.addEventListener('change', () => {
+        const hidden = parts.filter(({ checked }) => !checked);
+        on.change({ hide: hidden.map(({ value }) => value as EditorPart) });
+      });
+    }
+    const show = list.map((one) => addSwitch(fieldset, one));
+    return (look: Look): void => {
+      if (tool) fieldset.disabled = !look.tools.includes(tool);
+      for (const showOne of show) showOne(look);
+    };
+  });
 
   const lookGroup = group('Look', 'live-ticks');
   const corners = buildChoice(
@@ -126,7 +152,8 @@ export function buildPanel(
         box.disabled = box.checked && look.tools.length === 1;
       }
       for (const box of parts) box.checked = !look.hide.includes(box.value as EditorPart);
-      cropGroup.disabled = !look.tools.includes('crop');
+      switches = look.switches;
+      for (const showGroup of showGroups) showGroup(look);
       corners.set(look.corners);
       format.set(look.format);
       strip.checked = look.strip;

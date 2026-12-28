@@ -4,15 +4,8 @@ import type { EditorInstance, SavedEdits } from 'iris-editor';
 import { firstEdits, photoUrl, SAMPLES, type Sample, SEE_THROUGH, SETUPS } from './content.js';
 import { copyText, downloadFile, element, formatBytes } from './dom.js';
 import { highlight } from './highlight.js';
-import {
-  FIRST_LOOK,
-  type Look,
-  lookCode,
-  lookOutput,
-  lookTools,
-  lookVariables,
-  type Way,
-} from './look.js';
+import { FIRST_LOOK, type Look, lookOptions, lookVariables } from './look.js';
+import { lookCode, type Way } from './look-code.js';
 import { buildPanel } from './panel.js';
 
 const section = element('live');
@@ -72,11 +65,8 @@ async function open(
     container,
     src,
     edits,
-    theme: look.theme,
-    tools: lookTools(look),
     tool: look.tools.includes(tool) ? tool : undefined,
-    hide: look.hide,
-    output: lookOutput(look),
+    ...lookOptions(look),
   });
   dress(made);
   try {
@@ -90,6 +80,9 @@ async function open(
     throw error;
   }
   made.on('process', ({ dest }) => showSaved(dest));
+  made.on('load', ({ file }) => {
+    if (file) showPhoto(file);
+  });
   editor = made;
   opened = wanted;
   before?.destroy();
@@ -97,8 +90,17 @@ async function open(
   stage.classList.add('is-ready');
 }
 
+/** Which photo is open now, without anything saved of it. */
+function showPhoto(src: string | File): void {
+  photo = src;
+  showLook();
+  showSaved(null);
+}
+
 const isUpToDate = (): boolean =>
-  (['tools', 'hide', 'format', 'strip'] as const).every((key) => look[key] === opened[key]);
+  (['tools', 'hide', 'format', 'strip', 'switches'] as const).every(
+    (key) => look[key] === opened[key],
+  );
 
 let latest = 0;
 function openPhoto(src: string | File, edits: SavedEdits | null = null, tool?: string): void {
@@ -110,9 +112,7 @@ function openPhoto(src: string | File, edits: SavedEdits | null = null, tool?: s
       await editor.load(src, { edits });
       if (tool) showTool(tool);
     } else await open(src, edits, tool);
-    photo = src;
-    showLook();
-    showSaved(null);
+    showPhoto(src);
   }, "That photo can't be opened. Try a JPEG, PNG or WebP photo.");
 }
 
