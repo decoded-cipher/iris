@@ -266,10 +266,10 @@ describe('openEditor', () => {
     });
   });
 
-  it('opens dark over a blurred copy of the picture unless the host asks for another look', () => {
+  it('opens dark and plain unless the host asks for another look', () => {
     const look = () => ({ ...document.querySelector<HTMLElement>('.iris-editor')?.dataset });
     const editor = openEditor({ src: sourceFile }, makeStubDeps());
-    expect(look()).toMatchObject({ theme: 'dark', background: 'glass' });
+    expect(look()).toMatchObject({ theme: 'dark', background: 'solid' });
     editor.destroy();
     openEditor({ src: sourceFile, theme: 'light', background: 'glass' }, makeStubDeps());
     expect(look()).toMatchObject({ theme: 'light', background: 'glass' });

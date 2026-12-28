@@ -34,7 +34,7 @@ export interface EditorOptions {
   saveLabel?: string | undefined;
   /** Dark by default. */
   theme?: 'dark' | 'light' | undefined;
-  /** Glass lets the picture glow behind the controls. Settings can override it. */
+  /** Solid by default. Glass lets the picture glow behind the controls. Settings can override it. */
   background?: 'solid' | 'glass' | undefined;
   /**
    * Preferences and saved stickers are kept in the browser under this name.

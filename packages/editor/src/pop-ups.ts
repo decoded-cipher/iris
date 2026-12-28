@@ -27,7 +27,7 @@ export function createPopUps(
   let cheatsheet: CheatsheetHandle | undefined;
 
   function showBackground(): boolean {
-    const isGlass = preferences.get().glassBackground ?? background !== 'solid';
+    const isGlass = preferences.get().glassBackground ?? background === 'glass';
     shell.editor.dataset.background = isGlass ? 'glass' : 'solid';
     return isGlass;
   }
