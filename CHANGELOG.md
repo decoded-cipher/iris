@@ -6,37 +6,34 @@ Versions below 1.0 can change names and options.
 
 29 December 2026
 
-The first version for any web page: nine tools in 128 KB, with no dependencies.
+This is the first release of Iris, an image editor you can add to any website. People edit their pictures right on your page, on a phone or a desktop, and you get the finished file. All nine tools together are a 128 KB download, and Iris needs no other packages.
 
-**On any page**
+It comes as two packages: `iris-editor` for any website, and `iris-editor-ghost` for Ghost.
 
-- Iris is no longer only for Ghost. Install it with `npm install iris-editor`, or download two files. Use it as a function, as the `<iris-editor>` element or as a React component.
-- It opens over the whole screen or inside an element of your page, and fits itself to the space it has.
+**The tools**
+
+- **Crop**: cut to a shape or an exact size, rotate, flip and straighten. A crop can also be a circle, or reach outside the picture.
+- **Filter**: thirteen ready-made looks.
+- **Finetune**: brightness, contrast, temperature, vignette and more.
+- **Redact**: hide parts of a picture with pixels, blur or a solid block.
+- **Annotate**: draw, highlight, and add lines, arrows, shapes and text. Several drawings can be moved, turned and resized at once.
+- **Frame**: nine borders in any colour.
+- **Fill**: a colour behind the see-through parts of a picture.
+- **Sticker**: emoji, numbered markers, AI-content labels and your own images.
+- **Resize**: set an exact width and height.
+
+**On your page**
+
+- Use it as a function, as the `<iris-editor>` element or as a React component.
+- Open it over the whole screen or inside a part of your page. It fits itself to the space it has.
 - Load, export, undo and redo from code, and hear about every load, change and save.
 - Keep the edits of a picture as JSON and open them again another day. Each one can still be changed.
-- Leave out what you don't need: the top bar, the tool list, or single controls of a tool.
-- Put the tools, the buttons and the controls on the side you want.
-- Choose how Crop and Annotate work: what a drag moves, how the corners look, and whether drawings snap to each other.
 - Take pictures that are dropped on the editor or pasted.
-- Choose the tools and their order, the words, icons, colours, corners and font, and the format and largest size of the saved file.
+- Big photos don't freeze the page while they are worked on.
+
+**Make it yours**
+
+- Choose the tools and their order, put them on the side you want, and leave out the controls you don't need.
+- Change the words, icons, colours, corners and font, in dark and light.
+- Decide how Crop and Annotate work, and the format and largest size of the saved file.
 - Add tools of your own.
-- With a build step, the code of a tool loads when it is first opened.
-
-**Tools**
-
-- **New look** for every tool, in dark and light.
-- **Crop** can reach outside the picture, or cut out a circle. Drag anywhere beside the crop to move the picture, or give it a flick, and zoom it inside the frame with the wheel or two fingers.
-- **Fill** is new: a colour behind the see-through parts of a picture.
-- **Annotate**: a colour pop-up with opacity, texts with shadow, outline and background, more line ends, and an exact angle. Select, move, turn and scale several drawings at once.
-- **Sticker**: quick emoji and numbered markers.
-- **Filter** has thirteen looks, **Finetune** has temperature and vignette, **Frame** has nine borders, and areas in **Redact** can be turned.
-- Drawings turn and mirror with the picture.
-- Big photos no longer freeze the page while they are worked on.
-
-If you have the alpha in Ghost, replace both files: the script and the styles belong together.
-
-## 0.1.0-alpha.1
-
-28 December 2026
-
-The first test version, for Ghost only: crop, rotate and flip, filters, finetune, redact, annotate, frames, stickers and resize, with undo, redo and revert.
