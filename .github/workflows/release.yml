@@ -40,7 +40,10 @@ jobs:
           for package in packages/editor/package.json packages/ghost/package.json; do
             [ "$(jq -r .version "$package")" = "$version" ] || { echo "::error::$package isn't at $version"; exit 1; }
           done
-          awk -v title="## $version" '/^## / { on = ($0 == title); next } on' CHANGELOG.md > notes.md
+          # Without the date: GitHub shows its own.
+          awk -v title="## $version" '/^## / { on = ($0 == title); next }
+            /^[0-9]+ [A-Z][a-z]+ [0-9][0-9][0-9][0-9]$/ { next }
+            on && (NF || text) { text = 1; print }' CHANGELOG.md > notes.md
           grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md says nothing about $version"; exit 1; }
           if gh release view "v$version" > /dev/null 2>&1; then
             echo "::error::$version is already released"; exit 1
