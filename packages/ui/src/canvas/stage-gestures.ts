@@ -1,4 +1,4 @@
-import type { ViewportController } from 'inovus-iris-core';
+import type { ViewportController } from 'iris-editor-core';
 
 /**
  * Editor-level wheel + multi-pointer (pinch / two-finger pan) handler driving a `ViewportController`.

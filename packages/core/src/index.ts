@@ -1,5 +1,5 @@
 /**
- * Public entry point for `inovus-iris-core` — the package's
+ * Public entry point for `iris-editor-core` — the package's
  * published API surface. Internal barrel files are forbidden (see
  * AGENTS.md); this root entry IS the published interface and is the
  * one intentional exception. Vite's library build tree-shakes through it.

@@ -1,6 +1,6 @@
 /** What a page passes to the editor, and what it gets back. */
 
-import type { CropPreset, CropPresetFilter, FramePresetId } from 'inovus-iris-core';
+import type { CropPreset, CropPresetFilter, FramePresetId } from 'iris-editor-core';
 
 export interface EditorOptions {
   /** The picture: an address, or a file. */

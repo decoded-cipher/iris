@@ -21,7 +21,7 @@ import {
   type Store,
   type UtilityContext,
   type UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 
 export interface ToolStates {
   crop: CropState;

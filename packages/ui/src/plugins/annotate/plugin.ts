@@ -3,7 +3,7 @@ import {
   bakeAnnotate,
   initialAnnotateState,
   type UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { mountAnnotateUtility } from './mount.js';
 
 export interface AnnotatePluginOptions {

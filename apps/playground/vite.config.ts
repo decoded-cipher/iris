@@ -28,7 +28,7 @@ function serveIrisBundle(): Plugin {
           await stat(filePath);
         } catch {
           res.statusCode = 404;
-          res.end('Not built yet — run `pnpm --filter inovus-iris build`.');
+          res.end('Not built yet — run `pnpm --filter iris-editor-ghost build`.');
           return;
         }
         const buf = await readFile(filePath);

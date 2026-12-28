@@ -16,7 +16,7 @@ import {
   type Rect,
   type Shape,
   type Size,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { currentPlacements, type Session } from './session.js';
 import { isUntouched, type ToolId, visibleShapes } from './tools.js';
 

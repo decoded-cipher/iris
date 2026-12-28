@@ -11,8 +11,8 @@ import type {
   Shape,
   StickerShape,
   TextShape,
-} from 'inovus-iris-core';
-import { EMOJI_MAX_SIZE, STICKER_MIN_SIZE } from 'inovus-iris-core';
+} from 'iris-editor-core';
+import { EMOJI_MAX_SIZE, STICKER_MIN_SIZE } from 'iris-editor-core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyCoordEdit, buildCoordInputs } from './coord-inputs.js';
 

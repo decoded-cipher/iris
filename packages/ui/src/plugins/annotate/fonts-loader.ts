@@ -8,7 +8,7 @@
  * generic family if the face isn't ready in time.
  */
 
-import { TEXT_FONTS } from 'inovus-iris-core';
+import { TEXT_FONTS } from 'iris-editor-core';
 
 const LINK_ID = 'iris-annotate-fonts';
 

@@ -12,7 +12,7 @@ import {
   type Store,
   selectShape,
   translateShape,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { selectedShapeOf } from './selection.js';
 
 export interface ShapeKeyboardOptions {

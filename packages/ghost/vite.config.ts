@@ -2,10 +2,10 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 const aliasToSource = {
-  'inovus-iris-core': resolve(__dirname, '../core/src/index.ts'),
-  'inovus-iris-editor': resolve(__dirname, '../editor/src/index.ts'),
-  'inovus-iris-ui/styles.css': resolve(__dirname, '../ui/src/styles/index.css'),
-  'inovus-iris-ui': resolve(__dirname, '../ui/src/index.ts'),
+  'iris-editor-core': resolve(__dirname, '../core/src/index.ts'),
+  'iris-editor': resolve(__dirname, '../editor/src/index.ts'),
+  'iris-editor-ui/styles.css': resolve(__dirname, '../ui/src/styles/index.css'),
+  'iris-editor-ui': resolve(__dirname, '../ui/src/index.ts'),
 };
 
 export default defineConfig({

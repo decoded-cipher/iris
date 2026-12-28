@@ -3,7 +3,7 @@ import {
   type FinetuneState,
   initialFinetuneState,
   type UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { mountFinetuneUtility } from './mount.js';
 
 export interface FinetunePluginOptions {

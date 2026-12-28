@@ -1,5 +1,5 @@
-import { type AnnotateState, createStore, type OutputState, type Store } from 'inovus-iris-core';
-import { type IrisPreferences, loadPreferences, savePreferences } from 'inovus-iris-ui';
+import { type AnnotateState, createStore, type OutputState, type Store } from 'iris-editor-core';
+import { type IrisPreferences, loadPreferences, savePreferences } from 'iris-editor-ui';
 
 const SAVE_DELAY_MS = 250;
 

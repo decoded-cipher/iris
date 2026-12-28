@@ -1,4 +1,4 @@
-import type { CornerHandle, EdgeHandle, HandleDirection } from 'inovus-iris-core';
+import type { CornerHandle, EdgeHandle, HandleDirection } from 'iris-editor-core';
 
 export interface StageElements {
   readonly container: HTMLDivElement;

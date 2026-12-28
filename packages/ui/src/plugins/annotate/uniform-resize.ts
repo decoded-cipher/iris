@@ -15,7 +15,7 @@ import {
   type SelectionHandle,
   STICKER_MIN_SIZE,
   type StickerShape,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 
 interface Vec {
   readonly x: number;

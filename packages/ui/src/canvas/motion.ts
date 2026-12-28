@@ -1,6 +1,6 @@
 /** Movement of the picture itself: gliding between tools, turning and mirroring. */
 
-import type { Rect, ViewportController } from 'inovus-iris-core';
+import type { Rect, ViewportController } from 'iris-editor-core';
 import { reducedMotion } from '../dom/reveal.js';
 
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';

@@ -8,10 +8,10 @@
     "rootDir": "../..",
     "types": ["vitest/globals"],
     "paths": {
-      "inovus-iris-core": ["../core/src/index.ts"],
-      "inovus-iris-core/*": ["../core/src/*"],
-      "inovus-iris-ui": ["../ui/src/index.ts"],
-      "inovus-iris-ui/*": ["../ui/src/*"]
+      "iris-editor-core": ["../core/src/index.ts"],
+      "iris-editor-core/*": ["../core/src/*"],
+      "iris-editor-ui": ["../ui/src/index.ts"],
+      "iris-editor-ui/*": ["../ui/src/*"]
     }
   },
   "include": ["src/**/*"]

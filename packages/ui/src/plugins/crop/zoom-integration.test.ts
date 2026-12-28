@@ -9,7 +9,7 @@ import {
   initialCropState,
   pointImageToDisplay,
   ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mountCropUtility } from './mount.js';
 

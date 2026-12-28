@@ -1,5 +1,5 @@
-import type { FramePresetId } from 'inovus-iris-core';
-import { type EditorInstance, type EditorOptions, openEditor } from 'inovus-iris-editor';
+import { type EditorInstance, type EditorOptions, openEditor } from 'iris-editor';
+import type { FramePresetId } from 'iris-editor-core';
 import type { FrameOption, GhostOptions } from './contract.js';
 import { getSiteScope } from './site-scope.js';
 

@@ -1,4 +1,4 @@
-import { ViewportController } from 'inovus-iris-core';
+import { ViewportController } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { attachStageGestures } from './stage-gestures.js';
 

@@ -14,8 +14,8 @@ These use the page in `tests/fixtures/axe-host`. `test:axe` runs all of them exc
 
 ```bash
 pnpm build
-pnpm --filter inovus-iris-ghost-test exec playwright install chromium
-pnpm --filter inovus-iris-ghost-test test:axe
+pnpm --filter iris-editor-ghost-test exec playwright install chromium
+pnpm --filter iris-editor-ghost-test test:axe
 ```
 
 ## Need Ghost

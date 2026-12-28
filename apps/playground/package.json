@@ -1,5 +1,5 @@
 {
-  "name": "inovus-iris-playground",
+  "name": "iris-editor-playground",
   "version": "0.0.0",
   "private": true,
   "description": "Standalone harness for Iris's Ghost adapter — no Ghost required.",
@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "inovus-iris": "workspace:*"
+    "iris-editor-ghost": "workspace:*"
   },
   "devDependencies": {
     "typescript": "6.0.3",

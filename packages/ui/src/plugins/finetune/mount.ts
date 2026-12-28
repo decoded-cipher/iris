@@ -7,7 +7,7 @@ import {
   setFinetune,
   type UtilityContext,
   type ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { buildFinetunePanel } from './panel.js';
 import { mountToneStage } from './tone-stage.js';
 

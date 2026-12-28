@@ -7,7 +7,7 @@ import {
   type SourceImage,
   type Viewport,
   type ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 
 /** Space around the picture: 20px, less on small screens. */
 export function stagePadding(stage: Size): number {

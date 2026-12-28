@@ -17,7 +17,7 @@ import {
   type RotateState,
   type SourceImage,
   type UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import {
   createAnnotatePlugin,
   createCropPlugin,
@@ -30,7 +30,7 @@ import {
   createResizePlugin,
   createRotatePlugin,
   createStickerPlugin,
-} from 'inovus-iris-ui';
+} from 'iris-editor-ui';
 import { DEFAULT_CROP_PRESETS } from './default-presets.js';
 import { sourceToFile } from './source-image.js';
 import type { ToolPlugins } from './tools.js';

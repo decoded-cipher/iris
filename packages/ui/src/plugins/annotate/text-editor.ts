@@ -30,7 +30,7 @@ import {
   TEXT_LINE_HEIGHT,
   type TextShape,
   type Viewport,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 
 export interface TextEditorOptions {
   readonly host: HTMLDivElement;

@@ -1,4 +1,4 @@
-import type { CropPreset } from 'inovus-iris-core';
+import type { CropPreset } from 'iris-editor-core';
 import { describe, expect, it, vi } from 'vitest';
 import { buildPresetRow, setActivePresetButton } from './build-preset-row.js';
 

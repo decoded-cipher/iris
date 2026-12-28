@@ -1,4 +1,4 @@
-import { bakeFill, type FillState, initialFillState, type UtilityPlugin } from 'inovus-iris-core';
+import { bakeFill, type FillState, initialFillState, type UtilityPlugin } from 'iris-editor-core';
 import { mountFillUtility } from './mount.js';
 
 export interface FillPluginOptions {

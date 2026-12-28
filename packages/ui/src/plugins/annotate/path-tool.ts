@@ -11,7 +11,7 @@ import {
   type PathShape,
   type Point,
   replaceShape,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import type { DragHandlers } from '../../dom/pointer-drag.js';
 import { constrainAxisOrDiagonal, type ToolGestureContext } from './tools.js';
 

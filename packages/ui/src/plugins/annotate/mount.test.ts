@@ -8,7 +8,7 @@ import {
   initialAnnotateState,
   type SourceImage,
   selectShape,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mountAnnotateUtility } from './mount.js';
 

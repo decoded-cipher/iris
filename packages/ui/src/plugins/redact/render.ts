@@ -8,7 +8,7 @@ import {
   redactedArea,
   type SourceImage,
   type Viewport,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { paintLater } from '../../canvas/preview-canvas.js';
 
 /**

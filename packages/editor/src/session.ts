@@ -14,7 +14,7 @@ import {
   type SourceImage,
   type UtilityContext,
   type UtilityId,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import {
   EDIT_ORDER,
   editsOf,

@@ -3,7 +3,7 @@ import {
   bakeAnnotate,
   initialAnnotateState,
   type UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { createStickerLibrary } from './library.js';
 import { mountStickerUtility } from './mount.js';
 

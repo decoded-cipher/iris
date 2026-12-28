@@ -1,4 +1,4 @@
-import type { UtilityId } from 'inovus-iris-core';
+import type { UtilityId } from 'iris-editor-core';
 import { type IconName, icon } from '../icons.js';
 import { revealIn } from './reveal.js';
 

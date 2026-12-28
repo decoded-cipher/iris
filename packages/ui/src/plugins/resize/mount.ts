@@ -10,7 +10,7 @@ import {
   setPercent,
   setWidthPx,
   type ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import {
   buildPreviewCanvas,
   paintPreview,

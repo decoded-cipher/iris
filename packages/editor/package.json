@@ -1,5 +1,5 @@
 {
-  "name": "inovus-iris-editor",
+  "name": "iris-editor",
   "version": "0.1.0-alpha.1",
   "description": "The Iris image editor, for any web page: the engine and the interface put together.",
   "license": "MIT",
@@ -43,8 +43,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "inovus-iris-core": "workspace:*",
-    "inovus-iris-ui": "workspace:*"
+    "iris-editor-core": "workspace:*",
+    "iris-editor-ui": "workspace:*"
   },
   "devDependencies": {
     "jsdom": "31.3.0",

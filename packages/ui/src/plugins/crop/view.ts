@@ -10,7 +10,7 @@ import {
   type SourceImage,
   type Viewport,
   type ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { paintLater, paintPreview, stageViewport } from '../../canvas/preview-canvas.js';
 
 /** Viewport that fits `focus`, a part of the image, to the stage; the rest runs past the edges. */

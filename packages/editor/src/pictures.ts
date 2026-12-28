@@ -1,6 +1,6 @@
 /** Bakes the picture each tool works on, always starting from the original. */
 
-import { bakePlacement, reachesOutside, type SourceImage } from 'inovus-iris-core';
+import { bakePlacement, reachesOutside, type SourceImage } from 'iris-editor-core';
 import { currentPlacements } from './session.js';
 import { EDIT_ORDER, editsOf, isUntouched, type ToolId, type Tools } from './tools.js';
 

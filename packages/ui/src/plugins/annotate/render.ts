@@ -16,7 +16,7 @@
  * the bake output (per shape).
  */
 
-import { paintShape, type Shape, type SourceImage, type Viewport } from 'inovus-iris-core';
+import { paintShape, type Shape, type SourceImage, type Viewport } from 'iris-editor-core';
 
 /**
  * Resize the canvas's backing store to the stage CSS pixels × DPR

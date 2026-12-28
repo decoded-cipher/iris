@@ -1,4 +1,4 @@
-import type { CropPreset } from 'inovus-iris-core';
+import type { CropPreset } from 'iris-editor-core';
 
 /** The shapes Crop offers when the page names none. */
 export const DEFAULT_CROP_PRESETS: readonly CropPreset[] = [

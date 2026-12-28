@@ -1,4 +1,4 @@
-import { openEditor } from 'inovus-iris-editor';
+import { openEditor } from 'iris-editor';
 import { openDefaultEditor } from './open-default-editor.js';
 
 /**

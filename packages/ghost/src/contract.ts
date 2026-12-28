@@ -9,7 +9,7 @@
  * do.
  */
 
-import type { CropPreset, CropPresetFilter, FramePresetId } from 'inovus-iris-core';
+import type { CropPreset, CropPresetFilter, FramePresetId } from 'iris-editor-core';
 
 export type LocaleCallback = (locale: Record<string, string>) => string;
 export type FrameStyle = Exclude<FramePresetId, 'none'>;

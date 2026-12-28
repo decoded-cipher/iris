@@ -38,7 +38,7 @@ importers:
 
   apps/playground:
     dependencies:
-      inovus-iris:
+      iris-editor-ghost:
         specifier: workspace:*
         version: link:../../packages/ghost
     devDependencies:
@@ -69,10 +69,10 @@ importers:
 
   packages/editor:
     dependencies:
-      inovus-iris-core:
+      iris-editor-core:
         specifier: workspace:*
         version: link:../core
-      inovus-iris-ui:
+      iris-editor-ui:
         specifier: workspace:*
         version: link:../ui
     devDependencies:
@@ -91,13 +91,13 @@ importers:
 
   packages/ghost:
     dependencies:
-      inovus-iris-core:
-        specifier: workspace:*
-        version: link:../core
-      inovus-iris-editor:
+      iris-editor:
         specifier: workspace:*
         version: link:../editor
-      inovus-iris-ui:
+      iris-editor-core:
+        specifier: workspace:*
+        version: link:../core
+      iris-editor-ui:
         specifier: workspace:*
         version: link:../ui
     devDependencies:
@@ -116,7 +116,7 @@ importers:
 
   packages/ui:
     dependencies:
-      inovus-iris-core:
+      iris-editor-core:
         specifier: workspace:*
         version: link:../core
       lucide:

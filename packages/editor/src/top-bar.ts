@@ -1,5 +1,5 @@
-import { computeViewport, type Size, type ViewportController } from 'inovus-iris-core';
-import { icon, stagePadding } from 'inovus-iris-ui';
+import { computeViewport, type Size, type ViewportController } from 'iris-editor-core';
+import { icon, stagePadding } from 'iris-editor-ui';
 
 export interface HistoryControls {
   readonly revertButton: HTMLButtonElement;

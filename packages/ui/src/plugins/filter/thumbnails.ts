@@ -3,7 +3,7 @@ import {
   type FilterPreset,
   type FilterPresetId,
   type RasterImage,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 
 /**
  * Filter-strip thumbnails. Uses the same `applyFinetuneToImageData` as bake+preview, so

@@ -1,4 +1,4 @@
-import { type CropPreset, createStore, initialCropState, type Rect } from 'inovus-iris-core';
+import { type CropPreset, createStore, initialCropState, type Rect } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mountCropUtility } from './mount.js';
 

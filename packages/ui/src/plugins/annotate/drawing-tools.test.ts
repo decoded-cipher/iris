@@ -8,7 +8,7 @@ import {
   type SourceImage,
   type Store,
   setActiveTool,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MountAnnotateHandle, mountAnnotateUtility } from './mount.js';
 

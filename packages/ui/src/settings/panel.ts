@@ -9,7 +9,7 @@ import {
   setOutputMime,
   setOutputQuality,
   setStripMetadata,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { buildDropdown } from '../dom/dropdown.js';
 import { trackFill } from '../dom/field.js';
 import { openNestedModal } from '../dom/nested-modal.js';

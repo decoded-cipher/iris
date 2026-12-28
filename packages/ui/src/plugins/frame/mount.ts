@@ -19,7 +19,7 @@ import {
   setFramePreset,
   type Viewport,
   type ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { stageViewport } from '../../canvas/preview-canvas.js';
 import { expandHex, parseHex } from '../../dom/hex.js';
 import { revealIn } from '../../dom/reveal.js';

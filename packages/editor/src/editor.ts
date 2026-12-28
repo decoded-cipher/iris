@@ -9,7 +9,7 @@ import {
   type UtilityContext,
   type UtilityHandle,
   ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import {
   attachStageGestures,
   buildBackdrop,
@@ -23,7 +23,7 @@ import {
   pictureOnPage,
   type SettingsHandle,
   setActiveUtilityButton,
-} from 'inovus-iris-ui';
+} from 'iris-editor-ui';
 import { createCropPicture } from './crop-picture.js';
 import { createPlugins, defaultDependencies, type EditorDependencies } from './dependencies.js';
 import { installKeyboardShortcuts } from './keyboard.js';

@@ -3,7 +3,7 @@ import {
   DEFAULT_FINETUNE_STATE,
   type FinetuneState,
   type UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { mountFilterUtility } from './mount.js';
 
 export interface FilterPluginOptions {

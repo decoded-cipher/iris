@@ -1,6 +1,6 @@
 /** The tools that have a screen, and which of them to show. */
 
-import type { UtilityNavEntry } from 'inovus-iris-ui';
+import type { UtilityNavEntry } from 'iris-editor-ui';
 import type { ToolId } from './tools.js';
 import type { EditorOptions } from './types.js';
 

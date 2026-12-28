@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import type { RedactRegion } from 'inovus-iris-core';
+import type { RedactRegion } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildRedactCoordInputs } from './coord-inputs.js';
 

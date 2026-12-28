@@ -5,7 +5,7 @@ import {
   type CropState,
   initialCropState,
   type UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { mountCropUtility } from './mount.js';
 
 const UTILITY_ID = 'crop';

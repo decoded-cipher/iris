@@ -8,8 +8,8 @@ export default defineConfig(({ command }) => ({
       command === 'build'
         ? {}
         : {
-            'inovus-iris-core': resolve(__dirname, '../core/src/index.ts'),
-            'inovus-iris-ui': resolve(__dirname, '../ui/src/index.ts'),
+            'iris-editor-core': resolve(__dirname, '../core/src/index.ts'),
+            'iris-editor-ui': resolve(__dirname, '../ui/src/index.ts'),
           },
   },
   build: {
@@ -22,7 +22,7 @@ export default defineConfig(({ command }) => ({
       fileName: () => 'index.js',
     },
     rolldownOptions: {
-      external: ['inovus-iris-core', 'inovus-iris-ui'],
+      external: ['iris-editor-core', 'iris-editor-ui'],
     },
   },
   test: {

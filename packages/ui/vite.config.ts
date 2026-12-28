@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   resolve: {
     alias: {
-      'inovus-iris-core': resolve(__dirname, '../core/src/index.ts'),
+      'iris-editor-core': resolve(__dirname, '../core/src/index.ts'),
     },
   },
   build: {

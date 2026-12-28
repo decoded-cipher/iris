@@ -18,7 +18,7 @@ setting). Only an alpha is out; a full release needs its own look first.
 - `pnpm typecheck` — `tsc --noEmit` per package.
 - `pnpm lint` — Biome check (lint + format). `pnpm lint:fix` to apply.
 - `pnpm size` — bundle-size budget check.
-- `pnpm --filter inovus-iris-ghost-test test:axe` — the browser tests
+- `pnpm --filter iris-editor-ghost-test test:axe` — the browser tests
   that need no Ghost.
 
 ## Tech stack
@@ -194,7 +194,7 @@ runs when started by hand from the Actions tab, so run them locally before a pus
 2. `pnpm test`, `pnpm typecheck`, `pnpm lint` all pass.
 3. `pnpm build` produces output; `pnpm size` stays under budget.
 4. Public-API changes update `docs/ghost-contract.md` if they touch the contract.
-5. The browser tests pass (`pnpm --filter inovus-iris-ghost-test test:axe`).
+5. The browser tests pass (`pnpm --filter iris-editor-ghost-test test:axe`).
 
 ## Commit conventions
 

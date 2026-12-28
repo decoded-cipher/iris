@@ -8,7 +8,7 @@ import {
   type Store,
   translateClampedRect,
   type Viewport,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { attachPointerDrag, type DragHandlers } from '../../dom/pointer-drag.js';
 
 export interface CropInteractionElements {

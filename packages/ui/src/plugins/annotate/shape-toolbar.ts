@@ -9,7 +9,7 @@ import {
   type Shape,
   type Store,
   type Viewport,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { type IconName, icon } from '../../icons.js';
 import { rotateHandleOffset } from './selection.js';
 import { rotatedCornerPositions } from './uniform-resize.js';

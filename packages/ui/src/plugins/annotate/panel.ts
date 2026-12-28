@@ -11,7 +11,7 @@ import {
   type StylePalette,
   TEXT_FONTS,
   type TextAlign,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { buildDropdown } from '../../dom/dropdown.js';
 import { buildField, trackFill } from '../../dom/field.js';
 import { revealIn } from '../../dom/reveal.js';

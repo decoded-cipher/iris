@@ -12,7 +12,7 @@ import {
   initialAnnotateState,
   type SourceImage,
   type StickerShape,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { euLabelStickers } from './assets.js';
 import { createStickerLibrary } from './library.js';

@@ -18,7 +18,7 @@ import type {
   Store,
   UtilityContext,
   UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditorDependencies } from './dependencies.js';
 import { openEditor } from './editor.js';

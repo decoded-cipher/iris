@@ -6,7 +6,7 @@ import {
   onStickerImageReady,
   type SourceImage,
   type ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import {
   buildPreviewCanvas,
   paintLater,

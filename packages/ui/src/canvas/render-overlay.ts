@@ -1,4 +1,4 @@
-import { type Rect, rectImageToDisplay, type Viewport } from 'inovus-iris-core';
+import { type Rect, rectImageToDisplay, type Viewport } from 'iris-editor-core';
 
 // Halo pattern (wide soft-black under, 1px white over) stays readable on any background
 // without `mix-blend-mode: difference`, which has known Safari bugs over canvas.

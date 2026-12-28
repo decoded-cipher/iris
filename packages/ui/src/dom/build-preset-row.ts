@@ -1,4 +1,4 @@
-import type { CropPreset } from 'inovus-iris-core';
+import type { CropPreset } from 'iris-editor-core';
 
 export interface PresetRowElements {
   readonly container: HTMLDivElement;

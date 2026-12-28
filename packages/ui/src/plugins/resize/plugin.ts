@@ -3,7 +3,7 @@ import {
   initialResizeState,
   type ResizeState,
   type UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { mountResizeUtility } from './mount.js';
 
 export interface ResizePluginOptions {

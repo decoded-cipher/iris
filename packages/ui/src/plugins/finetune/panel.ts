@@ -6,7 +6,7 @@ import {
   type FinetuneKey,
   type FinetuneState,
   isFinetuneNoOp,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { buildChoiceRow } from '../../dom/build-choice-row.js';
 import { buildDial, type Dial } from '../../dom/build-dial.js';
 import { revealIn } from '../../dom/reveal.js';

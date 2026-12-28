@@ -8,7 +8,7 @@ import {
   type Store,
   setCropRoom,
   setCropRound,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { buildPresetRow, setActivePresetButton } from '../../dom/build-preset-row.js';
 import { type NestedModalHandle, openNestedModal } from '../../dom/nested-modal.js';
 import { buildToggle } from '../../dom/toggle.js';

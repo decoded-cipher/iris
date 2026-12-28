@@ -1,4 +1,4 @@
-import type { ArrowEnd } from 'inovus-iris-core';
+import type { ArrowEnd } from 'iris-editor-core';
 import { buildDropdown, type Dropdown } from '../../dom/dropdown.js';
 import { buildField } from '../../dom/field.js';
 

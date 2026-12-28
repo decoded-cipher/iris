@@ -43,7 +43,7 @@ import {
   translateShape,
   type Viewport,
   type ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { stageViewport } from '../../canvas/preview-canvas.js';
 import {
   attachPointerDrag,

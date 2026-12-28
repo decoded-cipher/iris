@@ -5,7 +5,7 @@
  * fields (Left, Top, Width, Height).
  */
 
-import type { RedactRegion } from 'inovus-iris-core';
+import type { RedactRegion } from 'iris-editor-core';
 
 export interface RedactCoordInputsOptions {
   onRegionChanged(region: RedactRegion): void;

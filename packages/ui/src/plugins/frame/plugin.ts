@@ -4,7 +4,7 @@ import {
   type FrameState,
   initialFrameState,
   type UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { mountFrameUtility } from './mount.js';
 
 export interface FramePluginOptions {

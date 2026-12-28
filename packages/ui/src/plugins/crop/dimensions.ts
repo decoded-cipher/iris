@@ -1,4 +1,4 @@
-import type { Rect } from 'inovus-iris-core';
+import type { Rect } from 'iris-editor-core';
 
 export interface CropDimensionsRow {
   readonly container: HTMLDivElement;

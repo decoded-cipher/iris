@@ -27,7 +27,7 @@ import {
   type UtilityContext,
   type Viewport,
   type ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { turnPicture } from '../../canvas/motion.js';
 import { positionHandles } from '../../canvas/position-handles.js';
 import { renderOverlayCanvas } from '../../canvas/render-overlay.js';

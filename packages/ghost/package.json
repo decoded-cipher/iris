@@ -1,7 +1,7 @@
 {
-  "name": "inovus-iris",
+  "name": "iris-editor-ghost",
   "version": "0.1.0-alpha.1",
-  "description": "Iris — an open-source image editor for Ghost CMS. The bundle Ghost loads (iris.js + iris.css).",
+  "description": "Iris for Ghost CMS: the bundle Ghost loads (iris.js + iris.css).",
   "license": "MIT",
   "author": "Arjun Krishna",
   "contributors": [
@@ -46,9 +46,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "inovus-iris-core": "workspace:*",
-    "inovus-iris-editor": "workspace:*",
-    "inovus-iris-ui": "workspace:*"
+    "iris-editor-core": "workspace:*",
+    "iris-editor": "workspace:*",
+    "iris-editor-ui": "workspace:*"
   },
   "devDependencies": {
     "typescript": "6.0.3",

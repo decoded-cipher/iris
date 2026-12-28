@@ -5,7 +5,7 @@
     "noEmit": true,
     "types": ["vite/client"],
     "paths": {
-      "inovus-iris": ["../../packages/ghost/src/index.ts"]
+      "iris-editor-ghost": ["../../packages/ghost/src/index.ts"]
     }
   },
   "include": ["src/**/*", "vite.config.ts"]

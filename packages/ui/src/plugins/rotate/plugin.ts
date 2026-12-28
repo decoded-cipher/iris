@@ -3,7 +3,7 @@ import {
   initialRotateState,
   type RotateState,
   type UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 
 /** State and bake only: turns and the straighten angle are edited on the Crop screen. */
 export function createRotatePlugin(): UtilityPlugin<RotateState> {

@@ -3,7 +3,7 @@ import {
   initialRedactState,
   type RedactState,
   type UtilityPlugin,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { mountRedactUtility } from './mount.js';
 
 export interface RedactPluginOptions {

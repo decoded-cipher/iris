@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import type { SourceImage, TextShape, Viewport } from 'inovus-iris-core';
+import type { SourceImage, TextShape, Viewport } from 'iris-editor-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildTextEditor } from './text-editor.js';
 

@@ -8,7 +8,7 @@
  * mount layer.
  */
 
-import type { RedactMode } from 'inovus-iris-core';
+import type { RedactMode } from 'iris-editor-core';
 import { expandHex, parseHex } from '../../dom/hex.js';
 import { icon } from '../../icons.js';
 

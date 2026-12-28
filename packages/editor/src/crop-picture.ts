@@ -15,7 +15,7 @@ import {
   placementOf,
   type RedactRegion,
   type SourceImage,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import type { Session } from './session.js';
 
 /** Longest side of the copy that shows colours and redactions. */

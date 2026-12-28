@@ -34,7 +34,7 @@ import {
   STICKER_MIN_SIZE,
   type StickerShape,
   type TextShape,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 
 export interface CoordInputsOptions {
   /**

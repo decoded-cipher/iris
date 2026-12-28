@@ -1,4 +1,4 @@
-import type { UtilityId } from 'inovus-iris-core';
+import type { UtilityId } from 'iris-editor-core';
 import { buildShellDom, type ShellDom } from './dom/build-shell-dom.js';
 import { keepAboveKeyboard } from './dom/keyboard-space.js';
 import { icon } from './icons.js';

@@ -8,7 +8,7 @@ import {
   type SourceImage,
   type Store,
   type ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import {
   buildPreviewCanvas,
   paintLater,

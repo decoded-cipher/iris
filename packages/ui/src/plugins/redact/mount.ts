@@ -34,7 +34,7 @@ import {
   setRedactRegionMode,
   type Viewport,
   type ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { stageViewport } from '../../canvas/preview-canvas.js';
 import { attachPointerDrag, clientToElement, type DragHandlers } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';

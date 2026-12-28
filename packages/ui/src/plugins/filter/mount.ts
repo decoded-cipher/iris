@@ -10,7 +10,7 @@ import {
   type Store,
   type UtilityContext,
   type ViewportController,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import { revealIn } from '../../dom/reveal.js';
 import { mountToneStage } from '../finetune/tone-stage.js';
 import { buildThumbnailCache, computeThumbnailDims, type ThumbnailCache } from './thumbnails.js';

@@ -33,7 +33,7 @@ import {
   type Shape,
   type Store,
   selectShape,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 import type { DragHandlers } from '../../dom/pointer-drag.js';
 
 /**

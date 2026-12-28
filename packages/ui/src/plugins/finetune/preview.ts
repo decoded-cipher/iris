@@ -4,7 +4,7 @@ import {
   clarityRadius,
   type FinetuneState,
   isFinetuneNoOp,
-} from 'inovus-iris-core';
+} from 'iris-editor-core';
 
 export interface TonedPicture {
   readonly canvas: HTMLCanvasElement;

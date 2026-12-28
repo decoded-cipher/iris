@@ -4,7 +4,7 @@
  * one picture to the next.
  */
 
-import type { OutputMimeChoice } from 'inovus-iris-core';
+import type { OutputMimeChoice } from 'iris-editor-core';
 
 export interface IrisPreferences {
   readonly outputMimeChoice: OutputMimeChoice;

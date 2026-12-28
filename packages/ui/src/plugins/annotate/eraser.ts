@@ -1,4 +1,4 @@
-import { eraseShapesAlong } from 'inovus-iris-core';
+import { eraseShapesAlong } from 'iris-editor-core';
 import type { DragHandlers } from '../../dom/pointer-drag.js';
 import type { ToolGestureContext } from './tools.js';
 

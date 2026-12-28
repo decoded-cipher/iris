@@ -1,7 +1,7 @@
 {
-  "name": "inovus-iris-core",
+  "name": "iris-editor-core",
   "version": "0.1.0-alpha.1",
-  "description": "Framework-agnostic editor engine for Iris — an open-source image editor for Ghost CMS.",
+  "description": "Framework-agnostic editor engine for Iris, an open-source image editor for any web page.",
   "license": "MIT",
   "author": "Arjun Krishna",
   "contributors": [
@@ -15,7 +15,6 @@
     "directory": "packages/core"
   },
   "keywords": [
-    "ghost",
     "image-editor",
     "canvas",
     "editor-engine"
