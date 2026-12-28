@@ -213,7 +213,6 @@ describe('load', () => {
     expect(document.querySelector('[aria-selected="true"]')?.getAttribute('data-utility-id')).toBe(
       'fill',
     );
-    expect(document.querySelectorAll('.iris-backdrop')).toHaveLength(1);
     await editor.export();
     expect(encode.mock.calls[0]?.at(1)).toMatchObject({ sourceName: 'second.png' });
   });

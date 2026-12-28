@@ -62,11 +62,3 @@ describe('loadPreferences / savePreferences', () => {
     expect(loadPreferences('site-a').outputQuality).toBe(1);
   });
 });
-
-describe('glassBackground', () => {
-  it('stays unset until chosen, then is kept', () => {
-    expect(loadPreferences('site-a').glassBackground).toBeUndefined();
-    savePreferences('site-a', { ...DEFAULT_PREFERENCES, glassBackground: false });
-    expect(loadPreferences('site-a').glassBackground).toBe(false);
-  });
-});

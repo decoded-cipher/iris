@@ -266,13 +266,12 @@ describe('openEditor', () => {
     });
   });
 
-  it('opens dark and plain unless the host asks for another look', () => {
-    const look = () => ({ ...document.querySelector<HTMLElement>('.iris-editor')?.dataset });
-    const editor = openEditor({ src: sourceFile }, makeStubDeps());
-    expect(look()).toMatchObject({ theme: 'dark', background: 'solid' });
-    editor.destroy();
-    openEditor({ src: sourceFile, theme: 'light', background: 'glass' }, makeStubDeps());
-    expect(look()).toMatchObject({ theme: 'light', background: 'glass' });
+  it('opens dark unless the host asks for light', () => {
+    const { element, destroy } = openEditor({ src: sourceFile }, makeStubDeps());
+    expect(element.dataset.theme).toBe('dark');
+    destroy();
+    const light = openEditor({ src: sourceFile, theme: 'light' }, makeStubDeps());
+    expect(light.element.dataset.theme).toBe('light');
   });
 
   it('uses only its own class names', () => {
@@ -283,9 +282,10 @@ describe('openEditor', () => {
   });
 
   it('keeps preferences under the name the page gives', () => {
-    localStorage.setItem('iris:prefs:v1:mine', JSON.stringify({ glassBackground: true }));
+    localStorage.setItem('iris:prefs:v1:mine', JSON.stringify({ outputQuality: 0.6 }));
     const { element } = openEditor({ src: sourceFile, storageScope: 'mine' }, makeStubDeps());
-    expect(element.dataset.background).toBe('glass');
+    element.querySelector<HTMLElement>('[aria-label="Settings"]')?.click();
+    expect(element.querySelector<HTMLInputElement>('.iris-settings-quality')?.value).toBe('60');
     localStorage.clear();
   });
 

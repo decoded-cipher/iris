@@ -175,7 +175,6 @@ test('another picture replaces the first, edits, zoom and all', async ({ page })
   });
   await expect(tab(editor, 'annotate')).toHaveAttribute('aria-selected', 'true');
   await expect(editor.locator('.iris-annotate-text-editor')).toBeHidden();
-  await expect(editor.locator('canvas.iris-backdrop')).toHaveCount(1);
   await expect(editor.getByRole('button', { name: 'Undo' })).toBeDisabled();
   expect(await look(page)).toEqual({ type: 'image/png', size: [500, 900], dark: 0 });
   expect(await events(page, 'load')).toEqual([
@@ -289,7 +288,7 @@ test('uses the fonts and the storage of the page, for each editor its own', asyn
   expect(requests).toEqual([]);
 
   await editor.getByRole('button', { name: 'Settings' }).click();
-  await editor.getByRole('switch', { name: 'Picture glow' }).click();
+  await editor.getByRole('switch', { name: 'Remember my drawing colour and width' }).click();
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
 

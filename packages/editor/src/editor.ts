@@ -3,7 +3,6 @@
 import { EventBus, ViewportController } from 'iris-editor-core';
 import {
   attachStageGestures,
-  buildBackdrop,
   buildUtilityNav,
   installFocusTrap,
   mountShell,
@@ -34,7 +33,6 @@ export function openEditor(
 
   let saving = false;
   let destroyed = false;
-  let backdrop: HTMLElement | undefined;
 
   const host = document.createElement('div');
   const isEmbedded = Boolean(options.container);
@@ -49,8 +47,7 @@ export function openEditor(
   });
 
   shell.editor.dataset.theme = options.theme === 'light' ? 'light' : 'dark';
-  const popUps = createPopUps(shell, preferences, options.background);
-  popUps.showBackground();
+  const popUps = createPopUps(shell, preferences);
 
   const queue = createTaskQueue();
   /** Do it once everything asked for before is done, unless the editor closes first. */
@@ -172,10 +169,7 @@ export function openEditor(
   }
 
   async function showPicture(picture: OpenedPicture): Promise<void> {
-    const { bitmap, width, height } = picture.source;
-    backdrop?.remove();
-    backdrop = buildBackdrop(bitmap, width, height);
-    shell.modal.prepend(backdrop);
+    const { width, height } = picture.source;
     await workspace.open(picture);
     if (destroyed) throw closedError();
     status.remove();

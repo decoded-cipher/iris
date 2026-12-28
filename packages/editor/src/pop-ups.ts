@@ -1,4 +1,4 @@
-/** Settings and the list of keyboard shortcuts, and the background Settings can change. */
+/** Settings and the list of keyboard shortcuts. */
 
 import {
   type CheatsheetHandle,
@@ -8,32 +8,19 @@ import {
   type ShellHandle,
 } from 'iris-editor-ui';
 import type { EditorPreferences } from './preferences.js';
-import type { EditorOptions } from './types.js';
 
 export interface PopUps {
-  showBackground(): boolean;
   toggleSettings(): void;
   toggleCheatsheet(): void;
   closeSettings(): void;
   close(): void;
 }
 
-export function createPopUps(
-  shell: ShellHandle,
-  preferences: EditorPreferences,
-  background: EditorOptions['background'],
-): PopUps {
+export function createPopUps(shell: ShellHandle, preferences: EditorPreferences): PopUps {
   let settings: SettingsHandle | undefined;
   let cheatsheet: CheatsheetHandle | undefined;
 
-  function showBackground(): boolean {
-    const isGlass = preferences.get().glassBackground ?? background === 'glass';
-    shell.editor.dataset.background = isGlass ? 'glass' : 'solid';
-    return isGlass;
-  }
-
   return {
-    showBackground,
     toggleSettings() {
       if (settings) {
         settings.close();
@@ -46,11 +33,6 @@ export function createPopUps(
         rememberDrawingStyle: preferences.get().rememberAnnotationStyle,
         onRememberDrawingStyle: (remember) =>
           preferences.update({ rememberAnnotationStyle: remember }),
-        glassBackground: shell.editor.dataset.background === 'glass',
-        onGlassBackground: (glassBackground) => {
-          preferences.update({ glassBackground });
-          return showBackground();
-        },
         onClose: () => {
           settings = undefined;
         },

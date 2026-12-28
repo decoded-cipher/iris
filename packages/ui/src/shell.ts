@@ -19,7 +19,6 @@ export interface ShellOptions {
 
 export interface ShellHandle {
   readonly editor: HTMLElement;
-  readonly modal: HTMLElement;
   readonly root: HTMLElement;
   readonly exportButton: HTMLButtonElement;
   readonly settingsButton: HTMLButtonElement;
@@ -119,7 +118,6 @@ export function mountShell(options: ShellOptions): ShellHandle {
 
   return {
     editor: dom.editor,
-    modal: dom.modal,
     root: dom.root,
     exportButton: dom.exportButton,
     settingsButton: dom.settingsButton,

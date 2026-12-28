@@ -23,7 +23,6 @@ export {
   type OpenCheatsheetOptions,
   openCheatsheet,
 } from './cheatsheet/modal.js';
-export { buildBackdrop } from './dom/build-backdrop.js';
 export {
   buildUtilityNav,
   setActiveUtilityButton,
