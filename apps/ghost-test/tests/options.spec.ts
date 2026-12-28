@@ -75,18 +75,19 @@ test('the shade around a crop has the colour of the background', async ({ page }
   await page.mouse.down();
   await page.mouse.move(x + 200, y + 150, { steps: 4 });
   await page.mouse.up();
-  const shaded = await page.locator('canvas.iris-stage-image').evaluate(
-    (element, [left, top]) => {
-      const canvas = element as HTMLCanvasElement;
-      const { x, y, width } = canvas.getBoundingClientRect();
-      const scale = canvas.width / width;
-      const at = [(left - x) * scale, (top - y) * scale] as const;
-      return [...(canvas.getContext('2d')?.getImageData(...at, 1, 1).data ?? [])];
-    },
-    [x + 40, y + 40] as const,
-  );
-  // The blue picture under white.
-  expect(Math.min(...shaded)).toBeGreaterThan(220);
+  const shaded = (): Promise<number> =>
+    page.locator('canvas.iris-stage-image').evaluate(
+      (element, [left, top]) => {
+        const canvas = element as HTMLCanvasElement;
+        const { x, y, width } = canvas.getBoundingClientRect();
+        const scale = canvas.width / width;
+        const at = [(left - x) * scale, (top - y) * scale] as const;
+        return Math.min(...(canvas.getContext('2d')?.getImageData(...at, 1, 1).data ?? []));
+      },
+      [x + 40, y + 40] as const,
+    );
+  // The blue picture under white, once the next frame is drawn.
+  await expect.poll(shaded).toBeGreaterThan(220);
 });
 
 test('an automatic theme follows the system while the editor is open', async ({ page }) => {
