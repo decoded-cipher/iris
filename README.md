@@ -18,7 +18,7 @@ Named after the Greek goddess of the rainbow.
 - **Sticker**: emoji, numbered markers, AI-content labels, and your own images.
 - **Resize**: set the width, the height or both, up to 8000 pixels a side.
 
-Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 127 KB compressed, or less with a build step, where the code of a tool loads when it is first opened. It sends no usage data.
+Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 128 KB compressed, or less with a build step, where the code of a tool loads when it is first opened. It sends no usage data.
 
 ## Try it
 

@@ -23,7 +23,7 @@ Not released yet. It is what you get when you build Iris yourself today.
 **Tools**
 
 - **New look** for every tool, in dark and light.
-- **Crop** can reach outside the picture, or cut out a circle. Drag anywhere beside the crop to move the picture, and zoom it inside the frame with the wheel or two fingers.
+- **Crop** can reach outside the picture, or cut out a circle. Drag anywhere beside the crop to move the picture, or give it a flick, and zoom it inside the frame with the wheel or two fingers.
 - **Fill** is new: a colour behind the see-through parts of a picture.
 - **Annotate**: a colour pop-up with opacity, texts with shadow, outline and background, more line ends, and an exact angle. Select, move, turn and scale several drawings at once.
 - **Sticker**: quick emoji and numbered markers.
