@@ -14,6 +14,11 @@ const run = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
 const problems = [];
 
+/** The code, its types and styles, and what npm or the licence asks for. */
+const BELONGS =
+  /^(package\.json|LICENSE|(README|THIRD-PARTY-NOTICES)\.md|dist\/.+\.(js|d\.ts|css))$/;
+const TEST = /(^|\/)test-|\.(test|spec)\./;
+
 /** Every file an `exports` field names. */
 const targetsOf = (entry) =>
   typeof entry === 'string' ? [entry] : Object.values(entry).flatMap(targetsOf);
@@ -31,7 +36,9 @@ async function check(name, out) {
   for (const needed of ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) {
     if (!files.includes(needed)) complain(`has no ${needed}`);
   }
-  for (const map of files.filter((path) => path.endsWith('.map'))) complain(`has ${map}`);
+  for (const extra of files.filter((path) => !BELONGS.test(path) || TEST.test(path))) {
+    complain(`has ${extra}`);
+  }
   const manifest = await readFile(join(folder, 'package.json'), 'utf8');
   if (manifest.includes('workspace:')) complain('needs a package only this repository has');
   for (const target of targetsOf(JSON.parse(manifest).exports)) {
