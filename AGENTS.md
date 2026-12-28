@@ -7,7 +7,7 @@ points here.
 Iris is an image editor for Ghost, forked from `magicpages/kalotyp` with a
 different layout. Ghost loads two files, `iris.js` and `iris.css`, through
 **Settings → Integrations → Pintura** ("Pintura" is Ghost's name for the
-setting). Only an alpha is out; a full release needs its own look first.
+setting). Only an alpha is out.
 
 ## Setup & build
 
@@ -132,11 +132,11 @@ Ghost's list but never invoked on images, so it isn't implemented):
 - **Rotate** and **Flip** — quarter-turn (lossless), free-angle straighten
   (−45°…+45°) and mirroring. Controls live in Crop's toolbar and dial; the two
   plugins only hold state and bake.
-- **Resize** — `scaleX` / `scaleY` with aspect lock, up to 8000 px a side (or the picture's own
+- **Resize** — `scaleX` / `scaleY` with an optional aspect lock (off at first), up to 8000 px a side (or the picture's own
   size, when larger).
-- **Finetune** — six tone adjustments: brightness, contrast, saturation,
-  exposure, clarity, gamma.
-- **Filter** — six presets of finetune values, kept apart from Finetune's own.
+- **Finetune** — eight adjustments: brightness, contrast, saturation,
+  exposure, temperature, gamma, clarity, vignette.
+- **Filter** — thirteen presets of finetune values, kept apart from Finetune's own.
 - **Annotate** — text / rect / ellipse / line / arrow / path / freehand /
   highlight / eraser, with selection, drag and nudge.
 - **Sticker** — stickers on the annotate store: the EU AI-content labels
@@ -144,8 +144,9 @@ Ghost's list but never invoked on images, so it isn't implemented):
   shapes), and custom uploads stored in LocalStorage, scoped like the
   preferences by the edited image's origin + Ghost content-root (images on a
   different host get a separate library).
-- **Redact** — pixelate / blur / solid-fill regions.
-- **Frame** — preset borders plus colour control.
+- **Redact** — pixelate / blur / solid-fill regions, which can be turned.
+- **Frame** — nine borders with a colour and their own settings, drawn inside the
+  picture. Only Polaroid makes it larger.
 - **Fill** — a colour behind the see-through parts, under the frame. Not in
   Ghost's `utils[]`, like Sticker; both always show.
 
@@ -174,7 +175,7 @@ and the `?` keyboard cheatsheet.
 Non-negotiable for the published bundle:
 
 - Bundle size: < 300 KB gzipped for `iris.js + iris.css` combined
-  (currently ~94 KB).
+  (currently ~105 KB).
 - 60fps for all transformations on a 4000×3000 image, mid-range 2020-era Android.
 - Test coverage: > 85% on the core engine, > 70% overall.
 - E2E passes inside a real Ghost (`apps/ghost-test`), chromium + mobile-chromium.
@@ -225,7 +226,7 @@ say why. Reading Ghost's source is fine and often needed. All code is our own,
 and the icons are [Lucide](https://lucide.dev)'s.
 
 The current layout follows an arrangement seen in another editor's public demo
-and videos, and gets its own look before a release. Kalotyp's rules don't allow
+and videos. Kalotyp's rules don't allow
 that, so never send layout changes there. Describe Iris on its own terms,
 without comparing it to a commercial editor.
 

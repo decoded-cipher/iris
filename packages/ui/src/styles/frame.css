@@ -1,161 +1,76 @@
 .iris-frame-panel {
-  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  font-size: var(--iris-text-size);
+  min-width: 0;
 }
 
-.iris-frame-strip-wrap {
-  min-width: 0;
+.iris-frame-panel .iris-panel-controls[inert] {
+  visibility: hidden;
 }
 
 .iris-frame-strip {
   display: flex;
-  gap: 12px;
-  padding: 4px 16px;
-  overflow-x: auto;
-  overflow-y: hidden;
+  gap: 16px;
+  max-width: 100%;
+  padding: 0 16px;
+  overflow: auto hidden;
   scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  justify-content: flex-start;
-}
-
-@media (min-width: 720px) {
-  .iris-frame-strip {
-    justify-content: safe center;
-  }
 }
 
 .iris-frame-thumb {
+  position: relative;
   flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 4px;
-  border: 0;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 70px;
+  padding: 0;
+  border: 1px dashed rgba(var(--color-foreground), 0.32);
   background: transparent;
-  cursor: pointer;
+  color: rgba(var(--color-foreground), 0.72);
   font: inherit;
-  color: rgb(var(--color-foreground));
-  border-radius: var(--iris-radius);
+  cursor: pointer;
   transition: var(--iris-transition);
+}
+
+.iris-frame-thumb[data-solid] {
+  border-color: transparent;
+}
+
+.iris-frame-thumb svg {
+  position: absolute;
+  inset: -1px;
+  width: 54px;
+  height: 70px;
+}
+
+.iris-frame-thumb span {
+  color: rgb(var(--color-foreground));
+  font-size: 8px;
+  font-weight: 500;
 }
 
 @media (hover: hover) {
   .iris-frame-thumb:hover {
-    background: var(--iris-soft);
+    color: rgb(var(--color-foreground));
   }
+}
+
+.iris-frame-thumb[aria-checked="true"] {
+  color: var(--iris-accent);
+}
+
+.iris-frame-thumb[aria-checked="true"]:not([data-solid]) {
+  border-color: currentColor;
 }
 
 .iris-frame-thumb:focus-visible {
-  outline: none;
-  box-shadow: var(--iris-focus-shadow);
+  outline: 2px solid var(--iris-focus-ring);
+  outline-offset: 2px;
 }
-
-.iris-frame-thumb-image {
-  position: relative;
-  border: 2px solid transparent;
-  border-radius: var(--iris-radius);
-  overflow: hidden;
-  background: var(--iris-track);
-  line-height: 0;
-  transition: var(--iris-transition);
-  /* Reserve a fixed height so polaroid (taller than wide) doesn't
-   * change the strip's row height. The thumbnail canvas inside is
-   * letterboxed to fit. */
-  width: 80px;
-  height: 60px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.iris-frame-thumb-canvas {
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-}
-
-.iris-frame-thumb-label {
-  font-size: 12px;
-  color: var(--iris-muted);
-  text-align: center;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-  min-height: 14px;
-}
-
-.iris-frame-thumb--active .iris-frame-thumb-image {
-  border-color: rgb(var(--color-foreground));
-  box-shadow: 0 0 0 3px rgba(var(--color-foreground), 0.18);
-}
-
-.iris-frame-thumb--active .iris-frame-thumb-label {
-  color: rgb(var(--color-foreground));
-  font-weight: 600;
-}
-
-.iris-frame-thumb-check {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 18px;
-  height: 18px;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: rgb(var(--color-foreground));
-  color: rgb(var(--color-background));
-  font-size: 12px;
-  line-height: 1;
-  font-weight: 700;
-  pointer-events: none;
-}
-
-.iris-frame-thumb--active .iris-frame-thumb-check {
-  display: inline-flex;
-}
-
-/* ----- Colour row ----- */
-
-.iris-frame-color-row {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 8px;
-  align-items: center;
-}
-
-.iris-frame-color-label {
-  font-size: 12px;
-  color: var(--iris-muted);
-  font-weight: 500;
-}
-
-/* No colour without a frame. */
-.iris-frame-color-row:has(:disabled) {
-  display: none;
-}
-
-/* Beside the strip, so the strip stays centred and the picture keeps its height. */
-@media (min-width: 1100px) {
-  .iris-frame-color-row {
-    position: absolute;
-    right: 0;
-  }
-}
-
-.iris-frame-hex {
-  width: 92px;
-  padding: 0 10px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ----- Preview canvas ----- */
 
 .iris-frame-preview-container {
   position: absolute;

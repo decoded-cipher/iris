@@ -10,25 +10,22 @@ import {
  * the thumbnail honestly previews the saved result (modulo source→thumbnail resampling).
  */
 
-export const THUMBNAIL_MAX_WIDTH = 80;
-export const THUMBNAIL_MAX_HEIGHT = 60;
-
 export interface ThumbnailDims {
   readonly width: number;
   readonly height: number;
 }
 
-/** Largest aspect-preserving fit inside the THUMBNAIL_MAX_* box. */
-export function computeThumbnailDims(source: { width: number; height: number }): ThumbnailDims {
-  if (source.width <= 0 || source.height <= 0) {
-    return { width: THUMBNAIL_MAX_WIDTH, height: THUMBNAIL_MAX_HEIGHT };
-  }
-  const widthRatio = THUMBNAIL_MAX_WIDTH / source.width;
-  const heightRatio = THUMBNAIL_MAX_HEIGHT / source.height;
-  const ratio = Math.min(widthRatio, heightRatio);
-  const width = Math.max(1, Math.floor(source.width * ratio));
-  const height = Math.max(1, Math.floor(source.height * ratio));
-  return { width, height };
+export const THUMBNAIL: ThumbnailDims = { width: 60, height: 72 };
+
+/** The middle part of the picture that fills a thumbnail edge to edge. */
+export function coverCrop(
+  source: ThumbnailDims,
+  dims: ThumbnailDims,
+): { x: number; y: number; width: number; height: number } {
+  const scale = Math.max(dims.width / source.width, dims.height / source.height);
+  const width = dims.width / scale;
+  const height = dims.height / scale;
+  return { x: (source.width - width) / 2, y: (source.height - height) / 2, width, height };
 }
 
 export interface ThumbnailCache {
@@ -37,7 +34,8 @@ export interface ThumbnailCache {
 }
 
 export interface BuildThumbnailCacheOptions {
-  readonly source: CanvasImageSource & { readonly width?: number; readonly height?: number };
+  readonly source: CanvasImageSource;
+  readonly sourceSize: ThumbnailDims;
   readonly dims: ThumbnailDims;
   readonly dpr: number;
   readonly presets?: readonly FilterPreset[];
@@ -45,7 +43,7 @@ export interface BuildThumbnailCacheOptions {
 
 /** Lazy-rendered preset cache. Baseline ImageData is captured once so per-preset cost is math + putImageData. */
 export function buildThumbnailCache(options: BuildThumbnailCacheOptions): ThumbnailCache {
-  const { source, dims, dpr } = options;
+  const { source, sourceSize, dims, dpr } = options;
   const pxW = Math.max(1, Math.round(dims.width * dpr));
   const pxH = Math.max(1, Math.round(dims.height * dpr));
 
@@ -62,7 +60,8 @@ export function buildThumbnailCache(options: BuildThumbnailCacheOptions): Thumbn
   }
   baselineCtx.imageSmoothingEnabled = true;
   baselineCtx.imageSmoothingQuality = 'high';
-  baselineCtx.drawImage(source, 0, 0, pxW, pxH);
+  const { x, y, width, height } = coverCrop(sourceSize, dims);
+  baselineCtx.drawImage(source, x, y, width, height, 0, 0, pxW, pxH);
   const baselineImageData = baselineCtx.getImageData(0, 0, pxW, pxH);
   const baseline: RasterImage = {
     data: new Uint8ClampedArray(baselineImageData.data),

@@ -19,6 +19,7 @@ import type {
   UtilityContext,
   UtilityPlugin,
 } from 'iris-editor-core';
+import { defaultStylePalette, initialFinetuneState } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditorDependencies } from './dependencies.js';
 import { openEditor } from './editor.js';
@@ -75,27 +76,13 @@ function makeStubDeps(overrides: Partial<EditorDependencies> = {}): EditorDepend
   };
   const stubFinetune: UtilityPlugin<FinetuneState> = {
     id: 'finetune',
-    init: () => ({
-      brightness: 0,
-      contrast: 0,
-      saturation: 0,
-      exposure: 0,
-      clarity: 0,
-      gamma: 0,
-    }),
+    init: initialFinetuneState,
     mount: () => ({ destroy: () => {} }),
     bake: async (_state, source: SourceImage) => source,
   };
   const stubFilter: UtilityPlugin<FinetuneState> = {
     id: 'filter',
-    init: () => ({
-      brightness: 0,
-      contrast: 0,
-      saturation: 0,
-      exposure: 0,
-      clarity: 0,
-      gamma: 0,
-    }),
+    init: initialFinetuneState,
     mount: () => ({ destroy: () => {} }),
     bake: async (_state, source: SourceImage) => source,
   };
@@ -105,19 +92,7 @@ function makeStubDeps(overrides: Partial<EditorDependencies> = {}): EditorDepend
       shapes: [],
       selectedId: null,
       activeTool: 'select',
-      currentStyle: {
-        color: '#000',
-        strokeWidth: 4,
-        highlightColor: '#ff0',
-        fillColor: null,
-        fontSize: 32,
-        fontFamily: 'system',
-        fontWeight: 'normal',
-        fontStyle: 'normal',
-        textAlign: 'left',
-        arrowStart: 'none',
-        arrowEnd: 'arrow',
-      },
+      currentStyle: defaultStylePalette(1, 32),
       imageSize: { width: 800, height: 600 },
       nextShapeNumber: 1,
     }),
@@ -423,10 +398,10 @@ describe('openEditor', () => {
     });
   });
 
-  it('opens dark and solid unless the host asks for another look', () => {
+  it('opens dark over a blurred copy of the picture unless the host asks for another look', () => {
     const look = () => ({ ...document.querySelector<HTMLElement>('.iris-editor')?.dataset });
     const editor = openEditor({ src: sourceFile }, makeStubDeps());
-    expect(look()).toMatchObject({ theme: 'dark', background: 'solid' });
+    expect(look()).toMatchObject({ theme: 'dark', background: 'glass' });
     editor.destroy();
     openEditor({ src: sourceFile, theme: 'light', background: 'glass' }, makeStubDeps());
     expect(look()).toMatchObject({ theme: 'light', background: 'glass' });
@@ -454,13 +429,13 @@ describe('openEditor', () => {
     // No rotate or flip: they are on the Crop screen. No trim: that is for video.
     expect(buttons.map((b) => b.dataset.utilityId)).toEqual([
       'crop',
-      'filter',
       'finetune',
-      'redact',
+      'filter',
       'annotate',
-      'frame',
-      'fill',
       'sticker',
+      'fill',
+      'redact',
+      'frame',
       'resize',
     ]);
     expect(activeTab()).toBe('crop');
@@ -707,7 +682,7 @@ describe('openEditor', () => {
       expect(document.querySelector('[role="alert"]')?.textContent).toContain('Out of memory'),
     );
     expect(save?.getAttribute('aria-disabled')).toBe('false');
-    expect(save?.textContent).toContain('Save and close');
+    expect(save?.textContent).toContain('Done');
   });
 
   it('never delivers a picture after it was closed mid-save', async () => {

@@ -4,68 +4,78 @@
 
 .iris-resize-panel {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 4px;
   width: 100%;
 }
 
-.iris-resize-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
+.iris-root[data-tab="resize"] .iris-util-main {
+  min-height: 0;
+  padding-block: 20px;
 }
 
 .iris-resize-field {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  align-items: center;
+  width: 84px;
+  height: 31px;
+  padding-right: 8px;
+  border: 1px solid rgba(var(--color-foreground), 0.84);
+  border-radius: 6px;
+  color: rgb(var(--color-foreground));
+  font-size: var(--iris-text-size);
+  cursor: text;
 }
 
-.iris-resize-field:last-child {
-  margin-left: 14px;
+.iris-resize-field:has(:focus-visible) {
+  background: var(--iris-soft);
+  box-shadow: var(--iris-focus-shadow);
 }
 
-.iris-resize-input {
-  width: 88px;
-  padding: 0 10px;
+.iris-resize-field:has(:placeholder-shown) {
+  color: rgba(var(--color-foreground), 0.55);
+}
+
+[data-theme="light"] .iris-resize-field:has(:placeholder-shown) {
+  color: var(--iris-muted);
+}
+
+.iris-editor .iris-resize-field .iris-resize-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 0 0 8px;
+  background: transparent;
+  box-shadow: none;
   font-variant-numeric: tabular-nums;
 }
 
-/* Ties width to height; pressed while they are linked. */
+.iris-resize-input::placeholder {
+  color: inherit;
+}
+
+/* Keeps the shape; pressed while it does. */
 .iris-resize-lock {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: var(--iris-radius);
+  border-radius: 50%;
   background: transparent;
-  color: var(--iris-muted);
+  color: rgb(var(--color-foreground));
   cursor: pointer;
   transition: var(--iris-transition);
 }
 
 @media (hover: hover) {
   .iris-resize-lock:hover {
-    background: var(--iris-soft);
-    color: rgb(var(--color-foreground));
+    background: var(--iris-active);
   }
 }
 
 .iris-resize-lock:focus-visible {
   outline: 2px solid var(--iris-focus-ring);
   outline-offset: 2px;
-}
-
-.iris-resize-lock[aria-pressed="true"] {
-  background: var(--iris-active);
-  color: rgb(var(--color-foreground));
-}
-
-.iris-resize-summary {
-  color: var(--iris-muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
 }

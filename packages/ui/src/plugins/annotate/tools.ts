@@ -21,6 +21,7 @@ import {
   type ArrowShape,
   addShape,
   arrowEndsFor,
+  boxLookOf,
   decimatePoints,
   type EllipseShape,
   type FreehandShape,
@@ -32,6 +33,7 @@ import {
   type RectShape,
   type Shape,
   type Store,
+  type StylePalette,
   selectShape,
 } from 'iris-editor-core';
 import type { DragHandlers } from '../../dom/pointer-drag.js';
@@ -97,107 +99,50 @@ export function onScreen(ctx: ToolGestureContext, pixels: number): number {
 /** A drag shorter than this, in display pixels, is a click. */
 export const CLICK_SLOP = 3;
 
-export function startRectGesture(ctx: ToolGestureContext, origin: PointerEvent): DragHandlers {
-  const startImage = ctx.toImageSpace(origin);
+/** A rectangle or ellipse, drawn from one corner to the opposite one. */
+export function startBoxGesture(
+  ctx: ToolGestureContext,
+  origin: PointerEvent,
+  kind: 'rect' | 'ellipse',
+): DragHandlers {
+  const start = ctx.toImageSpace(origin);
   const state = ctx.store.get();
   const { id, nextShapeNumber } = mintShapeId(state);
-  let lastImage = startImage;
+  let end = start;
   return {
     onMove(point) {
       const raw = ctx.toImageSpace(point);
-      // Shift constrains to a square (and thus the inscribed ellipse
-      // would be a circle for the ellipse tool).
-      lastImage = point.shiftKey ? constrainSquare(startImage, raw) : raw;
-      const draft: RectShape = {
-        id,
-        kind: 'rect',
-        x: startImage.x,
-        y: startImage.y,
-        width: lastImage.x - startImage.x,
-        height: lastImage.y - startImage.y,
-        strokeColor: state.currentStyle.color,
-        strokeWidth: state.currentStyle.strokeWidth,
-        fillColor: state.currentStyle.fillColor,
-      };
-      ctx.setLiveShape(draft);
+      end = point.shiftKey ? constrainSquare(start, raw) : raw;
+      ctx.setLiveShape(boxShape(kind, id, state.currentStyle, start, end));
     },
     onCommit() {
-      const extent = normaliseRectExtent({
-        x: startImage.x,
-        y: startImage.y,
-        width: lastImage.x - startImage.x,
-        height: lastImage.y - startImage.y,
-      });
       ctx.setLiveShape(null);
-      // Drop zero-extent gestures (a click that didn't drag).
+      const shape = boxShape(kind, id, state.currentStyle, start, end);
       const slop = onScreen(ctx, CLICK_SLOP);
-      if (extent.width < slop || extent.height < slop) return;
-      const shape: RectShape = {
-        id,
-        kind: 'rect',
-        ...extent,
-        strokeColor: state.currentStyle.color,
-        strokeWidth: state.currentStyle.strokeWidth,
-        fillColor: state.currentStyle.fillColor,
-      };
+      if (shape.width < slop || shape.height < slop) return;
       ctx.store.update((current) => ({ ...addShape(current, shape), nextShapeNumber }));
       ctx.commit();
     },
-    onCancel() {
-      ctx.setLiveShape(null);
-    },
+    onCancel: () => ctx.setLiveShape(null),
   };
 }
 
-export function startEllipseGesture(ctx: ToolGestureContext, origin: PointerEvent): DragHandlers {
-  const startImage = ctx.toImageSpace(origin);
-  const state = ctx.store.get();
-  const { id, nextShapeNumber } = mintShapeId(state);
-  let lastImage = startImage;
-  return {
-    onMove(point) {
-      const raw = ctx.toImageSpace(point);
-      // Shift constrains the bounding box to a square so the
-      // inscribed ellipse becomes a circle.
-      lastImage = point.shiftKey ? constrainSquare(startImage, raw) : raw;
-      const draft: EllipseShape = {
-        id,
-        kind: 'ellipse',
-        x: startImage.x,
-        y: startImage.y,
-        width: lastImage.x - startImage.x,
-        height: lastImage.y - startImage.y,
-        strokeColor: state.currentStyle.color,
-        strokeWidth: state.currentStyle.strokeWidth,
-        fillColor: state.currentStyle.fillColor,
-      };
-      ctx.setLiveShape(draft);
-    },
-    onCommit() {
-      const extent = normaliseRectExtent({
-        x: startImage.x,
-        y: startImage.y,
-        width: lastImage.x - startImage.x,
-        height: lastImage.y - startImage.y,
-      });
-      ctx.setLiveShape(null);
-      const slop = onScreen(ctx, CLICK_SLOP);
-      if (extent.width < slop || extent.height < slop) return;
-      const shape: EllipseShape = {
-        id,
-        kind: 'ellipse',
-        ...extent,
-        strokeColor: state.currentStyle.color,
-        strokeWidth: state.currentStyle.strokeWidth,
-        fillColor: state.currentStyle.fillColor,
-      };
-      ctx.store.update((current) => ({ ...addShape(current, shape), nextShapeNumber }));
-      ctx.commit();
-    },
-    onCancel() {
-      ctx.setLiveShape(null);
-    },
-  };
+export function boxShape(
+  kind: 'rect' | 'ellipse',
+  id: string,
+  style: StylePalette,
+  start: Point,
+  end: Point,
+): RectShape | EllipseShape {
+  const extent = normaliseRectExtent({
+    x: start.x,
+    y: start.y,
+    width: end.x - start.x,
+    height: end.y - start.y,
+  });
+  return kind === 'rect'
+    ? { id, kind, ...extent, ...boxLookOf(style), cornerRadius: style.cornerRadius }
+    : { id, kind, ...extent, ...boxLookOf(style) };
 }
 
 export function startArrowGesture(
@@ -313,20 +258,12 @@ export function startFreehandGesture(
     },
     onCommit() {
       ctx.setLiveShape(null);
-      const finalPoints: ReadonlyArray<Point> = lastWasShift
+      const drawn: ReadonlyArray<Point> = lastWasShift
         ? [startImage, lastConstrainedEnd]
         : decimatePoints(freePoints);
-      if (finalPoints.length < 2) return;
-      // Reject zero-length shift-clicks.
-      if (finalPoints.length === 2) {
-        const a = finalPoints[0];
-        const b = finalPoints[1];
-        if (a && b) {
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          if (Math.hypot(dx, dy) < onScreen(ctx, CLICK_SLOP)) return;
-        }
-      }
+      // A press without a drag leaves a dot; a line needs somewhere to go to be painted.
+      const finalPoints =
+        drawn.length < 2 ? [startImage, { x: startImage.x + 0.01, y: startImage.y }] : drawn;
       const shape: FreehandShape | HighlightShape = {
         id,
         kind: options.kind,
@@ -334,7 +271,12 @@ export function startFreehandGesture(
         color,
         strokeWidth,
       };
-      ctx.store.update((current) => ({ ...addShape(current, shape), nextShapeNumber }));
+      // Not selected: the next stroke often starts on top of this one.
+      ctx.store.update((current) => ({
+        ...addShape(current, shape),
+        selectedId: null,
+        nextShapeNumber,
+      }));
       ctx.commit();
     },
     onCancel() {
@@ -357,6 +299,8 @@ export function startBodyMoveGesture(
   initialShape: Shape,
   translate: (shape: Shape, dx: number, dy: number) => Shape,
   replace: (shape: Shape) => void,
+  /** The press ended without a drag. */
+  onClick?: () => void,
 ): DragHandlers {
   const startImage = ctx.toImageSpace(origin);
   ctx.store.update((current) => selectShape(current, shapeId));
@@ -372,6 +316,7 @@ export function startBodyMoveGesture(
     },
     onCommit() {
       if (dragged) ctx.commit();
+      else onClick?.();
     },
     onCancel() {
       replace(initialShape);

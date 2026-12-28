@@ -56,12 +56,12 @@ function makeRect(id: string, x = 100, y = 100, w = 50, h = 30): RectShape {
 }
 
 describe('annotate state', () => {
-  it('initialises with empty shapes, no selection, select tool, default palette', () => {
+  it('initialises with empty shapes, no selection, Sharpie ready, default palette', () => {
     const state = initialAnnotateState(baseInit);
     expect(state.shapes).toEqual([]);
     expect(state.selectedId).toBeNull();
-    expect(state.activeTool).toBe('select');
-    expect(state.currentStyle).toEqual(defaultStylePalette());
+    expect(state.activeTool).toBe('freehand');
+    expect(state.currentStyle).toEqual(defaultStylePalette(1, state.currentStyle.fontSize));
     expect(state.imageSize).toEqual(baseInit.imageSize);
   });
 
@@ -225,8 +225,8 @@ describe('annotate state', () => {
       }) as RectShape;
       expect(shape.kind).toBe('rect');
       expect(shape).toMatchObject({ x: 400, y: 300, width: 200, height: 200 });
-      expect(shape.strokeColor).toBe(style.color);
-      expect(shape.strokeWidth).toBe(style.strokeWidth);
+      expect(shape.strokeColor).toBe(style.outlineColor);
+      expect(shape.strokeWidth).toBe(style.outlineWidth);
     });
 
     it('places an ellipse with the same bbox geometry as the rect default', () => {

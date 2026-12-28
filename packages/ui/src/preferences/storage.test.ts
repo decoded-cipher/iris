@@ -20,7 +20,7 @@ describe('loadPreferences / savePreferences', () => {
       ...DEFAULT_PREFERENCES,
       outputMimeChoice: 'image/webp' as const,
       outputQuality: 0.7,
-      lastAnnotationColor: '#00ff00',
+      lastLineColor: '#00ff00',
     };
     savePreferences('site-a', prefs);
     expect(loadPreferences('site-a')).toEqual(prefs);

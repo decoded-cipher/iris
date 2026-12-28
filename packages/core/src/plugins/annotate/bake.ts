@@ -2,6 +2,8 @@ import { createBakeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js'
 import type { SourceImage } from '../utility.js';
 import { paintArrow } from './arrow.js';
 import { cssFontString, EMOJI_FONT_STACK } from './fonts.js';
+import { boundingBoxOf } from './geometry.js';
+import { centerOf, rotationOf } from './rotate.js';
 import { tracePath } from './smooth.js';
 import {
   assertNever,
@@ -11,7 +13,7 @@ import {
   type StickerShape,
 } from './state.js';
 import { loadStickerImage, readyStickerImage } from './sticker-images.js';
-import { lineOffset, TEXT_LINE_HEIGHT, textLines } from './text-layout.js';
+import { paintText } from './text-paint.js';
 
 export interface AnnotateBakeInput {
   readonly shapes: ReadonlyArray<Shape>;
@@ -94,6 +96,27 @@ export function paintShape(
   shape: Shape,
   stickerImages?: ReadonlyMap<string, HTMLImageElement>,
 ): void {
+  const rotation = rotationOf(shape);
+  const flipped = 'flipX' in shape && shape.flipX === true;
+  if (!rotation && !flipped) {
+    paintUpright(ctx, shape, stickerImages);
+    return;
+  }
+  const { x, y } = centerOf(boundingBoxOf(shape));
+  ctx.save();
+  ctx.translate(x, y);
+  if (rotation) ctx.rotate((rotation * Math.PI) / 180);
+  if (flipped) ctx.scale(-1, 1);
+  ctx.translate(-x, -y);
+  paintUpright(ctx, shape, stickerImages);
+  ctx.restore();
+}
+
+function paintUpright(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  shape: Shape,
+  stickerImages?: ReadonlyMap<string, HTMLImageElement>,
+): void {
   switch (shape.kind) {
     case 'text':
       paintText(ctx, shape);
@@ -160,16 +183,7 @@ function paintSticker(
   // Preview only: not decoded yet, so draw nothing and repaint on
   // `onStickerImageReady`. The bake always has the image.
   if (!image) return;
-  ctx.save();
-  if (shape.rotation) {
-    const cx = shape.x + shape.width / 2;
-    const cy = shape.y + shape.height / 2;
-    ctx.translate(cx, cy);
-    ctx.rotate((shape.rotation * Math.PI) / 180);
-    ctx.translate(-cx, -cy);
-  }
   ctx.drawImage(image, shape.x, shape.y, shape.width, shape.height);
-  ctx.restore();
 }
 
 function paintEmoji(
@@ -183,12 +197,6 @@ function paintEmoji(
   const cx = shape.x + shape.size / 2;
   const cy = shape.y + shape.size / 2;
   ctx.save();
-  if (shape.rotation) {
-    // Rotate about the box centre so the sticker spins in place.
-    ctx.translate(cx, cy);
-    ctx.rotate((shape.rotation * Math.PI) / 180);
-    ctx.translate(-cx, -cy);
-  }
   ctx.font = `${shape.size}px ${EMOJI_FONT_STACK}`;
 
   // The glyph's ink doesn't fill the em box cleanly (it's offset within the em
@@ -226,39 +234,27 @@ function paintEmoji(
   ctx.restore();
 }
 
-function paintText(
-  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  textShape: Shape & { kind: 'text' },
-): void {
-  const shape = normalizeTextShape(textShape);
-  ctx.save();
-  ctx.fillStyle = shape.color;
-  ctx.font = cssFontString(shape);
-  // `shape.x, shape.y` is ALWAYS the block's top-left. Alignment justifies each
-  // line *within* the block via a manual per-line offset — never via the canvas
-  // anchor — so the editor (which uses the same top-left origin + CSS
-  // text-align) matches exactly, for any alignment. No wrapping: one line per
-  // explicit `\n`.
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  const lines = textLines(shape.text);
-  const widths = lines.map((line) => ctx.measureText(line).width);
-  const blockWidth = Math.max(0, ...widths);
-  const lineHeight = shape.fontSize * TEXT_LINE_HEIGHT;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (line === undefined) continue;
-    const dx = lineOffset(blockWidth, widths[i] ?? 0, shape.textAlign);
-    ctx.fillText(line, shape.x + dx, shape.y + i * lineHeight);
-  }
-  ctx.restore();
-}
-
 function paintRect(
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   shape: Shape & { kind: 'rect' },
 ): void {
   ctx.save();
+  if (shape.cornerRadius) {
+    const radius = Math.min(Math.abs(shape.width), Math.abs(shape.height)) * shape.cornerRadius;
+    ctx.beginPath();
+    ctx.roundRect(shape.x, shape.y, shape.width, shape.height, radius);
+    if (shape.fillColor !== null) {
+      ctx.fillStyle = shape.fillColor;
+      ctx.fill();
+    }
+    if (shape.strokeWidth > 0) {
+      ctx.strokeStyle = shape.strokeColor;
+      ctx.lineWidth = shape.strokeWidth;
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
   if (shape.fillColor !== null) {
     ctx.fillStyle = shape.fillColor;
     ctx.fillRect(shape.x, shape.y, shape.width, shape.height);

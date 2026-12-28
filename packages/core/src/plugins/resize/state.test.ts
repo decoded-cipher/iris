@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clearSide,
   effectivePercent,
   initialResizeState,
   isResizeNoOp,
@@ -12,8 +13,8 @@ import {
 } from './state.js';
 
 describe('initialResizeState', () => {
-  it('is a 1× scale on both axes with lock-aspect on', () => {
-    expect(initialResizeState()).toEqual({ scaleX: 1, scaleY: 1, lockAspect: true });
+  it('is a 1× scale on both axes that stretches nothing', () => {
+    expect(initialResizeState()).toEqual({ scaleX: 1, scaleY: 1, lockAspect: false });
   });
 });
 
@@ -63,33 +64,48 @@ describe('resolveOutputSize', () => {
   });
 });
 
-describe('setWidthPx with lockAspect=true', () => {
-  it('sets scaleY = scaleX from the typed pixel value', () => {
-    const upstream = { width: 1000, height: 500 };
-    const state = setWidthPx(initialResizeState(), 250, upstream);
-    expect(state.scaleX).toBeCloseTo(0.25, 9);
-    expect(state.scaleY).toBeCloseTo(0.25, 9);
-    expect(resolveOutputSize(state, upstream)).toEqual({ width: 250, height: 125 });
-  });
-});
+describe('setting the sides', () => {
+  const upstream = { width: 1000, height: 500 };
+  const wide = setWidthPx(initialResizeState(), 250, upstream);
 
-describe('setWidthPx with lockAspect=false', () => {
-  it('only changes scaleX', () => {
-    const upstream = { width: 1000, height: 500 };
-    const start = setLockAspect(initialResizeState(), false);
-    const next = setWidthPx(start, 250, upstream);
-    expect(next.scaleX).toBeCloseTo(0.25, 9);
-    expect(next.scaleY).toBe(start.scaleY);
+  it('lets the other side follow until it is set too', () => {
+    expect(wide.auto).toBe('height');
+    expect(resolveOutputSize(wide, upstream)).toEqual({ width: 250, height: 125 });
+    const both = setHeightPx(wide, 400, upstream);
+    expect(both.auto).toBeUndefined();
+    expect(resolveOutputSize(both, upstream)).toEqual({ width: 250, height: 400 });
+    const wider = setWidthPx(both, 500, upstream);
+    expect(resolveOutputSize(wider, upstream)).toEqual({ width: 500, height: 400 });
   });
-});
 
-describe('setHeightPx', () => {
-  it('mirrors setWidthPx on the vertical axis', () => {
-    const upstream = { width: 1000, height: 500 };
-    const state = setHeightPx(initialResizeState(), 1000, upstream);
-    expect(state.scaleX).toBeCloseTo(2, 9);
-    expect(state.scaleY).toBeCloseTo(2, 9);
-    expect(resolveOutputSize(state, upstream)).toEqual({ width: 2000, height: 1000 });
+  it('works the same from the height', () => {
+    const tall = setHeightPx(initialResizeState(), 1000, upstream);
+    expect(tall.auto).toBe('width');
+    expect(resolveOutputSize(tall, upstream)).toEqual({ width: 2000, height: 1000 });
+  });
+
+  it('keeps a stretched shape once it is locked', () => {
+    const locked = setLockAspect(setHeightPx(wide, 250, upstream), true);
+    expect(resolveOutputSize(locked, upstream)).toEqual({ width: 250, height: 250 });
+    expect(resolveOutputSize(setWidthPx(locked, 100, upstream), upstream)).toEqual({
+      width: 100,
+      height: 100,
+    });
+  });
+
+  it('holds the shape at the largest size', () => {
+    const tall = setHeightPx(initialResizeState(), 7000, upstream);
+    expect(resolveOutputSize(tall, upstream)).toEqual({ width: 8000, height: 4000 });
+  });
+
+  it('goes back when a side is cleared', () => {
+    expect(isResizeNoOp(clearSide(wide, 'width'))).toBe(true);
+    const both = setHeightPx(wide, 400, upstream);
+    expect(resolveOutputSize(clearSide(both, 'height'), upstream)).toEqual({
+      width: 250,
+      height: 125,
+    });
+    expect(clearSide(wide, 'height')).toBe(wide);
   });
 });
 
@@ -109,22 +125,9 @@ describe('setPercent', () => {
 });
 
 describe('setLockAspect', () => {
-  it('averages the two scales when re-locking from differing values', () => {
-    const start = setLockAspect(initialResizeState(), false);
-    const skewed = setHeightPx(setWidthPx(start, 1500, { width: 1000, height: 1000 }), 250, {
-      width: 1000,
-      height: 1000,
-    });
-    expect(skewed.scaleX).toBeCloseTo(1.5, 9);
-    expect(skewed.scaleY).toBeCloseTo(0.25, 9);
-    const relocked = setLockAspect(skewed, true);
-    expect(relocked.scaleX).toBeCloseTo(0.875, 9);
-    expect(relocked.scaleY).toBeCloseTo(0.875, 9);
-  });
-
   it('is a no-op when the lock state is unchanged', () => {
     const start = initialResizeState();
-    expect(setLockAspect(start, true)).toBe(start);
+    expect(setLockAspect(start, false)).toBe(start);
   });
 });
 

@@ -1,11 +1,25 @@
-/**
- * Curated `FinetuneState` shapes that one-click set the six tone numbers.
- * The filter tab is a UI view over the finetune store: clicking a preset
- * here is identical to dragging the matching sliders in finetune.
- */
-import { DEFAULT_FINETUNE_STATE, type FinetuneState } from '../finetune/state.js';
+/** One-click looks: each is a set of finetune adjustments. */
+import {
+  DEFAULT_FINETUNE_STATE,
+  FINETUNE_ADJUSTMENTS,
+  type FinetuneState,
+} from '../finetune/state.js';
 
-export type FilterPresetId = 'none' | 'vivid' | 'mono' | 'soft' | 'punch' | 'mute' | 'bright';
+export type FilterPresetId =
+  | 'none'
+  | 'chrome'
+  | 'fade'
+  | 'cold'
+  | 'warm'
+  | 'pastel'
+  | 'mono'
+  | 'noir'
+  | 'stark'
+  | 'wash'
+  | 'sepia'
+  | 'rust'
+  | 'blues'
+  | 'color';
 
 export interface FilterPreset {
   readonly id: FilterPresetId;
@@ -13,104 +27,58 @@ export interface FilterPreset {
   readonly state: FinetuneState;
 }
 
-/** The seven presets in display order. `none` is the identity / off state. */
-export const FILTER_PRESETS: readonly FilterPreset[] = [
-  {
-    id: 'none',
-    label: 'None',
-    state: DEFAULT_FINETUNE_STATE,
-  },
-  {
-    id: 'vivid',
-    label: 'Vivid',
-    state: {
-      brightness: 0,
-      contrast: 10,
-      saturation: 40,
-      exposure: 0,
-      clarity: 5,
-      gamma: 0,
+const tone = (changes: Partial<FinetuneState>): FinetuneState => ({
+  ...DEFAULT_FINETUNE_STATE,
+  ...changes,
+});
+
+/** The presets in display order; each group is shown as one joined strip. */
+export const FILTER_PRESET_GROUPS: readonly (readonly FilterPreset[])[] = [
+  [{ id: 'none', label: 'Default', state: DEFAULT_FINETUNE_STATE }],
+  [
+    { id: 'chrome', label: 'Chrome', state: tone({ contrast: 12, saturation: 35 }) },
+    { id: 'fade', label: 'Fade', state: tone({ brightness: 4, contrast: -20, saturation: -15 }) },
+    { id: 'cold', label: 'Cold', state: tone({ saturation: 10, temperature: -45 }) },
+    { id: 'warm', label: 'Warm', state: tone({ saturation: 5, temperature: 45 }) },
+    {
+      id: 'pastel',
+      label: 'Pastel',
+      state: tone({ brightness: 12, contrast: -15, saturation: -20, exposure: 25 }),
     },
-  },
-  {
-    id: 'mono',
-    label: 'Mono',
-    // -100 saturation is bit-exact grayscale via Rec. 709 luminance.
-    state: {
-      brightness: 0,
-      contrast: 15,
-      saturation: -100,
-      exposure: 0,
-      clarity: 0,
-      gamma: 0,
+  ],
+  [
+    { id: 'mono', label: 'Mono', state: tone({ saturation: -100 }) },
+    { id: 'noir', label: 'Noir', state: tone({ contrast: 30, saturation: -100, exposure: -20 }) },
+    { id: 'stark', label: 'Stark', state: tone({ contrast: 45, saturation: -100, exposure: 30 }) },
+    { id: 'wash', label: 'Wash', state: tone({ brightness: 8, contrast: -40, saturation: -100 }) },
+  ],
+  [
+    { id: 'sepia', label: 'Sepia', state: tone({ saturation: -100, temperature: 65 }) },
+    {
+      id: 'rust',
+      label: 'Rust',
+      state: tone({ brightness: 3, contrast: -10, saturation: -60, temperature: 80 }),
     },
-  },
-  {
-    id: 'soft',
-    label: 'Soft',
-    state: {
-      brightness: 5,
-      contrast: -10,
-      saturation: 0,
-      exposure: 0,
-      clarity: -25,
-      gamma: 0,
+    {
+      id: 'blues',
+      label: 'Blues',
+      state: tone({ contrast: -5, saturation: -70, temperature: -40 }),
     },
-  },
-  {
-    id: 'punch',
-    label: 'Punch',
-    state: {
-      brightness: 0,
-      contrast: 30,
-      saturation: 5,
-      exposure: 0,
-      clarity: 25,
-      gamma: 0,
+    {
+      id: 'color',
+      label: 'Color',
+      state: tone({ contrast: 15, saturation: -35, temperature: 30 }),
     },
-  },
-  {
-    id: 'mute',
-    label: 'Mute',
-    state: {
-      brightness: 0,
-      contrast: 5,
-      saturation: -50,
-      exposure: 0,
-      clarity: -5,
-      gamma: 0,
-    },
-  },
-  {
-    id: 'bright',
-    label: 'Bright',
-    state: {
-      brightness: 5,
-      contrast: 5,
-      saturation: 0,
-      exposure: 15,
-      clarity: 0,
-      gamma: 0,
-    },
-  },
+  ],
 ];
 
-/** Structural equality across the six finetune fields. */
+export const FILTER_PRESETS: readonly FilterPreset[] = FILTER_PRESET_GROUPS.flat();
+
 export function finetuneStatesEqual(a: FinetuneState, b: FinetuneState): boolean {
-  return (
-    a.brightness === b.brightness &&
-    a.contrast === b.contrast &&
-    a.saturation === b.saturation &&
-    a.exposure === b.exposure &&
-    a.clarity === b.clarity &&
-    a.gamma === b.gamma
-  );
+  return FINETUNE_ADJUSTMENTS.every(({ key }) => a[key] === b[key]);
 }
 
 /** Preset whose state matches `state` exactly, or `undefined` if between presets. */
 export function findActivePreset(state: FinetuneState): FilterPreset | undefined {
-  for (const preset of FILTER_PRESETS) {
-    if (finetuneStatesEqual(preset.state, state)) return preset;
-  }
-  return undefined;
+  return FILTER_PRESETS.find((preset) => finetuneStatesEqual(preset.state, state));
 }

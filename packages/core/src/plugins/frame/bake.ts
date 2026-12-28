@@ -1,211 +1,129 @@
 import { createBakeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js';
 import type { SourceImage } from '../utility.js';
-import { type FramePresetId, type FrameState, isFrameNoOp } from './state.js';
+import { type FramePresetId, type FrameState, frameSettingsOf, isFrameNoOp } from './state.js';
 
-/**
- * Apply the active frame preset. Frame thickness scales with `source`
- * so it stays consistent across resize choices. Output dimensions match
- * the input except for Polaroid, which extends the canvas.
- */
+type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+/** 100% of a frame's size or offset, as a share of the picture's width and height together. */
+const FULL = 0.05;
+/** Where the lines of `plus` sit, in percent. Its offset only moves their ends. */
+const PLUS_LINES = 25;
+/** Space around a Polaroid, and below it, as a share of width and height together. */
+const POLAROID = { side: 0.048, bottom: 0.096 };
+
+/** Everything scales with the picture. Only Polaroid makes it larger. */
 export async function bakeFrame(state: FrameState, source: SourceImage): Promise<SourceImage> {
   if (isFrameNoOp(state)) return source;
-
-  if (state.presetId === 'polaroid') {
-    return bakePolaroid(state.color, source);
-  }
-  if (state.presetId === 'none') return source;
-  return bakeInsideFrame(state.presetId, state.color, source);
-}
-
-function bakeInsideFrame(
-  presetId: Exclude<FramePresetId, 'none' | 'polaroid'>,
-  color: string,
-  source: SourceImage,
-): SourceImage {
-  const bake = createBakeCanvas(source.width, source.height);
-  const ctx = getBakeContext2D(bake);
-
-  ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
-
-  paintInsideFrame(ctx, presetId, color, source.width, source.height);
-
-  return {
-    bitmap: bake.canvas,
-    width: source.width,
-    height: source.height,
-    mimeType: source.mimeType,
-  };
-}
-
-/** Paint a non-extending frame; caller has already drawn the source image. */
-export function paintInsideFrame(
-  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  presetId: Exclude<FramePresetId, 'none' | 'polaroid'>,
-  color: string,
-  width: number,
-  height: number,
-): void {
-  switch (presetId) {
-    case 'solidSharp':
-      paintMatSharp(ctx, color, width, height);
-      return;
-    case 'solidRound':
-      paintMatRound(ctx, color, width, height);
-      return;
-    case 'lineSingle':
-      paintLineSingle(ctx, color, width, height);
-      return;
-    case 'hook':
-      paintCornerHooks(ctx, color, width, height);
-      return;
-  }
-}
-
-/** Mat Sharp: 4%-of-shorter-edge solid border with sharp corners. */
-function paintMatSharp(
-  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  color: string,
-  width: number,
-  height: number,
-): void {
-  const t = matThickness(width, height);
-  ctx.save();
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, width, t);
-  ctx.fillRect(0, height - t, width, t);
-  ctx.fillRect(0, t, t, height - 2 * t);
-  ctx.fillRect(width - t, t, t, height - 2 * t);
-  ctx.restore();
-}
-
-/** Mat Round: Mat Sharp with the four outer corners knocked out via destination-out. */
-function paintMatRound(
-  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  color: string,
-  width: number,
-  height: number,
-): void {
-  const t = matThickness(width, height);
-  const r = t;
-  paintMatSharp(ctx, color, width, height);
-
-  ctx.save();
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.fillStyle = '#000';
-  drawCornerCutout(ctx, 0, 0, r, 'tl');
-  drawCornerCutout(ctx, width, 0, r, 'tr');
-  drawCornerCutout(ctx, 0, height, r, 'bl');
-  drawCornerCutout(ctx, width, height, r, 'br');
-  ctx.restore();
-}
-
-function drawCornerCutout(
-  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  corner: 'tl' | 'tr' | 'bl' | 'br',
-): void {
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  switch (corner) {
-    case 'tl':
-      ctx.lineTo(cx + r, cy);
-      ctx.arc(cx + r, cy + r, r, -Math.PI / 2, Math.PI, true);
-      ctx.lineTo(cx, cy);
-      break;
-    case 'tr':
-      ctx.lineTo(cx, cy + r);
-      ctx.arc(cx - r, cy + r, r, 0, -Math.PI / 2, true);
-      ctx.lineTo(cx, cy);
-      break;
-    case 'bl':
-      ctx.lineTo(cx + r, cy);
-      ctx.arc(cx + r, cy - r, r, Math.PI / 2, Math.PI, false);
-      ctx.lineTo(cx, cy);
-      break;
-    case 'br':
-      ctx.lineTo(cx - r, cy);
-      ctx.arc(cx - r, cy - r, r, Math.PI / 2, 0, true);
-      ctx.lineTo(cx, cy);
-      break;
-  }
-  ctx.closePath();
-  ctx.fill();
-}
-
-/** Line Single: thin stroked rect inset 5% from the edge. */
-function paintLineSingle(
-  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  color: string,
-  width: number,
-  height: number,
-): void {
-  const inset = Math.round(Math.min(width, height) * 0.05);
-  const stroke = Math.max(2, Math.round(Math.min(width, height) * 0.01));
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = stroke;
-  // strokeRect centres on the path; offset by half-stroke to fit inside the inset.
-  const half = stroke / 2;
-  ctx.strokeRect(
-    inset + half,
-    inset + half,
-    width - 2 * inset - stroke,
-    height - 2 * inset - stroke,
-  );
-  ctx.restore();
-}
-
-/** Corner Hooks: four L-shapes at the corners. */
-function paintCornerHooks(
-  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  color: string,
-  width: number,
-  height: number,
-): void {
-  const arm = Math.round(Math.min(width, height) * 0.08);
-  const stroke = Math.max(2, Math.round(Math.min(width, height) * 0.01));
-  const inset = Math.round(Math.min(width, height) * 0.05);
-
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = stroke;
-  ctx.lineCap = 'square';
-
-  const half = stroke / 2;
-  const drawHook = (vx: number, vy: number, horizDir: -1 | 1, vertDir: -1 | 1): void => {
-    ctx.beginPath();
-    ctx.moveTo(vx + horizDir * arm, vy);
-    ctx.lineTo(vx, vy);
-    ctx.lineTo(vx, vy + vertDir * arm);
-    ctx.stroke();
-  };
-
-  drawHook(inset + half, inset + half, 1, 1);
-  drawHook(width - inset - half, inset + half, -1, 1);
-  drawHook(inset + half, height - inset - half, 1, -1);
-  drawHook(width - inset - half, height - inset - half, -1, -1);
-  ctx.restore();
-}
-
-function bakePolaroid(color: string, source: SourceImage): SourceImage {
-  const { left, top } = frameInsets('polaroid', source.width, source.height);
-  const { width, height } = frameOutputSize('polaroid', source.width, source.height);
-
+  const { left, top } = frameInsets(state.presetId, source.width, source.height);
+  const { width, height } = frameOutputSize(state.presetId, source.width, source.height);
   const bake = createBakeCanvas(width, height);
   const ctx = getBakeContext2D(bake);
-
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, width, height);
-  ctx.drawImage(source.bitmap, left, top, source.width, source.height);
-
+  ctx.translate(left, top);
+  ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
+  paintFrame(ctx, state, source.width, source.height);
   return { bitmap: bake.canvas, width, height, mimeType: source.mimeType };
 }
 
-/** 4% of the shorter dimension, floored at 4px. */
-function matThickness(width: number, height: number): number {
-  return Math.max(4, Math.round(Math.min(width, height) * 0.04));
+/** Paint any frame over or around a picture already drawn at (0, 0). */
+export function paintFrame(ctx: Context, state: FrameState, width: number, height: number): void {
+  if (isFrameNoOp(state)) return;
+  const settings = frameSettingsOf(state);
+  const pixels = (percent: number): number => (percent / 100) * FULL * (width + height);
+  const size = Math.max(1, pixels(settings.size));
+  const offset = pixels(settings.offset);
+
+  ctx.save();
+  ctx.fillStyle = state.color;
+  ctx.strokeStyle = state.color;
+  ctx.lineWidth = size;
+  ctx.beginPath();
+  switch (state.presetId) {
+    case 'solidSharp':
+    case 'solidRound': {
+      const corner = state.presetId === 'solidRound' ? size * 0.75 : 0;
+      ctx.rect(0, 0, width, height);
+      addBox(ctx, size, width, height, corner);
+      ctx.fill('evenodd');
+      break;
+    }
+    case 'lineSingle':
+      addLines(ctx, width, height, offset, settings.radius);
+      ctx.stroke();
+      break;
+    case 'zebra':
+      for (let line = 0; line < settings.amount; line++) {
+        const inset = offset + line * pixels(settings.spacing);
+        addLines(ctx, width, height, inset, settings.radius);
+      }
+      ctx.stroke();
+      break;
+    case 'lumber':
+      addSides(ctx, width, height, offset, 0);
+      ctx.stroke();
+      break;
+    case 'inset':
+      addSides(ctx, width, height, offset, pixels(settings.spacing));
+      ctx.stroke();
+      break;
+    case 'plus':
+      addSides(ctx, width, height, pixels(PLUS_LINES), offset);
+      ctx.stroke();
+      break;
+    case 'hook':
+      addHooks(ctx, width, height, offset, pixels(50));
+      ctx.stroke();
+      break;
+    case 'polaroid': {
+      const { top, right, bottom, left } = frameInsets('polaroid', width, height);
+      ctx.rect(-left, -top, left + width + right, top + height + bottom);
+      ctx.rect(0, 0, width, height);
+      ctx.fill('evenodd');
+      break;
+    }
+  }
+  ctx.restore();
+}
+
+/** A rectangle `inset` from every side. One with no room left is skipped. */
+function addBox(ctx: Context, inset: number, width: number, height: number, corner: number): void {
+  const w = width - inset * 2;
+  const h = height - inset * 2;
+  if (w <= 0 || h <= 0) return;
+  if (corner > 0) ctx.roundRect(inset, inset, w, h, Math.min(corner, w / 2, h / 2));
+  else ctx.rect(inset, inset, w, h);
+}
+
+function addLines(
+  ctx: Context,
+  width: number,
+  height: number,
+  inset: number,
+  radius: number,
+): void {
+  const corner = ((radius / 100) * (Math.min(width, height) - inset * 2)) / 2;
+  addBox(ctx, inset, width, height, corner);
+}
+
+/** Four separate lines `inset` from the sides, each from `start` to as far from the other end. */
+function addSides(ctx: Context, width: number, height: number, inset: number, start: number): void {
+  for (const y of [inset, height - inset]) {
+    ctx.moveTo(start, y);
+    ctx.lineTo(width - start, y);
+  }
+  for (const x of [inset, width - inset]) {
+    ctx.moveTo(x, start);
+    ctx.lineTo(x, height - start);
+  }
+}
+
+function addHooks(ctx: Context, width: number, height: number, inset: number, arm: number): void {
+  for (const [x, along] of [[inset, arm] as const, [width - inset, -arm] as const]) {
+    for (const [y, down] of [[inset, arm] as const, [height - inset, -arm] as const]) {
+      ctx.moveTo(x + along, y);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x, y + down);
+    }
+  }
 }
 
 export interface Insets {
@@ -217,12 +135,12 @@ export interface Insets {
 
 export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
-/** Space a frame adds around the picture. Only Polaroid adds any: 5%, and 18% below. */
+/** Space a frame adds around the picture. Only Polaroid adds any. */
 export function frameInsets(presetId: FramePresetId, width: number, height: number): Insets {
   if (presetId !== 'polaroid') return NO_INSETS;
-  const shorter = Math.min(width, height);
-  const side = Math.round(shorter * 0.05);
-  return { top: side, right: side, bottom: Math.round(shorter * 0.18), left: side };
+  const side = Math.round((width + height) * POLAROID.side);
+  const bottom = Math.round((width + height) * POLAROID.bottom);
+  return { top: side, right: side, bottom, left: side };
 }
 
 /** Size of a picture with its frame. */
@@ -233,26 +151,4 @@ export function frameOutputSize(
 ): { width: number; height: number } {
   const { top, right, bottom, left } = frameInsets(presetId, inputWidth, inputHeight);
   return { width: inputWidth + left + right, height: inputHeight + top + bottom };
-}
-
-/** Paint any frame over or around a picture already drawn at (0, 0). */
-export function paintFrame(
-  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  { presetId, color }: FrameState,
-  width: number,
-  height: number,
-): void {
-  if (presetId === 'none') return;
-  if (presetId !== 'polaroid') {
-    paintInsideFrame(ctx, presetId, color, width, height);
-    return;
-  }
-  const { top, right, bottom, left } = frameInsets(presetId, width, height);
-  ctx.save();
-  ctx.fillStyle = color;
-  ctx.fillRect(-left, -top, left + width + right, top);
-  ctx.fillRect(-left, height, left + width + right, bottom);
-  ctx.fillRect(-left, 0, left, height);
-  ctx.fillRect(width, 0, right, height);
-  ctx.restore();
 }

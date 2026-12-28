@@ -4,21 +4,21 @@ A light image editor for [Ghost](https://ghost.org). It opens from Ghost's **Edi
 
 Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.com/magicpages/kalotyp) by Magic Pages.
 
-> Iris is still being built. What's out is an early test version (`0.1.0-alpha.1`), and its look will change.
+> Iris is still being built. What's out is an early test version (`0.1.0-alpha.1`), so expect changes.
 
 ## What it does
 
 - **Crop**: drag the handles or the picture, pick a shape, or type exact pixels. It can reach outside the picture to add space around it, or cut out a circle. Rotate, flip, straighten and scale are here too.
-- **Filter**: six ready-made looks.
-- **Finetune**: brightness, contrast, saturation, exposure, clarity and gamma.
-- **Redact**: hide parts of a picture with pixels, blur or a solid block.
+- **Filter**: thirteen ready-made looks.
+- **Finetune**: brightness, contrast, saturation, exposure, temperature, gamma, clarity and vignette.
+- **Redact**: hide parts of a picture with pixels, blur or a solid block, at any angle.
 - **Annotate**: freehand, highlighter, eraser, paths, lines, arrows, rectangles, ellipses and text.
-- **Frame**: ready-made borders in any colour.
+- **Frame**: nine borders in any colour, with their own size, offset and corners.
 - **Fill**: a colour behind the see-through parts of a picture.
-- **Sticker**: emoji, AI-content labels, and your own images.
-- **Resize**: set the width, height or a percentage.
+- **Sticker**: emoji, numbered markers, AI-content labels, and your own images.
+- **Resize**: set the width, the height or both, up to 8000 pixels a side.
 
-Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 97 KB compressed and sends no usage data.
+Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 105 KB compressed and sends no usage data.
 
 ## Install
 

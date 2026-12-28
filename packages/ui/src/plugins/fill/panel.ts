@@ -1,7 +1,7 @@
 /** The strip of colours on the Fill screen. */
 
+import { PALETTE } from '../../dom/color-button.js';
 import { revealIn } from '../../dom/reveal.js';
-import { PRESET_COLORS } from '../annotate/color-button.js';
 
 export interface FillPanel {
   readonly container: HTMLDivElement;
@@ -21,21 +21,21 @@ export function buildFillPanel({ color, isUseful, onChange }: FillPanelOptions):
   const container = document.createElement('div');
   container.className = 'iris-fill-panel';
 
-  const hint = document.createElement('p');
-  hint.className = 'iris-panel-hint';
-  hint.textContent = isUseful
-    ? 'Pick a colour for the see-through parts'
-    : 'This picture has no see-through parts to fill';
-
   const strip = document.createElement('div');
   strip.className = 'iris-fill-strip';
   const choices = document.createElement('div');
   choices.className = 'iris-fill-choices';
   choices.setAttribute('role', 'radiogroup');
-  choices.setAttribute('aria-label', 'Fill colour');
+  choices.setAttribute('aria-label', 'Fill color');
+  choices.setAttribute(
+    'aria-description',
+    isUseful
+      ? 'Shows behind the see-through parts of the picture'
+      : 'This picture has no see-through parts to fill',
+  );
 
   const swatches = new Map<string | null, HTMLButtonElement>();
-  for (const { value, name } of [{ value: null, name: 'No colour' }, ...PRESET_COLORS]) {
+  for (const { value, name } of PALETTE) {
     const swatch = document.createElement('button');
     swatch.type = 'button';
     swatch.className = 'iris-fill-swatch';
@@ -51,15 +51,15 @@ export function buildFillPanel({ color, isUseful, onChange }: FillPanelOptions):
 
   const custom = document.createElement('label');
   custom.className = 'iris-fill-swatch iris-fill-custom';
-  custom.title = 'Any other colour';
+  custom.title = 'Any other color';
   const input = document.createElement('input');
   input.type = 'color';
-  input.setAttribute('aria-label', 'Any other colour');
+  input.setAttribute('aria-label', 'Any other color');
   input.addEventListener('change', () => onChange(input.value));
   custom.appendChild(input);
 
   strip.append(choices, custom);
-  container.append(hint, strip);
+  container.append(strip);
 
   function setColor(next: string | null): void {
     for (const [value, swatch] of swatches) {

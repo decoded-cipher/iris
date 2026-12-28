@@ -43,6 +43,32 @@ export interface TextShape extends ShapeBase {
   readonly fontFamily: string;
   readonly fontWeight: TextFontWeight;
   readonly fontStyle: TextFontStyle;
+  readonly underline?: boolean;
+  readonly strikethrough?: boolean;
+  /** Behind the text; missing or `null` means none. */
+  readonly backgroundColor?: string | null;
+  /** Multiple of the font size. */
+  readonly lineHeight?: number;
+  /** Lines break to fit this width; missing means only at a new line. */
+  readonly wrapWidth?: number | undefined;
+  readonly shadow?: TextShadow;
+  readonly outline?: TextOutline;
+  readonly flipX?: boolean;
+  readonly rotation?: number;
+}
+
+/** Distances are shares of the font size. */
+export interface TextShadow {
+  readonly x: number;
+  readonly y: number;
+  readonly blur: number;
+  readonly color: string;
+}
+
+export interface TextOutline {
+  /** Share of the font size. */
+  readonly width: number;
+  readonly color: string;
 }
 
 export interface RectShape extends ShapeBase {
@@ -56,6 +82,9 @@ export interface RectShape extends ShapeBase {
   readonly strokeWidth: number;
   /** `null` means "no fill". */
   readonly fillColor: string | null;
+  /** Share of the shorter side, up to 0.5. */
+  readonly cornerRadius?: number;
+  readonly rotation?: number;
 }
 
 export interface EllipseShape extends ShapeBase {
@@ -68,6 +97,7 @@ export interface EllipseShape extends ShapeBase {
   readonly strokeColor: string;
   readonly strokeWidth: number;
   readonly fillColor: string | null;
+  readonly rotation?: number;
 }
 
 /** A straight segment. The Line tool makes one with `none` at both ends. */
@@ -120,6 +150,7 @@ export interface EmojiShape extends ShapeBase {
   readonly size: number;
   /** Clockwise rotation in degrees about the box centre (0 = upright). */
   readonly rotation: number;
+  readonly flipX?: boolean;
 }
 
 /**
@@ -139,6 +170,7 @@ export interface StickerShape extends ShapeBase {
   readonly label: string;
   /** Clockwise rotation in degrees about the box centre (0 = upright). */
   readonly rotation: number;
+  readonly flipX?: boolean;
 }
 
 export type Shape =
@@ -153,12 +185,24 @@ export type Shape =
   | StickerShape;
 
 export interface StylePalette {
+  /** Lines, arrows and drawn strokes. */
   readonly color: string;
   /** Marker colour for the Highlight tool, as an opaque hex. */
   readonly highlightColor: string;
   readonly strokeWidth: number;
   /** Used for new rect/ellipse fills; `null` = unfilled. */
   readonly fillColor: string | null;
+  /** Outline of new rectangles and ellipses; a width of 0 draws none. */
+  readonly outlineColor: string;
+  readonly outlineWidth: number;
+  readonly cornerRadius: number;
+  readonly textColor: string;
+  readonly textBackground: string | null;
+  readonly lineHeight: number;
+  readonly underline: boolean;
+  readonly strikethrough: boolean;
+  readonly textShadow: TextShadow;
+  readonly textOutline: TextOutline;
   /** Used for new text shapes. In image-space pixels. */
   readonly fontSize: number;
   /** Font key for new text shapes (see fonts.ts). */
@@ -191,9 +235,12 @@ export const DEFAULT_HIGHLIGHT_COLOR = '#ffeb3b';
 export const HIGHLIGHT_ALPHA = 0.35;
 export const HIGHLIGHT_DEFAULT_STROKE = 18;
 export const FREEHAND_DEFAULT_STROKE = 6;
-export const TEXT_DEFAULT_FONT_SIZE = 32;
-export const DEFAULT_PALETTE_COLOR = '#ff3b30';
-export const DEFAULT_STROKE_WIDTH = 4;
+/** Share of the picture's width and height together. */
+export const TEXT_DEFAULT_SHARE = 0.04;
+export const DEFAULT_PALETTE_COLOR = '#ffffff';
+export const DEFAULT_STROKE_WIDTH = 10;
+/** Line height of a text that doesn't set its own, as a multiple of the font size. */
+export const TEXT_LINE_HEIGHT = 1.2;
 
 /** Default font key for new text shapes; resolves to the system stack. */
 export const DEFAULT_FONT_KEY = 'system';
@@ -305,13 +352,23 @@ export function createCenteredSticker(
   };
 }
 
-export function defaultStylePalette(unit = 1): StylePalette {
+export function defaultStylePalette(unit = 1, fontSize = 76 * unit): StylePalette {
   return {
     color: DEFAULT_PALETTE_COLOR,
     strokeWidth: DEFAULT_STROKE_WIDTH * unit,
     highlightColor: DEFAULT_HIGHLIGHT_COLOR,
-    fillColor: null,
-    fontSize: TEXT_DEFAULT_FONT_SIZE * unit,
+    fillColor: '#ffffff',
+    outlineColor: '#ffffff',
+    outlineWidth: 0,
+    cornerRadius: 0,
+    textColor: '#000000',
+    textBackground: null,
+    lineHeight: TEXT_LINE_HEIGHT,
+    underline: false,
+    strikethrough: false,
+    textShadow: { x: 0, y: 0, blur: 0, color: '#00000080' },
+    textOutline: { width: 0, color: '#ffffff' },
+    fontSize,
     fontFamily: DEFAULT_FONT_KEY,
     fontWeight: 'normal',
     fontStyle: 'normal',
@@ -349,11 +406,13 @@ export interface InitialAnnotateStateInput {
 
 export function initialAnnotateState(input: InitialAnnotateStateInput): AnnotateState {
   const unit = drawingUnit(input.imageSize);
+  const { width, height } = input.imageSize;
+  const fontSize = Math.max(8, Math.round((width + height) * TEXT_DEFAULT_SHARE));
   return {
     shapes: [],
     selectedId: null,
-    activeTool: 'select',
-    currentStyle: defaultStylePalette(unit),
+    activeTool: 'freehand',
+    currentStyle: defaultStylePalette(unit, fontSize),
     unit,
     imageSize: input.imageSize,
     nextShapeNumber: 1,
@@ -496,6 +555,37 @@ export function arrowEndsFor(
     : { startCap: style.arrowStart, endCap: style.arrowEnd };
 }
 
+/** The style's own fields on a new text. */
+export function textLookOf(
+  style: StylePalette,
+): Omit<TextShape, 'id' | 'kind' | 'x' | 'y' | 'text'> {
+  return {
+    fontSize: style.fontSize,
+    color: style.textColor,
+    textAlign: style.textAlign,
+    fontFamily: style.fontFamily,
+    fontWeight: style.fontWeight,
+    fontStyle: style.fontStyle,
+    underline: style.underline,
+    strikethrough: style.strikethrough,
+    backgroundColor: style.textBackground,
+    lineHeight: style.lineHeight,
+    shadow: style.textShadow,
+    outline: style.textOutline,
+  };
+}
+
+/** The style's own fields on a new rectangle or ellipse. */
+export function boxLookOf(
+  style: StylePalette,
+): Pick<RectShape, 'strokeColor' | 'strokeWidth' | 'fillColor'> {
+  return {
+    strokeColor: style.outlineColor,
+    strokeWidth: style.outlineWidth,
+    fillColor: style.fillColor,
+  };
+}
+
 export interface CreateCenteredShapeContext {
   readonly imageSize: { readonly width: number; readonly height: number };
   readonly style: StylePalette;
@@ -528,9 +618,8 @@ export function createCenteredShape(
           y,
           width: size,
           height: size,
-          strokeColor: style.color,
-          strokeWidth: style.strokeWidth,
-          fillColor: style.fillColor,
+          ...boxLookOf(style),
+          cornerRadius: style.cornerRadius,
         };
       }
       return {
@@ -540,9 +629,7 @@ export function createCenteredShape(
         y,
         width: size,
         height: size,
-        strokeColor: style.color,
-        strokeWidth: style.strokeWidth,
-        fillColor: style.fillColor,
+        ...boxLookOf(style),
       };
     }
     case 'arrow':
@@ -572,12 +659,7 @@ export function createCenteredShape(
         x,
         y,
         text: '',
-        fontSize: style.fontSize,
-        color: style.color,
-        textAlign: style.textAlign,
-        fontFamily: style.fontFamily,
-        fontWeight: style.fontWeight,
-        fontStyle: style.fontStyle,
+        ...textLookOf(style),
       };
     }
   }

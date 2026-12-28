@@ -1,8 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 
 /**
- * Keyboard-only end-to-end: open → crop and tilt → finetune → redact →
- * annotate → frame → save, using only Tab / arrow keys / typed values. Runs against the
+ * Keyboard-only end-to-end: open → crop and tilt → finetune → annotate →
+ * redact → frame → save, using only Tab / arrow keys / typed values. Runs against the
  * axe-host page (no Ghost needed). Chromium-only — keyboard semantics
  * are identical across engines.
  */
@@ -20,7 +20,19 @@ async function openEditorViaKeyboard(page: Page): Promise<void> {
   await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).not.toBeDisabled();
 }
 
-test('keyboard-only: open → crop → finetune → redact → annotate → frame → save', async ({
+/** Down the list of tools from one to another; each tool on the way opens. */
+async function moveTo(page: Page, from: string, to: string): Promise<void> {
+  await page.locator(`.iris-util-nav-button[data-utility-id="${from}"]`).focus();
+  const focused = page.locator('.iris-util-nav-button:focus');
+  for (let i = 0; i < 9; i++) {
+    await page.keyboard.press('ArrowDown');
+    if ((await focused.getAttribute('data-utility-id')) === to) break;
+  }
+  await expect(focused).toHaveAttribute('data-utility-id', to);
+  await expect(page.locator(`.iris-${to}-panel`)).toHaveCount(1);
+}
+
+test('keyboard-only: open → crop → finetune → annotate → redact → frame → save', async ({
   page,
 }) => {
   await openEditorViaKeyboard(page);
@@ -32,6 +44,8 @@ test('keyboard-only: open → crop → finetune → redact → annotate → fram
   // Focusing controls directly mirrors a screen-reader user's
   // form-field quick-key path and avoids counting Tabs.
   await page.getByRole('button', { name: 'Crop shape' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'More' }).focus();
   await page.keyboard.press('Enter');
   const width = page.locator('.iris-crop-dims-input[aria-label="Width (pixels)"]');
   const height = page.locator('.iris-crop-dims-input[aria-label="Height (pixels)"]');
@@ -60,12 +74,7 @@ test('keyboard-only: open → crop → finetune → redact → annotate → fram
   // ----- Switch to Finetune via the tablist's keyboard nav. -----
   // Roving-tabindex with automatic activation: the arrows move and
   // activate the next tab.
-  await page.locator('.iris-util-nav-button[data-utility-id="crop"]').focus();
-  await page.keyboard.press('ArrowDown'); // filter
-  await expect(page.locator(':focus')).toHaveAttribute('data-utility-id', 'filter');
-  await page.keyboard.press('ArrowDown'); // finetune
-  await expect(page.locator(':focus')).toHaveAttribute('data-utility-id', 'finetune');
-  await expect(page.locator('.iris-finetune-panel')).toBeVisible();
+  await moveTo(page, 'crop', 'finetune');
   await page.getByRole('radio', { name: 'Saturation' }).focus();
   await page.keyboard.press('Enter');
   const saturation = page.getByRole('slider', { name: 'Saturation' });
@@ -73,41 +82,19 @@ test('keyboard-only: open → crop → finetune → redact → annotate → fram
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
   await expect(saturation).toHaveValue('5');
 
-  // ----- Switch to Redact and place a region via Insert. -----
-  await page.locator('.iris-util-nav-button[data-utility-id="finetune"]').focus();
-  await page.keyboard.press('ArrowDown'); // redact
-  await expect(page.locator(':focus')).toHaveAttribute('data-utility-id', 'redact');
-  await expect(page.locator('.iris-redact-panel')).toBeVisible();
-
-  await page.locator('.iris-redact-insert').focus();
-  await page.keyboard.press('Enter');
-  const redactCoordsRow = page.locator('.iris-redact-coords');
-  // Inserting moves focus to the first coordinate field.
-  await expect(redactCoordsRow.locator('input').first()).toBeFocused();
-  const widthInput = redactCoordsRow.locator('.iris-redact-coords-input[data-field="width"]');
-  await widthInput.focus();
-  await page.keyboard.press('ControlOrMeta+A');
-  await page.keyboard.type('250');
-  await page.keyboard.press('Tab');
-  await expect(widthInput).toHaveValue('250');
-  await page.keyboard.press('Escape');
-
   // ----- Switch to Annotate. -----
-  await page.locator('.iris-util-nav-button[data-utility-id="redact"]').focus();
-  await page.keyboard.press('ArrowDown'); // annotate
-  await expect(page.locator(':focus')).toHaveAttribute('data-utility-id', 'annotate');
-  await expect(page.locator('.iris-annotate-panel')).toBeVisible();
+  await moveTo(page, 'finetune', 'annotate');
 
   // Set a colour via the hex input (keyboard-accessible alternative).
   await page.locator('.iris-annotate-tool[data-tool="rect"]').focus();
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: /^Colour/ }).focus();
+  await page.getByRole('button', { name: /^Fill color/ }).focus();
   await page.keyboard.press('Enter');
-  await page.locator('.iris-annotate-hex').focus();
+  await page.locator('.iris-color-hex').focus();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('#ff3300');
   await page.keyboard.press('Tab');
-  await expect(page.locator('.iris-annotate-hex')).toHaveValue('#ff3300');
+  await expect(page.locator('.iris-color-hex')).toHaveValue('#ff3300');
   await page.keyboard.press('Escape');
   await expect(page.locator('.iris-color-popover')).toHaveCount(0);
 
@@ -151,11 +138,24 @@ test('keyboard-only: open → crop → finetune → redact → annotate → fram
   await page.keyboard.press('Control+Enter');
   await expect(textEditor).toBeHidden();
 
+  // ----- Switch to Redact and place a region via Insert. -----
+  await moveTo(page, 'annotate', 'redact');
+
+  await page.getByRole('button', { name: 'Hide an area' }).focus();
+  await page.keyboard.press('Enter');
+  const redactCoordsRow = page.locator('.iris-redact-coords');
+  // Inserting moves focus to the first coordinate field.
+  await expect(redactCoordsRow.locator('input').first()).toBeFocused();
+  const widthInput = redactCoordsRow.locator('.iris-redact-coords-input[data-field="width"]');
+  await widthInput.focus();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('250');
+  await page.keyboard.press('Tab');
+  await expect(widthInput).toHaveValue('250');
+  await page.keyboard.press('Escape');
+
   // ----- Switch to Frame and pick a preset. -----
-  await page.locator('.iris-util-nav-button[data-utility-id="annotate"]').focus();
-  await page.keyboard.press('ArrowDown'); // frame
-  await expect(page.locator(':focus')).toHaveAttribute('data-utility-id', 'frame');
-  await expect(page.locator('.iris-frame-panel')).toBeVisible();
+  await moveTo(page, 'redact', 'frame');
   // Strip is a radiogroup; focus a thumb and press Enter to pick it.
   const polaroidThumb = page.locator('.iris-frame-thumb[data-preset-id="polaroid"]');
   await polaroidThumb.focus();

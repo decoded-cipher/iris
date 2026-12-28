@@ -30,7 +30,8 @@ export function createCropPicture(session: Session): () => SourceImage {
   const { source, tools } = session;
   let last: { key: string; picture: SourceImage } | undefined;
   return () => {
-    const tones = [tools.filter.store.get(), tools.finetune.store.get()].filter(
+    // A vignette belongs to the cropped picture, so it waits for the other screens.
+    const tones = [tools.filter.store.get(), { ...tools.finetune.store.get(), vignette: 0 }].filter(
       (state) => !isFinetuneNoOp(state),
     );
     const regions = regionsOnSource(session);

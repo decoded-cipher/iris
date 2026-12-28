@@ -8,7 +8,7 @@ import type { FinetuneState } from './state.js';
 
 /**
  * 256-entry LUT collapsing brightness + contrast + exposure + gamma into
- * one per-byte mapping. Saturation and clarity run in separate passes.
+ * one per-byte mapping. The other adjustments run after it.
  */
 export function buildFinetuneLut(state: FinetuneState): Uint8ClampedArray {
   const lut = new Uint8ClampedArray(256);
@@ -45,10 +45,11 @@ function gammaExponentFor(slider: number): number {
 }
 
 /**
- * Apply the LUT and saturation in one pass. `src`/`dst` may be the same
- * buffer. Saturation: -100 → grayscale (Rec. 709), 0 → identity, +100 → 2×.
+ * Apply the LUT, saturation and temperature in one pass. `src`/`dst` may be the
+ * same buffer. Saturation: -100 → grayscale (Rec. 709), 0 → identity, +100 → 2×.
+ * Temperature comes last, so a grey picture can still be tinted.
  */
-export function applyFinetuneLutAndSaturation(
+export function applyFinetuneColor(
   src: Uint8ClampedArray,
   dst: Uint8ClampedArray,
   lut: Uint8ClampedArray,
@@ -56,13 +57,17 @@ export function applyFinetuneLutAndSaturation(
 ): void {
   const len = src.length;
   if (dst.length !== len) {
-    throw new Error('applyFinetuneLutAndSaturation: src/dst length mismatch');
+    throw new Error('applyFinetuneColor: src/dst length mismatch');
   }
 
   const saturation = 1 + state.saturation / 100;
+  const warmth = state.temperature / 100;
+  const red = 1 + 0.25 * warmth;
+  const green = 1 + 0.04 * warmth;
+  const blue = 1 - 0.35 * warmth;
 
-  // Fast path for the common identity (saturation === 0).
-  if (saturation === 1) {
+  // Fast path for the common identity.
+  if (saturation === 1 && warmth === 0) {
     for (let i = 0; i < len; i += 4) {
       dst[i] = lut[src[i]];
       dst[i + 1] = lut[src[i + 1]];
@@ -78,9 +83,9 @@ export function applyFinetuneLutAndSaturation(
     const b0 = lut[src[i + 2]];
     // Rec. 709 luminance.
     const y = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0;
-    let r = y + (r0 - y) * saturation;
-    let g = y + (g0 - y) * saturation;
-    let b = y + (b0 - y) * saturation;
+    let r = (y + (r0 - y) * saturation) * red;
+    let g = (y + (g0 - y) * saturation) * green;
+    let b = (y + (b0 - y) * saturation) * blue;
     if (r < 0) r = 0;
     else if (r > 255) r = 255;
     if (g < 0) g = 0;
@@ -115,6 +120,36 @@ export function applyClarity(
     dst[i] = dst[i] + detail;
     dst[i + 1] = dst[i + 1] + detail;
     dst[i + 2] = dst[i + 2] + detail;
+  }
+}
+
+/** Which rows of the whole picture an image holds, when it is only a part. */
+export interface RowsOf {
+  readonly top: number;
+  readonly height: number;
+}
+
+/** Darken (or, below 0, lighten) towards the corners of the whole picture. */
+export function applyVignette(image: RasterImage, vignette: number, rows?: RowsOf): void {
+  if (vignette === 0) return;
+  const { data, width, height } = image;
+  const top = rows?.top ?? 0;
+  const whole = rows?.height ?? height;
+  const amount = Math.abs(vignette / 100) * 0.9;
+  const target = vignette > 0 ? 0 : 255;
+  for (let y = 0; y < height; y++) {
+    const dy = ((top + y + 0.5) / whole) * 2 - 1;
+    for (let x = 0; x < width; x++) {
+      const dx = ((x + 0.5) / width) * 2 - 1;
+      // 0 in the middle, 1 in the corners.
+      const reach = Math.max(0, ((dx * dx + dy * dy) / 2 - 0.12) / 0.88);
+      if (reach === 0) continue;
+      const mix = amount * reach * (2 - reach);
+      const i = (y * width + x) * 4;
+      data[i] += (target - data[i]) * mix;
+      data[i + 1] += (target - data[i + 1]) * mix;
+      data[i + 2] += (target - data[i + 2]) * mix;
+    }
   }
 }
 
@@ -176,13 +211,15 @@ export interface RasterImage {
 
 /**
  * Apply every adjustment. `baseline` and `dst` may share a buffer unless clarity is
- * on. Pass `blurred` to reuse a blur of the same baseline.
+ * on. Pass `blurred` to reuse a blur of the same baseline, and `rows` when the
+ * images hold only a part of the picture.
  */
 export function applyFinetuneToImageData(
   state: FinetuneState,
   baseline: RasterImage,
   dst: RasterImage,
   blurred?: Uint8ClampedArray,
+  rows?: RowsOf,
 ): void {
   if (
     baseline.width !== dst.width ||
@@ -191,9 +228,11 @@ export function applyFinetuneToImageData(
   ) {
     throw new Error('applyFinetuneToImageData: baseline/dst dimensions mismatch');
   }
-  applyFinetuneLutAndSaturation(baseline.data, dst.data, buildFinetuneLut(state), state);
-  if (state.clarity === 0) return;
-  const { data, width, height } = baseline;
-  const reference = blurred ?? boxBlur(data, width, height, clarityRadius(width, height));
-  applyClarity(dst.data, data, reference, state.clarity);
+  applyFinetuneColor(baseline.data, dst.data, buildFinetuneLut(state), state);
+  if (state.clarity !== 0) {
+    const { data, width, height } = baseline;
+    const reference = blurred ?? boxBlur(data, width, height, clarityRadius(width, height));
+    applyClarity(dst.data, data, reference, state.clarity);
+  }
+  applyVignette(dst, state.vignette, rows);
 }

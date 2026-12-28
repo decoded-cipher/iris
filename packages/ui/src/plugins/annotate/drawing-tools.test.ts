@@ -47,9 +47,9 @@ let utilHost: HTMLElement;
 let commit: ReturnType<typeof vi.fn<() => void>>;
 
 beforeEach(() => {
-  // A stage of image size plus the padding (20px at this size) gives a 1:1 viewport.
+  // A stage of image size plus the padding (12px) gives a 1:1 viewport.
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(0, 0, 440, 340),
+    new DOMRect(0, 0, 424, 324),
   );
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   stageHost = document.createElement('div');
@@ -75,7 +75,7 @@ function use(tool: AnnotateTool): void {
 function press(from: [number, number], to: [number, number] = from): void {
   const hit = stageHost.querySelector<HTMLElement>('.iris-annotate-hit');
   const fire = (type: string, [x, y]: [number, number]): void => {
-    const event = new MouseEvent(type, { bubbles: true, clientX: x + 20, clientY: y + 20 });
+    const event = new MouseEvent(type, { bubbles: true, clientX: x + 12, clientY: y + 12 });
     Object.defineProperty(event, 'pointerId', { value: 1 });
     hit?.dispatchEvent(event);
   };
@@ -86,7 +86,8 @@ function press(from: [number, number], to: [number, number] = from): void {
 
 const button = (action: string): HTMLButtonElement | null =>
   stageHost.querySelector(`.iris-shape-toolbar-button[data-action="${action}"]`);
-const toolbarHidden = () => stageHost.querySelector<HTMLElement>('.iris-shape-toolbar')?.hidden;
+const toolbarHidden = () =>
+  stageHost.querySelector<HTMLElement>('.iris-shape-toolbar:not(.iris-text-format)')?.hidden;
 const picker = (side: string): HTMLButtonElement | null =>
   utilHost.querySelector(`button[data-side="${side}"]`);
 const pick = (side: string, value: string): void => {
@@ -117,6 +118,8 @@ describe('path tool', () => {
     expect(commit).toHaveBeenCalledTimes(3);
     expect(store.get().draftPathId).toBeNull();
     expect(toolbarHidden()).toBe(false);
+    // The first press beside it only lets it go.
+    press([200, 200]);
     press([200, 200]);
     press([250, 200]);
     expect(store.get().shapes).toHaveLength(2);
@@ -149,7 +152,7 @@ describe('path tool', () => {
     use('path');
     press([10, 10], [90, 10]);
     utilHost.querySelector<HTMLButtonElement>('.iris-color-button')?.click();
-    const swatch = document.querySelector('.iris-annotate-swatch');
+    const swatch = document.querySelector('.iris-color-swatch');
     swatch?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(store.get().draftPathId).not.toBeNull();
   });
@@ -160,6 +163,53 @@ describe('path tool', () => {
     utilHost.querySelector<HTMLElement>('[data-tool="path"]')?.click();
     press([100, 10]);
     expect(store.get().shapes).toHaveLength(0);
+  });
+});
+
+describe('pressing with a drawing tool', () => {
+  const RECT = { kind: 'rect', x: 50, y: 60, width: 80, height: 48 };
+
+  it('places a default shape on a click, and the next click beside it only lets go', () => {
+    use('rect');
+    press([50, 60]);
+    expect(store.get().shapes).toMatchObject([RECT]);
+    expect(store.get().selectedId).toBe(store.get().shapes[0]?.id);
+    press([300, 250]);
+    expect(store.get().shapes).toHaveLength(1);
+    expect(store.get().selectedId).toBeNull();
+    press([300, 250]);
+    expect(store.get().shapes).toHaveLength(2);
+    expect(commit).toHaveBeenCalledTimes(2);
+  });
+
+  it('selects on a click, and draws on a drag even over another shape', () => {
+    use('rect');
+    press([50, 60]);
+    press([300, 250]);
+    use('ellipse');
+    press([90, 80]);
+    expect(store.get()).toMatchObject({ shapes: [RECT], activeTool: 'ellipse' });
+    expect(store.get().selectedId).toBe(store.get().shapes[0]?.id);
+    press([300, 250]);
+    press([90, 80], [200, 200]);
+    expect(store.get().shapes).toMatchObject([RECT, { kind: 'ellipse', width: 110, height: 120 }]);
+  });
+
+  it('moves the selected shape when that is dragged', () => {
+    use('rect');
+    press([50, 60]);
+    press([90, 80], [110, 90]);
+    expect(store.get().shapes).toMatchObject([{ ...RECT, x: 70, y: 70 }]);
+  });
+
+  it('ends a text with a press that does nothing else', () => {
+    use('text');
+    press([100, 100]);
+    const field = stageHost.querySelector<HTMLTextAreaElement>('.iris-annotate-text-editor');
+    expect(field?.value).toBe('Text');
+    press([300, 250]);
+    expect(store.get().shapes).toHaveLength(1);
+    expect(store.get().selectedId).toBeNull();
   });
 });
 

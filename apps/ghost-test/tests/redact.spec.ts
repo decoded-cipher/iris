@@ -9,7 +9,12 @@ test.use({
 
 const TEXT = 'Card 4929 1234 5678 9001';
 
-async function redactAndSave(page: Page, mode: string, transparent: boolean): Promise<void> {
+async function redactAndSave(
+  page: Page,
+  mode: string,
+  transparent: boolean,
+  turned = false,
+): Promise<void> {
   await page.goto('/');
   await page.waitForFunction(() => 'openEditor' in window);
   await page.evaluate(
@@ -33,7 +38,6 @@ async function redactAndSave(page: Page, mode: string, transparent: boolean): Pr
   );
   await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).toBeEnabled();
   await page.locator('.iris-util-nav-button[data-utility-id="redact"]').click();
-  await page.locator(`.iris-redact-mode[data-mode="${mode}"]`).click();
   const stage = await page.locator('.iris-redact-image').boundingBox();
   if (!stage) throw new Error('no stage');
   const x = stage.x + stage.width / 2;
@@ -42,8 +46,22 @@ async function redactAndSave(page: Page, mode: string, transparent: boolean): Pr
   await page.mouse.down();
   await page.mouse.move(x + 150, y + 25, { steps: 6 });
   await page.mouse.up();
-  await page.getByRole('button', { name: 'Save and close' }).click();
+  await page.locator(`.iris-shape-toolbar-button[data-action="${mode}"]`).click();
+  if (turned) await turnSelection(page);
+  await page.locator('.iris-button-export').click();
   await page.waitForFunction(() => (window as unknown as { __lastProcess: File }).__lastProcess);
+}
+
+/** Half a turn with the knob, stopping a little short, so the area is tilted. */
+async function turnSelection(page: Page): Promise<void> {
+  const knob = await page.locator('.iris-annotate-rotate-handle').boundingBox();
+  const area = await page.locator('.iris-redact-image').boundingBox();
+  if (!knob || !area) throw new Error('nothing selected');
+  const middle = { x: area.x + area.width / 2, y: area.y + area.height / 2 };
+  await page.mouse.move(knob.x + knob.width / 2, knob.y + knob.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(middle.x + 4, middle.y - 80, { steps: 8 });
+  await page.mouse.up();
 }
 
 /** Mean difference between where the text was and the gaps between its letters; 255 is untouched. */
@@ -91,4 +109,11 @@ for (const mode of ['pixelate', 'blur', 'solid']) {
       expect(name).toMatch(/^image-[0-9a-f]{16}\.png$/);
     });
   }
+}
+
+for (const mode of ['pixelate', 'blur', 'solid']) {
+  test(`${mode} hides text under a turned area`, async ({ page }) => {
+    await redactAndSave(page, mode, false, true);
+    expect(await textContrast(page)).toBeLessThan(15);
+  });
 }

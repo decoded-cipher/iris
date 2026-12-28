@@ -1,21 +1,20 @@
-/** The small toolbar beside the selected shape: order, copy, exact position, delete. */
+/** The bar by the selected shape: mirror, order, copy, delete, and the ways to edit a text. */
 
 import {
   type AnnotateState,
-  boundingBoxOf,
   bringShapeToFront,
   deleteShape,
   duplicateShape,
+  replaceShape,
   type Shape,
   type Store,
+  type TextShape,
   type Viewport,
 } from 'iris-editor-core';
-import { type IconName, icon } from '../../icons.js';
-import { rotateHandleOffset } from './selection.js';
-import { rotatedCornerPositions } from './uniform-resize.js';
-
-const GAP = 14;
-const EDGE = 6;
+import { buildFloatBar } from '../../dom/float-bar.js';
+import { keyboardOnly } from '../../dom/keyboard-only.js';
+import { boundsOnScreen, selectedShapeOf } from './selection.js';
+import { toggleFixedWidth } from './uniform-resize.js';
 
 export interface ShapeToolbarOptions {
   /** Positioned ancestor the toolbar is placed in. */
@@ -25,6 +24,8 @@ export interface ShapeToolbarOptions {
   announce(message: string): void;
   /** "Position and size" was pressed. */
   onPosition(anchor: HTMLElement): void;
+  /** "Edit text" was pressed. Without this the button isn't offered. */
+  onEditText?(shape: TextShape): void;
   /** The toolbar is hiding while it holds focus: focus a control that stays. */
   moveFocusOut(): void;
 }
@@ -36,108 +37,117 @@ export interface ShapeToolbar {
 }
 
 export function buildShapeToolbar(options: ShapeToolbarOptions): ShapeToolbar {
-  const { stage, store, commit, announce } = options;
-  const container = document.createElement('div');
-  container.className = 'iris-shape-toolbar';
-  container.setAttribute('role', 'toolbar');
-  container.setAttribute('aria-label', 'Selected shape');
-  container.hidden = true;
+  const { stage, store, commit, announce, onEditText } = options;
+  const bar = buildFloatBar(stage, 'Selected shape');
 
-  function addButton(name: IconName, label: string, onClick: (id: string) => void) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'iris-shape-toolbar-button';
-    button.dataset.action = name;
-    button.title = label;
-    button.setAttribute('aria-label', label);
-    button.innerHTML = icon(name);
-    button.addEventListener('click', () => {
-      const id = store.get().selectedId;
-      if (id !== null) onClick(id);
-    });
-    container.appendChild(button);
-    return button;
+  const withSelected = (run: (shape: Shape) => void) => (): void => {
+    const shape = selectedShapeOf(store.get());
+    if (shape) run(shape);
+  };
+  function change(next: Shape): void {
+    store.update((current) => replaceShape(current, next));
+    commit();
   }
 
-  const front = addButton('bringToFront', 'Bring to front', (id) => {
-    if (store.get().shapes.at(-1)?.id === id) return;
-    store.update((current) => bringShapeToFront(current, id));
-    commit();
-    announce('Brought to front.');
-  });
-  addButton('duplicate', 'Duplicate', (id) => {
-    store.update((current) => duplicateShape(current, id));
-    commit();
-    announce('Copy added and selected.');
-  });
-  const position = addButton('position', 'Position and size', () => options.onPosition(position));
+  const main = bar.addGroup();
+  const flip = bar.addButton(
+    main,
+    'flipHorizontal',
+    'Flip horizontally',
+    withSelected((shape) => {
+      if (mirrors(shape)) change({ ...shape, flipX: !shape.flipX });
+    }),
+  );
+  const front = bar.addButton(
+    main,
+    'bringToFront',
+    'Bring to front',
+    withSelected(({ id }) => {
+      if (store.get().shapes.at(-1)?.id === id) return;
+      store.update((current) => bringShapeToFront(current, id));
+      commit();
+      announce('Brought to front.');
+    }),
+  );
+  bar.addButton(
+    main,
+    'duplicate',
+    'Duplicate',
+    withSelected(({ id }) => {
+      store.update((current) => duplicateShape(current, id));
+      commit();
+      announce('Copy added and selected.');
+    }),
+  );
+  const position = keyboardOnly(
+    bar.addButton(main, 'position', 'Position and size', () => options.onPosition(position)),
+  );
   position.setAttribute('aria-haspopup', 'dialog');
-  addButton('delete', 'Delete', (id) => {
-    store.update((current) => deleteShape(current, id));
-    commit();
-    announce('Deleted.');
-  });
-  stage.appendChild(container);
+  bar.addButton(
+    main,
+    'delete',
+    'Delete',
+    withSelected(({ id }) => {
+      store.update((current) => deleteShape(current, id));
+      commit();
+      announce('Deleted.');
+    }),
+  );
+
+  const widthGroup = bar.addGroup();
+  const fixed = bar.addButton(
+    widthGroup,
+    'fixedText',
+    'Fixed width',
+    withSelected((shape) => {
+      if (shape.kind === 'text') change(toggleFixedWidth(shape));
+    }),
+  );
+  const editGroup = bar.addGroup();
+  const editText = document.createElement('button');
+  editText.type = 'button';
+  editText.className = 'iris-shape-toolbar-button';
+  editText.dataset.action = 'edit';
+  editText.textContent = 'Edit text';
+  editText.addEventListener(
+    'click',
+    withSelected((shape) => {
+      if (shape.kind === 'text') onEditText?.(shape);
+    }),
+  );
+  editGroup.append(editText);
 
   return {
     positionButton: position,
     update(shape, viewport) {
+      const { container } = bar;
       if (!shape && container.contains(document.activeElement)) options.moveFocusOut();
       container.hidden = shape === null;
       if (!shape) return;
+      flip.hidden = !mirrors(shape);
+      widthGroup.hidden = shape.kind !== 'text';
+      editGroup.hidden = shape.kind !== 'text' || onEditText === undefined;
+      fixed.setAttribute(
+        'aria-pressed',
+        String(shape.kind === 'text' && shape.wrapWidth !== undefined),
+      );
       position.hidden = !hasFields(shape);
       // Not `disabled`: that would drop keyboard focus once it's pressed.
       front.setAttribute('aria-disabled', String(store.get().shapes.at(-1)?.id === shape.id));
-      const box = displayBounds(shape, viewport);
-      const { offsetWidth: width, offsetHeight: height } = container;
-      const maxLeft = stage.clientWidth - width - EDGE;
-      const maxTop = stage.clientHeight - height - EDGE;
-      const above = box.top - GAP - height;
-      const top = above >= EDGE ? above : box.bottom + GAP;
-      const left = (box.left + box.right - width) / 2;
-      container.style.left = `${Math.round(Math.max(EDGE, Math.min(left, maxLeft)))}px`;
-      container.style.top = `${Math.round(Math.max(EDGE, Math.min(top, maxTop)))}px`;
+      bar.place(boundsOnScreen(shape, viewport));
     },
-    destroy: () => container.remove(),
+    destroy: () => bar.container.remove(),
   };
+}
+
+type MirroredShape = Extract<Shape, { flipX?: boolean }>;
+
+/** Shapes that look different in a mirror. Lines have ends to drag instead. */
+function mirrors(shape: Shape): shape is MirroredShape {
+  return shape.kind === 'text' || shape.kind === 'emoji' || shape.kind === 'sticker';
 }
 
 /** Drawn strokes have no numbers to type; the rest do. */
 function hasFields(shape: Shape): boolean {
   return shape.kind !== 'path' && shape.kind !== 'freehand' && shape.kind !== 'highlight';
-}
-
-interface Bounds {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-}
-
-/** On-screen bounds of the shape together with its handles. */
-function displayBounds(shape: Shape, viewport: Viewport): Bounds {
-  const { x: originX, y: originY } = viewport.displayRect;
-  const { scale } = viewport;
-  const box = boundingBoxOf(shape);
-  let points = [
-    { x: box.x, y: box.y },
-    { x: box.x + box.width, y: box.y + box.height },
-  ];
-  if (shape.kind === 'emoji' || shape.kind === 'sticker') {
-    const handle = rotateHandleOffset(box.height, shape.rotation, scale);
-    points = Object.values(rotatedCornerPositions(box, shape.rotation));
-    points.push({
-      x: box.x + box.width / 2 + handle.x / scale,
-      y: box.y + box.height / 2 + handle.y / scale,
-    });
-  }
-  const pad = 'strokeWidth' in shape ? (shape.strokeWidth / 2) * scale : 0;
-  const xs = points.map((point) => originX + point.x * scale);
-  const ys = points.map((point) => originY + point.y * scale);
-  return {
-    left: Math.min(...xs) - pad,
-    right: Math.max(...xs) + pad,
-    top: Math.min(...ys) - pad,
-    bottom: Math.max(...ys) + pad,
-  };
 }

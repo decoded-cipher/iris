@@ -3,18 +3,17 @@
  * so the live canvas preview, the bake, and the geometry (selection outline /
  * hit-test) all share one notion of a text shape's extent.
  *
- * Text is anchor-based and does NOT wrap: lines are split on explicit `\n`
- * only, and the shape's width is its widest line. The line-measuring function
+ * Lines are split on explicit `\n`, and to fit `wrapWidth` when the shape has
+ * one; otherwise the shape's width is its widest line. The line-measuring function
  * is injected so the same code works with real canvas metrics (browser
  * preview + bake) and with a heuristic estimate in headless/jsdom contexts
  * where `measureText` returns 0.
  */
 
 import { cssFontString } from './fonts.js';
-import type { TextShape } from './state.js';
+import { TEXT_LINE_HEIGHT, type TextShape } from './state.js';
 
-/** Line-height multiple of the font size. Shared by layout and bake. */
-export const TEXT_LINE_HEIGHT = 1.2;
+export { TEXT_LINE_HEIGHT };
 
 /** Measures the rendered width of a single line of text, in image-space px. */
 export type MeasureLine = (line: string) => number;
@@ -30,9 +29,37 @@ export interface TextLayout {
   readonly height: number;
 }
 
-/** Measure a text shape's natural extent: widest line × line count. */
+/** Break `line` between words, and inside a word only when it is wider than `width` itself. */
+function wrapLine(line: string, width: number, measure: MeasureLine): string[] {
+  const lines: string[] = [];
+  let current = '';
+  for (const piece of line.split(/(?<=\s)/)) {
+    if (current && measure((current + piece).trimEnd()) > width) {
+      lines.push(current);
+      current = '';
+    }
+    current += piece;
+    while (measure(current.trimEnd()) > width && [...current].length > 1) {
+      const letters = [...current];
+      let fits = letters.length - 1;
+      while (fits > 1 && measure(letters.slice(0, fits).join('')) > width) fits--;
+      lines.push(letters.slice(0, fits).join(''));
+      current = letters.slice(fits).join('');
+    }
+  }
+  return [...lines, current];
+}
+
+/** Lines as drawn, and the space they take. */
 export function layoutTextLines(shape: TextShape, measure: MeasureLine): TextLayout {
-  const lines = textLines(shape.text);
+  const { wrapWidth, lineHeight = TEXT_LINE_HEIGHT } = shape;
+  const written = textLines(shape.text);
+  const lines =
+    wrapWidth === undefined
+      ? written
+      : written.flatMap((line) => wrapLine(line, wrapWidth, measure));
+  const height = lines.length * shape.fontSize * lineHeight;
+  if (wrapWidth !== undefined) return { lines, width: wrapWidth, height };
   let width = 0;
   for (const line of lines) {
     const w = measure(line);
@@ -43,7 +70,7 @@ export function layoutTextLines(shape: TextShape, measure: MeasureLine): TextLay
   return {
     lines,
     width,
-    height: lines.length * shape.fontSize * TEXT_LINE_HEIGHT,
+    height,
   };
 }
 

@@ -1,31 +1,25 @@
 /* Fingers: grow small controls to a 44px target without changing how they look. */
 @media (pointer: coarse) {
+  .iris-fill-custom {
+    width: 48px;
+  }
+
   .iris-editor {
-    --iris-control-height: 44px;
+    --iris-control-height: 40px;
   }
 
   .iris-bar-button::before,
-  .iris-annotate-swatch::before,
+  .iris-color-swatch::before,
   .iris-color-button::before,
   .iris-shape-toolbar-button::before,
-  .iris-annotate-handle::before {
+  :is(.iris-annotate-handle, .iris-annotate-rotate-handle)::before {
     content: "";
     position: absolute;
     inset: -6px;
   }
 
-  .iris-annotate-swatch {
-    position: relative;
-    width: 32px;
-    height: 32px;
-  }
-
-  .iris-color-popover .iris-nested-surface {
-    width: 288px;
-  }
-
-  .iris-annotate-handle::before {
-    inset: -16px;
+  :is(.iris-annotate-handle, .iris-annotate-rotate-handle)::before {
+    inset: -14px;
   }
 
   .iris-handle[data-shape="circle"]::before {
@@ -44,52 +38,56 @@
     inset: 0 -16px;
   }
 
-  .iris-action,
-  .iris-choice,
-  .iris-annotate-tool,
-  .iris-redact-mode,
-  .iris-preset-button,
-  .iris-resize-lock {
-    height: 44px;
+  /* The pills keep their size; the area that answers a finger is taller. */
+  :is(
+    .iris-action,
+    .iris-choice,
+    .iris-annotate-tool,
+    .iris-resize-lock,
+    .iris-button-export,
+    .iris-dropdown
+  ) {
+    position: relative;
   }
 
-  .iris-resize-lock {
-    width: 44px;
+  :is(
+    .iris-action,
+    .iris-choice,
+    .iris-annotate-tool,
+    .iris-resize-lock,
+    .iris-button-export,
+    .iris-dropdown
+  )::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
+
+  .iris-shape-popover :is(.iris-preset-button, .iris-shape-more) {
+    height: 40px;
   }
 
   .iris-shape-toolbar-button {
     position: relative;
-    width: 40px;
-    height: 40px;
+    min-width: 36px;
+    height: 36px;
   }
 
-  .iris-color-button,
-  .iris-editor input[type="color"] {
-    width: 40px;
-    height: 40px;
+  .iris-color-button::before {
+    inset: -10px;
   }
 
-  .iris-color-button {
-    position: relative;
-    margin-block: 2px;
+  .iris-color-swatch::before {
+    inset: -4px;
   }
 
-  .iris-color-button::before,
   .iris-shape-toolbar-button::before {
-    inset: -2px;
+    inset: -4px 0;
   }
 
-  .iris-annotate-text-toggle,
-  .iris-annotate-align-button {
-    width: 40px;
-  }
-
-  .iris-panel-controls {
-    min-height: 70px;
-  }
-
-  .iris-dial {
-    height: 48px;
+  /* A mask would cut the larger area off again. */
+  .iris-color-button[data-ring]::before {
+    display: none;
   }
 
   /* iOS zooms the page when a focused field is under 16px. */
@@ -107,77 +105,57 @@
 
   .iris-top-bar {
     padding: 10px 10px 4px;
-    gap: 4px;
+    gap: 8px;
   }
 
   .iris-bar-end {
     gap: 4px;
   }
 
-  /* Pinch covers zooming here. */
-  .iris-zoom-controls {
-    display: none;
+  .iris-export-label,
+  .iris-action span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
-  .iris-export-label {
-    display: none;
+  .iris-button-export {
+    width: 28px;
+    padding: 0;
   }
 
-  .iris-export-label-short {
-    display: inline;
+  .iris-button-export svg {
+    display: block;
+  }
+
+  .iris-button-export::before,
+  .iris-action::before {
+    inset: -8px;
   }
 
   .iris-util-toolbar {
-    padding: 10px 8px 0;
-  }
-
-  .iris-dial {
-    height: 44px;
+    padding: 8px 8px 0;
   }
 
   .iris-action {
-    flex-direction: column;
     justify-content: center;
-    gap: 2px;
-    height: 44px;
-    padding: 0 8px;
-    border-radius: 8px;
-    font-size: 11px;
+    width: 28px;
+    padding: 0;
   }
 
   .iris-util-main {
-    min-height: 128px;
-    padding: 4px 10px;
+    min-height: 100px;
+    padding: 0 0 12px;
   }
 
-  /* Colour, width and both arrow ends fit side by side on a 360px screen. */
   .iris-panel-controls,
-  .iris-annotate-style-row,
-  .iris-annotate-text-row,
   .iris-annotate-ends {
-    gap: 8px;
+    gap: 16px;
   }
 
-  .iris-annotate-stroke {
-    width: 56px;
-  }
-
-  .iris-annotate-font {
-    width: 112px;
-  }
-
-  .iris-annotate-ends .iris-annotate-font {
-    width: 78px;
-    padding: 0 6px 0 8px;
-  }
-
-  .iris-annotate-insert span,
-  .iris-redact-position span,
-  .iris-redact-delete span,
-  .iris-redact-hex,
-  .iris-sticker-variant > span,
-  .iris-frame-color-label,
-  .iris-frame-hex {
+  .iris-sticker-variant > span {
     display: none;
   }
 
@@ -191,32 +169,36 @@
   }
 
   .iris-nav-tools {
-    padding: 4px 0 calc(6px + env(safe-area-inset-bottom));
+    padding: 4px 0 calc(12px + env(safe-area-inset-bottom));
   }
 
   .iris-util-nav {
     flex-direction: row;
-    gap: 2px;
-    padding: 0 8px;
+    gap: 5px;
+    padding: 0 12px;
     overflow: auto hidden;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 12px calc(100% - 12px),
+      transparent
+    );
+    mask-image: linear-gradient(to right, transparent, #000 12px calc(100% - 12px), transparent);
   }
 
   .iris-util-nav-button {
-    flex: 1 0 60px;
-    width: auto;
-    border-color: transparent;
-    height: 54px;
-    font-size: 11px;
-  }
-}
-
-@media (max-width: 380px) {
-  .iris-resize-input {
-    width: 74px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
   }
 
-  .iris-resize-field:last-child {
-    margin-left: 6px;
+  /* Icons alone; the name stays for screen readers. */
+  .iris-util-nav-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -262,8 +244,6 @@
   }
 
   .iris-panel-controls,
-  .iris-annotate-style-row,
-  .iris-annotate-text-row,
   .iris-annotate-ends {
     gap: 12px;
   }
@@ -272,62 +252,20 @@
     min-height: 46px;
   }
 
-  .iris-annotate-panel,
-  .iris-redact-panel {
+  .iris-annotate-panel {
     gap: 0;
   }
 
   .iris-crop-panel,
   .iris-finetune-panel,
-  .iris-sticker-panel,
-  .iris-redact-panel,
-  .iris-resize-panel {
+  .iris-sticker-panel {
     flex-direction: row;
     justify-content: center;
     gap: 16px;
   }
 
-  .iris-redact-panel .iris-panel-controls {
-    flex: none;
-    width: auto;
-  }
-
-  .iris-redact-panel .iris-panel-hint {
-    flex: 0 1 auto;
-    min-width: 0;
-    font-size: 12px;
-    text-align: left;
-  }
-
-  .iris-redact-toolbar {
-    flex: none;
-    flex-wrap: nowrap;
-  }
-
-  .iris-redact-position span,
-  .iris-redact-delete span {
-    display: none;
-  }
-
   .iris-sticker-header {
     flex-wrap: nowrap;
-  }
-}
-
-/* The colour button still opens the panel with the colour code. */
-@media (max-height: 500px) and (max-width: 760px) {
-  .iris-redact-hex {
-    display: none;
-  }
-
-  .iris-redact-panel {
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
-
-  .iris-redact-panel .iris-panel-hint {
-    flex: 1 0 100%;
-    text-align: center;
   }
 }
 

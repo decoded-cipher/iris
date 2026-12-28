@@ -1,5 +1,6 @@
 import { createBakeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js';
-import type { Rect, Size } from '../../geometry/rect.js';
+import type { Point, Rect, Size } from '../../geometry/rect.js';
+import { centerOf, rotatedCorners } from '../annotate/rotate.js';
 import type { SourceImage } from '../utility.js';
 import { normaliseRegionExtent, type RedactMode, type RedactRegion } from './state.js';
 
@@ -51,30 +52,77 @@ export function paintRegion(
   const h = area.height * scale;
   const grid = redactionGrid(region.mode, area);
   const small = grid && averaged(canvas, { x, y, width: w, height: h }, grid);
+  const turned = small && region.rotation ? averagedTurned(canvas, small, region, scale) : null;
 
-  ctx.save();
-  // Without this the original shows through wherever the average is transparent.
-  ctx.clearRect(x, y, w, h);
-  if (small && grid) {
-    ctx.imageSmoothingEnabled = region.mode === 'blur';
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(small, 0, 0, grid.width, grid.height, x, y, w, h);
-  } else {
-    ctx.fillStyle = region.color;
-    ctx.fillRect(x, y, w, h);
-  }
-  ctx.restore();
+  const corners = redactedCorners(region, area).map((at) => ({ x: at.x * scale, y: at.y * scale }));
+  replaceInside(ctx, corners, () => {
+    if (turned) {
+      ctx.imageSmoothingEnabled = region.mode === 'blur';
+      ctx.imageSmoothingQuality = 'high';
+      const { width, height } = turned.box;
+      ctx.translate(turned.center.x, turned.center.y);
+      ctx.rotate(turned.angle);
+      ctx.drawImage(turned.small, -width / 2, -height / 2, width, height);
+    } else if (small && grid) {
+      ctx.imageSmoothingEnabled = region.mode === 'blur';
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(small, 0, 0, grid.width, grid.height, x, y, w, h);
+    } else {
+      ctx.fillStyle = region.color;
+      ctx.fillRect(x, y, w, h);
+    }
+  });
 }
 
-/** The part of a region inside the image, grown to whole pixels so no edge is left half covered. */
-export function redactedArea(region: Rect, image: Size): Rect | null {
-  const { x, y, width, height } = normaliseRegionExtent(region);
-  const left = Math.max(0, Math.floor(x));
-  const top = Math.max(0, Math.floor(y));
-  const right = Math.min(image.width, Math.ceil(x + width));
-  const bottom = Math.min(image.height, Math.ceil(y + height));
+type RegionBox = Rect & { readonly rotation?: number };
+
+/**
+ * The upright box around the part of a region inside the image, grown to whole pixels
+ * so no edge is left half covered.
+ */
+export function redactedArea(region: RegionBox, image: Size): Rect | null {
+  const corners = turnedCorners(region);
+  const xs = corners.map(({ x }) => x);
+  const ys = corners.map(({ y }) => y);
+  const left = Math.max(0, Math.floor(Math.min(...xs)));
+  const top = Math.max(0, Math.floor(Math.min(...ys)));
+  const right = Math.min(image.width, Math.ceil(Math.max(...xs)));
+  const bottom = Math.min(image.height, Math.ceil(Math.max(...ys)));
   if (right <= left || bottom <= top) return null;
   return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** The corners of what is hidden: `area`, or the turned box inside it. */
+export function redactedCorners(region: RegionBox, area: Rect): readonly Point[] {
+  return region.rotation ? turnedCorners(region) : rotatedCorners(area, 0);
+}
+
+/** A turned box is a pixel larger all round, because its slanted edges are drawn half covered. */
+function turnedCorners(region: RegionBox): readonly Point[] {
+  const { x, y, width, height } = normaliseRegionExtent(region);
+  if (!region.rotation) return rotatedCorners({ x, y, width, height }, 0);
+  const grown = { x: x - 1, y: y - 1, width: width + 2, height: height + 2 };
+  return rotatedCorners(grown, region.rotation);
+}
+
+/** Remove what is inside `corners`, then paint there: nothing shows through see-through paint. */
+export function replaceInside(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  corners: readonly Point[],
+  paint: () => void,
+): void {
+  ctx.save();
+  ctx.beginPath();
+  for (const { x, y } of corners) ctx.lineTo(x, y);
+  ctx.closePath();
+  ctx.fillStyle = '#000';
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fill();
+  ctx.clip();
+  // Adds up to exactly one picture along the edge, where both are half there.
+  ctx.globalCompositeOperation = 'lighter';
+  paint();
+  ctx.restore();
 }
 
 /**
@@ -93,6 +141,40 @@ export function redactionGrid(mode: RedactMode, area: Size): Size | null {
     width: Math.max(1, Math.round(area.width / cell)),
     height: Math.max(1, Math.round(area.height / cell)),
   };
+}
+
+/** The same for a turned region, with blocks that lie along its sides. */
+function averagedTurned(
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  upright: HTMLCanvasElement | OffscreenCanvas,
+  region: RedactRegion,
+  scale: number,
+): {
+  small: HTMLCanvasElement | OffscreenCanvas;
+  box: Size;
+  center: Point;
+  angle: number;
+} | null {
+  const extent = normaliseRegionExtent(region);
+  const middle = centerOf(extent);
+  const center = { x: middle.x * scale, y: middle.y * scale };
+  const angle = ((region.rotation ?? 0) * Math.PI) / 180;
+  // The outline is a pixel larger than the region all round.
+  const box = { width: (extent.width + 4) * scale, height: (extent.height + 4) * scale };
+  const width = Math.max(1, Math.ceil(box.width));
+  const height = Math.max(1, Math.ceil(box.height));
+  const grid = redactionGrid(region.mode, { width: extent.width, height: extent.height });
+  const level = createSmallCanvas(width, height);
+  if (!grid || !level) return null;
+  const { ctx } = level;
+  // Under the picture, for the corners that hang over its edge.
+  ctx.drawImage(upright, 0, 0, width, height);
+  ctx.translate(width / 2, height / 2);
+  ctx.rotate(-angle);
+  ctx.translate(-center.x, -center.y);
+  ctx.drawImage(canvas, 0, 0);
+  const small = averaged(level.canvas, { x: 0, y: 0, width, height }, grid);
+  return small && { small, box, center, angle };
 }
 
 /** Halve until the grid is reached: browsers pick single pixels when shrinking a lot at once. */

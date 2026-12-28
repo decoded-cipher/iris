@@ -1,6 +1,5 @@
 /**
- * Corner geometry for the uniformly scaled annotate shapes (emoji and
- * stickers). Both carry a `rotation` (degrees, clockwise) about their box
+ * Resizing shapes by a corner. They carry a `rotation` (degrees, clockwise) about their box
  * centre, while `boundingBoxOf` returns the unrotated box. Everything here
  * therefore works in two frames: image space (what the pointer reports and
  * what the handles are drawn in) and the shape's local frame (the box with the
@@ -8,51 +7,20 @@
  */
 
 import {
+  boundingBoxOf,
   EMOJI_MAX_SIZE,
   EMOJI_MIN_SIZE,
   type EmojiShape,
   type Rect,
-  type SelectionHandle,
+  reviseText,
+  rotateAbout,
+  type Shape,
   STICKER_MIN_SIZE,
   type StickerShape,
+  type TextShape,
+  type Point as Vec,
 } from 'iris-editor-core';
-
-interface Vec {
-  readonly x: number;
-  readonly y: number;
-}
-
-type CornerHandle = 'tl' | 'tr' | 'bl' | 'br';
-
-/** Rotate `v` clockwise (screen space, y down) by `degrees` about the origin. */
-function rotateVector(v: Vec, degrees: number): Vec {
-  const theta = (degrees * Math.PI) / 180;
-  const cos = Math.cos(theta);
-  const sin = Math.sin(theta);
-  return { x: v.x * cos - v.y * sin, y: v.x * sin + v.y * cos };
-}
-
-function rotateAbout(point: Vec, center: Vec, degrees: number): Vec {
-  const r = rotateVector({ x: point.x - center.x, y: point.y - center.y }, degrees);
-  return { x: center.x + r.x, y: center.y + r.y };
-}
-
-function isCorner(direction: SelectionHandle): direction is CornerHandle {
-  return direction === 'tl' || direction === 'tr' || direction === 'bl' || direction === 'br';
-}
-
-/** Image-space positions of the four box corners after rotating about the box centre. */
-export function rotatedCornerPositions(box: Rect, rotation: number): Record<CornerHandle, Vec> {
-  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const right = box.x + box.width;
-  const bottom = box.y + box.height;
-  return {
-    tl: rotateAbout({ x: box.x, y: box.y }, center, rotation),
-    tr: rotateAbout({ x: right, y: box.y }, center, rotation),
-    bl: rotateAbout({ x: box.x, y: bottom }, center, rotation),
-    br: rotateAbout({ x: right, y: bottom }, center, rotation),
-  };
-}
+import type { Corner } from '../../dom/box-handles.js';
 
 interface CornerDrag {
   /** Sign (+1/-1) of the dragged corner along each local axis, relative to the centre. */
@@ -64,7 +32,7 @@ interface CornerDrag {
   readonly anchorWorld: Vec;
 }
 
-function cornerDrag(box: Rect, rotation: number, direction: CornerHandle, image: Vec): CornerDrag {
+function cornerDrag(box: Rect, rotation: number, direction: Corner, image: Vec): CornerDrag {
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const dragSignX = direction === 'tr' || direction === 'br' ? 1 : -1;
   const dragSignY = direction === 'bl' || direction === 'br' ? 1 : -1;
@@ -87,8 +55,9 @@ function cornerDrag(box: Rect, rotation: number, direction: CornerHandle, image:
  */
 function anchoredOrigin(drag: CornerDrag, width: number, height: number, rotation: number): Vec {
   // Centre to anchor corner in the new box's local frame, then into image space.
-  const offset = rotateVector(
+  const offset = rotateAbout(
     { x: (-drag.dragSignX * width) / 2, y: (-drag.dragSignY * height) / 2 },
+    { x: 0, y: 0 },
     rotation,
   );
   return {
@@ -100,15 +69,14 @@ function anchoredOrigin(drag: CornerDrag, width: number, height: number, rotatio
 /**
  * Uniform corner resize for an emoji. The opposite corner stays fixed on
  * screen and the side follows the larger local pointer delta, clamped to the
- * emoji size range. Edge handles are hidden for emoji and no-op here.
+ * emoji size range.
  */
 export function resizeEmojiFromCorner(
   shape: EmojiShape,
-  direction: SelectionHandle,
+  direction: Corner,
   image: Vec,
   unit = 1,
 ): EmojiShape {
-  if (!isCorner(direction)) return shape;
   const box = { x: shape.x, y: shape.y, width: shape.size, height: shape.size };
   const drag = cornerDrag(box, shape.rotation, direction, image);
   const dx = drag.dragSignX * drag.local.x;
@@ -125,15 +93,13 @@ export function resizeEmojiFromCorner(
  * Aspect-locked corner resize for a sticker. The anchor-to-pointer vector is
  * projected onto the box diagonal, so the dragged corner tracks the pointer
  * for any drag direction and a narrow strip never overshoots. The opposite
- * corner stays fixed on screen. Edge handles are hidden for stickers and
- * no-op here.
+ * corner stays fixed on screen.
  */
 export function resizeStickerFromCorner(
   shape: StickerShape,
-  direction: SelectionHandle,
+  direction: Corner,
   image: Vec,
 ): StickerShape {
-  if (!isCorner(direction)) return shape;
   const box = { x: shape.x, y: shape.y, width: shape.width, height: shape.height };
   const drag = cornerDrag(box, shape.rotation, direction, image);
   const diagX = drag.dragSignX * shape.width;
@@ -146,4 +112,66 @@ export function resizeStickerFromCorner(
   const height = shape.height * scale;
   const origin = anchoredOrigin(drag, width, height, shape.rotation);
   return { ...shape, x: origin.x, y: origin.y, width, height };
+}
+
+/** Drag a corner freely; pulling past the opposite one turns the box inside out. */
+export function resizeBoxFromCorner<T extends Rect & { readonly rotation?: number }>(
+  shape: T,
+  direction: Corner,
+  image: Vec,
+): T {
+  const rotation = shape.rotation ?? 0;
+  const { local, anchorWorld } = cornerDrag(shape, rotation, direction, image);
+  const width = Math.max(1, Math.abs(local.x));
+  const height = Math.max(1, Math.abs(local.y));
+  const toMiddle = rotateAbout({ x: local.x / 2, y: local.y / 2 }, { x: 0, y: 0 }, rotation);
+  return {
+    ...shape,
+    x: anchorWorld.x + toMiddle.x - width / 2,
+    y: anchorWorld.y + toMiddle.y - height / 2,
+    width,
+    height,
+  };
+}
+
+/** Scales the letters, or sets how wide the lines are when the text has a fixed width. */
+export function resizeTextFromCorner(shape: TextShape, direction: Corner, image: Vec): TextShape {
+  const rotation = shape.rotation ?? 0;
+  const box = boundingBoxOf(shape);
+  const drag = cornerDrag(box, rotation, direction, image);
+  const across = drag.dragSignX * drag.local.x;
+  const down = drag.dragSignY * drag.local.y;
+  let next: TextShape;
+  if (shape.wrapWidth !== undefined) {
+    next = { ...shape, wrapWidth: Math.max(shape.fontSize, across) };
+  } else {
+    const scale = (across * box.width + down * box.height) / (box.width ** 2 + box.height ** 2);
+    next = { ...shape, fontSize: Math.max(4, Math.round(shape.fontSize * scale)) };
+  }
+  const { width, height } = boundingBoxOf(next);
+  return { ...next, ...anchoredOrigin(drag, width, height, rotation) };
+}
+
+/** A drag of a corner on any shape that has corners. */
+export function resizeFromCorner(shape: Shape, direction: Corner, image: Vec, unit = 1): Shape {
+  switch (shape.kind) {
+    case 'rect':
+      return resizeBoxFromCorner(shape, direction, image);
+    case 'ellipse':
+      return resizeBoxFromCorner(shape, direction, image);
+    case 'text':
+      return resizeTextFromCorner(shape, direction, image);
+    case 'emoji':
+      return resizeEmojiFromCorner(shape, direction, image, unit);
+    case 'sticker':
+      return resizeStickerFromCorner(shape, direction, image);
+    default:
+      return shape;
+  }
+}
+
+/** Keep the text's width as it is now, or let it follow the letters again. */
+export function toggleFixedWidth(shape: TextShape): TextShape {
+  const wrapWidth = shape.wrapWidth === undefined ? boundingBoxOf(shape).width : undefined;
+  return reviseText(shape, { wrapWidth });
 }

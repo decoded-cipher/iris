@@ -16,11 +16,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px 12px;
-}
-
-.iris-sticker-set[aria-pressed="true"] {
-  background: var(--iris-active);
+  gap: 8px;
 }
 
 .iris-sticker-variant {
@@ -44,29 +40,36 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/* Upload is marked by its outline, like the sets beside it. */
+.iris-sticker-upload {
+  border-color: var(--iris-tile);
+}
+
+.iris-segments > .iris-sticker-set {
+  padding: 0 10px;
+}
+
 .iris-sticker-tile {
   flex: 0 0 auto;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: 56px;
-  min-width: 56px;
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  height: 38px;
   padding: 4px;
-  border: 0;
-  border-radius: 8px;
-  /* Mid grey, so black and white artwork both show. */
-  background: rgb(112, 112, 118);
+  border: 1px solid var(--iris-tile);
+  border-radius: 10px;
+  background: transparent;
   color: rgb(var(--color-foreground));
   font: inherit;
+  font-size: 26px;
+  line-height: 1;
   cursor: pointer;
   transition: var(--iris-transition);
 }
 
 @media (hover: hover) {
-  .iris-sticker-tile:hover:not(:disabled) {
-    background: rgb(130, 130, 136);
+  .iris-sticker-tile:hover {
+    background: var(--iris-soft);
   }
 }
 
@@ -75,17 +78,11 @@
   box-shadow: var(--iris-focus-shadow);
 }
 
-.iris-sticker-tile-art {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-}
-
 .iris-sticker-tile img {
   display: block;
-  max-width: 128px;
-  max-height: 100%;
+  max-width: 96px;
+  height: 28px;
+  object-fit: contain;
   pointer-events: none;
 }
 
@@ -93,24 +90,14 @@
   max-width: 44px;
 }
 
-.iris-sticker-action,
-.iris-sticker-action:hover:not(:disabled) {
-  padding-inline: 14px;
-  background: var(--iris-soft);
-}
-
-.iris-sticker-action .iris-sticker-tile-art {
-  height: auto;
+/* Mid grey, so black and white artwork both show. */
+.iris-sticker-strip:is([data-set="eu"], [data-set="custom"]) .iris-sticker-tile {
+  background: rgb(112, 112, 118);
 }
 
 .iris-sticker-upload:disabled {
   opacity: 0.5;
   cursor: progress;
-}
-
-.iris-sticker-tile-label {
-  font-size: 11px;
-  line-height: 1.2;
 }
 
 .iris-sticker-custom {

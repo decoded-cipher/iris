@@ -5,6 +5,7 @@
 
 import type { Point, Rect, Size } from '../geometry/rect.js';
 import { boundingBoxOf } from '../plugins/annotate/geometry.js';
+import { centerOf } from '../plugins/annotate/rotate.js';
 import { normalizeAngle, type Shape, translateShape } from '../plugins/annotate/state.js';
 import { cropPixels } from '../plugins/crop/bake.js';
 import type { FlipState } from '../plugins/flip/state.js';
@@ -134,7 +135,14 @@ export function moveShape(shape: Shape, from: Placement, to: Placement): Shape {
       const sideways = Math.abs(m.b) > Math.abs(m.a);
       const width = sideways ? shape.height : shape.width;
       const height = sideways ? shape.width : shape.height;
-      return { ...shape, x: at.x - width / 2, y: at.y - height / 2, width, height };
+      return {
+        ...shape,
+        x: at.x - width / 2,
+        y: at.y - height / 2,
+        width,
+        height,
+        ...(shape.rotation && mirrored ? { rotation: normalizeAngle(-shape.rotation) } : {}),
+      };
     }
     case 'emoji':
     case 'sticker':
@@ -152,6 +160,7 @@ export function moveShape(shape: Shape, from: Placement, to: Placement): Shape {
         x: at.x - box.width / 2,
         y: at.y - box.height / 2,
         textAlign: mirrored && m.a < 0 ? swapped : textAlign,
+        ...(shape.rotation && mirrored ? { rotation: normalizeAngle(-shape.rotation) } : {}),
       };
     }
     case 'arrow': {
@@ -172,21 +181,29 @@ export function isOnFrame({ x, y }: Point, { inset, crop }: Placement): boolean 
   return x < inset.x || y < inset.y || x > inset.x + crop.width || y > inset.y + crop.height;
 }
 
-/** Move a redaction with the picture. When the picture tilts it grows to cover the same content. */
+/** Move a redaction with the picture, turning it too, so it keeps covering the same content. */
 export function moveRegion(region: RedactRegion, from: Placement, to: Placement): RedactRegion {
   if (samePlacement(from, to)) return region;
   const m = matrixBetween(from, to);
-  const right = region.x + region.width;
-  const bottom = region.y + region.height;
-  const corners = [
-    { x: region.x, y: region.y },
-    { x: right, y: region.y },
-    { x: region.x, y: bottom },
-    { x: right, y: bottom },
-  ].map((corner) => apply(m, corner));
-  const xs = corners.map(({ x }) => x);
-  const ys = corners.map(({ y }) => y);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return { ...region, x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  const at = apply(m, centerOf(region));
+  const { rotation = 0, ...rest } = region;
+  const mirrored = m.a * m.d - m.b * m.c < 0;
+  // A box looks the same upside down, so in a mirror only its tilt changes sides.
+  const side = mirrored && m.a < 0 ? -1 : 1;
+  const turned = (Math.atan2(m.b * side, m.a * side) * 180) / Math.PI;
+  const angle = normalizeAngle(turned + (mirrored ? -rotation : rotation));
+  const quarter = Math.round(angle / 90);
+  // Exact numbers for quarter turns, and no rotation at all for an upright box.
+  const upright = Math.abs(angle - quarter * 90) < 1e-6;
+  const sideways = upright && quarter % 2 === 1;
+  const width = sideways ? region.height : region.width;
+  const height = sideways ? region.width : region.height;
+  return {
+    ...rest,
+    x: at.x - width / 2,
+    y: at.y - height / 2,
+    width,
+    height,
+    ...(upright ? {} : { rotation: angle }),
+  };
 }

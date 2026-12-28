@@ -1,7 +1,4 @@
-/**
- * Build the annotation panel: one row of style controls, with the row
- * of tools under it.
- */
+/** The Annotate panel: style controls for the tool or drawing in use, with the tools under them. */
 
 import {
   type AnnotateTool,
@@ -12,31 +9,34 @@ import {
   TEXT_FONTS,
   type TextAlign,
 } from 'iris-editor-core';
-import { buildDropdown } from '../../dom/dropdown.js';
-import { buildField, trackFill } from '../../dom/field.js';
+import { buildColorButton, type ColorButton } from '../../dom/color-button.js';
+import { buildDropdown, type Dropdown } from '../../dom/dropdown.js';
+import { buildField } from '../../dom/field.js';
+import { keyboardOnly } from '../../dom/keyboard-only.js';
+import { buildNumberButton, type NumberButton } from '../../dom/number-button.js';
 import { revealIn } from '../../dom/reveal.js';
-import { icon } from '../../icons.js';
-import { type ArrowEndsValue, buildArrowEnds } from './arrow-ends.js';
-import { buildColorButton } from './color-button.js';
+import { type IconName, icon } from '../../icons.js';
+import {
+  FONT_SIZES,
+  LINE_HEIGHTS,
+  LINE_WIDTHS,
+  type NamedSize,
+  nearestSize,
+  type StyleField,
+} from './style-fields.js';
 
 export interface AnnotatePanelOptions {
   readonly initialTool: AnnotateTool;
-  readonly initialStyle: StylePalette;
+  /** Image pixels in one drawing unit. */
+  readonly unit: number;
+  /** Image pixels in one percent of font size. */
+  readonly fontPercent: number;
   onSelectTool(tool: AnnotateTool): void;
-  onColorChange(color: string): void;
-  onStrokeWidthChange(width: number): void;
-  /** The width slider is still being dragged. */
-  onStrokeWidthPreview?(width: number): void;
-  onFontFamilyChange(fontFamily: string): void;
-  onFontSizeChange(fontSize: number): void;
-  onToggleBold(): void;
-  onToggleItalic(): void;
-  onAlignChange(align: TextAlign): void;
-  /** One of the arrow ends was picked. */
-  onArrowEndChange(side: 'start' | 'end', value: ArrowEnd): void;
+  /** `done` is false while a slider is still being dragged. */
+  onStyle(change: Partial<StylePalette>, done: boolean): void;
   /**
-   * Insert the active drawing tool's default shape at image centre. The panel
-   * offers it only for tools with a default shape (`isKeyboardPlaceableKind`).
+   * Insert the active tool's default shape at the centre. Offered only for tools
+   * with a default shape (`isKeyboardPlaceableKind`).
    */
   onInsertAtCenter(viaKeyboard: boolean): void;
 }
@@ -44,132 +44,236 @@ export interface AnnotatePanelOptions {
 export interface AnnotatePanel {
   readonly container: HTMLDivElement;
   readonly toolButtons: ReadonlyMap<AnnotateTool, HTMLButtonElement>;
-  readonly colorButton: HTMLButtonElement;
-  readonly hexInput: HTMLInputElement;
-  readonly colorSwatches: ReadonlyArray<HTMLButtonElement>;
-  readonly strokeRange: HTMLInputElement;
-  readonly fontButton: HTMLButtonElement;
-  readonly fontSizeInput: HTMLInputElement;
-  readonly boldButton: HTMLButtonElement;
-  readonly italicButton: HTMLButtonElement;
-  readonly alignButtons: ReadonlyMap<TextAlign, HTMLButtonElement>;
   readonly insertButton: HTMLButtonElement;
   setActiveTool(tool: AnnotateTool): void;
-  setStyle(style: StylePalette): void;
-  /** Show a line of guidance in place of the controls; `null` brings them back. */
-  setHint(text: string | null): void;
-  /** Show the Start/End pickers with these values, or hide them. */
-  setArrowEnds(ends: ArrowEndsValue | null): void;
-  /**
-   * Show the per-mode controls for the active tool / selection. `text` reveals
-   * the font/size/bold/italic/align row; `emoji` hides the colour + stroke
-   * controls (an emoji carries its own colour). Stroke width hides for both.
-   */
-  setControlsMode(mode: { readonly text: boolean; readonly emoji: boolean }): void;
+  /** Show these controls, filled in from `style`. */
+  show(fields: ReadonlyArray<StyleField>, style: StylePalette): void;
   closePopovers(): void;
   /** Scroll the active tool into the strip. Call once the panel is on the page. */
   revealActiveTool(): void;
 }
 
-/**
- * Tool icons. Sourced from Lucide via the shared icons module so the
- * whole editor reads as one icon family (history controls, lock
- * toggle, annotation tools). The select cursor is filled to match
- * the conventional pointer-arrow visual; the others are stroked
- * outlines.
- */
-const TOOL_DEFS: ReadonlyArray<{ id: AnnotateTool; label: string; icon: string }> = [
-  {
-    id: 'select',
-    label: 'Select',
-    icon: icon('select', { fill: 'currentColor', 'stroke-width': 1 }),
-  },
-  { id: 'freehand', label: 'Freehand', icon: icon('freehand') },
-  { id: 'highlight', label: 'Highlight', icon: icon('highlight') },
-  { id: 'eraser', label: 'Eraser', icon: icon('eraser') },
-  { id: 'path', label: 'Path', icon: icon('path') },
-  { id: 'line', label: 'Line', icon: icon('line') },
-  { id: 'arrow', label: 'Arrow', icon: icon('arrow') },
-  { id: 'rect', label: 'Rectangle', icon: icon('rect') },
-  { id: 'ellipse', label: 'Ellipse', icon: icon('ellipse') },
-  { id: 'text', label: 'Text', icon: icon('text') },
+const TOOLS: ReadonlyArray<{
+  readonly id: AnnotateTool;
+  readonly label: string;
+  /** What to do with it, for tools that have no controls to say so. */
+  readonly description?: string;
+}> = [
+  { id: 'freehand', label: 'Sharpie' },
+  { id: 'eraser', label: 'Eraser', description: 'Drag over a drawing to erase it' },
+  { id: 'text', label: 'Text' },
+  { id: 'path', label: 'Path' },
+  { id: 'line', label: 'Line' },
+  { id: 'arrow', label: 'Arrow' },
+  { id: 'rect', label: 'Rectangle' },
+  { id: 'ellipse', label: 'Ellipse' },
+  { id: 'highlight', label: 'Highlight' },
+  { id: 'select', label: 'Select', description: 'Select a drawing to edit it' },
 ];
 
-/** Font-size bounds in image-space px; the single source for the input's
- *  min/max attributes and the typed-value validation (kept from drifting). */
-const FONT_SIZE_MIN = 8;
-const FONT_SIZE_MAX = 400;
+const ENDS: ReadonlyArray<{ readonly value: ArrowEnd; readonly label: string }> = [
+  { value: 'none', label: 'None' },
+  { value: 'bar', label: 'Bar' },
+  { value: 'arrow-outline', label: 'Arrow' },
+  { value: 'arrow', label: 'Arrow solid' },
+  { value: 'circle', label: 'Circle solid' },
+  { value: 'square', label: 'Square solid' },
+];
+
+const ALIGNS: ReadonlyArray<{ id: TextAlign; label: string; icon: IconName }> = [
+  { id: 'left', label: 'Align left', icon: 'alignLeft' },
+  { id: 'center', label: 'Align center', icon: 'alignCenter' },
+  { id: 'right', label: 'Align right', icon: 'alignRight' },
+];
+
+const percent = (value: number): string => `${Math.round(value * 100)}%`;
 
 export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel {
+  const { unit, fontPercent, onStyle } = options;
   const container = document.createElement('div');
   container.className = 'iris-annotate-panel';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Annotate');
 
-  // ----- Tool toolbar -----
   const toolbar = document.createElement('div');
   toolbar.className = 'iris-annotate-toolbar';
   toolbar.setAttribute('role', 'toolbar');
   toolbar.setAttribute('aria-label', 'Annotation tools');
-
   const toolButtons = new Map<AnnotateTool, HTMLButtonElement>();
-  for (const def of TOOL_DEFS) {
+  for (const { id, label, description } of TOOLS) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-annotate-tool';
-    button.dataset.tool = def.id;
-    button.setAttribute('aria-label', def.label);
-    button.title = def.label;
-    button.setAttribute('aria-pressed', def.id === options.initialTool ? 'true' : 'false');
-    button.innerHTML = `${def.icon}<span>${def.label}</span>`;
-    button.addEventListener('click', () => options.onSelectTool(def.id));
+    button.dataset.tool = id;
+    button.setAttribute('aria-label', label);
+    if (description) button.setAttribute('aria-description', description);
+    button.title = description ?? label;
+    button.innerHTML = `${icon(id, { width: 14, height: 14 })}<span>${label}</span>`;
+    button.addEventListener('click', () => options.onSelectTool(id));
     toolbar.appendChild(button);
-    toolButtons.set(def.id, button);
+    toolButtons.set(id, button);
   }
 
-  // ----- Style controls (color + stroke) -----
-  const styleRow = document.createElement('div');
-  styleRow.className = 'iris-annotate-style-row';
+  const controls = document.createElement('div');
+  controls.className = 'iris-panel-controls';
+  const fields = new Map<StyleField, HTMLElement>();
+  const updates: Array<(style: StylePalette) => void> = [];
+  const popovers: Array<{ close(): void }> = [];
 
-  const color = buildColorButton(options.initialStyle.color, options.onColorChange);
-  const colorField = buildField('Colour', color.button);
+  /** Add a control; `update` fills it in from the style. */
+  function add(
+    field: StyleField,
+    caption: string,
+    control: HTMLElement,
+    update: (style: StylePalette) => void,
+  ): void {
+    const wrapped = buildField(caption, control);
+    wrapped.dataset.field = field;
+    wrapped.hidden = true;
+    fields.set(field, wrapped);
+    controls.append(wrapped);
+    updates.push(update);
+  }
 
-  const strokeRange = document.createElement('input');
-  strokeRange.type = 'range';
-  strokeRange.className = 'iris-annotate-stroke';
-  strokeRange.min = '1';
-  strokeRange.max = '40';
-  strokeRange.step = '1';
-  strokeRange.value = String(options.initialStyle.strokeWidth);
-  strokeRange.setAttribute('aria-label', 'Stroke width');
-  strokeRange.addEventListener('input', () =>
-    options.onStrokeWidthPreview?.(strokeRange.valueAsNumber),
+  /** A colour that may be transparent. */
+  function areaColor(
+    label: string,
+    ring: boolean,
+    onChange: (color: string | null, done: boolean) => void,
+  ): ColorButton<string | null> {
+    const color = buildColorButton<string | null>({
+      label,
+      ring,
+      value: null,
+      seeThrough: true,
+      onChange,
+    });
+    popovers.push(color);
+    return color;
+  }
+
+  function sizes(
+    label: string,
+    items: ReadonlyArray<NamedSize>,
+    onPick: (value: number) => void,
+  ): { control: Dropdown<string>; show(value: number): void } {
+    const control = buildDropdown<string>({
+      label,
+      items: items.map((item) => ({ value: String(item.value), label: item.label })),
+      value: String(items[0]?.value),
+      onChange: (value) => onPick(Number(value)),
+    });
+    return { control, show: (value) => control.set(String(nearestSize(items, value)?.value)) };
+  }
+
+  function number(
+    label: string,
+    max: number,
+    onChange: (value: number, done: boolean) => void,
+    more: { readonly min?: number; readonly prefix?: string } = {},
+  ): NumberButton {
+    const button = buildNumberButton({
+      label,
+      min: more.min ?? 0,
+      max,
+      step: 0.01,
+      value: 0,
+      format: percent,
+      onChange,
+      ...(more.prefix ? { prefix: more.prefix } : {}),
+    });
+    popovers.push(button);
+    return button;
+  }
+
+  // A line can't be `null`: fully see-through is kept as a colour with no strength.
+  const solid = (color: string | null): string => color ?? '#ffffff00';
+
+  const fill = areaColor('Fill color', false, (fillColor, done) => onStyle({ fillColor }, done));
+  add('fillColor', 'fill color', fill.button, (style) => fill.set(style.fillColor));
+
+  const line = areaColor('Line color', true, (color, done) =>
+    onStyle({ color: solid(color) }, done),
   );
-  strokeRange.addEventListener('change', () =>
-    options.onStrokeWidthChange(strokeRange.valueAsNumber),
+  add('lineColor', 'line color', line.button, (style) => line.set(seen(style.color)));
+
+  const marker = buildColorButton<string>({
+    label: 'Marker color',
+    ring: true,
+    value: '#ffffff',
+    seeThrough: false,
+    onChange: (highlightColor, done) => onStyle({ highlightColor }, done),
+  });
+  popovers.push(marker);
+  add('markerColor', 'line color', marker.button, (style) => marker.set(style.highlightColor));
+
+  let style: StylePalette | undefined;
+  const outline = areaColor('Line color', true, (color, done) => {
+    const change = { outlineColor: solid(color) };
+    // Choosing a colour means wanting the line, so give it a width if it has none.
+    const needsWidth = color !== null && style?.outlineWidth === 0;
+    onStyle(needsWidth ? { ...change, outlineWidth: SMALL * unit } : change, done);
+  });
+  add('outlineColor', 'line color', outline.button, ({ outlineColor, outlineWidth }) =>
+    outline.set(outlineWidth === 0 ? null : seen(outlineColor)),
   );
-  const syncStrokeFill = trackFill(strokeRange);
-  const strokeField = buildField('Width', strokeRange);
 
-  // The keyboard's way to place a shape: a default one at the centre, then its
-  // exact position. Hidden for tools that have no default shape.
-  const insertButton = document.createElement('button');
-  insertButton.type = 'button';
-  insertButton.className = 'iris-annotate-insert';
-  insertButton.innerHTML = `${icon('plus')}<span>Insert</span>`;
-  insertButton.setAttribute('aria-label', 'Insert annotation at image centre');
-  insertButton.title = 'Insert at centre';
-  insertButton.disabled = !canInsertForTool(options.initialTool);
-  // A key press reports no click count.
-  insertButton.addEventListener('click', (event) => options.onInsertAtCenter(event.detail === 0));
+  const lineWidth = sizes('Line width', LINE_WIDTHS, (width) =>
+    onStyle({ strokeWidth: width * unit }, true),
+  );
+  add('lineWidth', 'line width', lineWidth.control.button, ({ strokeWidth }) =>
+    lineWidth.show(strokeWidth / unit),
+  );
 
-  const arrowEnds = buildArrowEnds(options.onArrowEndChange);
-  styleRow.append(colorField, strokeField, arrowEnds.container);
+  const outlineWidth = sizes(
+    'Line width',
+    [{ value: 0, label: 'No outline' }, ...LINE_WIDTHS],
+    (width) => onStyle({ outlineWidth: width * unit }, true),
+  );
+  add('outlineWidth', 'line width', outlineWidth.control.button, (shown) =>
+    outlineWidth.show(shown.outlineWidth / unit),
+  );
 
-  // ----- Text controls (font family / size / bold / italic / align) -----
-  const textRow = document.createElement('div');
-  textRow.className = 'iris-annotate-text-row';
-  textRow.style.display = 'none';
+  const radius = number('Corner radius', 0.5, (cornerRadius, done) =>
+    onStyle({ cornerRadius }, done),
+  );
+  add('cornerRadius', 'corner radius', radius.button, (shown) => radius.set(shown.cornerRadius));
+
+  const [start, end] = (['start', 'end'] as const).map((side) => {
+    const picker = buildDropdown<ArrowEnd>({
+      label: `Line ${side}`,
+      items: ENDS,
+      value: 'none',
+      onChange: (value) =>
+        onStyle(side === 'start' ? { arrowStart: value } : { arrowEnd: value }, true),
+    });
+    picker.button.dataset.side = side;
+    return picker;
+  });
+  if (start && end) {
+    const pair = document.createElement('div');
+    pair.className = 'iris-annotate-ends';
+    pair.append(buildField('start', start.button), buildField('end', end.button));
+    pair.hidden = true;
+    fields.set('ends', pair);
+    controls.append(pair);
+    updates.push(({ arrowStart, arrowEnd }) => {
+      start.set(arrowStart);
+      end.set(arrowEnd);
+    });
+  }
+
+  const background = areaColor('Fill color', false, (textBackground, done) =>
+    onStyle({ textBackground }, done),
+  );
+  add('textBackground', 'fill color', background.button, (shown) =>
+    background.set(shown.textBackground),
+  );
+
+  const textColor = areaColor('Font color', false, (color, done) =>
+    onStyle({ textColor: solid(color) }, done),
+  );
+  add('textColor', 'font color', textColor.button, (shown) => textColor.set(seen(shown.textColor)));
 
   const font = buildDropdown({
     label: 'Font',
@@ -179,169 +283,170 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
       label,
       fontFamily: fontStackFor(key),
     })),
-    value: options.initialStyle.fontFamily,
-    onChange: options.onFontFamilyChange,
+    value: TEXT_FONTS[0]?.key ?? '',
+    onChange: (fontFamily) => onStyle({ fontFamily }, true),
   });
+  add('font', 'font', font.button, (shown) => font.set(shown.fontFamily));
 
-  // Last accepted font size, used to revert invalid typed input. Kept in sync
-  // by `setStyle` so a typo restores the *current* size, not the palette default.
-  let lastValidFontSize = options.initialStyle.fontSize;
-  const fontSizeInput = document.createElement('input');
-  fontSizeInput.type = 'number';
-  fontSizeInput.className = 'iris-annotate-font-size';
-  fontSizeInput.min = String(FONT_SIZE_MIN);
-  fontSizeInput.max = String(FONT_SIZE_MAX);
-  fontSizeInput.step = '1';
-  fontSizeInput.value = String(options.initialStyle.fontSize);
-  fontSizeInput.setAttribute('aria-label', 'Font size');
-  fontSizeInput.addEventListener('change', () => {
-    const value = Math.round(fontSizeInput.valueAsNumber);
-    // Enforce both bounds (the min/max attributes only constrain the spinner
-    // arrows, not typed input); revert out-of-range entries to the last valid.
-    if (Number.isFinite(value) && value >= FONT_SIZE_MIN && value <= FONT_SIZE_MAX) {
-      lastValidFontSize = value;
-      options.onFontSizeChange(value);
-    } else {
-      fontSizeInput.value = String(lastValidFontSize);
+  const fontStyle = buildDropdown({
+    label: 'Font style',
+    className: 'iris-annotate-font-style',
+    items: [
+      { value: 'normal normal', label: 'Normal' },
+      { value: 'bold normal', label: 'Bold', bold: true },
+      { value: 'normal italic', label: 'Italic', italic: true },
+      { value: 'bold italic', label: 'Bold Italic', bold: true, italic: true },
+    ],
+    value: 'normal normal',
+    onChange: (value) =>
+      onStyle(
+        {
+          fontWeight: value.startsWith('bold') ? 'bold' : 'normal',
+          fontStyle: value.endsWith('italic') ? 'italic' : 'normal',
+        },
+        true,
+      ),
+  });
+  add('fontStyle', 'font style', fontStyle.button, (shown) =>
+    fontStyle.set(`${shown.fontWeight} ${shown.fontStyle}`),
+  );
+
+  const fontSize = sizes('Font size', FONT_SIZES, (size) =>
+    onStyle({ fontSize: Math.max(1, Math.round(size * fontPercent)) }, true),
+  );
+  add('fontSize', 'font size', fontSize.control.button, (shown) =>
+    fontSize.show(shown.fontSize / fontPercent),
+  );
+
+  const lineHeight = sizes('Line height', LINE_HEIGHTS, (value) =>
+    onStyle({ lineHeight: value }, true),
+  );
+  add('lineHeight', 'line height', lineHeight.control.button, (shown) =>
+    lineHeight.show(shown.lineHeight),
+  );
+
+  const align = document.createElement('div');
+  align.className = 'iris-segments';
+  align.setAttribute('role', 'radiogroup');
+  align.setAttribute('aria-label', 'Text alignment');
+  const alignButtons = ALIGNS.map(({ id, label, icon: name }) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('role', 'radio');
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.dataset.align = id;
+    button.innerHTML = icon(name, { width: 14, height: 14 });
+    button.addEventListener('click', () => onStyle({ textAlign: id }, true));
+    align.append(button);
+    return button;
+  });
+  add('align', 'text align', align, ({ textAlign }) => {
+    for (const button of alignButtons) {
+      button.setAttribute('aria-checked', String(button.dataset.align === textAlign));
     }
   });
 
-  const boldButton = document.createElement('button');
-  boldButton.type = 'button';
-  boldButton.className = 'iris-annotate-text-toggle';
-  boldButton.innerHTML = icon('bold');
-  boldButton.setAttribute('aria-label', 'Bold');
-  boldButton.title = 'Bold';
-  boldButton.setAttribute(
-    'aria-pressed',
-    options.initialStyle.fontWeight === 'bold' ? 'true' : 'false',
-  );
-  boldButton.addEventListener('click', () => options.onToggleBold());
-
-  const italicButton = document.createElement('button');
-  italicButton.type = 'button';
-  italicButton.className = 'iris-annotate-text-toggle';
-  italicButton.innerHTML = icon('italic');
-  italicButton.setAttribute('aria-label', 'Italic');
-  italicButton.title = 'Italic';
-  italicButton.setAttribute(
-    'aria-pressed',
-    options.initialStyle.fontStyle === 'italic' ? 'true' : 'false',
-  );
-  italicButton.addEventListener('click', () => options.onToggleItalic());
-
-  const alignGroup = document.createElement('div');
-  alignGroup.className = 'iris-annotate-align';
-  alignGroup.setAttribute('role', 'radiogroup');
-  alignGroup.setAttribute('aria-label', 'Text alignment');
-  const alignButtons = new Map<TextAlign, HTMLButtonElement>();
-  const ALIGN_DEFS: ReadonlyArray<{ id: TextAlign; label: string; icon: string }> = [
-    { id: 'left', label: 'Align left', icon: icon('alignLeft') },
-    { id: 'center', label: 'Align centre', icon: icon('alignCenter') },
-    { id: 'right', label: 'Align right', icon: icon('alignRight') },
-  ];
-  for (const def of ALIGN_DEFS) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'iris-annotate-align-button';
-    button.setAttribute('role', 'radio');
-    button.setAttribute('aria-label', def.label);
-    button.title = def.label;
-    button.innerHTML = def.icon;
-    button.setAttribute(
-      'aria-checked',
-      def.id === options.initialStyle.textAlign ? 'true' : 'false',
-    );
-    button.addEventListener('click', () => options.onAlignChange(def.id));
-    alignGroup.appendChild(button);
-    alignButtons.set(def.id, button);
+  /** Several numbers and a colour that belong together, in one pill. */
+  function pill(label: string, ...parts: HTMLElement[]): HTMLElement {
+    const group = document.createElement('div');
+    group.className = 'iris-number-group';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', label);
+    group.append(...parts);
+    return group;
   }
 
-  const styleGroup = document.createElement('div');
-  styleGroup.className = 'iris-annotate-text-styles';
-  styleGroup.append(boldButton, italicButton, alignGroup);
-  textRow.append(
-    buildField('Font', font.button),
-    buildField('Size', fontSizeInput),
-    buildField('Style', styleGroup),
+  const setShadow = (change: Partial<StylePalette['textShadow']>, done: boolean): void => {
+    if (style) onStyle({ textShadow: { ...style.textShadow, ...change } }, done);
+  };
+  const shadowX = number('Shadow, across', 0.5, (x, done) => setShadow({ x }, done), {
+    min: -0.5,
+    prefix: 'X',
+  });
+  const shadowY = number('Shadow, down', 0.5, (y, done) => setShadow({ y }, done), {
+    min: -0.5,
+    prefix: 'Y',
+  });
+  const shadowBlur = number('Shadow blur', 0.5, (blur, done) => setShadow({ blur }, done), {
+    prefix: 'Blur',
+  });
+  const shadowColor = areaColor('Shadow color', false, (color, done) =>
+    setShadow({ color: solid(color) }, done),
+  );
+  add(
+    'shadow',
+    'text shadow',
+    pill('Text shadow', shadowX.button, shadowY.button, shadowBlur.button, shadowColor.button),
+    ({ textShadow }) => {
+      shadowX.set(textShadow.x);
+      shadowY.set(textShadow.y);
+      shadowBlur.set(textShadow.blur);
+      shadowColor.set(seen(textShadow.color));
+    },
   );
 
-  const hint = document.createElement('p');
-  hint.className = 'iris-panel-hint';
-  hint.hidden = true;
+  const setOutline = (change: Partial<StylePalette['textOutline']>, done: boolean): void => {
+    if (style) onStyle({ textOutline: { ...style.textOutline, ...change } }, done);
+  };
+  const edgeWidth = number(
+    'Text outline width',
+    0.2,
+    (width, done) => setOutline({ width }, done),
+    {
+      prefix: 'Width',
+    },
+  );
+  const edgeColor = areaColor('Text outline color', false, (color, done) =>
+    setOutline({ color: solid(color) }, done),
+  );
+  add(
+    'textOutline',
+    'text outline',
+    pill('Text outline', edgeWidth.button, edgeColor.button),
+    ({ textOutline }) => {
+      edgeWidth.set(textOutline.width);
+      edgeColor.set(seen(textOutline.color));
+    },
+  );
 
-  const controls = document.createElement('div');
-  controls.className = 'iris-panel-controls';
-  controls.append(hint, styleRow, textRow, insertButton);
+  // The keyboard's way to place a shape: a default one at the centre, then its exact position.
+  const insertButton = keyboardOnly(document.createElement('button'));
+  insertButton.type = 'button';
+  insertButton.classList.add('iris-annotate-insert');
+  insertButton.innerHTML = `${icon('plus')}<span>Insert</span>`;
+  insertButton.setAttribute('aria-label', 'Insert annotation at image centre');
+  // A key press reports no click count.
+  insertButton.addEventListener('click', (event) => options.onInsertAtCenter(event.detail === 0));
+  controls.append(insertButton);
   container.append(controls, toolbar);
 
   function setActiveTool(tool: AnnotateTool): void {
     for (const [id, button] of toolButtons) {
-      button.setAttribute('aria-pressed', id === tool ? 'true' : 'false');
+      button.setAttribute('aria-pressed', String(id === tool));
     }
-    insertButton.disabled = !canInsertForTool(tool);
+    insertButton.disabled = !isKeyboardPlaceableKind(tool);
     const active = toolButtons.get(tool);
     if (active) revealIn(toolbar, active);
   }
-
-  function setStyle(style: StylePalette): void {
-    color.set(style.color);
-    if (strokeRange.valueAsNumber !== style.strokeWidth) {
-      strokeRange.value = String(style.strokeWidth);
-    }
-    syncStrokeFill();
-    // Text controls reflect the same palette (current style for new shapes, or
-    // the selected text shape's attributes, both threaded through here).
-    font.set(style.fontFamily);
-    lastValidFontSize = style.fontSize;
-    if (Math.round(fontSizeInput.valueAsNumber) !== style.fontSize) {
-      fontSizeInput.value = String(style.fontSize);
-    }
-    boldButton.setAttribute('aria-pressed', style.fontWeight === 'bold' ? 'true' : 'false');
-    italicButton.setAttribute('aria-pressed', style.fontStyle === 'italic' ? 'true' : 'false');
-    for (const [id, button] of alignButtons) {
-      button.setAttribute('aria-checked', id === style.textAlign ? 'true' : 'false');
-    }
-  }
-
-  function setHint(text: string | null): void {
-    hint.hidden = text === null;
-    hint.textContent = text ?? '';
-    styleRow.hidden = text !== null;
-  }
-
-  function setControlsMode(mode: { readonly text: boolean; readonly emoji: boolean }): void {
-    textRow.style.display = mode.text ? '' : 'none';
-    // An emoji or sticker carries its own colour.
-    colorField.style.display = mode.emoji ? 'none' : '';
-    if (mode.emoji) color.close();
-    // Stroke width is meaningless for both text (font-size drives it) and emoji;
-    // swap it out so the relevant row owns sizing.
-    strokeField.style.display = mode.text || mode.emoji ? 'none' : '';
-  }
-
   setActiveTool(options.initialTool);
-  setStyle(options.initialStyle);
 
+  let shown = '';
   return {
     container,
     toolButtons,
-    colorButton: color.button,
-    hexInput: color.hexInput,
-    colorSwatches: color.swatches,
-    strokeRange,
-    fontButton: font.button,
-    fontSizeInput,
-    boldButton,
-    italicButton,
-    alignButtons,
     insertButton,
     setActiveTool,
-    setStyle,
-    setHint,
-    setArrowEnds: arrowEnds.set,
-    setControlsMode,
-    closePopovers: color.close,
+    show(next, nextStyle) {
+      style = nextStyle;
+      for (const [field, element] of fields) element.hidden = !next.includes(field);
+      for (const update of updates) update(nextStyle);
+      if (next.join() !== shown) controls.scrollLeft = 0;
+      shown = next.join();
+    },
+    closePopovers() {
+      for (const popover of popovers) popover.close();
+    },
     revealActiveTool() {
       const active = toolbar.querySelector<HTMLElement>('[aria-pressed="true"]');
       if (active) revealIn(toolbar, active, 'auto');
@@ -349,13 +454,9 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   };
 }
 
-/**
- * Whether the active tool exposes a default-at-centre keyboard
- * placement path. The toolbar's `select` button isn't a drawing
- * tool, and `freehand` / `highlight` are gestural — neither has a
- * meaningful "default shape" to place., Phase 6.3.
- */
-function canInsertForTool(tool: AnnotateTool): boolean {
-  if (tool === 'select') return false;
-  return isKeyboardPlaceableKind(tool);
+const SMALL = LINE_WIDTHS[1]?.value ?? 10;
+
+/** A colour with no strength shows as transparent. */
+function seen(color: string): string | null {
+  return /^#[0-9a-f]{6}00$/i.test(color) ? null : color;
 }

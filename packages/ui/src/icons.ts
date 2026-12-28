@@ -8,37 +8,28 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
-  ArrowRight,
-  Blend,
   Bold as BoldIcon,
-  BringToFront,
   Check as CheckIcon,
-  ChevronDown,
   Circle as CircleIcon,
   X as CloseIcon,
-  CopyPlus,
   Crop as CropIcon,
+  Droplet,
+  Ellipsis,
   Eraser as EraserIcon,
-  FlipHorizontal2,
-  FlipVertical2,
+  FileImage,
   Focus as FocusIcon,
-  Frame as FrameIcon,
   Grid3x3,
   Highlighter,
   History as HistoryIcon,
   Italic as ItalicIcon,
   Keyboard as KeyboardIcon,
-  Link2,
-  Link2Off,
   Minus,
   MousePointer2,
   PaintBucket,
   Pencil,
-  PenLine,
   Plus as PlusIcon,
-  Proportions,
   Redo2,
-  RotateCcwSquare,
+  RemoveFormatting,
   Ruler,
   Scaling,
   Search as SearchIcon,
@@ -47,15 +38,93 @@ import {
   SlidersVertical,
   Smile as SmileIcon,
   Square,
-  Sticker as StickerIcon,
-  Trash2,
-  Type as TypeIcon,
+  Strikethrough,
+  Underline,
   Undo2,
-  Upload as UploadIcon,
-  Waypoints,
 } from 'lucide';
 
 type IconNode = ReadonlyArray<readonly [string, Record<string, string | number>]>;
+
+// Our own drawings, on Lucide's 24px grid.
+const SOLID = { fill: 'currentColor', stroke: 'none' };
+const THREE_CIRCLES: IconNode = [
+  ['circle', { cx: 12, cy: 8, r: 5.5 }],
+  ['circle', { cx: 7.8, cy: 15.2, r: 5.5 }],
+  ['circle', { cx: 16.2, cy: 15.2, r: 5.5 }],
+];
+const HATCH: IconNode = [['path', { d: 'M4 8l4-4M4 14L14 4M4 20L20 4M10 20L20 10M16 20l4-4' }]];
+const NESTED_SQUARES: IconNode = [
+  ['rect', { x: 3, y: 3, width: 18, height: 18, rx: 3.5 }],
+  ['rect', { x: 7.5, y: 7.5, width: 9, height: 9, rx: 1 }],
+];
+const PEELING_CIRCLE: IconNode = [
+  ['path', { d: 'M21 12a9 9 0 1 0-9 9l9-9Z' }],
+  ['path', { d: 'M12 21v-3a6 6 0 0 1 6-6h3' }],
+];
+const TURNING_SQUARE: IconNode = [
+  ['rect', { x: 3, y: 9, width: 13, height: 13, rx: 2, ...SOLID }],
+  ['path', { d: 'M21 12V9a4 4 0 0 0-4-4h-5' }],
+  ['path', { d: 'M14.5 1.5 11 5l3.5 3.5Z', ...SOLID }],
+];
+const STACKED_SQUARES: IconNode = [
+  ['rect', { x: 2, y: 3, width: 12, height: 14, rx: 1.5, opacity: 0.35, ...SOLID }],
+  ['rect', { x: 6, y: 7, width: 12, height: 14, rx: 1.5, opacity: 0.5, ...SOLID }],
+  ['rect', { x: 10, y: 11, width: 12, height: 10, rx: 1.5, opacity: 0.8, ...SOLID }],
+];
+const MIRROR_X: IconNode = [
+  ['path', { d: 'M10.5 4v16H2Z', ...SOLID }],
+  ['path', { d: 'M13.5 4v16H22Z', opacity: 0.5, ...SOLID }],
+];
+const MIRROR_Y: IconNode = [
+  ['path', { d: 'M4 10.5h16V2Z', ...SOLID }],
+  ['path', { d: 'M4 13.5h16V22Z', opacity: 0.5, ...SOLID }],
+];
+const FRAMED_LETTER: IconNode = [
+  ...[
+    [4, 4],
+    [20, 4],
+    [4, 20],
+    [20, 20],
+  ].map(([cx = 0, cy = 0]) => ['circle', { cx, cy, r: 1.8, ...SOLID }] as const),
+  ['path', { d: 'm8 16.5 4-9 4 9M9.6 13.5h4.8' }],
+];
+const SOLID_SQUARE: IconNode = [['rect', { x: 4, y: 4, width: 16, height: 16, rx: 2.5, ...SOLID }]];
+const SCRIBBLE: IconNode = [
+  ['path', { d: 'M3 16C6 8 9 4 11 5s-4 11-2 12 5-7 7-6-1 6 0 7 3-1 5-3' }],
+];
+const SMALL_LETTER: IconNode = [['path', { d: 'M10 5v10.5a3.5 3.5 0 0 0 3.5 3.5H16M6 9.5h10' }]];
+const CURVE: IconNode = [
+  ['path', { d: 'M5.5 16C6.5 6 17.5 18 18.5 8' }],
+  ['rect', { x: 2.5, y: 15.5, width: 6, height: 6, rx: 1, ...SOLID }],
+  ['rect', { x: 15.5, y: 2.5, width: 6, height: 6, rx: 1, ...SOLID }],
+];
+const SOLID_ARROW: IconNode = [
+  ['path', { d: 'M4 20 14 10' }],
+  ['path', { d: 'M21 3 17.5 14.5 9.5 6.5Z', ...SOLID }],
+];
+const FORWARD: IconNode = [
+  ['rect', { x: 3, y: 3, width: 12.5, height: 12.5, rx: 2, ...SOLID }],
+  ['path', { d: 'M19 9.5a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2h-7.5a2 2 0 0 1-2-2' }],
+];
+const COPY: IconNode = [
+  ['path', { d: 'M4 14.5V6a2 2 0 0 1 2-2h8.5' }],
+  [
+    'path',
+    {
+      d: 'M9.5 8H19a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2H9.5a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Zm3.75 3v2.75H10.5v2h2.75v2.75h2v-2.75H18v-2h-2.75V11Z',
+      'fill-rule': 'evenodd',
+      ...SOLID,
+    },
+  ],
+];
+const BIN: IconNode = [
+  ['path', { d: 'M4 6h16M9 5.5V3h6v2.5' }],
+  ['path', { d: 'M5.5 8.5h13l-.9 11a2 2 0 0 1-2 1.9H8.400a2 2 0 0 1-2-1.9Z', ...SOLID }],
+];
+const LOCK_BODY = ['rect', { x: 4, y: 11, width: 16, height: 10.5, rx: 2.5, ...SOLID }] as const;
+const LOCK_CLOSED: IconNode = [LOCK_BODY, ['path', { d: 'M8 11V7.5a4 4 0 0 1 8 0V11' }]];
+const LOCK_OPEN: IconNode = [LOCK_BODY, ['path', { d: 'M8 11V6.5a4 4 0 0 1 7.8-1.2' }]];
+const TRIANGLE_DOWN: IconNode = [['path', { d: 'M2 4h20L12 21Z', ...SOLID }]];
 
 const DEFAULT_SVG_ATTRS: Record<string, string | number> = {
   xmlns: 'http://www.w3.org/2000/svg',
@@ -106,7 +175,7 @@ export type IconName =
   | 'close'
   | 'delete'
   | 'check'
-  | 'chevronDown'
+  | 'triangleDown'
   | 'lockClosed'
   | 'lockOpen'
   | 'plus'
@@ -116,16 +185,23 @@ export type IconName =
   | 'keyboard'
   | 'bold'
   | 'italic'
+  | 'underline'
+  | 'strikethrough'
+  | 'clearFormat'
+  | 'fixedText'
   | 'alignLeft'
   | 'alignCenter'
   | 'alignRight'
   | 'emoji'
   | 'search'
-  | 'upload'
+  | 'picture'
   | 'crop'
   | 'filter'
   | 'finetune'
   | 'redact'
+  | 'pixelate'
+  | 'blur'
+  | 'solid'
   | 'annotate'
   | 'fill'
   | 'frame'
@@ -134,6 +210,7 @@ export type IconName =
   | 'revert'
   | 'recenter'
   | 'minus'
+  | 'more'
   | 'rotateLeft'
   | 'cropShape';
 
@@ -145,27 +222,27 @@ function resolve(name: IconName): IconNode {
     case 'select':
       return MousePointer2 as IconNode;
     case 'text':
-      return TypeIcon as IconNode;
+      return SMALL_LETTER;
     case 'rect':
       return Square as IconNode;
     case 'ellipse':
       return CircleIcon as IconNode;
     case 'arrow':
-      return ArrowRight as IconNode;
+      return SOLID_ARROW;
     case 'line':
       return Slash as IconNode;
     case 'path':
-      return Waypoints as IconNode;
+      return CURVE;
     case 'eraser':
       return EraserIcon as IconNode;
     case 'duplicate':
-      return CopyPlus as IconNode;
+      return COPY;
     case 'bringToFront':
-      return BringToFront as IconNode;
+      return FORWARD;
     case 'position':
       return Ruler as IconNode;
     case 'freehand':
-      return Pencil as IconNode;
+      return SCRIBBLE;
     case 'highlight':
       return Highlighter as IconNode;
     case 'undo':
@@ -175,21 +252,21 @@ function resolve(name: IconName): IconNode {
     case 'close':
       return CloseIcon as IconNode;
     case 'delete':
-      return Trash2 as IconNode;
+      return BIN;
     case 'check':
       return CheckIcon as IconNode;
-    case 'chevronDown':
-      return ChevronDown as IconNode;
+    case 'triangleDown':
+      return TRIANGLE_DOWN;
     case 'lockClosed':
-      return Link2 as IconNode;
+      return LOCK_CLOSED;
     case 'lockOpen':
-      return Link2Off as IconNode;
+      return LOCK_OPEN;
     case 'plus':
       return PlusIcon as IconNode;
     case 'flipHorizontal':
-      return FlipHorizontal2 as IconNode;
+      return MIRROR_X;
     case 'flipVertical':
-      return FlipVertical2 as IconNode;
+      return MIRROR_Y;
     case 'settings':
       return SettingsIcon as IconNode;
     case 'keyboard':
@@ -198,6 +275,14 @@ function resolve(name: IconName): IconNode {
       return BoldIcon as IconNode;
     case 'italic':
       return ItalicIcon as IconNode;
+    case 'underline':
+      return Underline as IconNode;
+    case 'strikethrough':
+      return Strikethrough as IconNode;
+    case 'clearFormat':
+      return RemoveFormatting as IconNode;
+    case 'fixedText':
+      return FRAMED_LETTER;
     case 'alignLeft':
       return AlignLeft as IconNode;
     case 'alignCenter':
@@ -208,36 +293,44 @@ function resolve(name: IconName): IconNode {
       return SmileIcon as IconNode;
     case 'search':
       return SearchIcon as IconNode;
-    case 'upload':
-      return UploadIcon as IconNode;
+    case 'picture':
+      return FileImage as IconNode;
     case 'crop':
       return CropIcon as IconNode;
     case 'filter':
-      return Blend as IconNode;
+      return THREE_CIRCLES;
     case 'finetune':
       return SlidersVertical as IconNode;
     case 'redact':
+      return HATCH;
+    case 'pixelate':
       return Grid3x3 as IconNode;
+    case 'blur':
+      return Droplet as IconNode;
+    case 'solid':
+      return SOLID_SQUARE;
     case 'annotate':
-      return PenLine as IconNode;
+      return Pencil as IconNode;
     case 'fill':
       return PaintBucket as IconNode;
     case 'frame':
-      return FrameIcon as IconNode;
+      return NESTED_SQUARES;
     case 'sticker':
-      return StickerIcon as IconNode;
+      return PEELING_CIRCLE;
     case 'resize':
       return Scaling as IconNode;
     case 'revert':
       return HistoryIcon as IconNode;
     case 'recenter':
       return FocusIcon as IconNode;
+    case 'more':
+      return Ellipsis as IconNode;
     case 'minus':
       return Minus as IconNode;
     case 'rotateLeft':
-      return RotateCcwSquare as IconNode;
+      return TURNING_SQUARE;
     case 'cropShape':
-      return Proportions as IconNode;
+      return STACKED_SQUARES;
   }
 }
 

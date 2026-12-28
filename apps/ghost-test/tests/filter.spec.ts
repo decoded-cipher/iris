@@ -5,11 +5,11 @@ import { expect, type Page, test } from '@playwright/test';
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 /**
- * Filter E2E. Picks the Vivid preset, saves, and verifies the uploaded
- * image has higher per-pixel chroma divergence than the source (Vivid
- * is +40 saturation / +10 contrast). Also verifies the filter/finetune
+ * Filter E2E. Picks the Chrome preset, saves, and verifies the uploaded
+ * image has higher per-pixel chroma divergence than the source (Chrome
+ * is +35 saturation / +10 contrast). Also verifies the filter/finetune
  * state-sharing promise by reading the Finetune sliders after picking
- * Vivid. Gated on Ghost admin credentials.
+ * Chrome. Gated on Ghost admin credentials.
  */
 
 const FIXTURE = resolve(HERE, 'fixtures/feature.png');
@@ -32,7 +32,7 @@ test.describe('Ghost integration — filter', () => {
     await configureIntegration(page, irisJs, irisCss);
   });
 
-  test('Vivid preset → upload is more saturated than source; sliders mirror preset', async ({
+  test('Chrome preset → upload is more saturated than source; sliders mirror preset', async ({
     page,
   }) => {
     await page.goto('/ghost/#/posts');
@@ -55,7 +55,7 @@ test.describe('Ghost integration — filter', () => {
 
     await page.locator('.iris-util-nav-button[data-utility-id="filter"]').click();
     await expect(page.locator('.iris-filter-panel')).toBeVisible();
-    await expect(page.locator('.iris-filter-thumb')).toHaveCount(7);
+    await expect(page.locator('.iris-filter-thumb')).toHaveCount(14);
 
     // None is active by default (source has zero adjustments).
     await expect(page.locator('.iris-filter-thumb[data-preset-id="none"]')).toHaveAttribute(
@@ -63,14 +63,14 @@ test.describe('Ghost integration — filter', () => {
       'true',
     );
 
-    await page.locator('.iris-filter-thumb[data-preset-id="vivid"]').click();
-    await expect(page.locator('.iris-filter-thumb[data-preset-id="vivid"]')).toHaveAttribute(
+    await page.locator('.iris-filter-thumb[data-preset-id="chrome"]').click();
+    await expect(page.locator('.iris-filter-thumb[data-preset-id="chrome"]')).toHaveAttribute(
       'aria-checked',
       'true',
     );
 
     // The two tabs share one store; Finetune sliders must reflect the
-    // Vivid preset (sat +40, contrast +10, clarity +5).
+    // Chrome preset (saturation +35, contrast +12).
     await page.locator('.iris-util-nav-button[data-utility-id="finetune"]').click();
     await expect(page.locator('.iris-finetune-panel')).toBeVisible();
 
@@ -86,7 +86,7 @@ test.describe('Ghost integration — filter', () => {
     expect(sliderValues.Clarity).toBe(5);
 
     // Filter is not in the bake chain; finetune applies the tone math,
-    // so the upload is the Vivid-state finetune bake of the source.
+    // so the upload is the Chrome-state finetune bake of the source.
     const [editedUpload] = await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -102,7 +102,7 @@ test.describe('Ghost integration — filter', () => {
     expect(uploadedUrl).toBeTruthy();
 
     // Compute average chroma divergence (|R-Y|+|G-Y|+|B-Y|, Rec. 709
-    // luminance) for source and edited. Vivid's +40 saturation should
+    // luminance) for source and edited. Chrome's +35 saturation should
     // produce meaningfully higher chroma than the source.
     const stats = await page.evaluate(
       ([originalUrl, editedUrl]) =>

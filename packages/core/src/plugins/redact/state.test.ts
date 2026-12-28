@@ -5,6 +5,7 @@ import {
   DEFAULT_REDACT_COLOR,
   DEFAULT_REDACT_MODE,
   deleteRegion,
+  duplicateRegion,
   findRegion,
   initialRedactState,
   mintRegionId,
@@ -159,5 +160,26 @@ describe('redact state', () => {
 
   it('REDACT_MODES enumerates exactly the three modes', () => {
     expect([...REDACT_MODES]).toEqual(['pixelate', 'blur', 'solid']);
+  });
+});
+
+describe('duplicateRegion', () => {
+  it('adds a selected copy to the side, with its own id', () => {
+    const first = createCenteredRegion({
+      imageSize: { width: 400, height: 400 },
+      mode: 'blur',
+      color: '#000000',
+      id: 'r_1',
+    });
+    const state = addRegion(
+      { ...initialRedactState({ imageSize: { width: 400, height: 400 } }), nextRegionNumber: 2 },
+      { ...first, rotation: 20 },
+    );
+    const next = duplicateRegion(state, 'r_1', 16);
+    expect(next.regions).toHaveLength(2);
+    expect(next.regions[1]).toMatchObject({ x: first.x + 16, rotation: 20, mode: 'blur' });
+    expect(next.selectedId).toBe(next.regions[1]?.id);
+    expect(next.selectedId).not.toBe('r_1');
+    expect(duplicateRegion(state, 'gone', 16)).toBe(state);
   });
 });

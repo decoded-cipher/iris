@@ -1,19 +1,21 @@
 /**
- * Per-axis scale factors. `lockAspect` makes the editor keep `scaleX === scaleY`.
- * Output pixels are computed at bake time as `round(upstream * scale)`,
- * kept within the size limits.
+ * Per-axis scale factors. Output pixels are computed at bake time as
+ * `round(upstream * scale)`, kept within the size limits.
  */
 export interface ResizeState {
   readonly scaleX: number;
   readonly scaleY: number;
+  /** Keep the shape the picture has now, stretched or not. */
   readonly lockAspect: boolean;
+  /** The side that was not set, and follows the other so nothing is stretched. */
+  readonly auto?: 'width' | 'height';
 }
 
 export const MAX_DIMENSION = 8000;
 export const MIN_DIMENSION = 1;
 
 export function initialResizeState(): ResizeState {
-  return { scaleX: 1, scaleY: 1, lockAspect: true };
+  return { scaleX: 1, scaleY: 1, lockAspect: false };
 }
 
 export function isResizeNoOp(state: ResizeState): boolean {
@@ -25,65 +27,86 @@ function maxSide(side: number): number {
   return Math.max(MAX_DIMENSION, side);
 }
 
-/** The largest scale that keeps both sides within the limit. */
-function maxScale({ width, height }: { readonly width: number; readonly height: number }): number {
-  return Math.min(maxSide(width) / width, maxSide(height) / height);
+interface Picture {
+  readonly width: number;
+  readonly height: number;
 }
 
-/** Whole output size for a picture. A locked ratio holds even at the size limit. */
+interface Scales {
+  readonly scaleX: number;
+  readonly scaleY: number;
+}
+
+/** Both scales, made smaller together until both sides are within the limit. */
+function withinLimit({ scaleX, scaleY }: Scales, { width, height }: Picture): Scales {
+  const shrink = Math.min(
+    1,
+    maxSide(width) / (width * scaleX),
+    maxSide(height) / (height * scaleY),
+  );
+  return { scaleX: scaleX * shrink, scaleY: scaleY * shrink };
+}
+
+/** Whole output size for a picture. A kept shape holds even at the size limit. */
 export function resolveOutputSize(
   state: ResizeState,
-  upstream: { readonly width: number; readonly height: number },
+  upstream: Picture,
 ): { width: number; height: number } {
-  const locked = state.lockAspect && state.scaleX === state.scaleY;
-  const limit = locked ? maxScale(upstream) : Number.POSITIVE_INFINITY;
+  const keepsShape = state.lockAspect || state.auto || state.scaleX === state.scaleY;
+  const { scaleX, scaleY } = keepsShape ? withinLimit(state, upstream) : state;
   return {
-    width: clampInt(upstream.width * Math.min(state.scaleX, limit), upstream.width),
-    height: clampInt(upstream.height * Math.min(state.scaleY, limit), upstream.height),
+    width: clampInt(upstream.width * scaleX, upstream.width),
+    height: clampInt(upstream.height * scaleY, upstream.height),
   };
 }
 
-/** Set width via a pixel value; with `lockAspect` the vertical scale follows. */
-export function setWidthPx(
-  state: ResizeState,
-  widthPx: number,
-  upstream: { readonly width: number; readonly height: number },
-): ResizeState {
+/** Set the width. The height follows if the shape is locked or the height was never set. */
+export function setWidthPx(state: ResizeState, widthPx: number, upstream: Picture): ResizeState {
   if (upstream.width <= 0) return state;
-  const scale = clampInt(widthPx, upstream.width) / upstream.width;
-  if (!state.lockAspect) return { ...state, scaleX: scale };
-  const both = Math.min(scale, maxScale(upstream));
-  return { ...state, scaleX: both, scaleY: both };
+  const scaleX = clampInt(widthPx, upstream.width) / upstream.width;
+  const { auto, ...set } = state;
+  if (state.lockAspect) {
+    const scaleY = (state.scaleY / state.scaleX) * scaleX;
+    return { ...set, ...withinLimit({ scaleX, scaleY }, upstream) };
+  }
+  if (auto === 'height' || (!auto && isResizeNoOp(state))) {
+    return { ...set, ...withinLimit({ scaleX, scaleY: scaleX }, upstream), auto: 'height' };
+  }
+  return { ...set, scaleX };
 }
 
-export function setHeightPx(
-  state: ResizeState,
-  heightPx: number,
-  upstream: { readonly width: number; readonly height: number },
-): ResizeState {
+export function setHeightPx(state: ResizeState, heightPx: number, upstream: Picture): ResizeState {
   if (upstream.height <= 0) return state;
-  const scale = clampInt(heightPx, upstream.height) / upstream.height;
-  if (!state.lockAspect) return { ...state, scaleY: scale };
-  const both = Math.min(scale, maxScale(upstream));
-  return { ...state, scaleX: both, scaleY: both };
+  const scaleY = clampInt(heightPx, upstream.height) / upstream.height;
+  const { auto, ...set } = state;
+  if (state.lockAspect) {
+    const scaleX = (state.scaleX / state.scaleY) * scaleY;
+    return { ...set, ...withinLimit({ scaleX, scaleY }, upstream) };
+  }
+  if (auto === 'width' || (!auto && isResizeNoOp(state))) {
+    return { ...set, ...withinLimit({ scaleX: scaleY, scaleY }, upstream), auto: 'width' };
+  }
+  return { ...set, scaleY };
+}
+
+/** Stop setting a side: it follows the other, or both go back if that one was not set either. */
+export function clearSide(state: ResizeState, side: 'width' | 'height'): ResizeState {
+  const { auto, ...set } = state;
+  const other = side === 'width' ? 'height' : 'width';
+  if (auto === side) return state;
+  if (auto === other || isResizeNoOp(state)) return { ...set, scaleX: 1, scaleY: 1 };
+  const scale = side === 'width' ? state.scaleY : state.scaleX;
+  return { ...set, scaleX: scale, scaleY: scale, auto: side };
 }
 
 /** Uniform percentage change; always touches both axes regardless of `lockAspect`. */
-export function setPercent(
-  state: ResizeState,
-  percent: number,
-  upstream: { readonly width: number; readonly height: number },
-): ResizeState {
-  const scale = Math.min(clampScaleForPercent(percent / 100), maxScale(upstream));
-  return { ...state, scaleX: scale, scaleY: scale };
+export function setPercent(state: ResizeState, percent: number, upstream: Picture): ResizeState {
+  const scale = clampScaleForPercent(percent / 100);
+  return { ...state, ...withinLimit({ scaleX: scale, scaleY: scale }, upstream) };
 }
 
 export function setLockAspect(state: ResizeState, locked: boolean): ResizeState {
-  if (state.lockAspect === locked) return state;
-  if (!locked) return { ...state, lockAspect: false };
-  // Average the two scales so neither axis arbitrarily wins on lock.
-  const merged = (state.scaleX + state.scaleY) / 2;
-  return { scaleX: merged, scaleY: merged, lockAspect: true };
+  return state.lockAspect === locked ? state : { ...state, lockAspect: locked };
 }
 
 /** Percent display value; when axes differ, returns the larger scale. */

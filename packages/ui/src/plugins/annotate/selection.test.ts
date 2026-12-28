@@ -1,4 +1,5 @@
 import {
+  boundingBoxOf,
   createStore,
   EMOJI_MAX_SIZE,
   EMOJI_MIN_SIZE,
@@ -10,7 +11,9 @@ import {
   type TextShape,
 } from 'iris-editor-core';
 import { describe, expect, it } from 'vitest';
-import { applyHandleDrag, buildSelectionLayer, emojiRotationFromPointer } from './selection.js';
+import { rotationToward } from '../../dom/box-handles.js';
+import { buildSelectionLayer } from './selection.js';
+import { resizeFromCorner, toggleFixedWidth } from './uniform-resize.js';
 
 function makeText(overrides: Partial<TextShape> = {}): TextShape {
   return {
@@ -29,16 +32,30 @@ function makeText(overrides: Partial<TextShape> = {}): TextShape {
   };
 }
 
-describe('applyHandleDrag — text is not handle-resizable', () => {
-  it('leaves a text shape unchanged for every handle (size is panel-driven)', () => {
+describe('resizeFromCorner — text', () => {
+  it('scales the letters, keeping the opposite corner in place', () => {
     const text = makeText();
-    for (const dir of ['l', 'r', 't', 'b', 'tl', 'tr', 'bl', 'br'] as const) {
-      expect(applyHandleDrag(text, dir, { x: 500, y: 400 })).toBe(text);
-    }
+    const { width, height } = boundingBoxOf(text);
+    const next = resizeFromCorner(text, 'br', { x: 100 + width * 2, y: 100 + height * 2 });
+    expect(next).toMatchObject({ fontSize: 40 });
+    expect(next.kind === 'text' && next.x).toBeCloseTo(100);
+    expect(next.kind === 'text' && next.y).toBeCloseTo(100);
+  });
+
+  it('changes how wide the lines are once the width is fixed', () => {
+    const text = makeText({ wrapWidth: 200 });
+    const next = resizeFromCorner(text, 'br', { x: 350, y: 120 });
+    expect(next).toMatchObject({ x: 100, fontSize: 20, wrapWidth: 250 });
+  });
+
+  it('fixes the width as it is and lets it go again', () => {
+    const fixed = toggleFixedWidth(makeText());
+    expect(fixed.wrapWidth).toBeCloseTo(boundingBoxOf(makeText()).width);
+    expect(toggleFixedWidth(fixed).wrapWidth).toBeUndefined();
   });
 });
 
-describe('applyHandleDrag — rect still resizes', () => {
+describe('resizeFromCorner — rect still resizes', () => {
   const rect: RectShape = {
     id: 'r',
     kind: 'rect',
@@ -51,14 +68,33 @@ describe('applyHandleDrag — rect still resizes', () => {
     fillColor: null,
   };
 
-  it('drags the right edge to widen the rect', () => {
-    const next = applyHandleDrag(rect, 'r', { x: 260, y: 0 }) as RectShape;
-    expect(next.width).toBe(160);
-    expect(next.x).toBe(100);
+  it('drags a corner freely, and turns inside out past the opposite one', () => {
+    expect(resizeFromCorner(rect, 'br', { x: 260, y: 200 })).toMatchObject({
+      x: 100,
+      y: 100,
+      width: 160,
+      height: 100,
+    });
+    expect(resizeFromCorner(rect, 'br', { x: 40, y: 80 })).toMatchObject({
+      x: 40,
+      y: 80,
+      width: 60,
+      height: 20,
+    });
+  });
+
+  it('keeps the opposite corner in place when it is turned', () => {
+    // A quarter turn puts the top-left corner at (175, 75); the box grows down and to the left.
+    const next = resizeFromCorner({ ...rect, rotation: 90 }, 'br', { x: 95, y: 275 }) as RectShape;
+    expect(next.width).toBeCloseTo(200);
+    expect(next.height).toBeCloseTo(80);
+    const corner = anchorWorld({ ...next, rotation: 90 }, next.width, next.height, 'tl');
+    expect(corner.x).toBeCloseTo(175);
+    expect(corner.y).toBeCloseTo(75);
   });
 });
 
-describe('applyHandleDrag — emoji resizes uniformly from the corners', () => {
+describe('resizeFromCorner — emoji resizes uniformly from the corners', () => {
   const emoji: EmojiShape = {
     id: 'e',
     kind: 'emoji',
@@ -70,38 +106,32 @@ describe('applyHandleDrag — emoji resizes uniformly from the corners', () => {
   };
 
   it('drags br: top-left stays anchored, size = larger axis delta', () => {
-    const next = applyHandleDrag(emoji, 'br', { x: 240, y: 220 }) as EmojiShape;
+    const next = resizeFromCorner(emoji, 'br', { x: 240, y: 220 }) as EmojiShape;
     // dx = 140, dy = 120 → size 140; anchor (100,100) unchanged.
     expect(next).toMatchObject({ x: 100, y: 100, size: 140 });
   });
 
   it('drags tl: bottom-right stays anchored, the box re-derives x/y', () => {
-    const next = applyHandleDrag(emoji, 'tl', { x: 110, y: 130 }) as EmojiShape;
+    const next = resizeFromCorner(emoji, 'tl', { x: 110, y: 130 }) as EmojiShape;
     // right=180, bottom=180; dx=70, dy=50 → size 70; x=180-70, y=180-70.
     expect(next).toMatchObject({ x: 110, y: 110, size: 70 });
   });
 
   it('floors at EMOJI_MIN_SIZE so the sticker never collapses', () => {
-    const next = applyHandleDrag(emoji, 'br', { x: 101, y: 101 }) as EmojiShape;
+    const next = resizeFromCorner(emoji, 'br', { x: 101, y: 101 }) as EmojiShape;
     expect(next.size).toBe(EMOJI_MIN_SIZE);
     expect(next).toMatchObject({ x: 100, y: 100 });
   });
 
   it('caps at EMOJI_MAX_SIZE so the OS-font glyph never upscales (stays crisp)', () => {
     // Drag the corner far past the strike size — the box stops growing at the cap.
-    const next = applyHandleDrag(emoji, 'br', { x: 2000, y: 2000 }) as EmojiShape;
+    const next = resizeFromCorner(emoji, 'br', { x: 2000, y: 2000 }) as EmojiShape;
     expect(next.size).toBe(EMOJI_MAX_SIZE);
     expect(next).toMatchObject({ x: 100, y: 100 });
   });
-
-  it('ignores edge handles (only corners are shown for emoji)', () => {
-    for (const dir of ['l', 'r', 't', 'b'] as const) {
-      expect(applyHandleDrag(emoji, dir, { x: 300, y: 300 })).toBe(emoji);
-    }
-  });
 });
 
-describe('applyHandleDrag: stickers resize from the corners without distorting', () => {
+describe('resizeFromCorner: stickers resize from the corners without distorting', () => {
   // 4:1 pill, like the EU "AI generated" label.
   const sticker: StickerShape = {
     id: 's',
@@ -117,7 +147,7 @@ describe('applyHandleDrag: stickers resize from the corners without distorting',
 
   it('drags br: top-left stays put, scale follows the projection onto the diagonal', () => {
     // v = (300, 60), diagonal (200, 50): 63000 / 42500 ≈ 1.482 → 296.5 × 74.1.
-    const next = applyHandleDrag(sticker, 'br', { x: 400, y: 160 }) as StickerShape;
+    const next = resizeFromCorner(sticker, 'br', { x: 400, y: 160 }) as StickerShape;
     expect(next).toMatchObject({ x: 100, y: 100 });
     expect(next.width).toBeCloseTo((200 * 63000) / 42500);
     expect(next.width / next.height).toBeCloseTo(4, 9);
@@ -125,7 +155,7 @@ describe('applyHandleDrag: stickers resize from the corners without distorting',
 
   it('drags tl: bottom-right stays put', () => {
     // right=300, bottom=150; v = (-100, -40), diagonal (-200, -50): 22000 / 42500 ≈ 0.518.
-    const next = applyHandleDrag(sticker, 'tl', { x: 200, y: 110 }) as StickerShape;
+    const next = resizeFromCorner(sticker, 'tl', { x: 200, y: 110 }) as StickerShape;
     expect(next.width).toBeCloseTo((200 * 22000) / 42500);
     expect(next.width / next.height).toBeCloseTo(4, 9);
     expect(next.x + next.width).toBeCloseTo(300);
@@ -136,35 +166,25 @@ describe('applyHandleDrag: stickers resize from the corners without distorting',
     let shape = sticker;
     for (let i = 0; i < 50; i++) {
       const pointer = { x: shape.x + shape.width + (i % 2 ? 7 : -5), y: shape.y + shape.height };
-      shape = applyHandleDrag(shape, 'br', pointer) as StickerShape;
+      shape = resizeFromCorner(shape, 'br', pointer) as StickerShape;
     }
     expect(shape.width / shape.height).toBeCloseTo(4, 9);
   });
 
   it('floors the shorter side at STICKER_MIN_SIZE, keeping the ratio', () => {
-    const next = applyHandleDrag(sticker, 'br', { x: 0, y: 0 }) as StickerShape;
+    const next = resizeFromCorner(sticker, 'br', { x: 0, y: 0 }) as StickerShape;
     expect(next.height).toBe(STICKER_MIN_SIZE);
     expect(next.width).toBe(STICKER_MIN_SIZE * 4);
   });
-
-  it('ignores edge handles', () => {
-    for (const dir of ['l', 'r', 't', 'b'] as const) {
-      expect(applyHandleDrag(sticker, dir, { x: 300, y: 300 })).toBe(sticker);
-    }
-  });
 });
 
-describe('emojiRotationFromPointer', () => {
-  const center = { x: 100, y: 100 };
-
-  it('is 0° when the pointer is directly above the centre', () => {
-    expect(emojiRotationFromPointer(center, { x: 100, y: 20 })).toBe(0);
-  });
-
-  it('is 90° to the right, 180° below, 270° to the left', () => {
-    expect(emojiRotationFromPointer(center, { x: 180, y: 100 })).toBe(90);
-    expect(emojiRotationFromPointer(center, { x: 100, y: 180 })).toBe(180);
-    expect(emojiRotationFromPointer(center, { x: 20, y: 100 })).toBe(270);
+describe('rotationToward', () => {
+  it('counts clockwise from the knob hanging straight down', () => {
+    const center = { x: 100, y: 100 };
+    expect(rotationToward(center, { x: 100, y: 180 })).toBe(0);
+    expect(rotationToward(center, { x: 20, y: 100 })).toBe(90);
+    expect(rotationToward(center, { x: 100, y: 20 })).toBe(180);
+    expect(rotationToward(center, { x: 180, y: 100 })).toBe(270);
   });
 });
 
@@ -203,16 +223,11 @@ describe('selection handles follow the shape rotation', () => {
     const host = document.createElement('div');
     const viewport = { displayRect: { x: 10, y: 20, width: 500, height: 500 }, scale: 0.5 };
     const store = createStore(initialAnnotateState({ imageSize: { width: 1000, height: 1000 } }));
-    const layer = buildSelectionLayer({
-      host,
-      stageElement: host,
-      toolContext: {
-        store,
-        toImageSpace: (p) => ({ x: p.clientX, y: p.clientY }),
-        setLiveShape: () => {},
-        commit: () => {},
-      },
-      getViewport: () => viewport,
+    const layer = buildSelectionLayer(host, {
+      store,
+      toImageSpace: (p) => ({ x: p.clientX, y: p.clientY }),
+      setLiveShape: () => {},
+      commit: () => {},
     });
     layer.update(wide, viewport);
     const br = host.querySelector<HTMLElement>('[data-direction="br"]');
@@ -225,7 +240,7 @@ describe('selection handles follow the shape rotation', () => {
   it('keeps the tl corner fixed on screen while dragging br of a rotated sticker', () => {
     const before = anchorWorld(wide, wide.width, wide.height, 'tl');
     // tl sits at (340, -60); the rotated diagonal is (-80, 400), so 1.5x lands at (220, 540).
-    const next = applyHandleDrag(wide, 'br', { x: 220, y: 540 }) as StickerShape;
+    const next = resizeFromCorner(wide, 'br', { x: 220, y: 540 }) as StickerShape;
     expect(next.width).toBe(600);
     expect(next.height).toBe(120);
     const after = anchorWorld(next, next.width, next.height, 'tl');
@@ -246,7 +261,7 @@ describe('selection handles follow the shape rotation', () => {
     const before = anchorWorld(emoji, emoji.size, emoji.size, 'br');
     // Centre (140, 140): tl lands at (180, 100), br at (100, 180). The pointer 120px
     // from br along the rotated diagonal gives a side of 120.
-    const next = applyHandleDrag(emoji, 'tl', { x: 220, y: 60 }) as EmojiShape;
+    const next = resizeFromCorner(emoji, 'tl', { x: 220, y: 60 }) as EmojiShape;
     expect(next.size).toBe(120);
     const after = anchorWorld(next, next.size, next.size, 'br');
     expect(Math.abs(after.x - before.x)).toBeLessThan(1);
@@ -269,7 +284,7 @@ describe('sticker corner drag on a wide label tracks the pointer', () => {
 
   it('does not overshoot when the pointer moves a little vertically', () => {
     // Anchor (100,100) + (420, 90): projection onto the (400, 80) diagonal is ~1.053.
-    const next = applyHandleDrag(label, 'br', { x: 520, y: 190 }) as StickerShape;
+    const next = resizeFromCorner(label, 'br', { x: 520, y: 190 }) as StickerShape;
     expect(next.width).toBeCloseTo(421.15, 1);
     expect(next.width).toBeLessThan(500);
     expect(next.width / next.height).toBeCloseTo(5, 1);

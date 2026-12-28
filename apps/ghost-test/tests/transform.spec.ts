@@ -31,7 +31,7 @@ test.describe('Ghost integration — transform chain', () => {
     await configureIntegration(page, irisJs, irisCss);
   });
 
-  test('crop → rotate left → flip horizontal → resize 50% round-trips through Ghost', async ({
+  test('crop → rotate left → flip horizontal → resize to half round-trips through Ghost', async ({
     page,
   }) => {
     await page.goto('/ghost/#/posts');
@@ -52,17 +52,18 @@ test.describe('Ghost integration — transform chain', () => {
     await page.getByRole('button', { name: /flip horizontal/i }).click();
 
     await page.locator('.iris-util-nav-button[data-utility-id="resize"]').click();
-    const percentInput = page.locator('input[aria-label="Scale (%)"]');
-    await percentInput.fill('50');
-    await percentInput.press('Enter');
+    const width = page.getByLabel('Width in pixels');
+    const full = Number(await width.getAttribute('placeholder'));
+    await width.fill(String(Math.round(full / 2)));
+    await width.press('Enter');
 
     // The resize panel's reported dimensions are the assertion target
     // for the upload's actual dimensions.
     const summaryText = await page.locator('.iris-resize-summary').textContent();
-    const match = summaryText?.match(/(\d+)\s*×\s*(\d+)px/);
+    const match = summaryText?.match(/(\d+)\s*×\s*(\d+) pixels/);
     expect(
       match,
-      `Resize summary should show "<W> × <H>px" but got: ${summaryText}`,
+      `Resize summary should show "<W> × <H> pixels" but got: ${summaryText}`,
     ).not.toBeNull();
     const expectedW = Number(match?.[1]);
     const expectedH = Number(match?.[2]);

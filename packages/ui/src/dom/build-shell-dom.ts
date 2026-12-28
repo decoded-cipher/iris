@@ -110,16 +110,12 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   exportButton.type = 'button';
   exportButton.className = 'iris-button-export';
   exportButton.setAttribute('aria-label', options.exportLabel);
-  // Phones show the short label (see mobile.css).
-  for (const [className, label] of [
-    ['iris-export-label', options.exportLabel],
-    ['iris-export-label-short', 'Save'],
-  ] as const) {
-    const span = document.createElement('span');
-    span.className = className;
-    span.textContent = label;
-    exportButton.appendChild(span);
-  }
+  const exportLabel = document.createElement('span');
+  exportLabel.className = 'iris-export-label';
+  exportLabel.textContent = options.exportLabel;
+  // Phones show the tick instead (see mobile.css).
+  exportButton.innerHTML = icon('check');
+  exportButton.appendChild(exportLabel);
 
   barStart.appendChild(closeButton);
   barEnd.append(settingsButton, exportButton);

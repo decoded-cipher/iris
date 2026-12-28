@@ -116,6 +116,13 @@ export {
   pickShape,
 } from './plugins/annotate/hit-test.js';
 export {
+  centerOf,
+  reviseText,
+  rotateAbout,
+  rotatedCorners,
+  rotationOf,
+} from './plugins/annotate/rotate.js';
+export {
   decimatePoints,
   MIN_SAMPLE_DISTANCE,
   tracePath,
@@ -128,6 +135,7 @@ export {
   addShape,
   arrowEndsFor,
   assertNever,
+  boxLookOf,
   type CreateCenteredShapeContext,
   createCenteredEmoji,
   createCenteredShape,
@@ -171,11 +179,14 @@ export {
   selectShape,
   setActiveTool,
   setStyle,
-  TEXT_DEFAULT_FONT_SIZE,
+  TEXT_DEFAULT_SHARE,
   type TextAlign,
   type TextFontStyle,
   type TextFontWeight,
+  type TextOutline,
+  type TextShadow,
   type TextShape,
+  textLookOf,
   translateShape,
 } from './plugins/annotate/state.js';
 export {
@@ -239,6 +250,7 @@ export { bakeFill, hasSeeThroughParts, paintFill } from './plugins/fill/bake.js'
 export type { FillState } from './plugins/fill/state.js';
 export { initialFillState, isFillNoOp } from './plugins/fill/state.js';
 export {
+  FILTER_PRESET_GROUPS,
   FILTER_PRESETS,
   type FilterPreset,
   type FilterPresetId,
@@ -248,7 +260,7 @@ export {
 export { bakeFinetune } from './plugins/finetune/bake.js';
 export {
   applyClarity,
-  applyFinetuneLutAndSaturation,
+  applyFinetuneColor,
   applyFinetuneToImageData,
   boxBlur,
   buildFinetuneLut,
@@ -290,18 +302,23 @@ export {
   FRAME_PRESETS,
   type FramePreset,
   type FramePresetId,
+  type FrameSettings,
   type FrameState,
   findFramePreset,
+  frameSettingsOf,
   initialFrameState,
   isFrameNoOp,
   setFrameColor,
   setFramePreset,
+  setFrameSetting,
 } from './plugins/frame/state.js';
 export {
   bakeRedact,
   paintRegion as paintRedactRegion,
   type RedactBakeInput,
   redactedArea,
+  redactedCorners,
+  replaceInside,
 } from './plugins/redact/bake.js';
 export {
   addRegion,
@@ -310,6 +327,7 @@ export {
   DEFAULT_REDACT_COLOR,
   DEFAULT_REDACT_MODE,
   deleteRegion as deleteRedactRegion,
+  duplicateRegion as duplicateRedactRegion,
   findRegion as findRedactRegion,
   type InitialRedactStateInput,
   initialRedactState,
@@ -329,6 +347,7 @@ export {
 } from './plugins/redact/state.js';
 export { bakeResize } from './plugins/resize/bake.js';
 export {
+  clearSide as clearResizeSide,
   effectivePercent,
   initialResizeState,
   isResizeNoOp,

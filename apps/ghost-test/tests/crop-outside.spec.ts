@@ -33,10 +33,17 @@ async function goTo(page: Page, tool: string): Promise<void> {
   await expect(tab).toHaveAttribute('aria-selected', 'true');
 }
 
-async function squareAround(page: Page): Promise<void> {
+async function openMore(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Crop shape' }).click();
+  await page.getByRole('button', { name: 'More' }).click();
+}
+
+async function squareAround(page: Page): Promise<void> {
+  await openMore(page);
   await page.getByRole('switch', { name: 'Space around the picture' }).click();
-  await page.getByRole('radio', { name: 'Square' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Crop shape' }).click();
+  await page.getByRole('radio', { name: '1:1' }).click();
 }
 
 async function straighten(page: Page, presses: number): Promise<void> {
@@ -148,7 +155,7 @@ test('turning it on is one step to undo, and turning it off brings the crop back
   page,
 }) => {
   await open(page, 'image/jpeg');
-  await page.getByRole('button', { name: 'Crop shape' }).click();
+  await openMore(page);
   const room = page.getByRole('switch', { name: 'Space around the picture' });
   await room.click();
   await page.getByLabel('Left (pixels)').fill('-100');
@@ -168,9 +175,9 @@ for (const type of ['image/jpeg', 'image/png'] as const) {
     page,
   }) => {
     await open(page, type);
-    await page.getByRole('button', { name: 'Crop shape' }).click();
+    await openMore(page);
     await page.getByRole('switch', { name: 'Round', exact: true }).click();
-    await expect(page.getByRole('radio', { name: 'Square' })).toHaveAttribute(
+    await expect(page.getByRole('radio', { name: '1:1', includeHidden: true })).toHaveAttribute(
       'aria-checked',
       'true',
     );
@@ -193,7 +200,7 @@ for (const type of ['image/jpeg', 'image/png'] as const) {
 
 test('a round crop of a PNG has see-through corners', async ({ page }) => {
   await open(page, 'image/png');
-  await page.getByRole('button', { name: 'Crop shape' }).click();
+  await openMore(page);
   await page.getByRole('switch', { name: 'Round', exact: true }).click();
   await page.keyboard.press('Escape');
   const { size, colours } = await save(page);

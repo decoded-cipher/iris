@@ -60,6 +60,30 @@ export function euLabelStickers(variant: EuLabelVariant): ReadonlyArray<LibraryS
   ];
 }
 
+/** The digits are drawn, so they look the same with any fonts. */
+const MARKERS: ReadonlyArray<{
+  readonly digit: string;
+  readonly from: string;
+  readonly to: string;
+}> = [
+  { digit: 'M26 26l8-7v28', from: '#e5405e', to: '#f59a56' },
+  { digit: 'M24 26q1-7 8-7 8 0 8 7 0 5-6 10l-9 8.5h16', from: '#3a2f9e', to: '#e8556a' },
+  {
+    digit: 'M25 21.5q3-3 7-3 8 0 8 6.5 0 6.5-9 6.5 10 0 10 7t-9 7q-5 0-8-3',
+    from: '#1fae6d',
+    to: '#1756b5',
+  },
+];
+
+/** Numbered dots, for pointing at things in order. */
+export function markerStickers(): ReadonlyArray<LibrarySticker> {
+  return MARKERS.map(({ digit, from, to }, index) => {
+    const number = index + 1;
+    const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><linearGradient id="g" x2="1" y2="1"><stop offset=".15" stop-color="${from}"/><stop offset=".85" stop-color="${to}"/></linearGradient><circle cx="32" cy="32" r="29" fill="url(#g)" stroke="#fff" stroke-width="4"/><path d="${digit}" fill="none" stroke="#fff" stroke-width="6.5" stroke-linejoin="round"/></svg>`;
+    return svgSticker(`marker-${number}`, `Marker ${number}`, markup);
+  });
+}
+
 /**
  * Wrap SVG markup as a sticker. Every bundled file carries explicit
  * `width`/`height` on its root (Firefox won't draw an SVG `<img>` to a canvas

@@ -74,11 +74,6 @@
   .iris-action,
   .iris-choice,
   .iris-annotate-tool,
-  .iris-redact-mode,
-  .iris-annotate-insert,
-  .iris-redact-insert,
-  .iris-redact-position,
-  .iris-redact-delete,
   .iris-preset-button,
   .iris-shape-toolbar-button,
   .iris-sticker-tile,
@@ -86,7 +81,7 @@
   .iris-frame-thumb,
   .iris-fill-swatch,
   .iris-color-button,
-  .iris-annotate-swatch
+  .iris-color-swatch
 ):active:not(:disabled, [aria-disabled="true"]) {
   transform: scale(0.95);
 }

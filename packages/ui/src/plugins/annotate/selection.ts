@@ -1,64 +1,29 @@
-/**
- * Selection rendering and per-handle resize gesture for annotation
- * shapes. The selection layer is responsible for:
- *
- *  - Rendering the bounding-box outline + 8 corner/edge handles when
- *    a shape is selected. Arrows render with two endpoint handles
- *    instead (no orthogonal extent to resize).
- *  - Wiring each handle's pointerdown to a per-handle resize gesture
- *    that mutates the shape's geometry as the user drags.
- *  - Cleaning up handles when the selection clears.
- *
- * Handles are positioned in stage CSS pixels using the shared
- * `position-handles` helper that crop already uses for its 8
- * manipulators. Reusing that helper keeps the handle DOM consistent
- * with crop's so future styling can target both with a single rule.
- */
+/** What a selected drawing shows: its outline and handles, or just its end points for lines. */
 
 import {
-  ALL_SELECTION_HANDLES,
   type AnnotateState,
   type ArrowShape,
   boundingBoxOf,
-  type EmojiShape,
-  normaliseRectExtent,
+  centerOf,
   normalizeAngle,
-  type Rect,
-  rectFromHandleDrag,
+  type Point,
   replaceShape,
-  type SelectionHandle,
+  rotationOf,
   type Shape,
-  type StickerShape,
-  selectionHandlePositions,
   type Viewport,
 } from 'iris-editor-core';
-import type { DragHandlers } from '../../dom/pointer-drag.js';
-import { attachPointerDrag } from '../../dom/pointer-drag.js';
+import {
+  buildBoxHandles,
+  CORNERS,
+  type Corner,
+  rotationToward,
+  type SelectedBox,
+  selectionBounds,
+} from '../../dom/box-handles.js';
+import { attachPointerDrag, type DragHandlers } from '../../dom/pointer-drag.js';
 import { buildPathHandles } from './path-handles.js';
 import type { ToolGestureContext } from './tools.js';
-import {
-  resizeEmojiFromCorner,
-  resizeStickerFromCorner,
-  rotatedCornerPositions,
-} from './uniform-resize.js';
-
-/** Corner handles shown for emoji and stickers (they resize uniformly, no edges). */
-const UNIFORM_CORNER_HANDLES: ReadonlyArray<'tl' | 'tr' | 'bl' | 'br'> = ['tl', 'tr', 'bl', 'br'];
-/** Distance (display px) the rotate handle sits beyond the box's top edge. */
-const ROTATE_HANDLE_OFFSET = 24;
-
-/**
- * Build and own the selection-handle DOM. The returned object exposes
- * `update(shape, viewport)` so the caller can re-render handles after
- * any state change without rebuilding the DOM.
- */
-export interface SelectionLayerOptions {
-  readonly host: HTMLDivElement;
-  readonly stageElement: HTMLElement;
-  readonly toolContext: ToolGestureContext;
-  /** Read the current letterbox viewport at gesture-start time. */
-  getViewport(): Viewport;
-}
+import { resizeFromCorner } from './uniform-resize.js';
 
 export interface SelectionLayer {
   /** Update the rendered handles to reflect the selected shape (or clear). */
@@ -66,332 +31,137 @@ export interface SelectionLayer {
   destroy(): void;
 }
 
-export function buildSelectionLayer(options: SelectionLayerOptions): SelectionLayer {
-  const { host, toolContext } = options;
-  const handleEls = new Map<SelectionHandle, HTMLButtonElement>();
-  const cleanups: Array<() => void> = [];
+export function buildSelectionLayer(host: HTMLElement, ctx: ToolGestureContext): SelectionLayer {
+  /** Run a drag on the selected shape as it was when the drag began. */
+  function edit(
+    change: (initial: Shape, image: Point, shiftKey: boolean) => Shape,
+  ): DragHandlers | null {
+    const initial = selectedShapeOf(ctx.store.get());
+    if (!initial) return null;
+    let moved = false;
+    return {
+      onMove(point) {
+        moved = true;
+        const next = change(initial, ctx.toImageSpace(point), point.shiftKey);
+        ctx.store.update((current) => replaceShape(current, next));
+      },
+      onCommit() {
+        if (moved) ctx.commit();
+      },
+      onCancel: () => ctx.store.update((current) => replaceShape(current, initial)),
+    };
+  }
 
-  // Eight box handles: only some are shown for non-rectangular shapes
-  // (arrow uses just two endpoint handles).
-  for (const direction of ALL_SELECTION_HANDLES) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'iris-annotate-handle';
-    button.dataset.direction = direction;
-    button.setAttribute('aria-label', handleLabel(direction));
-    // The handles are pointer-driven affordances. Keyboard users
-    // resize via the coordinate inputs (Phase 6.3), which
-    // expose every dimension the eight handles do without forcing
-    // the user to Tab through eight stops per selection. Removing
-    // the handles from the keyboard tab order keeps the Tab-walk
-    // through the editor short and meaningful — every stop the user
-    // lands on does something via keyboard.
-    //
-    // We keep `aria-label` so the accessibility tree carries a
-    // meaningful name (axe rule "button-name") and assistive tools
-    // that navigate by something other than Tab still see a label.
-    // We don't add `aria-hidden` here because a focusable element
-    // (even with tabIndex=-1, since it's still programmatically
-    // focusable) inside an aria-hidden subtree trips axe rule
-    // "aria-hidden-focus".
-    button.tabIndex = -1;
-    button.style.display = 'none';
-    handleEls.set(direction, button);
-    host.appendChild(button);
-
-    cleanups.push(
-      attachPointerDrag(button, (event) => startHandleResizeGesture(toolContext, direction, event)),
+  const box = buildBoxHandles({
+    host,
+    onCorner: (corner) =>
+      edit((shape, image) => resizeFromCorner(shape, corner, image, ctx.store.get().unit)),
+    onRotate: () => edit(turnToward),
+  });
+  const ends = (['start', 'end'] as const).map((end) => {
+    const handle = document.createElement('button');
+    handle.type = 'button';
+    handle.className = 'iris-annotate-handle';
+    handle.dataset.end = end;
+    handle.setAttribute('aria-label', `Move the ${end}`);
+    handle.tabIndex = -1;
+    handle.style.display = 'none';
+    host.append(handle);
+    const detach = attachPointerDrag(handle, () =>
+      edit((shape, image) => moveEnd(shape, end, image)),
     );
-  }
+    return { end, handle, detach };
+  });
+  const pathHandles = buildPathHandles(host, ctx);
 
-  // Dedicated rotate handle for emoji and stickers — orbits above the box.
-  const rotateHandle = document.createElement('button');
-  rotateHandle.type = 'button';
-  rotateHandle.className = 'iris-annotate-rotate-handle';
-  rotateHandle.setAttribute('aria-label', 'Rotate');
-  rotateHandle.tabIndex = -1;
-  rotateHandle.style.display = 'none';
-  host.appendChild(rotateHandle);
-  cleanups.push(attachPointerDrag(rotateHandle, (event) => startRotateGesture(toolContext, event)));
-
-  const pathHandles = buildPathHandles(host, toolContext);
-
-  function update(shape: Shape | null, viewport: Viewport): void {
-    pathHandles.update(shape?.kind === 'path' ? shape : null, viewport);
-    // The rotate handle is emoji/sticker-only; hide it unless that branch re-shows it.
-    rotateHandle.style.display = 'none';
-    if (!shape) {
-      hideAll(handleEls);
-      return;
-    }
-    if (shape.kind === 'arrow') {
-      // Arrows only get two handles, mapped to their endpoints.
-      hideAll(handleEls);
-      const tl = handleEls.get('tl');
-      const br = handleEls.get('br');
-      if (tl) {
-        positionHandle(tl, imageToDisplay({ x: shape.x1, y: shape.y1 }, viewport));
-      }
-      if (br) {
-        positionHandle(br, imageToDisplay({ x: shape.x2, y: shape.y2 }, viewport));
-      }
-      return;
-    }
-    if (shape.kind === 'path') {
-      hideAll(handleEls);
-      return;
-    }
-    if (shape.kind === 'text') {
-      // Text isn't handle-resizable — its size is set in the panel (font size),
-      // not by dragging. The selection outline (drawn by CSS via the host)
-      // still shows what's selected, and a body drag still moves it. Hide all
-      // resize handles so there's just one box, not a handle frame too.
-      hideAll(handleEls);
-      return;
-    }
-    if (shape.kind === 'emoji' || shape.kind === 'sticker') {
-      // Emoji and stickers scale uniformly, so only the four corner handles show.
-      // The artwork rotates about the box centre, so the handles do too.
-      hideAll(handleEls);
-      const box = boundingBoxOf(shape);
-      const positions = rotatedCornerPositions(box, shape.rotation);
-      for (const direction of UNIFORM_CORNER_HANDLES) {
-        const handle = handleEls.get(direction);
-        if (handle) positionHandle(handle, imageToDisplay(positions[direction], viewport));
-      }
-      // Rotate handle orbits above the box at the current angle.
-      const center = imageToDisplay(
-        { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-        viewport,
-      );
-      const offset = rotateHandleOffset(box.height, shape.rotation, viewport.scale);
-      positionHandle(rotateHandle, { x: center.x + offset.x, y: center.y + offset.y });
-      return;
-    }
-    const box = boundingBoxOf(shape);
-    const handlePositions = selectionHandlePositions(box);
-    for (const direction of ALL_SELECTION_HANDLES) {
-      const handle = handleEls.get(direction);
-      if (!handle) continue;
-      positionHandle(handle, imageToDisplay(handlePositions[direction], viewport));
-    }
-  }
-
-  function destroy(): void {
-    for (const cleanup of cleanups) cleanup();
-    pathHandles.destroy();
-    for (const [, button] of handleEls) button.remove();
-    handleEls.clear();
-    rotateHandle.remove();
-  }
-
-  return { update, destroy };
-}
-
-/** Display-pixel vector from a box's centre to its rotate handle. */
-export function rotateHandleOffset(
-  boxHeight: number,
-  rotation: number,
-  scale: number,
-): { x: number; y: number } {
-  const radius = (boxHeight / 2) * scale + ROTATE_HANDLE_OFFSET;
-  const theta = (rotation * Math.PI) / 180;
-  return { x: radius * Math.sin(theta), y: -radius * Math.cos(theta) };
-}
-
-function imageToDisplay(
-  point: { x: number; y: number },
-  viewport: Viewport,
-): { x: number; y: number } {
   return {
-    x: viewport.displayRect.x + point.x * viewport.scale,
-    y: viewport.displayRect.y + point.y * viewport.scale,
-  };
-}
-
-function positionHandle(handle: HTMLButtonElement, displayPoint: { x: number; y: number }): void {
-  handle.style.display = '';
-  handle.style.left = `${displayPoint.x}px`;
-  handle.style.top = `${displayPoint.y}px`;
-}
-
-function hideAll(handles: Map<SelectionHandle, HTMLButtonElement>): void {
-  for (const [, button] of handles) {
-    button.style.display = 'none';
-  }
-}
-
-/**
- * Build the per-handle resize gesture. Snapshots the selected shape
- * at gesture start; each move computes the new image-space pointer
- * position and applies it via the appropriate per-shape mutator.
- *
- * Returns `null` if no shape is selected when the handle is pressed
- * (defensive — UI should hide handles in that case).
- */
-/**
- * The rotation (degrees, CW) that aims the box's "up" edge toward `pointer`,
- * about the box `center`. Pointer directly above the centre → 0°. Exported so
- * the angle math can be unit-tested without a live gesture.
- */
-export function emojiRotationFromPointer(
-  center: { x: number; y: number },
-  pointer: { x: number; y: number },
-): number {
-  const deg = (Math.atan2(pointer.y - center.y, pointer.x - center.x) * 180) / Math.PI + 90;
-  return normalizeAngle(deg);
-}
-
-/**
- * Drag-to-rotate gesture for the emoji/sticker rotate handle. Rotates about the
- * box centre; holding Shift snaps to 15° increments. Returns `null` if the
- * selected shape isn't rotatable (defensive — the handle only shows for those).
- */
-function startRotateGesture(ctx: ToolGestureContext, _origin: PointerEvent): DragHandlers | null {
-  const state = ctx.store.get();
-  const selected = state.shapes.find((shape) => shape.id === state.selectedId);
-  if (selected?.kind !== 'emoji' && selected?.kind !== 'sticker') return null;
-  const initial: EmojiShape | StickerShape = selected;
-  const box = boundingBoxOf(initial);
-  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  return {
-    onMove(point) {
-      let rotation = emojiRotationFromPointer(center, ctx.toImageSpace(point));
-      if (point.shiftKey) rotation = normalizeAngle(Math.round(rotation / 15) * 15);
-      ctx.store.update((cur) => replaceShape(cur, { ...initial, rotation: Math.round(rotation) }));
+    update(shape, viewport) {
+      box.update(shape ? selectedBoxOf(shape) : null, viewport);
+      pathHandles.update(shape?.kind === 'path' ? shape : null, viewport);
+      for (const { end, handle } of ends) {
+        const line = shape?.kind === 'arrow' ? shape : null;
+        handle.style.display = line ? '' : 'none';
+        if (!line) continue;
+        const at = endOf(line, end);
+        handle.style.left = `${viewport.displayRect.x + at.x * viewport.scale}px`;
+        handle.style.top = `${viewport.displayRect.y + at.y * viewport.scale}px`;
+      }
     },
-    onCommit() {
-      ctx.commit();
-    },
-    onCancel() {
-      ctx.store.update((cur) => replaceShape(cur, initial));
+    destroy() {
+      box.destroy();
+      pathHandles.destroy();
+      for (const { handle, detach } of ends) {
+        detach();
+        handle.remove();
+      }
     },
   };
 }
 
-function startHandleResizeGesture(
-  ctx: ToolGestureContext,
-  direction: SelectionHandle,
-  origin: PointerEvent,
-): DragHandlers | null {
-  const state = ctx.store.get();
-  const selected = state.shapes.find((shape) => shape.id === state.selectedId);
-  if (!selected) return null;
-  const initial = selected;
+const ONE_CORNER: ReadonlyArray<Corner> = ['br'];
 
-  // `origin` is part of the gesture signature even though we read all
-  // needed state from the store at gesture start. It carries pointerId
-  // / button info the pointer-drag helper consumes.
-  void origin;
-  return {
-    onMove(point) {
-      const image = ctx.toImageSpace(point);
-      const next = applyHandleDrag(initial, direction, image, state.unit);
-      if (next) ctx.store.update((cur) => replaceShape(cur, next));
-    },
-    onCommit() {
-      ctx.commit();
-    },
-    onCancel() {
-      ctx.store.update((cur) => replaceShape(cur, initial));
-    },
-  };
-}
-
-/**
- * Map a handle drag to a new shape. Exported for unit testing; the gesture
- * wrapper calls it on each pointer move.
- */
-export function applyHandleDrag(
-  shape: Shape,
-  direction: SelectionHandle,
-  image: { x: number; y: number },
-  unit = 1,
-): Shape | null {
+/** The box to outline, or `null` for lines and paths, which only show their points. */
+function selectedBoxOf(shape: Shape): SelectedBox | null {
+  const box = boundingBoxOf(shape);
+  const rotation = rotationOf(shape);
   switch (shape.kind) {
-    case 'rect':
-    case 'ellipse': {
-      const box: Rect = {
-        x: shape.x,
-        y: shape.y,
-        width: shape.width,
-        height: shape.height,
-      };
-      const next = normaliseRectExtent(rectFromHandleDrag(box, direction, image));
-      return {
-        ...shape,
-        x: next.x,
-        y: next.y,
-        width: Math.max(1, next.width),
-        height: Math.max(1, next.height),
-      };
-    }
-    case 'arrow': {
-      const arrow = shape as ArrowShape;
-      // 'tl' handle maps to (x1,y1); 'br' maps to (x2,y2). The
-      // selection layer hides the other six handles for arrows.
-      if (direction === 'tl') return { ...arrow, x1: image.x, y1: image.y };
-      if (direction === 'br') return { ...arrow, x2: image.x, y2: image.y };
-      return shape;
-    }
+    case 'arrow':
     case 'path':
-      // Paths are edited point by point; see path-handles.ts.
-      return shape;
-    case 'text':
-      // Text isn't handle-resizable (its size is the panel's font-size
-      // control). The selection layer hides text handles, so this is
-      // unreachable; return unchanged for exhaustiveness.
-      return shape;
-    case 'emoji':
-      return resizeEmojiFromCorner(shape, direction, image, unit);
-    case 'sticker':
-      return resizeStickerFromCorner(shape, direction, image);
+      return null;
     case 'freehand':
-    case 'highlight': {
-      // Path shapes scale around their bounding-box centre by the
-      // ratio between the initial and dragged box. Move the dragged
-      // corner to the pointer; the other corners scale accordingly.
-      const box = boundingBoxOf(shape);
-      if (box.width === 0 || box.height === 0) return shape;
-      const next = rectFromHandleDrag(box, direction, image);
-      const scaleX = next.width / box.width;
-      const scaleY = next.height / box.height;
-      if (!Number.isFinite(scaleX) || !Number.isFinite(scaleY)) return shape;
-      const points = shape.points.map((p) => ({
-        x: next.x + (p.x - box.x) * scaleX,
-        y: next.y + (p.y - box.y) * scaleY,
-      }));
-      return { ...shape, points };
-    }
+    case 'highlight':
+      return { box, rotation, pad: shape.strokeWidth / 2, corners: [], turns: false };
+    case 'text':
+      // Its size follows the letters, so one corner to scale them is enough.
+      return {
+        box,
+        rotation,
+        corners: shape.wrapWidth === undefined ? ONE_CORNER : CORNERS,
+        turns: true,
+      };
+    default:
+      return { box, rotation, corners: CORNERS, turns: true };
   }
 }
 
-function handleLabel(direction: SelectionHandle): string {
-  switch (direction) {
-    case 'tl':
-      return 'Resize from top-left';
-    case 'tr':
-      return 'Resize from top-right';
-    case 'bl':
-      return 'Resize from bottom-left';
-    case 'br':
-      return 'Resize from bottom-right';
-    case 't':
-      return 'Resize from top';
-    case 'r':
-      return 'Resize from right';
-    case 'b':
-      return 'Resize from bottom';
-    case 'l':
-      return 'Resize from left';
-  }
+/** On-screen bounds of a drawing with its handles. */
+export function boundsOnScreen(
+  shape: Shape,
+  viewport: Viewport,
+): ReturnType<typeof selectionBounds> {
+  const selected = selectedBoxOf(shape) ?? {
+    box: boundingBoxOf(shape),
+    rotation: 0,
+    pad: 'strokeWidth' in shape ? shape.strokeWidth / 2 : 0,
+    corners: [],
+    turns: false,
+  };
+  return selectionBounds(selected, viewport);
 }
 
-/**
- * Helper for the mount layer: which shape (if any) is selected, given
- * the current state? Keeps the lookup logic in one place — most
- * callers in `mount.ts` need it via the store subscription.
- */
+/** Turn about the middle; Shift stops at every 15 degrees. */
+function turnToward(shape: Shape, pointer: Point, shiftKey: boolean): Shape {
+  if (
+    shape.kind === 'arrow' ||
+    shape.kind === 'path' ||
+    shape.kind === 'freehand' ||
+    shape.kind === 'highlight'
+  )
+    return shape;
+  const angle = rotationToward(centerOf(boundingBoxOf(shape)), pointer);
+  const step = shiftKey ? 15 : 1;
+  return { ...shape, rotation: normalizeAngle(Math.round(angle / step) * step) };
+}
+
+function endOf(line: ArrowShape, end: 'start' | 'end'): Point {
+  return end === 'start' ? { x: line.x1, y: line.y1 } : { x: line.x2, y: line.y2 };
+}
+
+function moveEnd(shape: Shape, end: 'start' | 'end', { x, y }: Point): Shape {
+  if (shape.kind !== 'arrow') return shape;
+  return end === 'start' ? { ...shape, x1: x, y1: y } : { ...shape, x2: x, y2: y };
+}
+
 export function selectedShapeOf(state: AnnotateState): Shape | null {
   if (state.selectedId === null) return null;
   return state.shapes.find((shape) => shape.id === state.selectedId) ?? null;

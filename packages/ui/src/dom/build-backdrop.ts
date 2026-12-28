@@ -1,7 +1,7 @@
-/** Longest side. This few pixels stretched over the editor is most of the blur. */
-const SIDE = 48;
+/** Longest side; it is shown faint and stretched, so it needs few pixels. */
+const SIDE = 640;
 
-/** A tiny copy of the picture that glows behind the controls when the background is glass. */
+/** A tiny copy of the picture that glows behind the controls on Crop. */
 export function buildBackdrop(
   image: CanvasImageSource,
   width: number,

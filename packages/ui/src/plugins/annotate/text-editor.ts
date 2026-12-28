@@ -25,8 +25,8 @@
  */
 
 import {
+  boundingBoxOf,
   cssFontString,
-  type SourceImage,
   TEXT_LINE_HEIGHT,
   type TextShape,
   type Viewport,
@@ -35,11 +35,12 @@ import {
 export interface TextEditorOptions {
   readonly host: HTMLDivElement;
   onInput(text: string): void;
-  onCommit(): void;
+  /** `press` is the click outside that ended it, if one did. */
+  onCommit(press?: PointerEvent): void;
 }
 
 export interface TextEditorHandle {
-  open(shape: TextShape, viewport: Viewport, source: SourceImage): void;
+  open(shape: TextShape, viewport: Viewport, selectAll?: boolean): void;
   /** Re-apply font/colour/alignment/position to the open editor without
    *  resetting its text or moving the caret (used when panel controls
    *  restyle the text mid-edit). */
@@ -52,8 +53,8 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
   const editor = document.createElement('textarea');
   editor.className = 'iris-annotate-text-editor';
   editor.setAttribute('aria-label', 'Annotation text');
-  // No soft-wrapping: lines break only on explicit `\n`, matching the canvas
-  // (which never wraps). This also makes `scrollWidth` the widest line's width.
+  // No soft-wrapping unless the text has a fixed width, matching the canvas.
+  // This also makes `scrollWidth` the widest line's width.
   editor.setAttribute('wrap', 'off');
   editor.setAttribute('autocomplete', 'off');
   editor.setAttribute('autocapitalize', 'off');
@@ -65,6 +66,7 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
   let activeShape: TextShape | null = null;
   // Cap so a long line can't slide off-stage; set from the viewport in applyStyles.
   let maxWidthPx = Number.POSITIVE_INFINITY;
+  let fixedWidthPx: number | undefined;
 
   /**
    * Grow the textarea to fit its content exactly, so it never scrolls
@@ -75,8 +77,9 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
    */
   const autosize = (): void => {
     editor.style.height = '0px';
-    editor.style.width = '0px';
+    editor.style.width = fixedWidthPx === undefined ? '0px' : `${fixedWidthPx}px`;
     editor.style.height = `${editor.scrollHeight}px`;
+    if (fixedWidthPx !== undefined) return;
     // +2px so the caret at a line's end isn't clipped; cap to the stage.
     editor.style.width = `${Math.min(editor.scrollWidth + 2, maxWidthPx)}px`;
   };
@@ -109,8 +112,8 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (editor.contains(target)) return;
-    if (target.closest('.iris-annotate-panel, .iris-nested-overlay')) return;
-    options.onCommit();
+    if (target.closest('.iris-annotate-panel, .iris-nested-overlay, .iris-text-format')) return;
+    options.onCommit(event);
   };
 
   editor.addEventListener('input', onInput);
@@ -133,15 +136,21 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
     editor.style.font = cssFontString(shape, viewport.scale);
     // The `font` shorthand resets `line-height` to `normal`; pin it to the
     // canvas line-height multiple so the caret height matches a painted line.
-    editor.style.lineHeight = String(TEXT_LINE_HEIGHT);
+    editor.style.lineHeight = String(shape.lineHeight ?? TEXT_LINE_HEIGHT);
     editor.style.textAlign = shape.textAlign;
-    editor.style.transformOrigin = 'top left';
+    // Turn about the middle of the text as drawn, which is where the canvas turns it.
+    const box = boundingBoxOf(shape);
+    const middle = `${(box.width / 2) * viewport.scale}px ${(box.height / 2) * viewport.scale}px`;
+    editor.style.transformOrigin = middle;
+    editor.style.transform = `rotate(${shape.rotation ?? 0}deg) scaleX(${shape.flipX ? -1 : 1})`;
+    fixedWidthPx = shape.wrapWidth === undefined ? undefined : shape.wrapWidth * viewport.scale;
+    editor.style.whiteSpace = fixedWidthPx === undefined ? 'pre' : 'pre-wrap';
     maxWidthPx = Math.max(40, viewport.displayRect.x + viewport.displayRect.width - left - 8);
     autosize();
   }
 
   return {
-    open(shape, viewport, source): void {
+    open(shape, viewport, selectAll = false): void {
       activeShape = shape;
       editor.style.display = '';
       editor.value = shape.text;
@@ -151,12 +160,8 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
       requestAnimationFrame(() => {
         editor.focus();
         const end = editor.value.length;
-        editor.setSelectionRange(end, end);
+        editor.setSelectionRange(selectAll ? 0 : end, end);
       });
-      // `source` is part of the API surface so the caller can pass it through
-      // unconditionally; the position math doesn't need it today but a future
-      // per-image-bound clamp would.
-      void source;
     },
     restyle(shape, viewport): void {
       if (activeShape === null) return;

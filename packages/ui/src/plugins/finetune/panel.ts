@@ -5,7 +5,6 @@ import {
   FINETUNE_STEP,
   type FinetuneKey,
   type FinetuneState,
-  isFinetuneNoOp,
 } from 'iris-editor-core';
 import { buildChoiceRow } from '../../dom/build-choice-row.js';
 import { buildDial, type Dial } from '../../dom/build-dial.js';
@@ -26,7 +25,6 @@ export function buildFinetunePanel(options: {
   state: FinetuneState;
   onInput(key: FinetuneKey, value: number): void;
   onCommit(): void;
-  onResetAll(): void;
 }): FinetunePanel {
   const container = document.createElement('div');
   container.className = 'iris-finetune-panel';
@@ -56,16 +54,9 @@ export function buildFinetunePanel(options: {
     active: lastShown,
     onSelect: show,
   });
-  const resetButton = document.createElement('button');
-  resetButton.type = 'button';
-  resetButton.className = 'iris-choice iris-finetune-reset';
-  resetButton.textContent = 'Reset';
-  resetButton.title = 'Set every adjustment to 0';
-  resetButton.addEventListener('click', options.onResetAll);
-
   const row = document.createElement('div');
   row.className = 'iris-finetune-choices';
-  row.append(choices.container, resetButton);
+  row.appendChild(choices.container);
   container.appendChild(row);
 
   function show(key: FinetuneKey): void {
@@ -77,7 +68,6 @@ export function buildFinetunePanel(options: {
 
   function sync(state: FinetuneState): void {
     for (const [key, dial] of dials) dial.setValue(state[key]);
-    resetButton.disabled = isFinetuneNoOp(state);
   }
   sync(options.state);
 

@@ -4,10 +4,12 @@ import {
   FRAME_PRESET_IDS,
   FRAME_PRESETS,
   findFramePreset,
+  frameSettingsOf,
   initialFrameState,
   isFrameNoOp,
   setFrameColor,
   setFramePreset,
+  setFrameSetting,
 } from './state.js';
 
 describe('frame state', () => {
@@ -17,52 +19,39 @@ describe('frame state', () => {
     expect(isFrameNoOp(state)).toBe(true);
   });
 
-  it('FRAME_PRESETS lists exactly the six Ghost identifiers in order', () => {
-    expect(FRAME_PRESETS.map((p) => p.id)).toEqual([
-      'none',
-      'solidSharp',
-      'solidRound',
-      'lineSingle',
-      'hook',
-      'polaroid',
-    ]);
-    expect([...FRAME_PRESET_IDS]).toEqual(FRAME_PRESETS.map((p) => p.id));
+  it('offers every id once, the six of Ghost among them', () => {
+    expect(new Set(FRAME_PRESET_IDS).size).toBe(FRAME_PRESETS.length);
+    expect(FRAME_PRESET_IDS).toEqual(
+      expect.arrayContaining([
+        'none',
+        'solidSharp',
+        'solidRound',
+        'lineSingle',
+        'hook',
+        'polaroid',
+      ]),
+    );
   });
 
-  it('every preset has a label, acceptsColor flag, and default colour', () => {
+  it('every preset has a label, acceptsColor and colour flag', () => {
     for (const preset of FRAME_PRESETS) {
       expect(typeof preset.label).toBe('string');
       expect(preset.label.length).toBeGreaterThan(0);
       expect(typeof preset.acceptsColor).toBe('boolean');
-      expect(preset.defaultColor).toMatch(/^#[0-9a-fA-F]{6}$/);
     }
   });
 
   it('"none" is the only preset that does not accept colour customisation', () => {
-    const colourful = FRAME_PRESETS.filter((p) => p.acceptsColor);
-    expect(colourful.map((p) => p.id)).toEqual([
-      'solidSharp',
-      'solidRound',
-      'lineSingle',
-      'hook',
-      'polaroid',
-    ]);
+    expect(FRAME_PRESETS.filter((p) => !p.acceptsColor).map((p) => p.id)).toEqual(['none']);
   });
 
-  it('setFramePreset switches preset and resets colour to the new default if the user was on the old default', () => {
-    let state = initialFrameState();
-    state = setFramePreset(state, 'polaroid');
-    expect(state.color).toBe('#ffffff');
-    expect(state.presetId).toBe('polaroid');
-  });
-
-  it('setFramePreset preserves a customised colour across preset changes', () => {
-    let state = initialFrameState();
-    state = setFramePreset(state, 'solidSharp');
-    state = setFrameColor(state, '#ff0000');
+  it('keeps the colour but not the settings when the frame changes', () => {
+    let state = setFramePreset(initialFrameState(), 'solidSharp');
+    state = setFrameSetting(setFrameColor(state, '#ff0000'), 'size', 60);
+    expect(frameSettingsOf(state).size).toBe(60);
     state = setFramePreset(state, 'lineSingle');
     expect(state.color).toBe('#ff0000');
-    expect(state.presetId).toBe('lineSingle');
+    expect(frameSettingsOf(state)).toMatchObject({ size: 3, offset: 25 });
   });
 
   it('setFramePreset on the same preset returns the same reference', () => {

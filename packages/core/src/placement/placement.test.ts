@@ -66,6 +66,11 @@ describe('moveShape', () => {
     expect(moveShape(arrow, place(), turned)).toMatchObject({ x1: 150, y1: 100, x2: 140, y2: 200 });
   });
 
+  it('turns the other way in a mirror', () => {
+    const flipped = place({ flip: { horizontal: true, vertical: false } });
+    expect(moveShape({ ...rect, rotation: 30 }, place(), flipped)).toMatchObject({ rotation: 330 });
+  });
+
   it('mirrors around the picture', () => {
     const flipped = place({ flip: { horizontal: true, vertical: false } });
     expect(moveShape(arrow, place(), flipped)).toMatchObject({ x1: 300, y1: 50, x2: 200, y2: 60 });
@@ -92,14 +97,26 @@ describe('moveShape', () => {
 });
 
 describe('moveRegion', () => {
-  it('grows to cover the same content when the picture tilts', () => {
+  it('turns with the picture, so it covers the same content', () => {
     const moved = moveRegion(
       region,
       place(),
       place({ rotate: { quarterTurns: 0, freeAngle: 10 } }),
     );
-    expect(moved.width).toBeGreaterThan(region.width);
-    expect(moved.height).toBeGreaterThan(region.height);
+    expect(moved).toMatchObject({ width: 40, height: 20, rotation: 10 });
+  });
+
+  it('stays upright after a quarter turn, and turns the other way in a mirror', () => {
+    const turned = moveRegion(
+      region,
+      place(),
+      place({ rotate: { quarterTurns: 1, freeAngle: 0 } }),
+    );
+    expect(turned).toMatchObject({ width: 20, height: 40 });
+    expect(turned.rotation).toBeUndefined();
+    const mirror = place({ flip: { horizontal: true, vertical: false } });
+    const mirrored = moveRegion({ ...region, rotation: 30 }, place(), mirror);
+    expect(mirrored.rotation).toBeCloseTo(330);
   });
 
   it('keeps an area that is cropped off, so it is still hidden if the crop is undone', () => {

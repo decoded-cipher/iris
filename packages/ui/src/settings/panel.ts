@@ -83,7 +83,7 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
   );
   remember.input.checked = options.rememberDrawingStyle;
 
-  const glass = buildToggle('Glass background', (checked) => options.onGlassBackground(checked));
+  const glass = buildToggle('Picture glow', (checked) => options.onGlassBackground(checked));
   glass.input.checked = options.glassBackground;
 
   const reset = button('Reset', 'iris-settings-reset', () => {

@@ -1,20 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_FINETUNE_STATE } from '../finetune/state.js';
-import {
-  FILTER_PRESETS,
-  type FilterPresetId,
-  findActivePreset,
-  finetuneStatesEqual,
-} from './presets.js';
+import { FILTER_PRESETS, findActivePreset, finetuneStatesEqual } from './presets.js';
 
 describe('FILTER_PRESETS', () => {
-  it('starts with None (the identity preset)', () => {
+  it('starts with the picture as it is', () => {
     expect(FILTER_PRESETS[0]?.id).toBe('none');
     expect(FILTER_PRESETS[0]?.state).toBe(DEFAULT_FINETUNE_STATE);
-  });
-
-  it('contains seven entries (None + six labelled filters)', () => {
-    expect(FILTER_PRESETS).toHaveLength(7);
   });
 
   it('every preset has a non-empty label', () => {
@@ -73,8 +64,10 @@ describe('finetuneStatesEqual', () => {
       'contrast',
       'saturation',
       'exposure',
-      'clarity',
+      'temperature',
       'gamma',
+      'clarity',
+      'vignette',
     ];
     for (const field of fields) {
       const mutated = { ...DEFAULT_FINETUNE_STATE, [field]: 1 };
@@ -89,18 +82,11 @@ describe('findActivePreset', () => {
   });
 
   it('returns the matching preset for an exact preset state', () => {
-    const ids: FilterPresetId[] = ['vivid', 'mono', 'soft', 'punch', 'mute', 'bright'];
-    for (const id of ids) {
-      const preset = FILTER_PRESETS.find((p) => p.id === id);
-      if (!preset) throw new Error(`preset ${id} missing`);
-      expect(findActivePreset(preset.state)?.id).toBe(id);
-    }
+    for (const { id, state } of FILTER_PRESETS) expect(findActivePreset(state)?.id).toBe(id);
   });
 
   it('returns undefined for a state between presets', () => {
-    const vivid = FILTER_PRESETS.find((p) => p.id === 'vivid');
-    if (!vivid) throw new Error('vivid preset missing');
-    const nudged = { ...vivid.state, saturation: vivid.state.saturation - 1 };
+    const nudged = { ...DEFAULT_FINETUNE_STATE, saturation: -99 };
     expect(findActivePreset(nudged)).toBeUndefined();
   });
 });

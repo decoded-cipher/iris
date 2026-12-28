@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyClarity,
-  applyFinetuneLutAndSaturation,
+  applyFinetuneColor,
   applyFinetuneToImageData,
+  applyVignette,
   boxBlur,
   buildFinetuneLut,
 } from './math.js';
@@ -73,12 +74,12 @@ describe('buildFinetuneLut', () => {
   });
 });
 
-describe('applyFinetuneLutAndSaturation', () => {
+describe('applyFinetuneColor', () => {
   it('default state is the identity transform', () => {
     const src = new Uint8ClampedArray([12, 34, 56, 200]);
     const dst = new Uint8ClampedArray(4);
     const lut = buildFinetuneLut(DEFAULT_FINETUNE_STATE);
-    applyFinetuneLutAndSaturation(src, dst, lut, DEFAULT_FINETUNE_STATE);
+    applyFinetuneColor(src, dst, lut, DEFAULT_FINETUNE_STATE);
     expect(Array.from(dst)).toEqual([12, 34, 56, 200]);
   });
 
@@ -86,7 +87,7 @@ describe('applyFinetuneLutAndSaturation', () => {
     const src = new Uint8ClampedArray([200, 50, 30, 255]);
     const dst = new Uint8ClampedArray(4);
     const lut = buildFinetuneLut(DEFAULT_FINETUNE_STATE);
-    applyFinetuneLutAndSaturation(src, dst, lut, {
+    applyFinetuneColor(src, dst, lut, {
       ...DEFAULT_FINETUNE_STATE,
       saturation: -100,
     });
@@ -101,7 +102,7 @@ describe('applyFinetuneLutAndSaturation', () => {
     const src = new Uint8ClampedArray([10, 20, 30, 77]);
     const dst = new Uint8ClampedArray(4);
     const lut = buildFinetuneLut({ ...DEFAULT_FINETUNE_STATE, brightness: 50 });
-    applyFinetuneLutAndSaturation(src, dst, lut, {
+    applyFinetuneColor(src, dst, lut, {
       ...DEFAULT_FINETUNE_STATE,
       brightness: 50,
     });
@@ -110,7 +111,7 @@ describe('applyFinetuneLutAndSaturation', () => {
 
   it('throws when buffers have mismatched lengths', () => {
     expect(() =>
-      applyFinetuneLutAndSaturation(
+      applyFinetuneColor(
         new Uint8ClampedArray(8),
         new Uint8ClampedArray(4),
         new Uint8ClampedArray(256),
@@ -220,5 +221,46 @@ describe('applyFinetuneToImageData', () => {
     const baseline = makeRaster(2, 2, () => [0, 0, 0, 255]);
     const dst = makeRaster(3, 3, () => [0, 0, 0, 255]);
     expect(() => applyFinetuneToImageData(DEFAULT_FINETUNE_STATE, baseline, dst)).toThrow();
+  });
+});
+
+describe('temperature', () => {
+  it('tints a picture that saturation has turned grey', () => {
+    const state = { ...DEFAULT_FINETUNE_STATE, saturation: -100, temperature: 60 };
+    const image = { data: new Uint8ClampedArray([90, 120, 150, 255]), width: 1, height: 1 };
+    applyFinetuneToImageData(state, image, image);
+    const [r = 0, g = 0, b = 0] = image.data;
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+  });
+});
+
+describe('applyVignette', () => {
+  const grey = (size: number) => ({
+    data: new Uint8ClampedArray(size * size * 4).fill(128),
+    width: size,
+    height: size,
+  });
+
+  it('darkens the corners and leaves the middle alone', () => {
+    const image = grey(9);
+    applyVignette(image, 80);
+    expect(image.data[0]).toBeLessThan(60);
+    expect(image.data[(4 * 9 + 4) * 4]).toBe(128);
+    expect(image.data[3]).toBe(128);
+  });
+
+  it('lightens the corners below 0', () => {
+    const image = grey(9);
+    applyVignette(image, -80);
+    expect(image.data[0]).toBeGreaterThan(190);
+  });
+
+  it('gives a part of the picture the same corners as the whole', () => {
+    const whole = grey(12);
+    applyVignette(whole, 70);
+    const part = { data: new Uint8ClampedArray(12 * 5 * 4).fill(128), width: 12, height: 5 };
+    applyVignette(part, 70, { top: 7, height: 12 });
+    expect([...part.data]).toEqual([...whole.data.subarray(7 * 12 * 4)]);
   });
 });

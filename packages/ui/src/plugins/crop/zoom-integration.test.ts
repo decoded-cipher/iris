@@ -36,7 +36,7 @@ const SOURCE = {
 } as const;
 
 const STAGE_BOUNDS = { width: 1280, height: 800 };
-const STAGE_PADDING = 20;
+const STAGE_PADDING = 12;
 
 function withStubbedBoundingRect<T>(width: number, height: number, body: () => T): T {
   // jsdom returns 0x0 from getBoundingClientRect by default — patch it for this scope.

@@ -5,12 +5,15 @@
 
 import { icon } from '../icons.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
+import { placeArrow } from './pop-arrow.js';
 
 export interface DropdownItem<T extends string> {
   readonly value: T;
   readonly label: string;
   /** Shows the choice in this font. */
   readonly fontFamily?: string;
+  readonly bold?: boolean;
+  readonly italic?: boolean;
 }
 
 export interface Dropdown<T extends string> {
@@ -29,7 +32,7 @@ export interface DropdownOptions<T extends string> {
   onChange(value: T): void;
 }
 
-const GAP = 6;
+const GAP = 10;
 const EDGE = 8;
 const TYPING_PAUSE_MS = 600;
 let count = 0;
@@ -53,7 +56,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
   const text = document.createElement('span');
   text.className = 'iris-dropdown-value';
   button.appendChild(text);
-  button.insertAdjacentHTML('beforeend', icon('chevronDown', { width: 14, height: 14 }));
+  button.insertAdjacentHTML('beforeend', icon('triangleDown', { width: 8, height: 8 }));
 
   function set(next: T): void {
     value = next;
@@ -96,11 +99,11 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
       const name = document.createElement('span');
       name.textContent = item.label;
       if (item.fontFamily) name.style.fontFamily = item.fontFamily;
+      if (item.bold) name.style.fontWeight = '700';
+      if (item.italic) name.style.fontStyle = 'italic';
       row.appendChild(name);
       const reason = disabled.get(item.value);
-      if (reason === undefined) {
-        row.insertAdjacentHTML('beforeend', icon('check', { width: 14, height: 14 }));
-      } else {
+      if (reason !== undefined) {
         row.setAttribute('aria-disabled', 'true');
         const note = document.createElement('small');
         note.textContent = reason;
@@ -222,6 +225,8 @@ function placeList(list: HTMLElement, button: HTMLElement, host: HTMLElement): v
   if (isAbove) list.style.bottom = `${bounds.bottom - anchor.top + GAP}px`;
   else list.style.top = `${anchor.bottom - bounds.top + GAP}px`;
   list.style[isAbove ? 'top' : 'bottom'] = 'auto';
-  const left = Math.min(anchor.left - bounds.left, bounds.width - list.offsetWidth - EDGE);
+  const middle = anchor.left + (anchor.width - list.offsetWidth) / 2 - bounds.left;
+  const left = Math.min(middle, bounds.width - list.offsetWidth - EDGE);
   list.style.left = `${Math.max(EDGE, left)}px`;
+  placeArrow(list, anchor.left + anchor.width / 2 - bounds.left);
 }

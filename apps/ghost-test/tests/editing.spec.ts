@@ -39,8 +39,7 @@ async function goTo(page: Page, tool: string): Promise<void> {
 async function at(page: Page, [x, y]: Point, image = IMAGE): Promise<[number, number]> {
   const box = await page.locator('.iris-stage').boundingBox();
   if (!box) throw new Error('no stage');
-  // The same margin as `stagePadding` in packages/ui.
-  const margin = Math.min(20, Math.max(12, Math.round(Math.min(box.width, box.height) * 0.06)));
+  const margin = 12; // `stagePadding` in packages/ui
   const scale = Math.min(
     (box.width - margin * 2) / image.width,
     (box.height - margin * 2) / image.height,
@@ -66,8 +65,8 @@ async function drawBox(page: Page, from: Point, to: Point): Promise<void> {
 
 async function redactPatch(page: Page): Promise<void> {
   await goTo(page, 'redact');
-  await page.locator('.iris-redact-mode[data-mode="solid"]').click();
   await drag(page, [470, 320], [730, 480]);
+  await page.getByRole('button', { name: 'Solid fill' }).click();
 }
 
 interface Saved {
@@ -118,10 +117,10 @@ test('a drawing turns with the picture and can still be edited', async ({ page }
   await expect(page.locator('.iris-annotate-handle').first()).toBeVisible();
 
   const { width, height, pixels } = await save(page, [
-    [100, 900],
-    [250, 900],
-    [175, 800],
-    [175, 900],
+    [110, 900],
+    [240, 900],
+    [175, 810],
+    [260, 900],
   ]);
   expect([width, height]).toEqual([800, 1200]);
   expect(pixels.map(isBlue)).toEqual([false, false, false, true]);
@@ -138,7 +137,9 @@ test('text stays text after using other tools', async ({ page }) => {
   await goTo(page, 'resize');
   await goTo(page, 'annotate');
   await page.locator('.iris-annotate-tool[data-tool="text"]').click();
-  await page.mouse.click(...(await at(page, [240, 215])));
+  // One click picks it, another opens it.
+  await page.mouse.click(...(await at(page, [240, 200])));
+  await page.mouse.click(...(await at(page, [240, 200])));
   await expect(editor).toHaveValue('Hello there');
 });
 
@@ -257,13 +258,13 @@ test('a fill shows on every screen as it is saved, under the frame and untouched
   }, IMAGE);
   await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).toBeEnabled();
   await goTo(page, 'filter');
-  await page.locator('.iris-filter-thumb').nth(2).click(); // Mono
+  await page.locator('.iris-filter-thumb[data-preset-id="mono"]').click();
   await goTo(page, 'frame');
   await page.locator('.iris-frame-thumb[data-preset-id="solidRound"]').click();
   await goTo(page, 'fill');
-  await page.locator('.iris-fill-swatch[data-color="#007aff"]').click();
+  await page.locator('.iris-fill-swatch[data-color="#0074d9"]').click();
 
-  const blue = [0, 122, 255];
+  const blue = [0, 116, 217];
   for (const tool of ['fill', 'redact', 'finetune', 'filter', 'frame', 'annotate', 'crop']) {
     await goTo(page, tool);
     const [x, y] = await at(page, [300, 200]);
@@ -288,7 +289,7 @@ test('a fill shows on every screen as it is saved, under the frame and untouched
     [0, 0],
   ]);
   expect(pixels[0]).toEqual([...blue, 255]);
-  expect(pixels[1]?.[3]).toBe(0);
+  expect(pixels[1]).toEqual([255, 255, 255, 255]);
   expect(red).toBe(0);
 });
 
@@ -308,7 +309,7 @@ async function openBigFiltered(page: Page): Promise<void> {
   });
   await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).toBeEnabled();
   await goTo(page, 'filter');
-  await page.locator('.iris-filter-thumb').nth(2).click(); // Mono
+  await page.locator('.iris-filter-thumb[data-preset-id="mono"]').click();
 }
 
 /** Goes to Redact and, while its picture is still being made, does the rest. */

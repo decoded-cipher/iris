@@ -15,7 +15,7 @@ describe('bandsOf', () => {
   });
 
   it('gives the same clarity as working on the whole picture', () => {
-    const [width, height] = [2000, 2500];
+    const [width, height] = [4000, 700];
     const data = new Uint8ClampedArray(width * height * 4);
     for (let i = 0; i < data.length; i++) data[i] = i % 4 === 3 ? 255 : (i * 7919) % 256;
     const state = setFinetune(DEFAULT_FINETUNE_STATE, 'clarity', 60);

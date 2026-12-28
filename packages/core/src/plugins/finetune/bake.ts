@@ -5,7 +5,7 @@ import { applyFinetuneToImageData, boxBlur, clarityRadius } from './math.js';
 import { type FinetuneState, isFinetuneNoOp } from './state.js';
 
 /**
- * Apply the six finetune adjustments at full resolution. Shares the math with the live preview.
+ * Apply the finetune adjustments at full resolution. Shares the math with the live preview.
  * Works in bands, so a very big photo neither freezes the page nor needs a second full copy.
  */
 export async function bakeFinetune(
@@ -30,13 +30,13 @@ export async function bakeFinetune(
     ctx.drawImage(source.bitmap, 0, -top, width, height);
     const baseline = ctx.getImageData(0, 0, width, rows);
     if (state.clarity === 0) {
-      applyFinetuneToImageData(state, baseline, baseline);
+      applyFinetuneToImageData(state, baseline, baseline, undefined, { top, height });
       out.putImageData(baseline, 0, top, 0, from, width, count);
     } else {
       // Clarity compares the result with the blurred original, so it can't work in place.
       const toned = new ImageData(width, rows);
       const blurred = boxBlur(baseline.data, width, rows, radius);
-      applyFinetuneToImageData(state, baseline, toned, blurred);
+      applyFinetuneToImageData(state, baseline, toned, blurred, { top, height });
       out.putImageData(toned, 0, top, 0, from, width, count);
     }
   }

@@ -6,6 +6,7 @@
 
 import { wrapTab } from './focusable.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
+import { placeArrow } from './pop-arrow.js';
 
 export interface NestedModalOptions {
   readonly host: HTMLElement;
@@ -26,6 +27,9 @@ export interface NestedModalHandle {
   readonly element: HTMLElement;
   close(): void;
 }
+
+/** Between a pop-up and its button; the arrow fills it. */
+const GAP = 10;
 
 /** Open a nested modal or anchored popover. Caller owns the body content. */
 export function openNestedModal(options: NestedModalOptions): NestedModalHandle {
@@ -168,8 +172,8 @@ function positionAnchored(
   // On the preferred side when it fits, otherwise the other; centred and kept inside the editor.
   // Layout size: the opening animation scales the surface.
   const { offsetWidth: width, offsetHeight: height } = surface;
-  const below = anchorRect.bottom - hostRect.top + 8;
-  const above = anchorRect.top - hostRect.top - height - 8;
+  const below = anchorRect.bottom - hostRect.top + GAP;
+  const above = anchorRect.top - hostRect.top - height - GAP;
   const fitsBelow = below + height + 8 <= hostRect.bottom - hostRect.top;
   const top = placement === 'above' ? (above >= 8 ? above : below) : fitsBelow ? below : above;
   surface.dataset.side = top === above ? 'above' : 'below';
@@ -179,4 +183,5 @@ function positionAnchored(
   surface.style.position = 'absolute';
   surface.style.top = `${Math.max(8, top)}px`;
   surface.style.left = `${Math.max(8, left)}px`;
+  placeArrow(surface, center);
 }

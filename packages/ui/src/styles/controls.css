@@ -3,11 +3,11 @@
 .iris-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  align-items: center;
+  gap: 3px;
 }
 
 .iris-field-label,
-.iris-resize-field-label,
 .iris-crop-dims-label,
 .iris-annotate-coords-label,
 .iris-redact-coords-label {
@@ -110,84 +110,297 @@
   border-radius: 4px;
 }
 
-/* ----- Colour ----- */
+/* Between a minus and a plus. */
+.iris-slider {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 
-.iris-color-button,
-.iris-editor input[type="color"] {
-  width: 32px;
-  height: 32px;
+.iris-editor .iris-slider input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 20px;
+}
+
+.iris-slider-step {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 2px rgba(var(--color-foreground), 0.5);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .iris-slider-step:hover {
+    background: var(--iris-active);
+  }
+}
+
+/* ----- A number that opens a slider ----- */
+
+.iris-number-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--iris-radius-full);
+  background: transparent;
+  color: rgb(var(--color-foreground));
+  font: inherit;
+  font-size: var(--iris-text-size);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
   transition: var(--iris-transition);
 }
 
-.iris-color-button {
-  background: var(--iris-swatch);
-}
-
-.iris-editor input[type="color"] {
-  overflow: hidden;
-  appearance: none;
-  background: transparent;
-}
-
-.iris-editor input[type="color"]::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-
-.iris-editor input[type="color"]::-webkit-color-swatch,
-.iris-editor input[type="color"]::-moz-color-swatch {
-  border: 2px solid rgba(var(--color-foreground), 0.5);
-  border-radius: 50%;
-}
-
-.iris-color-button[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 2px rgb(var(--color-foreground));
+.iris-number-button small {
+  color: var(--iris-muted);
+  font-size: inherit;
 }
 
 @media (hover: hover) {
-  .iris-color-button:hover {
-    box-shadow: inset 0 0 0 2px rgb(var(--color-foreground));
+  .iris-number-button:hover {
+    background: var(--iris-active);
   }
 }
 
-.iris-color-button:focus-visible,
-.iris-editor input[type="color"]:focus-visible {
+.iris-number-button:focus-visible {
+  outline: 2px solid var(--iris-focus-ring);
+  outline-offset: -2px;
+}
+
+.iris-number-group {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  border: 1px solid var(--iris-tile);
+  border-radius: var(--iris-radius-full);
+}
+
+.iris-number-group .iris-number-button {
+  height: 24px;
+}
+
+.iris-number-group .iris-number-button + .iris-number-button {
+  border-left: 1px solid var(--iris-tile);
+}
+
+.iris-number-group .iris-color-button {
+  width: 18px;
+  height: 18px;
+  margin: 0 4px 0 2px;
+}
+
+.iris-number-popover .iris-nested-surface {
+  min-width: 0;
+  width: 168px;
+}
+
+.iris-number-popover .iris-nested-body {
+  padding: 4px 6px;
+}
+
+/* ----- Choices side by side in one pill ----- */
+
+.iris-segments {
+  display: inline-flex;
+  height: 26px;
+  border: 1px solid var(--iris-tile);
+  border-radius: var(--iris-radius-full);
+  overflow: hidden;
+}
+
+.iris-segments > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 27px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: rgb(var(--color-foreground));
+  font: inherit;
+  font-size: var(--iris-text-size);
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--iris-transition);
+}
+
+.iris-segments > button + button {
+  border-left: 1px solid var(--iris-tile);
+}
+
+.iris-segments > button:is([aria-checked="true"], [aria-pressed="true"]) {
+  background: var(--iris-active);
+}
+
+@media (hover: hover) {
+  .iris-segments > button:hover {
+    background: var(--iris-active);
+  }
+}
+
+.iris-segments > button:focus-visible {
+  outline: 2px solid var(--iris-focus-ring);
+  outline-offset: -2px;
+  border-radius: inherit;
+}
+
+/* ----- Colour ----- */
+
+/* The chosen colour over a checkerboard, which shows through when it is see-through. */
+.iris-color-button,
+.iris-color-swatch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--iris-swatch), var(--iris-swatch)),
+    repeating-conic-gradient(#d4d4d4 0 25%, #fff 0 50%) 50% / 6px 6px;
+  box-shadow: inset 0 0 0 1px rgba(var(--color-foreground), 0.16);
+  cursor: pointer;
+}
+
+.iris-color-button[data-ring] {
+  mask-image: radial-gradient(circle, transparent 5.5px, #000 6px);
+}
+
+:is(.iris-color-button, .iris-color-swatch):focus-visible {
   outline: 2px solid var(--iris-focus-ring);
   outline-offset: 2px;
 }
 
+/* A mask would hide the ring drawn outside the button. */
+.iris-color-button[data-ring]:focus-visible {
+  mask-image: none;
+}
+
 .iris-color-popover .iris-nested-surface {
   min-width: 0;
-  width: 264px;
+  width: 240px;
+}
+
+/* The control it opened from already says what it is for. */
+:is(.iris-color-popover, .iris-number-popover) .iris-nested-header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.iris-color-popover .iris-nested-body {
+  padding: 12px;
 }
 
 .iris-color-popover-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
 }
 
-/* The first button shows the picker's own rainbow, so "any colour" reads as one. */
-.iris-color-custom {
+.iris-color-area {
+  position: relative;
+  height: 112px;
+  border-radius: 6px;
+  background:
+    linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--iris-hue));
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.iris-color-area:focus-visible {
+  outline: 2px solid var(--iris-focus-ring);
+  outline-offset: 2px;
+}
+
+.iris-color-area-thumb {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.iris-editor .iris-color-hue input[type="range"] {
+  --iris-rail: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+.iris-editor .iris-color-opacity input[type="range"] {
+  --iris-rail:
+    linear-gradient(to right, transparent, var(--iris-swatch)),
+    repeating-conic-gradient(#d4d4d4 0 25%, #fff 0 50%) 50% / 8px 8px;
+}
+
+.iris-color-heading {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  color: var(--iris-muted);
+  font-size: 11px;
+  font-weight: 500;
 }
 
-.iris-editor .iris-color-custom input[type="color"] {
-  flex: 0 0 auto;
-  padding: 4px;
-  background: conic-gradient(#f33, #fc3, #3c5, #3cc, #36f, #c3f, #f33);
-  box-shadow: none;
+.iris-editor .iris-color-heading .iris-color-hex {
+  width: 78px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  text-align: right;
 }
 
-.iris-color-custom .iris-annotate-hex {
-  flex: 1 1 auto;
+.iris-color-swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 20px);
+  justify-content: space-between;
+  row-gap: 8px;
+}
+
+.iris-color-swatch {
+  width: 20px;
+  height: 20px;
+}
+
+.iris-color-swatch[aria-checked="true"] {
+  box-shadow:
+    0 0 0 2px rgb(var(--iris-raised)),
+    0 0 0 3px rgb(var(--color-foreground));
+}
+
+/* ----- For the keyboard only ----- */
+
+.iris-editor .iris-keyboard-only:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* ----- Position and size ----- */
@@ -222,9 +435,6 @@
 /* ----- Buttons with a word on them ----- */
 
 .iris-annotate-insert,
-.iris-redact-insert,
-.iris-redact-position,
-.iris-redact-delete,
 .iris-preset-button {
   display: inline-flex;
   align-items: center;
@@ -244,42 +454,17 @@
 }
 
 @media (hover: hover) {
-  :is(
-    .iris-annotate-insert,
-    .iris-redact-insert,
-    .iris-redact-position,
-    .iris-redact-delete,
-    .iris-preset-button
-  ):hover {
+  :is(.iris-annotate-insert, .iris-preset-button):hover {
     background: var(--iris-active);
   }
 }
 
-:is(
-  .iris-annotate-insert,
-  .iris-redact-insert,
-  .iris-redact-position,
-  .iris-redact-delete,
-  .iris-preset-button
-):focus-visible {
+:is(.iris-annotate-insert, .iris-preset-button):focus-visible {
   outline: 2px solid var(--iris-focus-ring);
   outline-offset: 2px;
-}
-
-/* Out of the way until they can do something. */
-.iris-annotate-insert:disabled,
-.iris-redact-position:disabled,
-.iris-redact-delete:disabled {
-  display: none;
 }
 
 .iris-preset-button[aria-checked="true"] {
   background: rgb(var(--color-foreground));
   color: rgb(var(--color-background));
-}
-
-.iris-panel-hint {
-  margin: 0;
-  color: var(--iris-muted);
-  font-size: var(--iris-text-size);
 }

@@ -1,17 +1,12 @@
 import { type Rect, rectImageToDisplay, type Viewport } from 'iris-editor-core';
 
-// Halo pattern (wide soft-black under, 1px white over) stays readable on any background
-// without `mix-blend-mode: difference`, which has known Safari bugs over canvas.
-const OUTLINE_HALO = 'rgba(0, 0, 0, 0.3)';
-const OUTLINE_HALO_WIDTH = 3;
-const OUTLINE_STROKE = 'rgba(255, 255, 255, 0.95)';
-const OUTLINE_WIDTH = 1;
+const OUTLINE_WIDTH = 2;
 const GRID_HALO = 'rgba(0, 0, 0, 0.25)';
 const GRID_HALO_WIDTH = 2;
 const GRID_STROKE = 'rgba(255, 255, 255, 0.55)';
 const GRID_WIDTH = 1;
 
-/** Repaint the overlay: the crop's outline, its circle, and rule-of-thirds grid. */
+/** Repaint the overlay: the crop's outline, its circle, and the rule-of-thirds grid while it is being moved. */
 export function renderOverlayCanvas(
   canvas: HTMLCanvasElement,
   cropRectImage: Rect,
@@ -19,6 +14,7 @@ export function renderOverlayCanvas(
   stageHeight: number,
   viewport: Viewport,
   round = false,
+  grid = false,
 ): void {
   const dpr = Math.max(1, window.devicePixelRatio || 1);
   const targetW = Math.max(1, Math.round(stageWidth * dpr));
@@ -46,13 +42,11 @@ export function renderOverlayCanvas(
     ctx.moveTo(x + w, y + h / 2);
     ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
   }
-  ctx.strokeStyle = OUTLINE_HALO;
-  ctx.lineWidth = OUTLINE_HALO_WIDTH;
-  ctx.stroke();
-  ctx.strokeStyle = OUTLINE_STROKE;
+  ctx.strokeStyle = getComputedStyle(canvas).color;
   ctx.lineWidth = OUTLINE_WIDTH;
   ctx.stroke();
 
+  if (!grid) return;
   drawGridLines(ctx, display, GRID_HALO, GRID_HALO_WIDTH);
   drawGridLines(ctx, display, GRID_STROKE, GRID_WIDTH);
   // Corner visuals are owned by DOM buttons (see build-stage.ts); don't double-draw here.

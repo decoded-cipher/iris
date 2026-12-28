@@ -1,5 +1,5 @@
 /**
- * Six tone adjustments stored as slider values in [-100, +100]; math
+ * Eight tone adjustments stored as slider values in [-100, +100]; math
  * constants (gamma exponent, contrast multiplier, etc.) are computed
  * from these in `math.ts` at LUT-build time.
  */
@@ -8,8 +8,11 @@ export interface FinetuneState {
   readonly contrast: number;
   readonly saturation: number;
   readonly exposure: number;
-  readonly clarity: number;
+  readonly temperature: number;
   readonly gamma: number;
+  readonly clarity: number;
+  /** Above 0 darkens the corners, below 0 lightens them. */
+  readonly vignette: number;
 }
 
 export const FINETUNE_MIN = -100;
@@ -21,8 +24,10 @@ export const DEFAULT_FINETUNE_STATE: FinetuneState = {
   contrast: 0,
   saturation: 0,
   exposure: 0,
-  clarity: 0,
+  temperature: 0,
   gamma: 0,
+  clarity: 0,
+  vignette: 0,
 };
 
 export type FinetuneKey = keyof FinetuneState;
@@ -35,8 +40,10 @@ export const FINETUNE_ADJUSTMENTS: readonly {
   { key: 'contrast', label: 'Contrast' },
   { key: 'saturation', label: 'Saturation' },
   { key: 'exposure', label: 'Exposure' },
-  { key: 'clarity', label: 'Clarity' },
+  { key: 'temperature', label: 'Temperature' },
   { key: 'gamma', label: 'Gamma' },
+  { key: 'clarity', label: 'Clarity' },
+  { key: 'vignette', label: 'Vignette' },
 ];
 
 export function initialFinetuneState(): FinetuneState {
@@ -44,14 +51,7 @@ export function initialFinetuneState(): FinetuneState {
 }
 
 export function isFinetuneNoOp(state: FinetuneState): boolean {
-  return (
-    state.brightness === 0 &&
-    state.contrast === 0 &&
-    state.saturation === 0 &&
-    state.exposure === 0 &&
-    state.clarity === 0 &&
-    state.gamma === 0
-  );
+  return FINETUNE_ADJUSTMENTS.every(({ key }) => state[key] === 0);
 }
 
 /** Update a single adjustment, clamped to the legal range. */

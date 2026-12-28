@@ -52,7 +52,7 @@ describe('sticker library uploads', () => {
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect width="20" height="10"/></svg>',
       ),
     );
-    expect(result).toEqual({ status: 'saved', message: 'logo added to your stickers.' });
+    expect(result).toMatchObject({ status: 'saved', message: 'logo added to your stickers.' });
     expect(library.stickersFor('custom', 'black').map((s) => s.label)).toEqual(['logo']);
     expect(createStickerLibrary('site-a').stickersFor('custom', 'black')).toHaveLength(1);
   });
@@ -79,9 +79,10 @@ describe('sticker library uploads', () => {
     const result = await library.upload(
       SVG_FILE('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'),
     );
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       status: 'refused',
-      message: 'Your sticker library is full. Remove a sticker to add another.',
+      message: 'Your sticker library is full. Remove a sticker to keep another.',
+      sticker: { label: 'logo' },
     });
   });
 

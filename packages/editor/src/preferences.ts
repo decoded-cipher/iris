@@ -53,8 +53,8 @@ export function createPreferences(storageScope: string): EditorPreferences {
         annotate.set({
           currentStyle: {
             ...currentStyle,
-            color: current.lastAnnotationColor,
-            strokeWidth: current.lastAnnotationStrokeWidth * unit,
+            color: current.lastLineColor,
+            strokeWidth: current.lastLineWidth * unit,
           },
         });
       }
@@ -62,7 +62,7 @@ export function createPreferences(storageScope: string): EditorPreferences {
         const before = previous.currentStyle;
         if (color === before.color && strokeWidth === before.strokeWidth) return;
         if (!current.rememberAnnotationStyle) return;
-        update({ lastAnnotationColor: color, lastAnnotationStrokeWidth: strokeWidth / unit });
+        update({ lastLineColor: color, lastLineWidth: strokeWidth / unit });
       });
     },
     flush,

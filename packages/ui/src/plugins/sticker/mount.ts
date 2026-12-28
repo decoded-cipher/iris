@@ -110,12 +110,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     getScale: () => viewport.scale,
   };
 
-  const selectionLayer = buildSelectionLayer({
-    host: stage.handlesLayer,
-    stageElement: stage.container,
-    toolContext,
-    getViewport: () => viewport,
-  });
+  const selectionLayer = buildSelectionLayer(stage.handlesLayer, toolContext);
   const shapeToolbar = buildShapeToolbar({
     stage: stage.container,
     store,
@@ -171,15 +166,19 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     );
   }
 
+  function placeEmoji(char: string): void {
+    addCentred((id) => createCenteredEmoji(char, { imageSize, id }), `${char} emoji`);
+  }
+
   // Emoji picker: an overlay on the stage. Picking places the emoji and closes
   // the picker so the placed emoji is visible and its handles are reachable.
-  // Closing returns focus to the "Choose emoji" tile so it isn't lost with the
+  // Closing returns focus to the "More emoji" tile so it isn't lost with the
   // hidden picker.
   const emojiPicker = buildEmojiPicker({
     host: stage.container,
     onSelect: (char) => {
       emojiPicker.hide();
-      addCentred((id) => createCenteredEmoji(char, { imageSize, id }), `${char} emoji`);
+      placeEmoji(char);
       panel.focusEmojiTile();
     },
     onClose: () => {
@@ -193,6 +192,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     initialVariant: library.variant,
     stickersFor: (set, variant) => library.stickersFor(set, variant),
     onPick: place,
+    onPickEmoji: placeEmoji,
     onChooseEmoji: () => emojiPicker.show(),
     onUpload: (file) => {
       panel.setBusy(true);
@@ -204,6 +204,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
         announce(result.message);
         if (disposed) return;
         panel.setBusy(false);
+        if (result.sticker) place(result.sticker);
         // Problems stay on screen; a plain success only needs the announcement.
         panel.setNotice(result.status === 'saved' ? null : result.message);
       });
@@ -215,8 +216,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     },
     onSetChange: (set) => {
       library.set = set;
-      if (set === 'emoji') emojiPicker.show();
-      else emojiPicker.hide();
+      emojiPicker.hide();
     },
     onVariantChange: (variant) => {
       library.variant = variant;

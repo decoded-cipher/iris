@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import type { SourceImage, TextShape, Viewport } from 'iris-editor-core';
+import type { TextShape, Viewport } from 'iris-editor-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildTextEditor } from './text-editor.js';
 
@@ -22,8 +22,6 @@ const VIEWPORT: Viewport = {
   scale: 1,
 } as Viewport;
 
-const SOURCE = { width: 800, height: 600 } as SourceImage;
-
 afterEach(() => {
   document.body.replaceChildren();
 });
@@ -34,7 +32,7 @@ describe('text editor — outside-click commit filtering', () => {
     document.body.appendChild(host);
     const onCommit = vi.fn();
     const editor = buildTextEditor({ host, onInput: () => {}, onCommit });
-    editor.open(SHAPE, VIEWPORT, SOURCE);
+    editor.open(SHAPE, VIEWPORT);
 
     const elsewhere = document.createElement('div');
     document.body.appendChild(elsewhere);
@@ -57,7 +55,7 @@ describe('text editor — outside-click commit filtering', () => {
 
     const onCommit = vi.fn();
     const editor = buildTextEditor({ host, onInput: () => {}, onCommit });
-    editor.open(SHAPE, VIEWPORT, SOURCE);
+    editor.open(SHAPE, VIEWPORT);
 
     fontButton.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 
@@ -71,7 +69,7 @@ describe('text editor — Enter inserts a newline, Cmd/Ctrl+Enter commits', () =
     const host = document.createElement('div');
     document.body.appendChild(host);
     const editor = buildTextEditor({ host, onInput: () => {}, onCommit });
-    editor.open(SHAPE, VIEWPORT, SOURCE);
+    editor.open(SHAPE, VIEWPORT);
     // `open()` has appended the editor element; cast the `Element | null` from
     // querySelector to the concrete element the tests dispatch events on.
     const el = host.querySelector('.iris-annotate-text-editor') as HTMLElement;
@@ -108,7 +106,7 @@ describe('text editor — multi-line round-trip (textarea)', () => {
       onInput: (t) => seen.push(t),
       onCommit: () => {},
     });
-    editor.open(SHAPE, VIEWPORT, SOURCE);
+    editor.open(SHAPE, VIEWPORT);
     // The editor renders a <textarea>; cast to read `.value` / `.tagName`
     // (asserted below).
     const el = host.querySelector('.iris-annotate-text-editor') as HTMLTextAreaElement;
@@ -132,7 +130,7 @@ describe('text editor — positioning (transparent input over the canvas)', () =
       onInput: () => {},
       onCommit: () => {},
     });
-    editor.open(shape, viewport, SOURCE);
+    editor.open(shape, viewport);
     const el = host.querySelector('.iris-annotate-text-editor') as HTMLElement;
     return { editor, el };
   }
@@ -145,7 +143,8 @@ describe('text editor — positioning (transparent input over the canvas)', () =
       expect(el.style.left).toBe('100px');
       expect(el.style.top).toBe('200px');
       expect(el.style.textAlign).toBe(textAlign);
-      expect(el.style.transformOrigin.split(' ').sort()).toEqual(['left', 'top']);
+      // About its middle, where the canvas turns it.
+      expect(el.style.transformOrigin).toMatch(/^[\d.]+px [\d.]+px$/);
       editor.destroy();
     }
   });

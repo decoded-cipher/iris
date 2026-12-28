@@ -16,9 +16,9 @@ export interface IrisPreferences {
    */
   readonly outputStripMetadata: boolean;
   readonly rememberAnnotationStyle: boolean;
-  readonly lastAnnotationColor: string;
+  readonly lastLineColor: string;
   /** In drawing units (see `drawingUnit`), so it suits a photo of any size. */
-  readonly lastAnnotationStrokeWidth: number;
+  readonly lastLineWidth: number;
   /** Unset until the person chooses, so the host's choice shows. */
   readonly glassBackground?: boolean | undefined;
 }
@@ -28,8 +28,8 @@ export const DEFAULT_PREFERENCES: IrisPreferences = {
   outputQuality: 0.85,
   outputStripMetadata: true,
   rememberAnnotationStyle: true,
-  lastAnnotationColor: '#ff3b30',
-  lastAnnotationStrokeWidth: 4,
+  lastLineColor: '#ffffff',
+  lastLineWidth: 10,
 };
 
 /**
@@ -96,15 +96,15 @@ function mergeWithDefaults(partial: Partial<IrisPreferences>): IrisPreferences {
     typeof partial.rememberAnnotationStyle === 'boolean'
       ? partial.rememberAnnotationStyle
       : DEFAULT_PREFERENCES.rememberAnnotationStyle;
-  const lastAnnotationColor =
-    typeof partial.lastAnnotationColor === 'string'
-      ? partial.lastAnnotationColor
-      : DEFAULT_PREFERENCES.lastAnnotationColor;
-  const lastAnnotationStrokeWidth = clampToRange(
-    partial.lastAnnotationStrokeWidth,
+  const lastLineColor =
+    typeof partial.lastLineColor === 'string'
+      ? partial.lastLineColor
+      : DEFAULT_PREFERENCES.lastLineColor;
+  const lastLineWidth = clampToRange(
+    partial.lastLineWidth,
     1,
-    40,
-    DEFAULT_PREFERENCES.lastAnnotationStrokeWidth,
+    100,
+    DEFAULT_PREFERENCES.lastLineWidth,
   );
 
   return {
@@ -112,8 +112,8 @@ function mergeWithDefaults(partial: Partial<IrisPreferences>): IrisPreferences {
     outputQuality,
     outputStripMetadata,
     rememberAnnotationStyle,
-    lastAnnotationColor,
-    lastAnnotationStrokeWidth,
+    lastLineColor,
+    lastLineWidth,
     ...(typeof partial.glassBackground === 'boolean'
       ? { glassBackground: partial.glassBackground }
       : {}),

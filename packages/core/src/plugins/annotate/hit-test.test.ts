@@ -36,6 +36,13 @@ const outlineRect: RectShape = {
 };
 
 describe('hitTest — rect', () => {
+  it('filled rect is also picked on its outline and just beside it', () => {
+    const thick = { ...filledRect, strokeWidth: 20 };
+    expect(hitTest(thick, { x: 92, y: 130 }, 0)).toBe(true);
+    expect(hitTest(filledRect, { x: 97, y: 130 }, 4)).toBe(true);
+    expect(hitTest(filledRect, { x: 90, y: 130 }, 4)).toBe(false);
+  });
+
   it('filled rect is picked anywhere inside', () => {
     expect(hitTest(filledRect, { x: 140, y: 130 })).toBe(true);
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SourceImage } from '../utility.js';
-import { bakeRedact, redactedArea, redactionGrid } from './bake.js';
+import { bakeRedact, redactedArea, redactedCorners, redactionGrid } from './bake.js';
 
 // jsdom has no canvas; `redact.spec.ts` checks the saved pixels.
 describe('bakeRedact', () => {
@@ -45,6 +45,17 @@ describe('redactedArea', () => {
       width: 10,
       height: 10,
     });
+  });
+
+  it('reaches around a turned region', () => {
+    const region = { x: 40, y: 38, width: 20, height: 4, rotation: 90 };
+    const area = redactedArea(region, image);
+    expect(area).toEqual({ x: 47, y: 29, width: 6, height: 22 });
+    if (!area) return;
+    for (const { x, y } of redactedCorners(region, area)) {
+      expect(Math.abs(x - 50)).toBeCloseTo(3);
+      expect(Math.abs(y - 40)).toBeCloseTo(11);
+    }
   });
 
   it('is null outside the image', () => {

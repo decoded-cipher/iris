@@ -74,7 +74,7 @@ export function openEditor(
   document.body.appendChild(host);
   const shell = mountShell({
     host,
-    exportLabel: options.saveLabel || 'Save and close',
+    exportLabel: options.saveLabel || 'Done',
     onExportClick: startSaving,
     onCloseClick: () => requestClose('button'),
     onSettingsClick: toggleSettings,
@@ -337,7 +337,7 @@ export function openEditor(
   }
 
   function showBackground(): boolean {
-    const isGlass = preferences.get().glassBackground ?? options.background === 'glass';
+    const isGlass = preferences.get().glassBackground ?? options.background !== 'solid';
     shell.editor.dataset.background = isGlass ? 'glass' : 'solid';
     return isGlass;
   }

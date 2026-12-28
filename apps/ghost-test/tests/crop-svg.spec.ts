@@ -52,6 +52,7 @@ test.describe('SVG source — crop', () => {
     );
 
     await page.getByRole('button', { name: 'Crop shape' }).click();
+    await page.getByRole('button', { name: 'More' }).click();
     const widthInput = page.locator('input[aria-label="Width (pixels)"]');
     const heightInput = page.locator('input[aria-label="Height (pixels)"]');
     await expect(widthInput).toBeVisible();

@@ -1,8 +1,6 @@
 /**
- * Sticker tab panel: a scrolling strip of tiles for the active set, and the
- * set switcher (AI labels / Emoji / Yours). Clicking a tile places that
- * sticker; the Emoji set's tile opens the emoji picker. Every action is a
- * plain button, so the whole tab is keyboard-usable.
+ * The Sticker screen's controls: a strip of tiles, and the sets under it. Clicking a
+ * tile places it. Every action is a plain button, so the keyboard reaches all of it.
  */
 
 import { buildDropdown } from '../../dom/dropdown.js';
@@ -11,13 +9,26 @@ import { EU_LABEL_VARIANTS, type EuLabelVariant, type LibrarySticker } from './a
 import { ACCEPTED_STICKER_TYPES } from './upload.js';
 
 /** Sets whose tiles are image stickers from the library. */
-export type ImageStickerSet = 'eu' | 'custom';
+export type ImageStickerSet = 'markers' | 'eu' | 'custom';
 export type StickerSet = ImageStickerSet | 'emoji';
 
 const SETS: ReadonlyArray<{ readonly id: StickerSet; readonly label: string }> = [
-  { id: 'eu', label: 'AI labels' },
   { id: 'emoji', label: 'Emoji' },
+  { id: 'markers', label: 'Markers' },
+  { id: 'eu', label: 'AI labels' },
   { id: 'custom', label: 'Yours' },
+];
+
+/** One click away; the last tile opens all the others. */
+const QUICK_EMOJI: ReadonlyArray<readonly [char: string, name: string]> = [
+  ['⭐', 'star'],
+  ['😊', 'smiling face'],
+  ['👍', 'thumbs up'],
+  ['👎', 'thumbs down'],
+  ['🎨', 'artist palette'],
+  ['🖌️', 'paintbrush'],
+  ['🌤️', 'sun behind small cloud'],
+  ['🌥️', 'sun behind large cloud'],
 ];
 
 export interface StickerPanelOptions {
@@ -29,7 +40,8 @@ export interface StickerPanelOptions {
     variant: EuLabelVariant,
   ) => ReadonlyArray<LibrarySticker>;
   readonly onPick: (sticker: LibrarySticker) => void;
-  /** The Emoji set's "Choose emoji" tile was pressed. */
+  readonly onPickEmoji: (char: string) => void;
+  /** "More emoji" was pressed. */
   readonly onChooseEmoji: () => void;
   readonly onUpload: (file: File) => void;
   readonly onRemoveCustom: (sticker: LibrarySticker) => void;
@@ -44,7 +56,7 @@ export interface StickerPanel {
   setBusy(busy: boolean): void;
   /** Show an upload problem under the tiles; `null` clears it. */
   setNotice(message: string | null): void;
-  /** Return focus to the "Choose emoji" tile (after the picker closes). */
+  /** Return focus to "More emoji" (after the picker closes). */
   focusEmojiTile(): void;
   /** Focus the chosen set's button, which is always on screen. */
   focusActiveSet(): void;
@@ -61,14 +73,14 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   header.className = 'iris-sticker-header';
 
   const setGroup = document.createElement('div');
-  setGroup.className = 'iris-choice-row';
+  setGroup.className = 'iris-segments';
   setGroup.setAttribute('role', 'group');
   setGroup.setAttribute('aria-label', 'Sticker set');
   const setButtons = new Map<StickerSet, HTMLButtonElement>();
   for (const set of SETS) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'iris-choice iris-sticker-set';
+    button.className = 'iris-sticker-set';
     button.dataset.set = set.id;
     button.textContent = set.label;
     button.addEventListener('click', () => {
@@ -100,7 +112,6 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
     },
   });
   variantField.append(variantText, variantPicker.button);
-  header.append(setGroup, variantField);
 
   const strip = document.createElement('div');
   strip.className = 'iris-sticker-strip';
@@ -119,17 +130,20 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
 
   const uploadButton = document.createElement('button');
   uploadButton.type = 'button';
-  uploadButton.className = 'iris-sticker-tile iris-sticker-action iris-sticker-upload';
-  uploadButton.innerHTML = `<span class="iris-sticker-tile-art">${icon('upload', { width: 20, height: 20 })}</span><span class="iris-sticker-tile-label">Upload</span>`;
-  uploadButton.setAttribute('aria-label', 'Upload an image to your stickers');
+  uploadButton.className = 'iris-action iris-sticker-upload';
+  uploadButton.innerHTML = `${icon('picture')}<span>Select image</span>`;
   uploadButton.addEventListener('click', () => fileInput.click());
+  header.append(uploadButton, setGroup, variantField);
 
-  const emojiButton = document.createElement('button');
-  emojiButton.type = 'button';
-  emojiButton.className = 'iris-sticker-tile iris-sticker-action iris-sticker-choose-emoji';
-  emojiButton.innerHTML = `<span class="iris-sticker-tile-art">${icon('emoji', { width: 20, height: 20 })}</span><span class="iris-sticker-tile-label">Choose emoji</span>`;
-  emojiButton.setAttribute('aria-label', 'Choose an emoji');
-  emojiButton.addEventListener('click', () => options.onChooseEmoji());
+  const emojiTiles = QUICK_EMOJI.map(([char, name]) => {
+    const button = tile(`Add ${name}`, () => options.onPickEmoji(char));
+    button.dataset.char = char;
+    button.textContent = char;
+    return button;
+  });
+  const emojiButton = tile('More emoji', () => options.onChooseEmoji());
+  emojiButton.classList.add('iris-sticker-choose-emoji');
+  emojiButton.innerHTML = icon('more');
 
   const notice = document.createElement('p');
   notice.className = 'iris-sticker-notice';
@@ -143,8 +157,10 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   }
 
   function render(): void {
+    const own = options.stickersFor('custom', variant).length;
     for (const [id, button] of setButtons) {
       button.setAttribute('aria-pressed', String(id === activeSet));
+      button.hidden = id === 'custom' && own === 0 && activeSet !== 'custom';
     }
     variantField.hidden = activeSet !== 'eu';
     const setLabel = SETS.find((s) => s.id === activeSet)?.label ?? '';
@@ -152,39 +168,40 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
     strip.dataset.set = activeSet;
 
     if (activeSet === 'emoji') {
-      strip.replaceChildren(emojiButton);
+      strip.replaceChildren(...emojiTiles, emojiButton);
       return;
     }
     const tiles: HTMLElement[] = [];
-    if (activeSet === 'custom') tiles.push(uploadButton);
     for (const sticker of options.stickersFor(activeSet, variant)) {
       tiles.push(activeSet === 'custom' ? customTile(sticker) : stickerTile(sticker));
     }
     strip.replaceChildren(...tiles);
-    if (activeSet === 'custom' && tiles.length === 1) {
+    if (activeSet === 'custom' && tiles.length === 0) {
       const hint = document.createElement('p');
       hint.className = 'iris-sticker-hint';
-      hint.textContent = 'Upload a logo or graphic. It stays in your library on this site.';
+      hint.textContent = 'Images you select are kept here for next time.';
       strip.appendChild(hint);
     }
   }
 
-  function stickerTile(sticker: LibrarySticker): HTMLButtonElement {
+  function tile(label: string, onClick: () => void): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-sticker-tile';
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  function stickerTile(sticker: LibrarySticker): HTMLButtonElement {
+    const button = tile(`Add ${sticker.label} sticker`, () => options.onPick(sticker));
     button.dataset.stickerId = sticker.id;
     button.title = sticker.label;
-    button.setAttribute('aria-label', `Add ${sticker.label} sticker`);
-    const art = document.createElement('span');
-    art.className = 'iris-sticker-tile-art';
     const img = document.createElement('img');
     img.src = sticker.src;
     img.alt = '';
     img.draggable = false;
-    art.appendChild(img);
-    button.appendChild(art);
-    button.addEventListener('click', () => options.onPick(sticker));
+    button.append(img);
     return button;
   }
 
@@ -200,7 +217,7 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
       const index = removeButtons().indexOf(remove);
       options.onRemoveCustom(sticker);
       // The strip re-rendered without this tile: focus the tile that took its
-      // place (or the new last one), or the Upload tile once the library is empty.
+      // place (or the new last one), or the upload button once the library is empty.
       const remaining = removeButtons();
       (remaining[Math.min(index, remaining.length - 1)] ?? uploadButton).focus();
     });

@@ -218,7 +218,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       later,
     );
     if (controller) controller.shown = rectImageToDisplay(rect, viewport);
-    renderOverlayCanvas(stage.overlayCanvas, rect, width, height, viewport, round);
+    renderOverlayCanvas(stage.overlayCanvas, rect, width, height, viewport, round, dragging);
     positionHandles({
       cropRectImage: rect,
       viewport,

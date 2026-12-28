@@ -32,8 +32,8 @@
 
 /* The dimmed part of the picture fades out instead of stopping at the stage edge. */
 .iris-stage-image:has(~ .iris-handles) {
-  -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent);
+  mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent);
 }
 
 .iris-stage-overlay {
@@ -89,12 +89,9 @@
 .iris-handle[data-shape="circle"]::after {
   content: "";
   position: absolute;
-  inset: 7px;
+  inset: 4px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.3),
-    0 1px 5px rgba(0, 0, 0, 0.35);
+  background: rgb(var(--color-foreground));
   transition: transform 0.18s var(--iris-ease);
 }
 
@@ -163,7 +160,7 @@
 
 .iris-crop-toolbar {
   display: flex;
-  gap: 4px;
+  gap: 16px;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -173,29 +170,147 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 12px;
   width: 100%;
 }
 
-.iris-nested-surface:has(.iris-shape-popover-body) {
-  width: 340px;
+.iris-shape-popover .iris-nested-surface {
+  min-width: 100px;
 }
 
-.iris-shape-popover-body {
+.iris-shape-popover .iris-nested-header {
+  display: none;
+}
+
+.iris-shape-popover .iris-nested-body {
+  padding: 0;
+}
+
+.iris-shape-sides {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  justify-content: space-evenly;
+  align-items: center;
+  height: 42px;
+}
+
+.iris-shape-side {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.iris-shape-side::before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 13px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+}
+
+.iris-shape-side[data-side="portrait"]::before {
+  width: 14px;
+  height: 19px;
+}
+
+.iris-shape-side svg {
+  width: 8px;
+  height: 8px;
+}
+
+.iris-shape-side[aria-pressed="false"] svg {
+  visibility: hidden;
+}
+
+.iris-shape-ratio {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.iris-shape-ratio::before {
+  content: "";
+  width: var(--iris-ratio-width, 14px);
+  height: var(--iris-ratio-height, 14px);
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.iris-shape-ratio[data-free]::before {
+  width: 15px;
+  height: 15px;
+  border: 1.5px dashed currentColor;
+  background: none;
 }
 
 .iris-preset-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.iris-shape-popover :is(.iris-preset-button, .iris-shape-more) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  padding: 0 14px 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--iris-text-size);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.iris-shape-popover .iris-shape-more {
+  border-top: 1px solid var(--iris-tile);
+}
+
+.iris-shape-more svg {
+  width: 16px;
+}
+
+.iris-shape-popover .iris-preset-button[aria-checked="true"] {
+  background: var(--iris-picked);
+  color: inherit;
+}
+
+.iris-shape-popover :is(.iris-preset-button, .iris-shape-side, .iris-shape-more):focus-visible {
+  outline: 2px solid var(--iris-focus-ring);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .iris-shape-popover :is(.iris-preset-button, .iris-shape-side, .iris-shape-more):hover {
+    background: var(--iris-soft);
+  }
+}
+
+.iris-shape-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 232px;
+  padding: 8px 12px 12px;
 }
 
 .iris-crop-dims {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 

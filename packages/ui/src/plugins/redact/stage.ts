@@ -1,18 +1,8 @@
-/**
- * Build the layered DOM for the redact plugin's stage. Same structural
- * shape as the annotate plugin (image canvas, regions canvas, live
- * canvas, hit-area, handles layer) — redact reuses the same selection
- * + drag-to-define interaction model with one shape kind, so keeping
- * the DOM rhythm aligned across plugins is the cleanest choice.
- *
- * No text overlay: redactions don't carry typed content.
- */
+/** The layers of the Redact screen: the picture, the pointer surface and the handles. */
 
 export interface RedactStageElements {
   readonly container: HTMLDivElement;
   readonly imageCanvas: HTMLCanvasElement;
-  readonly regionsCanvas: HTMLCanvasElement;
-  readonly liveCanvas: HTMLCanvasElement;
   readonly hitArea: HTMLDivElement;
   readonly handlesLayer: HTMLDivElement;
 }
@@ -25,14 +15,6 @@ export function buildRedactStage(): RedactStageElements {
   imageCanvas.className = 'iris-redact-image';
   imageCanvas.setAttribute('aria-hidden', 'true');
 
-  const regionsCanvas = document.createElement('canvas');
-  regionsCanvas.className = 'iris-redact-regions';
-  regionsCanvas.setAttribute('aria-hidden', 'true');
-
-  const liveCanvas = document.createElement('canvas');
-  liveCanvas.className = 'iris-redact-live';
-  liveCanvas.setAttribute('aria-hidden', 'true');
-
   const hitArea = document.createElement('div');
   hitArea.className = 'iris-redact-hit';
   hitArea.setAttribute('role', 'presentation');
@@ -40,13 +22,11 @@ export function buildRedactStage(): RedactStageElements {
   const handlesLayer = document.createElement('div');
   handlesLayer.className = 'iris-redact-handles';
   handlesLayer.setAttribute('role', 'group');
-  handlesLayer.setAttribute('aria-label', 'Selected redaction region');
+  handlesLayer.setAttribute('aria-label', 'Selected area');
 
   container.appendChild(imageCanvas);
-  container.appendChild(regionsCanvas);
-  container.appendChild(liveCanvas);
   container.appendChild(hitArea);
   container.appendChild(handlesLayer);
 
-  return { container, imageCanvas, regionsCanvas, liveCanvas, hitArea, handlesLayer };
+  return { container, imageCanvas, hitArea, handlesLayer };
 }

@@ -17,6 +17,8 @@ export interface RedactRegion {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  /** Degrees clockwise about its middle. */
+  readonly rotation?: number;
   readonly mode: RedactMode;
   /** Used only when `mode === 'solid'`. CSS hex string. */
   readonly color: string;
@@ -71,6 +73,15 @@ export function addRegion(state: RedactState, region: RedactRegion): RedactState
     regions: [...state.regions, region],
     selectedId: region.id,
   };
+}
+
+/** Add a copy a little to the side and select it. */
+export function duplicateRegion(state: RedactState, id: string, offset: number): RedactState {
+  const region = findRegion(state, id);
+  if (!region) return state;
+  const { id: copyId, nextRegionNumber } = mintRegionId(state);
+  const copy = { ...region, id: copyId, x: region.x + offset, y: region.y + offset };
+  return { ...addRegion(state, copy), nextRegionNumber };
 }
 
 export function replaceRegion(state: RedactState, region: RedactRegion): RedactState {

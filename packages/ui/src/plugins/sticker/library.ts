@@ -9,7 +9,12 @@
  * refused live here, for the rest of the session.
  */
 
-import { type EuLabelVariant, euLabelStickers, type LibrarySticker } from './assets.js';
+import {
+  type EuLabelVariant,
+  euLabelStickers,
+  type LibrarySticker,
+  markerStickers,
+} from './assets.js';
 import {
   LIBRARY_CHAR_BUDGET,
   libraryCharCount,
@@ -27,6 +32,8 @@ import { StickerUploadError, stickerFromFile } from './upload.js';
 export interface StickerLibraryResult {
   readonly status: 'saved' | 'session' | 'refused';
   readonly message: string;
+  /** The uploaded sticker, also when there was no room to keep it. */
+  readonly sticker?: LibrarySticker;
 }
 
 export interface StickerLibrary {
@@ -62,9 +69,10 @@ export function createStickerLibrary(storageScope: string): StickerLibrary {
   }
 
   return {
-    set: 'eu',
+    set: 'emoji',
     variant: 'black',
     stickersFor(set, variant) {
+      if (set === 'markers') return markerStickers();
       return set === 'eu' ? euLabelStickers(variant) : custom();
     },
     async upload(file) {
@@ -79,7 +87,8 @@ export function createStickerLibrary(storageScope: string): StickerLibrary {
       if (libraryCharCount(custom()) + sticker.src.length > LIBRARY_CHAR_BUDGET) {
         return {
           status: 'refused',
-          message: 'Your sticker library is full. Remove a sticker to add another.',
+          message: 'Your sticker library is full. Remove a sticker to keep another.',
+          sticker,
         };
       }
       const saved = saveCustomStickers(storageScope, [
@@ -89,10 +98,11 @@ export function createStickerLibrary(storageScope: string): StickerLibrary {
       if (!saved) sessionOnly = [...sessionOnly, sticker];
       notify();
       return saved
-        ? { status: 'saved', message: `${sticker.label} added to your stickers.` }
+        ? { status: 'saved', message: `${sticker.label} added to your stickers.`, sticker }
         : {
             status: 'session',
             message: `${sticker.label} added for this session. Your browser didn't let Iris save it for next time.`,
+            sticker,
           };
     },
     remove(sticker) {

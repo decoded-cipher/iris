@@ -12,9 +12,17 @@ import {
 import { buildPresetRow, setActivePresetButton } from '../../dom/build-preset-row.js';
 import { type NestedModalHandle, openNestedModal } from '../../dom/nested-modal.js';
 import { buildToggle } from '../../dom/toggle.js';
+import { icon } from '../../icons.js';
 import { buildCropDimensionsRow } from './dimensions.js';
 
-/** "Crop shape": the ratio presets, and exact numbers for the crop box. */
+type Side = 'landscape' | 'portrait';
+
+const SIDES: readonly Side[] = ['landscape', 'portrait'];
+
+const isOnSide = ([ratio]: CropPreset, side: Side): boolean =>
+  ratio === undefined || (side === 'landscape' ? ratio >= 1 : ratio <= 1);
+
+/** "Crop shape": the ratio presets, wide or tall, with switches and exact numbers under More. */
 export function openShapePopover(options: {
   host: HTMLElement;
   anchor: HTMLElement;
@@ -32,10 +40,58 @@ export function openShapePopover(options: {
 
   const body = document.createElement('div');
   body.className = 'iris-shape-popover-body';
+  const ratioNow = store.get().aspectRatio ?? store.get().rect.width / store.get().rect.height;
+  let side: Side = ratioNow < 1 ? 'portrait' : 'landscape';
   const row = buildPresetRow(visible, -1, (_index, preset) => {
     options.onPreset(presets.indexOf(preset));
     handle.close();
   });
+
+  const sides = document.createElement('div');
+  sides.className = 'iris-shape-sides';
+  sides.setAttribute('role', 'group');
+  sides.setAttribute('aria-label', 'Orientation');
+  const sideButtons = SIDES.map((id) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'iris-shape-side';
+    button.dataset.side = id;
+    button.title = id === 'landscape' ? 'Landscape' : 'Portrait';
+    button.setAttribute('aria-label', button.title);
+    button.innerHTML = icon('check', { 'stroke-width': 3 });
+    button.addEventListener('click', () => turnTo(id));
+    sides.appendChild(button);
+    return button;
+  });
+  // Only when there is something on both sides to choose from.
+  sides.hidden = !SIDES.every((id) =>
+    visible.some(([ratio]) => ratio !== undefined && ratio !== 1 && isOnSide([ratio, ''], id)),
+  );
+
+  function showSide(): void {
+    for (const button of sideButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.side === side));
+    }
+    row.buttons.forEach((button, index) => {
+      const preset = visible[index];
+      button.hidden = !sides.hidden && preset !== undefined && !isOnSide(preset, side);
+    });
+  }
+
+  /** Show the other list, and turn the shape in use with it. */
+  function turnTo(next: Side): void {
+    if (next === side) return;
+    side = next;
+    showSide();
+    const ratio = store.get().aspectRatio;
+    if (ratio === undefined || ratio === 1) return;
+    const turned = visible.find(
+      ([other]) => other !== undefined && Math.abs(other * ratio - 1) < 0.001,
+    );
+    if (turned) options.onPreset(presets.indexOf(turned));
+  }
+  showSide();
+
   const dimensions = buildCropDimensionsRow({
     initial: store.get().rect,
     bounds: cropBounds(store.get()),
@@ -50,7 +106,25 @@ export function openShapePopover(options: {
   const round = buildToggle('Round', (on) => options.onCrop(setCropRound(store.get(), on)));
   const switches = document.createElement('div');
   switches.append(room.row, round.row);
-  body.append(row.container, switches, dimensions.container);
+  const extras = document.createElement('div');
+  extras.className = 'iris-shape-extras';
+  extras.hidden = true;
+  extras.append(switches, dimensions.container);
+
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'iris-shape-more';
+  more.innerHTML = `${icon('more')}<span>More</span>`;
+  more.setAttribute('aria-expanded', 'false');
+  more.addEventListener('click', () => {
+    extras.hidden = false;
+    more.hidden = true;
+    row.container.hidden = true;
+    sides.hidden = true;
+    window.dispatchEvent(new Event('resize'));
+    extras.querySelector('input')?.focus();
+  });
+  body.append(sides, row.container, more, extras);
 
   function sync(state: CropState): void {
     const active = presets[state.activePresetIndex];
@@ -68,6 +142,7 @@ export function openShapePopover(options: {
     host: options.host,
     anchor: options.anchor,
     title: 'Crop shape',
+    showCloseButton: false,
     body,
     variant: 'iris-shape-popover',
     onClose: () => {

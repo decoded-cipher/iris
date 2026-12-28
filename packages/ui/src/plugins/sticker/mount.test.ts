@@ -73,6 +73,10 @@ describe('sticker mount', () => {
     return { store, onCommit, onAnnounce };
   }
 
+  function showSet(id: string): void {
+    utilHost.querySelector<HTMLButtonElement>(`.iris-sticker-set[data-set="${id}"]`)?.click();
+  }
+
   function tile(label: string): HTMLButtonElement {
     const el = utilHost.querySelector<HTMLButtonElement>(
       `button[aria-label="Add ${label} sticker"]`,
@@ -83,6 +87,7 @@ describe('sticker mount', () => {
 
   it('places the picked EU label centred and selected, as one commit', () => {
     const { store, onCommit, onAnnounce } = mount();
+    showSet('eu');
     tile('AI generated').click();
 
     const state = store.get();
@@ -99,6 +104,7 @@ describe('sticker mount', () => {
 
   it('places the colourway chosen in the Style menu', () => {
     const { store } = mount();
+    showSet('eu');
     utilHost.querySelector<HTMLButtonElement>('.iris-sticker-variant-select')?.click();
     document.querySelector<HTMLElement>('.iris-dropdown-item[data-value="white-50"]')?.click();
     tile('AI').click();
@@ -107,17 +113,18 @@ describe('sticker mount', () => {
 
   it('removes the selected sticker with the Delete key', () => {
     const { store, onCommit } = mount();
+    showSet('eu');
     tile('AI modified').click();
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
     expect(store.get().shapes).toEqual([]);
     expect(onCommit).toHaveBeenCalledTimes(2);
   });
 
-  it('opens the emoji picker from the Emoji set and places the pick centred, then closes it', () => {
+  it('opens the picker from the last emoji tile and places the pick centred, then closes it', () => {
     const { store, onCommit } = mount();
     const picker = stageHost.querySelector<HTMLElement>('[aria-label="Emoji picker"]');
     expect(picker?.hidden).toBe(true);
-    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="emoji"]')?.click();
+    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-choose-emoji')?.click();
     expect(picker?.hidden).toBe(false);
 
     const cell = stageHost.querySelector<HTMLButtonElement>('.iris-sticker-emoji-cell');
@@ -142,18 +149,40 @@ describe('sticker mount', () => {
     expect(picker?.hidden).toBe(false);
   });
 
-  it('shows an upload button and a hint in an empty "Yours" set', () => {
-    mount();
-    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="custom"]')?.click();
-    expect(utilHost.querySelector('.iris-sticker-upload')).toBeTruthy();
-    expect(utilHost.querySelector('.iris-sticker-hint')).toBeTruthy();
+  it('places a quick emoji and a marker with one click each', () => {
+    const { store } = mount();
+    utilHost.querySelector<HTMLButtonElement>('[data-char="👍"]')?.click();
+    showSet('markers');
+    tile('Marker 2').click();
+    expect(store.get().shapes).toMatchObject([
+      { kind: 'emoji', emoji: '👍' },
+      { kind: 'sticker', width: expect.any(Number) },
+    ]);
+  });
+
+  it('places a selected image and then offers "Yours"', async () => {
+    const { store } = mount();
+    const yours = utilHost.querySelector<HTMLElement>('.iris-sticker-set[data-set="custom"]');
+    expect(yours?.hidden).toBe(true);
+    const input = utilHost.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error('no file input');
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>';
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [new File([svg], 'logo.svg', { type: 'image/svg+xml' })],
+    });
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(store.get().shapes).toHaveLength(1));
+    expect(yours?.hidden).toBe(false);
   });
 
   it('leaves the selected sticker alone while arrow keys move through the emoji grid', () => {
     const { store } = mount();
+    showSet('eu');
     tile('AI').click();
     const before = store.get().shapes[0];
-    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="emoji"]')?.click();
+    showSet('emoji');
+    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-choose-emoji')?.click();
     const cell = stageHost.querySelector<HTMLButtonElement>('.iris-sticker-emoji-cell');
     cell?.focus();
     cell?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -163,7 +192,7 @@ describe('sticker mount', () => {
 
   it('shows a failed upload in the panel, not only to screen readers', async () => {
     mount();
-    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="custom"]')?.click();
+    showSet('custom');
     const input = utilHost.querySelector<HTMLInputElement>('input[type="file"]');
     if (!input) throw new Error('no file input');
     Object.defineProperty(input, 'files', {
@@ -176,7 +205,7 @@ describe('sticker mount', () => {
     expect(notice?.textContent).toBe('That SVG file could not be read.');
 
     // Switching sets clears it.
-    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="eu"]')?.click();
+    showSet('eu');
     expect(notice?.hidden).toBe(true);
   });
 
@@ -186,7 +215,7 @@ describe('sticker mount', () => {
       { id: 'b', label: 'Beta', src: 'data:image/png;base64,AAAA', width: 1, height: 1 },
     ]);
     mount();
-    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-set[data-set="custom"]')?.click();
+    showSet('custom');
     const removeAlpha = utilHost.querySelector<HTMLButtonElement>(
       'button[aria-label="Remove Alpha from your stickers"]',
     );
@@ -201,6 +230,7 @@ describe('sticker mount', () => {
 
   it('moves focus to the sticker sets once the selection is deleted', () => {
     mount();
+    showSet('eu');
     tile('AI').click();
     const deleteButton = stageHost.querySelector<HTMLButtonElement>('[data-action="delete"]');
     deleteButton?.focus();

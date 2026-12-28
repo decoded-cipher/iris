@@ -1,7 +1,6 @@
 import {
   type FinetuneState,
   type LaterEdits,
-  resetAllFinetune,
   type SourceImage,
   type Store,
   setFinetune,
@@ -44,10 +43,6 @@ export function mountFinetuneUtility(options: MountFinetuneOptions): MountFinetu
     state: store.get(),
     onInput: (key, value) => store.set(setFinetune(store.get(), key, value)),
     onCommit: commit,
-    onResetAll: () => {
-      store.update(() => resetAllFinetune());
-      commit();
-    },
   });
   utilHost.appendChild(panel.container);
   panel.revealActive();

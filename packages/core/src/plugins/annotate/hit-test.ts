@@ -1,5 +1,6 @@
 import type { Point } from '../../geometry/rect.js';
 import { boundingBoxOf } from './geometry.js';
+import { centerOf, rotateAbout, rotationOf } from './rotate.js';
 import { assertNever, type Shape } from './state.js';
 
 /** Picking margin added to every stroked-shape hit-test, in image-space pixels. */
@@ -19,36 +20,25 @@ export function pickShape(
 }
 
 /** `pickTolerance` widens stroked shapes; the eraser passes its radius. */
-export function hitTest(shape: Shape, point: Point, pickTolerance = PICK_TOLERANCE): boolean {
+export function hitTest(shape: Shape, pressed: Point, pickTolerance = PICK_TOLERANCE): boolean {
+  const rotation = rotationOf(shape);
+  const point = rotation
+    ? rotateAbout(pressed, centerOf(boundingBoxOf(shape)), -rotation)
+    : pressed;
   switch (shape.kind) {
     case 'text':
       // Picks anywhere inside the (filled) box.
       return pointInRect(point, boundingBoxOf(shape));
     case 'emoji':
-    case 'sticker': {
-      const box = boundingBoxOf(shape);
-      if (!shape.rotation) return pointInRect(point, box);
-      // Inverse-rotate the point about the box centre into the box's local
-      // (unrotated) frame, so picking follows the rotated artwork rather than
-      // its axis-aligned bounds.
-      const cx = box.x + box.width / 2;
-      const cy = box.y + box.height / 2;
-      const rad = (-shape.rotation * Math.PI) / 180;
-      const dx = point.x - cx;
-      const dy = point.y - cy;
-      const local = {
-        x: cx + dx * Math.cos(rad) - dy * Math.sin(rad),
-        y: cy + dx * Math.sin(rad) + dy * Math.cos(rad),
-      };
-      return pointInRect(local, box);
-    }
+    case 'sticker':
+      return pointInRect(point, boundingBoxOf(shape));
     case 'rect': {
-      const inside = pointInRect(point, normaliseBox(shape));
-      // Filled rects pick anywhere inside; outline-only picks on the stroke (with tolerance).
-      if (shape.fillColor !== null) return inside;
-      const outer = expandRect(normaliseBox(shape), shape.strokeWidth / 2 + pickTolerance);
-      const inner = expandRect(normaliseBox(shape), -(shape.strokeWidth / 2 + pickTolerance));
-      return pointInRect(point, outer) && !pointInRect(point, inner);
+      const reach = shape.strokeWidth / 2 + pickTolerance;
+      if (!pointInRect(point, expandRect(normaliseBox(shape), reach))) return false;
+      // Without a fill only the outline picks.
+      return (
+        shape.fillColor !== null || !pointInRect(point, expandRect(normaliseBox(shape), -reach))
+      );
     }
     case 'ellipse': {
       const box = normaliseBox(shape);

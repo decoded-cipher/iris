@@ -1,6 +1,6 @@
 import {
   DEFAULT_FINETUNE_STATE,
-  FILTER_PRESETS,
+  FILTER_PRESET_GROUPS,
   type FilterPreset,
   type FilterPresetId,
   type FinetuneState,
@@ -13,7 +13,7 @@ import {
 } from 'iris-editor-core';
 import { revealIn } from '../../dom/reveal.js';
 import { mountToneStage } from '../finetune/tone-stage.js';
-import { buildThumbnailCache, computeThumbnailDims, type ThumbnailCache } from './thumbnails.js';
+import { buildThumbnailCache, THUMBNAIL, type ThumbnailCache } from './thumbnails.js';
 
 export interface MountFilterOptions {
   readonly stageHost: HTMLElement;
@@ -43,17 +43,16 @@ export function mountFilterUtility(options: MountFilterOptions): MountFilterHand
     states: () => [...(tones?.before ?? []), store.get(), ...(tones?.after ?? [])],
   });
 
-  const dims = computeThumbnailDims({ width: source.width, height: source.height });
   const thumbnailCache = buildThumbnailCache({
     source: source.bitmap,
-    dims,
+    sourceSize: source,
+    dims: THUMBNAIL,
     dpr: Math.max(1, window.devicePixelRatio || 1),
   });
 
   const strip = buildFilterStrip({
-    presets: FILTER_PRESETS,
+    groups: FILTER_PRESET_GROUPS,
     thumbnailCache,
-    dims,
     onPresetClick: (preset) => {
       // Pressing the active filter again turns it off.
       const active = findActivePreset(store.get())?.id === preset.id;
@@ -82,9 +81,8 @@ export function mountFilterUtility(options: MountFilterOptions): MountFilterHand
 }
 
 interface FilterStripOptions {
-  readonly presets: readonly FilterPreset[];
+  readonly groups: readonly (readonly FilterPreset[])[];
   readonly thumbnailCache: ThumbnailCache;
-  readonly dims: { width: number; height: number };
   onPresetClick(preset: FilterPreset): void;
 }
 
@@ -108,7 +106,14 @@ function buildFilterStrip(options: FilterStripOptions): FilterStrip {
 
   const buttons = new Map<FilterPresetId, HTMLButtonElement>();
 
-  for (const preset of options.presets) {
+  for (const group of options.groups) {
+    const row = document.createElement('div');
+    row.className = 'iris-filter-group';
+    row.append(...group.map(buildThumb));
+    list.appendChild(row);
+  }
+
+  function buildThumb(preset: FilterPreset): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-filter-thumb';
@@ -120,18 +125,9 @@ function buildFilterStrip(options: FilterStripOptions): FilterStrip {
 
     const thumbWrap = document.createElement('span');
     thumbWrap.className = 'iris-filter-thumb-image';
-    thumbWrap.style.width = `${options.dims.width}px`;
-    thumbWrap.style.height = `${options.dims.height}px`;
     const canvas = options.thumbnailCache.get(preset);
     canvas.classList.add('iris-filter-thumb-canvas');
     thumbWrap.appendChild(canvas);
-
-    // Active-state checkmark (avoids color-only signalling). aria-hidden: aria-checked is the state carrier.
-    const activeBadge = document.createElement('span');
-    activeBadge.className = 'iris-filter-thumb-check';
-    activeBadge.setAttribute('aria-hidden', 'true');
-    activeBadge.innerHTML = '✓';
-    thumbWrap.appendChild(activeBadge);
 
     const labelEl = document.createElement('span');
     labelEl.className = 'iris-filter-thumb-label';
@@ -140,9 +136,8 @@ function buildFilterStrip(options: FilterStripOptions): FilterStrip {
     button.appendChild(thumbWrap);
     button.appendChild(labelEl);
     button.addEventListener('click', () => options.onPresetClick(preset));
-
-    list.appendChild(button);
     buttons.set(preset.id, button);
+    return button;
   }
 
   return {

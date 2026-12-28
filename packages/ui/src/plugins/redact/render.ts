@@ -1,11 +1,13 @@
-/** Drawing for the redact screen: the redacted picture, the region outlines and the live drag. */
+/** Paints the picture of the Redact screen, with its areas hidden. */
 
 import {
   type LaterEdits,
+  type Point,
   paintRedactRegion,
-  type Rect,
   type RedactRegion,
   redactedArea,
+  redactedCorners,
+  replaceInside,
   type SourceImage,
   type Viewport,
 } from 'iris-editor-core';
@@ -55,17 +57,6 @@ export function paintRedactImageLayer(
   paintLater(ctx, later, viewport);
 }
 
-function displayRectOf(region: RedactRegion, source: SourceImage, viewport: Viewport): Rect | null {
-  const area = redactedArea(region, source);
-  if (!area) return null;
-  return {
-    x: viewport.displayRect.x + area.x * viewport.scale,
-    y: viewport.displayRect.y + area.y * viewport.scale,
-    width: area.width * viewport.scale,
-    height: area.height * viewport.scale,
-  };
-}
-
 /** Longest side of the working copy; zooming in must not grow it. */
 const PREVIEW_MAX_SIDE = 2048;
 
@@ -97,126 +88,25 @@ function paintRegions(
 
   for (const region of regions) {
     const area = redactedArea(region, source);
-    const rect = displayRectOf(region, source, viewport);
-    if (!area || !rect) continue;
-    // Clear first: a see-through redaction must not show the picture under it.
-    ctx.clearRect(rect.x, rect.y, rect.width, rect.height);
-    ctx.drawImage(
-      copy,
-      area.x * scale,
-      area.y * scale,
-      area.width * scale,
-      area.height * scale,
-      rect.x,
-      rect.y,
-      rect.width,
-      rect.height,
+    if (!area) continue;
+    const { x, y } = viewport.displayRect;
+    const toStage = (at: Point): Point => ({
+      x: x + at.x * viewport.scale,
+      y: y + at.y * viewport.scale,
+    });
+    const at = toStage(area);
+    replaceInside(ctx, redactedCorners(region, area).map(toStage), () =>
+      ctx.drawImage(
+        copy,
+        area.x * scale,
+        area.y * scale,
+        area.width * scale,
+        area.height * scale,
+        at.x,
+        at.y,
+        area.width * viewport.scale,
+        area.height * viewport.scale,
+      ),
     );
   }
-}
-
-/** A thin outline around every region, stronger on the selected one. */
-export function paintRedactOutlinesLayer(
-  canvas: HTMLCanvasElement,
-  regions: ReadonlyArray<RedactRegion>,
-  selectedId: string | null,
-  stageWidth: number,
-  stageHeight: number,
-  viewport: Viewport,
-): void {
-  const ctx = prepareCanvas(canvas, stageWidth, stageHeight);
-  if (!ctx) return;
-  ctx.setLineDash([4, 3]);
-  for (const region of regions) {
-    const x = viewport.displayRect.x + region.x * viewport.scale;
-    const y = viewport.displayRect.y + region.y * viewport.scale;
-    const w = region.width * viewport.scale;
-    const h = region.height * viewport.scale;
-    const selected = region.id === selectedId;
-    ctx.strokeStyle = selected ? 'rgba(99, 102, 241, 0.9)' : 'rgba(255, 255, 255, 0.6)';
-    ctx.lineWidth = selected ? 1.5 : 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, Math.max(0, w - 1), Math.max(0, h - 1));
-  }
-}
-
-/**
- * Draw a marquee for the in-progress drag. We don't bake pixelate /
- * blur here — pixelate at the live drag's pixel grid is jittery and
- * doesn't help the user understand the result. Instead we paint a
- * translucent fill in the mode's signature colour:
- *
- *  - `solid` → user-chosen colour at 70% alpha
- *  - `pixelate` → neutral grey at 60% alpha + a "pixelate" texture
- *    (a small grid of squares) so the user knows what they're getting
- *  - `blur` → low-alpha blue-grey, signalling "softening" without
- *    actually blurring (we'd have to repeatedly re-read the canvas;
- *    the export bake handles the real blur).
- */
-export function paintRedactLiveLayer(
-  canvas: HTMLCanvasElement,
-  marquee: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    mode: RedactRegion['mode'];
-    color: string;
-  } | null,
-  stageWidth: number,
-  stageHeight: number,
-  viewport: Viewport,
-): void {
-  const ctx = prepareCanvas(canvas, stageWidth, stageHeight);
-  if (!ctx) return;
-  if (!marquee) return;
-
-  const dx = viewport.displayRect.x + marquee.x * viewport.scale;
-  const dy = viewport.displayRect.y + marquee.y * viewport.scale;
-  let dw = marquee.width * viewport.scale;
-  let dh = marquee.height * viewport.scale;
-  let drawX = dx;
-  let drawY = dy;
-  if (dw < 0) {
-    drawX = dx + dw;
-    dw = -dw;
-  }
-  if (dh < 0) {
-    drawY = dy + dh;
-    dh = -dh;
-  }
-  ctx.save();
-  ctx.fillStyle = marqueeFillFor(marquee.mode, marquee.color);
-  ctx.fillRect(drawX, drawY, dw, dh);
-  ctx.strokeStyle = 'rgba(99, 102, 241, 0.95)';
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([4, 3]);
-  ctx.strokeRect(drawX + 0.75, drawY + 0.75, Math.max(0, dw - 1.5), Math.max(0, dh - 1.5));
-  ctx.restore();
-}
-
-function marqueeFillFor(mode: RedactRegion['mode'], color: string): string {
-  switch (mode) {
-    case 'solid':
-      return hexWithAlpha(color, 0.7);
-    case 'pixelate':
-      return 'rgba(120, 120, 120, 0.6)';
-    case 'blur':
-      return 'rgba(180, 200, 220, 0.45)';
-  }
-}
-
-/**
- * Build an `rgba(...)` string from a `#rrggbb` hex and an alpha. Falls
- * back to the input string if the hex doesn't parse (e.g. a CSS
- * keyword) so the live preview still draws something.
- */
-function hexWithAlpha(hex: string, alpha: number): string {
-  const match = /^#([0-9a-fA-F]{6})$/.exec(hex);
-  if (!match) return hex;
-  const value = match[1];
-  if (!value) return hex;
-  const r = Number.parseInt(value.slice(0, 2), 16);
-  const g = Number.parseInt(value.slice(2, 4), 16);
-  const b = Number.parseInt(value.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }

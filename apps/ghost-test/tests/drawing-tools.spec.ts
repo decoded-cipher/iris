@@ -30,8 +30,7 @@ async function useTool(page: Page, tool: string): Promise<void> {
 async function at(page: Page, x: number, y: number): Promise<[number, number]> {
   const box = await page.locator('.iris-annotate-stage').boundingBox();
   if (!box) throw new Error('no stage');
-  // The same margin as `stagePadding` in packages/ui.
-  const margin = Math.min(20, Math.max(12, Math.round(Math.min(box.width, box.height) * 0.06)));
+  const margin = 12; // `stagePadding` in packages/ui
   const scale = Math.min(
     (box.width - margin * 2) / IMAGE.width,
     (box.height - margin * 2) / IMAGE.height,
@@ -53,7 +52,7 @@ async function drag(page: Page, from: [number, number], to: [number, number]): P
   await page.mouse.up();
 }
 
-/** Save, then report which of the image points are drawn on (red rather than the blue picture). */
+/** Save, then report which of the image points are drawn on (white rather than the blue picture). */
 async function savedInk(page: Page, points: [number, number][]): Promise<boolean[]> {
   await page.locator('.iris-button-export').click();
   await page.waitForFunction(
@@ -69,7 +68,7 @@ async function savedInk(page: Page, points: [number, number][]): Promise<boolean
     ctx.drawImage(bitmap, 0, 0);
     return list.map(([x, y]) => {
       const [r = 0, , b = 0] = ctx.getImageData(x, y, 1, 1).data;
-      return r > b;
+      return r > 200 && b > 200;
     });
   }, points);
 }
@@ -113,7 +112,7 @@ test('undo steps back through a path, and drawing carries on from there', async 
   await page.keyboard.press('ControlOrMeta+z');
   await page.mouse.click(...(await at(page, 1000, 200)));
   await page.keyboard.press('Enter');
-  await expect(page.locator('.iris-shape-toolbar')).toBeVisible();
+  await expect(page.locator('[aria-label="Selected shape"]')).toBeVisible();
   expect(
     await savedInk(page, [
       [400, 200],
@@ -133,9 +132,15 @@ test('erases, undoes, duplicates and deletes', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+z');
   await useTool(page, 'select');
   await page.mouse.click(...(await at(page, 300, 400)));
-  await page.locator('.iris-shape-toolbar').getByRole('button', { name: 'Duplicate' }).click();
+  await page
+    .locator('[aria-label="Selected shape"]')
+    .getByRole('button', { name: 'Duplicate' })
+    .click();
   await page.mouse.click(...(await at(page, 300, 400)));
-  await page.locator('.iris-shape-toolbar').getByRole('button', { name: 'Delete' }).click();
+  await page
+    .locator('[aria-label="Selected shape"]')
+    .getByRole('button', { name: 'Delete' })
+    .click();
   expect(
     await savedInk(page, [
       [600, 400],

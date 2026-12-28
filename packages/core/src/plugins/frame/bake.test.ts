@@ -28,14 +28,14 @@ describe('frameOutputSize', () => {
   });
 
   it('expands dimensions correctly for polaroid', () => {
-    expect(frameOutputSize('polaroid', 100, 200)).toEqual({ width: 110, height: 223 });
-    expect(frameOutputSize('polaroid', 300, 200)).toEqual({ width: 320, height: 246 });
+    expect(frameOutputSize('polaroid', 100, 200)).toEqual({ width: 128, height: 243 });
+    expect(frameOutputSize('polaroid', 300, 200)).toEqual({ width: 348, height: 272 });
   });
 
   it('expands by a non-uniform amount on a square so the result is taller than wide', () => {
     const out = frameOutputSize('polaroid', 400, 400);
-    expect(out.width).toBe(440);
-    expect(out.height).toBe(492);
+    expect(out.width).toBe(476);
+    expect(out.height).toBe(515);
     expect(out.height).toBeGreaterThan(out.width);
   });
 });

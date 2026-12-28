@@ -18,15 +18,24 @@ test.use({
   contextOptions: { reducedMotion: 'reduce' },
 });
 
-async function openEditor(page: Page): Promise<void> {
+async function openEditor(page: Page, theme = 'dark'): Promise<void> {
   await page.goto('/');
   await page.waitForFunction(
     () => typeof (window as unknown as { openEditor?: unknown }).openEditor === 'function',
   );
-  await page.evaluate(() => (window as unknown as { openEditor: () => void }).openEditor());
+  await page.evaluate(
+    (theme) => (window as unknown as { openEditor: (o: object) => void }).openEditor({ theme }),
+    theme,
+  );
   await expect(page.locator('.iris-editor')).toBeVisible();
   // Wait until nav buttons are enabled (image loaded).
   await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).not.toBeDisabled();
+}
+
+/** The button is only there for the keyboard, and opens the exact position as well. */
+async function insertWithKeys(page: Page): Promise<void> {
+  await page.locator('.iris-annotate-insert').focus();
+  await page.keyboard.press('Enter');
 }
 
 async function runAxe(page: Page, label: string): Promise<void> {
@@ -63,8 +72,9 @@ test.describe('axe-core: every editor surface', () => {
     await openEditor(page);
     await page.locator('.iris-util-nav-button[data-utility-id="annotate"]').click();
     await page.locator('.iris-annotate-tool[data-tool="arrow"]').click();
-    await page.locator('.iris-annotate-insert').click();
-    await expect(page.locator('.iris-shape-toolbar')).toBeVisible();
+    await insertWithKeys(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[aria-label="Selected shape"]')).toBeVisible();
     await runAxe(page, 'annotate panel with an arrow selected');
   });
 
@@ -72,12 +82,11 @@ test.describe('axe-core: every editor surface', () => {
     await openEditor(page);
     await page.locator('.iris-util-nav-button[data-utility-id="annotate"]').click();
     await page.locator('.iris-annotate-tool[data-tool="rect"]').click();
-    await page.locator('.iris-color-button').click();
+    await page.getByRole('button', { name: /^Fill color/ }).click();
     await expect(page.locator('.iris-color-popover')).toBeVisible();
     await runAxe(page, 'colour popover');
     await page.keyboard.press('Escape');
-    await page.locator('.iris-annotate-insert').click();
-    await page.getByRole('button', { name: 'Position and size' }).click();
+    await insertWithKeys(page);
     await expect(page.locator('.iris-position-popover')).toBeVisible();
     await runAxe(page, 'position popover');
   });
@@ -87,6 +96,8 @@ test.describe('axe-core: every editor surface', () => {
     await page.getByRole('button', { name: 'Crop shape' }).click();
     await expect(page.locator('.iris-shape-popover-body')).toBeVisible();
     await runAxe(page, 'crop shape popover');
+    await page.getByRole('button', { name: 'More' }).click();
+    await runAxe(page, 'crop shape popover, More');
   });
 
   test('settings with the format list open', async ({ page }) => {
@@ -97,18 +108,38 @@ test.describe('axe-core: every editor surface', () => {
     await runAxe(page, 'settings with the format list open');
   });
 
+  test('a text being written and a hidden area selected', async ({ page }) => {
+    await openEditor(page);
+    const middle = async (): Promise<[number, number]> => {
+      const box = await page.locator('.iris-stage').boundingBox();
+      if (!box) throw new Error('no stage');
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    await page.locator('.iris-util-nav-button[data-utility-id="annotate"]').click();
+    await page.locator('.iris-annotate-tool[data-tool="text"]').click();
+    await page.mouse.click(...(await middle()));
+    await expect(page.locator('.iris-annotate-text-editor')).toBeFocused();
+    await runAxe(page, 'annotate panel with a text being written');
+    await page.locator('.iris-util-nav-button[data-utility-id="redact"]').click();
+    await page.mouse.click(...(await middle()));
+    await expect(page.getByRole('button', { name: 'Solid fill' })).toBeVisible();
+    await runAxe(page, 'redact panel with an area selected');
+  });
+
   test('initial editor mount', async ({ page }) => {
     await openEditor(page);
     await runAxe(page, 'initial mount (crop tab active)');
   });
 
   for (const tab of PLUGIN_TABS) {
-    test(`${tab} panel`, async ({ page }) => {
-      await openEditor(page);
-      await page.locator(`.iris-util-nav-button[data-utility-id="${tab}"]`).click();
-      // Some panels render async content (e.g. filter thumbnails).
-      await page.waitForTimeout(100);
-      await runAxe(page, `${tab} panel`);
-    });
+    for (const theme of ['dark', 'light']) {
+      test(`${tab} panel, ${theme}`, async ({ page }) => {
+        await openEditor(page, theme);
+        await page.locator(`.iris-util-nav-button[data-utility-id="${tab}"]`).click();
+        // Some panels render async content (e.g. filter thumbnails).
+        await page.waitForTimeout(100);
+        await runAxe(page, `${tab} panel`);
+      });
+    }
   }
 });

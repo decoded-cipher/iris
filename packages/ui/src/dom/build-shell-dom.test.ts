@@ -28,7 +28,7 @@ describe('buildShellDom', () => {
     expect(dom.exportButton.querySelector('.iris-export-label')?.textContent).toBe(
       'Save and close',
     );
-    expect(dom.exportButton.querySelector('.iris-export-label-short')?.textContent).toBe('Save');
+    expect(dom.exportButton.querySelector('svg')).not.toBeNull();
   });
 
   it('emits the layout containers under the iris-root', () => {

@@ -22,14 +22,16 @@ describe('initialFinetuneState', () => {
 });
 
 describe('FINETUNE_ADJUSTMENTS', () => {
-  it('lists the six adjustments in the documented order', () => {
+  it('lists the adjustments in the documented order', () => {
     expect(FINETUNE_ADJUSTMENTS.map((a) => a.key)).toEqual([
       'brightness',
       'contrast',
       'saturation',
       'exposure',
-      'clarity',
+      'temperature',
       'gamma',
+      'clarity',
+      'vignette',
     ]);
   });
 

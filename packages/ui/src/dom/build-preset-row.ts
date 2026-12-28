@@ -18,11 +18,11 @@ export function buildPresetRow(
 
   const buttons: HTMLButtonElement[] = [];
   visiblePresets.forEach((preset, index) => {
-    const [, label] = preset;
+    const [ratio, label] = preset;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-preset-button';
-    button.textContent = label;
+    button.append(ratioIcon(ratio), label);
     button.setAttribute('role', 'radio');
     button.setAttribute('aria-checked', index === activeIndex ? 'true' : 'false');
     button.dataset.presetIndex = String(index);
@@ -32,6 +32,19 @@ export function buildPresetRow(
   });
 
   return { container, buttons };
+}
+
+/** A small solid block in the preset's shape; a dashed square for a free crop. */
+function ratioIcon(ratio: number | undefined): HTMLSpanElement {
+  const icon = document.createElement('span');
+  icon.className = 'iris-shape-ratio';
+  icon.setAttribute('aria-hidden', 'true');
+  if (ratio === undefined) icon.dataset.free = '';
+  else {
+    icon.style.setProperty('--iris-ratio-width', `${Math.round(14 * Math.min(1, ratio))}px`);
+    icon.style.setProperty('--iris-ratio-height', `${Math.round(14 / Math.max(1, ratio))}px`);
+  }
+  return icon;
 }
 
 /** Update the active state of an existing preset row in place. */

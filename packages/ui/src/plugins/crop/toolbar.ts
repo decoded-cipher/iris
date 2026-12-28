@@ -20,9 +20,8 @@ export function buildCropToolbar(handlers: {
   shapeButton.setAttribute('aria-expanded', 'false');
   container.append(
     action('rotateLeft', 'Rotate left', handlers.onRotateLeft),
-    // Lucide names these after the mirror line, not the direction of the flip.
-    action('flipVertical', 'Flip horizontal', () => handlers.onFlip('horizontal')),
-    action('flipHorizontal', 'Flip vertical', () => handlers.onFlip('vertical')),
+    action('flipHorizontal', 'Flip horizontal', () => handlers.onFlip('horizontal')),
+    action('flipVertical', 'Flip vertical', () => handlers.onFlip('vertical')),
     shapeButton,
   );
   return { container, shapeButton };
