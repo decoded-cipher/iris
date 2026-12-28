@@ -46,8 +46,8 @@ export function pauseKeys(element: HTMLElement): () => void {
   };
 }
 
-/** Whether a key press is for the editor that `part` is in. */
-export function ownsKey(part: Element, event: KeyboardEvent): boolean {
+/** Whether a key press, or a paste, is for the editor that `part` is in. */
+export function ownsKey(part: Element, event: Event): boolean {
   const own = editors.find(({ element }) => element.contains(part));
   if (!own) return true;
   if (editors.some(({ isPaused }) => isPaused)) return false;

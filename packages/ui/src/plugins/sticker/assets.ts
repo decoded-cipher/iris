@@ -20,6 +20,7 @@ import aiModifiedWhite from './assets/eu/ai-modified-white.svg?raw';
 import aiModifiedWhite50 from './assets/eu/ai-modified-white-50.svg?raw';
 import aiWhite from './assets/eu/ai-white.svg?raw';
 import aiWhite50 from './assets/eu/ai-white-50.svg?raw';
+import { svgDataUrl } from './svg-data-url.js';
 import type { STICKER_TEXT } from './text.js';
 
 type Words = typeof STICKER_TEXT.english;
@@ -107,9 +108,4 @@ export function svgSticker(id: string, label: string, markup: string): LibrarySt
     width: width > 0 ? width : 1,
     height: height > 0 ? height : 1,
   };
-}
-
-/** SVG markup → `data:` URL. Percent-encoding beats base64 on size for SVG text. */
-export function svgDataUrl(markup: string): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup.trim())}`;
 }

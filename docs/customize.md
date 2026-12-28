@@ -107,6 +107,20 @@ openEditor({
 | `clickToAddText` | `false` adds a text with a drag, not with a click |
 | `snap` | `true` makes drawings stick to the edges and middles of others while they are moved, with a line where they meet |
 
+## Dropped and pasted pictures
+
+```js
+const editor = openEditor({ src: 'photo.jpg', drop: true, paste: true });
+
+editor.on('load', ({ file }) => {
+  if (file) console.log('Now open:', file.name);
+});
+```
+
+In Annotate and Sticker the picture becomes a sticker. In the other tools it is opened in place of the one before, after a question if there are edits. `load` then has the picture as `file`: keep it if you save edits, as they belong to it.
+
+On `<iris-editor>` both are attributes too: `<iris-editor src="photo.jpg" drop paste>`.
+
 ## Your own parts
 
 These options take the place of what the editor uses by itself:

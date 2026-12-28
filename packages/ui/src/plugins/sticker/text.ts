@@ -22,6 +22,7 @@ export const STICKER_TEXT = textGroup('sticker', {
 
   addSticker: 'Add {name} sticker',
   placedSticker: '{name} sticker',
+  dropped: '{name} placed. Move it with the arrow keys.',
   marker: 'Marker {number}',
   ai: 'AI',
   aiGenerated: 'AI generated',

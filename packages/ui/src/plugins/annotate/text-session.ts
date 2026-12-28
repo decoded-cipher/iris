@@ -38,6 +38,8 @@ export interface TextSession {
   sync(): void;
   /** Whether this press is the one that ended the last edit, so it does nothing else. */
   endedBy(event: PointerEvent): boolean;
+  /** Keep what is written, if a text is open. */
+  finish(): void;
   destroy(): void;
 }
 
@@ -149,6 +151,9 @@ export function buildTextSession(options: TextSessionOptions): TextSession {
     },
     sync,
     endedBy: (event) => event === lastPress,
+    finish() {
+      if (editingId !== null) finish();
+    },
     destroy() {
       editor.destroy();
       bar.container.remove();

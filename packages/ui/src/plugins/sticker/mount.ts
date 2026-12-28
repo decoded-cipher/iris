@@ -21,6 +21,7 @@ import {
   type Store,
   selectedShapeOf,
   selectedShapesOf,
+  type UtilityHandle,
   type Viewport,
   type ViewportController,
 } from 'iris-editor-core';
@@ -38,6 +39,7 @@ import { attachShapeKeyboard } from '../annotate/shape-keyboard.js';
 import { buildShapeToolbar } from '../annotate/shape-toolbar.js';
 import { buildSnapping } from '../annotate/snapping.js';
 import { buildAnnotateStage } from '../annotate/stage.js';
+import { buildPictureTaker } from '../annotate/take-picture.js';
 import type { ToolGestureContext } from '../annotate/tools.js';
 import type { LibrarySticker } from './assets.js';
 import type { EmojiPickerHandle } from './emoji-picker.js';
@@ -62,11 +64,7 @@ export interface MountStickerOptions {
   readonly onAnnounce?: (message: string) => void;
 }
 
-export interface MountStickerHandle {
-  destroy(): void;
-}
-
-export function mountStickerUtility(options: MountStickerOptions): MountStickerHandle {
+export function mountStickerUtility(options: MountStickerOptions): UtilityHandle {
   const { kit, stageHost, utilHost, source, store, library, viewport: controller } = options;
   const words = kit.text(STICKER_TEXT);
   const commit = options.onCommit ?? (() => {});
@@ -306,6 +304,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   const stopStickerWatch = onStickerImageReady(paintShapes);
 
   return {
+    takePicture: buildPictureTaker({ kit, store, toImageSpace, commit, announce }),
     destroy() {
       disposed = true;
       unsubscribeLibrary();

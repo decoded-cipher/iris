@@ -140,6 +140,11 @@ export class IrisEditorElement extends BaseElement {
     editor.on('destroy', () => {
       this.#editor = undefined;
     });
+    editor.on('load', ({ file }) => {
+      if (!file) return;
+      this.#src = file;
+      this.#edits = null;
+    });
     for (const name of EVENTS) {
       editor.on(name, (detail: unknown) => {
         this.dispatchEvent(new CustomEvent(`iris-${name}`, { detail }));
@@ -160,6 +165,8 @@ export class IrisEditorElement extends BaseElement {
       hide: readList('hide') as EditorOptions['hide'],
       theme: read('theme') as EditorOptions['theme'],
       storageScope: read('storage-scope'),
+      drop: this.hasAttribute('drop'),
+      paste: this.hasAttribute('paste'),
     };
   }
 }

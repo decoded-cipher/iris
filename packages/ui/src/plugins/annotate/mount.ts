@@ -22,6 +22,7 @@ import {
   selectedShapesOf,
   setActiveTool,
   setStyle,
+  type UtilityHandle,
   type Viewport,
   type ViewportController,
 } from 'iris-editor-core';
@@ -44,6 +45,7 @@ import { buildShapeToolbar } from './shape-toolbar.js';
 import { buildSnapping } from './snapping.js';
 import { buildAnnotateStage } from './stage.js';
 import { fieldsFor, restyleShape, styleOfShape } from './style-fields.js';
+import { buildPictureTaker } from './take-picture.js';
 import { ANNOTATE_TEXT } from './text.js';
 import { buildTextSession } from './text-session.js';
 import type { ToolGestureContext } from './tools.js';
@@ -64,9 +66,7 @@ export interface MountAnnotateOptions {
   readonly onAnnounce?: (message: string) => void;
 }
 
-export interface MountAnnotateHandle {
-  destroy(): void;
-}
+export type MountAnnotateHandle = UtilityHandle;
 
 export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnotateHandle {
   const { kit, stageHost, utilHost, source, store, viewport: controller } = options;
@@ -337,6 +337,17 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   const stopStickerWatch = onStickerImageReady(paintShapes);
 
   return {
+    takePicture: buildPictureTaker({
+      kit,
+      store,
+      toImageSpace,
+      onAdd() {
+        text.finish();
+        pathTool.finish();
+      },
+      commit,
+      announce,
+    }),
     destroy() {
       detachKeyboard();
       stopStickerWatch();

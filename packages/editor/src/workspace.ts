@@ -77,6 +77,8 @@ export interface Workspace {
   readonly state: ChangeEvent;
   /** Whether there is work in it that wasn't there when the picture opened. */
   readonly hasNewEdits: boolean;
+  /** Adds a picture the user brought to this one, if the open tool can. */
+  readonly takePicture: UtilityHandle['takePicture'];
   /** Size of the picture on the stage, in its own pixels. */
   shownSize(): Size | undefined;
   /** Start over with this picture, on the tool that is open. */
@@ -207,6 +209,9 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     get hasNewEdits() {
       if (!session || !(session.hadEdits || hasEdits(session.tools))) return false;
       return session.history.isChanged(takeSnapshot(session));
+    },
+    get takePicture() {
+      return active?.handle.takePicture;
     },
     shownSize() {
       if (!session) return undefined;

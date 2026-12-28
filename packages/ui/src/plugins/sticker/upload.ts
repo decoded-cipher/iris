@@ -3,7 +3,8 @@
  * enough for `localStorage`, plus its intrinsic size.
  */
 
-import { type LibrarySticker, svgDataUrl } from './assets.js';
+import type { LibrarySticker } from './assets.js';
+import { svgDataUrl } from './svg-data-url.js';
 import type { STICKER_TEXT } from './text.js';
 
 /** Refuse anything bigger before decoding it at all. */
@@ -21,6 +22,9 @@ export class StickerUploadError extends Error {
     super(reason);
   }
 }
+
+export const uploadProblem = (error: unknown): StickerUploadError['reason'] =>
+  error instanceof StickerUploadError ? error.reason : 'notAdded';
 
 export const ACCEPTED_STICKER_TYPES = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml';
 

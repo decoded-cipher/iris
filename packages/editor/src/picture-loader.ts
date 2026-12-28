@@ -20,7 +20,7 @@ export function createPictureLoader(options: {
   queue(task: () => Promise<void>): Promise<void>;
   /** Gets what else is needed to show a picture. */
   prepare(): unknown;
-  show(picture: OpenedPicture): Promise<void>;
+  show(picture: OpenedPicture, src: PictureSource): Promise<void>;
   /** Not called for a load that was replaced or stopped. */
   onError(error: unknown): void;
 }): PictureLoader {
@@ -44,7 +44,7 @@ export function createPictureLoader(options: {
       });
       await options.queue(async () => {
         if (signal.aborted) throw signal.reason;
-        await options.show(picture);
+        await options.show(picture, src);
       });
     } catch (error) {
       if (!signal.aborted) options.onError(error);

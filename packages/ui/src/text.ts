@@ -29,6 +29,7 @@ export const EDITOR_TEXT = textGroup('editor', {
   zoomToFit: 'Fit to screen',
   zoomLevel: '{percent} zoom, fit to screen',
   askToClose: 'Close without saving your changes?',
+  askToReplace: 'Open the new picture without saving your changes?',
   askToCloseWhileSaving: 'The picture is still being saved. Close without saving?',
 });
 

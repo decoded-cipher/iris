@@ -47,7 +47,7 @@ export function installKeyboardShortcuts(handlers: {
 }
 
 /** Fields that take typed text and have their own undo. Sliders and checkboxes do not. */
-function isEditableTarget(target: Element | null): boolean {
+export function isEditableTarget(target: Element | null): boolean {
   if (!target) return false;
   if (target instanceof HTMLInputElement) return !UNTYPED_INPUTS.has(target.type);
   return target.tagName === 'TEXTAREA' || (target as HTMLElement).isContentEditable === true;

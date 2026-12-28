@@ -11,9 +11,11 @@ import {
   mountShell,
   pauseKeys,
 } from 'iris-editor-ui';
+import { createAsk } from './ask.js';
 import { createCloseRequest } from './close-request.js';
 import { readCustomTools } from './custom-tools.js';
 import { createPlugins, defaultDependencies, type EditorDependencies } from './dependencies.js';
+import { acceptPictures } from './incoming.js';
 import { installKeyboardShortcuts } from './keyboard.js';
 import { applyTheme, readKit } from './look.js';
 import type { OpenedPicture } from './open-picture.js';
@@ -49,6 +51,8 @@ export function openEditor(
 
   let saving = false;
   let destroyed = false;
+  /** The picture being opened because the user dropped or pasted it. */
+  let brought: File | undefined;
 
   const host = document.createElement('div');
   const isEmbedded = Boolean(options.container);
@@ -149,21 +153,25 @@ export function openEditor(
     : installFocusTrap({ host: shell.editor, initialFocus: shell.editor });
   if (!isEmbedded) shell.announce(words.opened);
 
-  const requestClose = createCloseRequest({
+  const ask = createAsk({
     confirm: options.confirm,
+    makeWay() {
+      const resumeKeys = pauseKeys(shell.editor);
+      // It hides the rest of the page from screen readers.
+      const isModal = shell.editor.getAttribute('aria-modal') === 'true';
+      shell.editor.removeAttribute('aria-modal');
+      return () => {
+        resumeKeys();
+        if (isModal) shell.editor.setAttribute('aria-modal', 'true');
+      };
+    },
+  });
+  const requestClose = createCloseRequest({
+    ask,
     willClose: options.willClose,
     question() {
       if (saving) return words.askToCloseWhileSaving;
       return workspace.hasNewEdits ? words.askToClose : undefined;
-    },
-    makeWay() {
-      const resumeKeys = pauseKeys(shell.editor);
-      // It hides the rest of the page from screen readers.
-      shell.editor.removeAttribute('aria-modal');
-      return () => {
-        resumeKeys();
-        shell.editor.setAttribute('aria-modal', 'true');
-      };
     },
     isClosed: () => destroyed,
     close,
@@ -179,6 +187,12 @@ export function openEditor(
       onCheatsheet: () => popUps.toggleCheatsheet(),
     }),
     attachStageGestures(shell.stage, viewport),
+    acceptPictures({
+      editor: shell.editor,
+      drop: options.drop,
+      paste: options.paste,
+      onPicture: takePicture,
+    }),
   ];
 
   const loader = createPictureLoader({
@@ -199,14 +213,30 @@ export function openEditor(
     return loader.load(src, edits);
   }
 
-  async function showPicture(picture: OpenedPicture): Promise<void> {
+  function takePicture(file: File, at?: { clientX: number; clientY: number }): void {
+    if (saving) return;
+    if (workspace.takePicture) {
+      act(async () => workspace.takePicture?.(file, at));
+      return;
+    }
+    ask.about(workspace.hasNewEdits ? words.askToReplace : undefined, () => {
+      brought = file;
+      const forget = (): void => {
+        if (brought === file) brought = undefined;
+      };
+      // The user is told when it can't be opened.
+      load(file).then(forget, forget);
+    });
+  }
+
+  async function showPicture(picture: OpenedPicture, src: PictureSource): Promise<void> {
     const { width, height } = picture.source;
     await workspace.open(picture);
     if (destroyed) throw closedError();
     status.remove();
     setReady(true);
     shell.announce(fillIn(words.loaded, { width, height }));
-    bus.emit('load', { width, height });
+    bus.emit('load', { width, height, ...(src === brought && { file: brought }) });
   }
 
   function reportLoadError(error: unknown): void {

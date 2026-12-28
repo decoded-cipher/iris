@@ -59,6 +59,9 @@ export const IrisEditor = forwardRef<EditorInstance, IrisEditorProps>((props, re
       [keyof typeof HANDLERS, (typeof HANDLERS)[keyof typeof HANDLERS]]
     >) {
       opened.on(event, (payload) => {
+        // Opened by the user, so there is no need to open it again.
+        const { file } = payload as LoadEvent;
+        if (event === 'load' && file) shown.current = file;
         const handle = latest.current[handler] as
           | ((payload: EditorEventPayloads[typeof event]) => void)
           | undefined;

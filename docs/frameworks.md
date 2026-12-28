@@ -22,6 +22,7 @@ All of them need the styles once: `import 'iris-editor/styles.css'`. The code of
 |---|---|
 | `src` | The picture's address. A new one opens that picture, and drops the edits without asking |
 | `tools`, `tool`, `hide`, `theme`, `storage-scope` | As in the [options](api.md#options). They are read once, when the editor opens |
+| `drop`, `paste` | To take pictures that are [dropped or pasted](customize.md#dropped-and-pasted-pictures). They need no value |
 
 From code it also has these properties:
 

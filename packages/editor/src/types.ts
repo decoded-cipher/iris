@@ -79,10 +79,18 @@ export interface EditorOptions extends LoadOptions, ChoiceOptions {
    * Editors with the same name share them. The page's origin by default.
    */
   storageScope?: string | undefined;
+  /**
+   * Take a picture that is dropped on the editor. In Annotate and Sticker it becomes a sticker.
+   * In the other tools it is opened in place of the one before, and `load` has the file. The
+   * user is asked first if edits would be lost. Off by default.
+   */
+  drop?: boolean | undefined;
+  /** The same for a picture that is pasted. Off by default. */
+  paste?: boolean | undefined;
   /** Asked when the user closes a full-screen editor, but not after Save. Returning false keeps it open. */
   willClose?: (() => boolean) | undefined;
   /**
-   * Asks the user before closing loses something, instead of `window.confirm`. It gets the
+   * Asks the user before something is lost, instead of `window.confirm`. It gets the
    * question and gives the answer, or a promise of it. Until then the editor leaves the keys
    * to the page. A full-screen editor covers the page, so show the question above it.
    */
@@ -115,6 +123,8 @@ export interface ProcessEvent {
 export interface LoadEvent {
   width: number;
   height: number;
+  /** The picture itself, if the user brought it with `drop` or `paste`. */
+  file?: File | undefined;
 }
 
 /** An edit was made, undone, redone or reset. */

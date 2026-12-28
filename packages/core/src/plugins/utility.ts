@@ -37,6 +37,14 @@ export interface SourceImage {
 }
 
 export interface UtilityHandle {
+  /**
+   * Add a picture the user dropped or pasted, around this point of the page if there is one.
+   * A tool without this has no use for it, so it is opened instead.
+   */
+  takePicture?(
+    file: File,
+    at?: { readonly clientX: number; readonly clientY: number },
+  ): Promise<void>;
   destroy(): void;
 }
 

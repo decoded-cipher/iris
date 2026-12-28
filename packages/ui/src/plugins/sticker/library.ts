@@ -25,7 +25,7 @@ import {
 } from './library-storage.js';
 import type { ImageStickerSet, StickerSet } from './panel.js';
 import { STICKER_TEXT } from './text.js';
-import { StickerUploadError, stickerFromFile } from './upload.js';
+import { stickerFromFile, uploadProblem } from './upload.js';
 
 /**
  * Outcome of an upload or removal: `saved` to the site library, applied for
@@ -88,8 +88,7 @@ export function createStickerLibrary(
       try {
         sticker = await stickerFromFile(file, text.unnamed);
       } catch (error) {
-        const reason = error instanceof StickerUploadError ? error.reason : 'notAdded';
-        return { status: 'refused', message: text[reason] };
+        return { status: 'refused', message: text[uploadProblem(error)] };
       }
       if (libraryCharCount(custom()) + sticker.src.length > LIBRARY_CHAR_BUDGET) {
         return {

@@ -25,6 +25,7 @@ Only `src` is needed.
 | `output` | How pictures are saved: `format`, `quality`, `stripMetadata`, `maxWidth`, `maxHeight` |
 | `layout` | [Where things go](customize.md#where-things-go), such as `{ bar: 'bottom' }` |
 | `crop`, `annotate` | [How these tools work](customize.md#how-the-tools-work), such as `{ corners: 'hook' }` |
+| `drop`, `paste` | `true` to take [dropped and pasted pictures](customize.md#dropped-and-pasted-pictures) |
 | `animations` | `'always'`, `'never'`, or `'auto'` to follow the system |
 | `upscale` | `false` to show a small picture at its own size |
 | `theme` | `'dark'`, `'light'`, or `'auto'` to follow the system |
@@ -61,7 +62,7 @@ editor.off('change', listener);
 
 | Event | When |
 |---|---|
-| `load` | A picture is open, with its `width` and `height` |
+| `load` | A picture is open, with its `width` and `height`. If the user dropped or pasted it, `file` is the picture |
 | `change` | An edit was made, undone, redone or reset |
 | `process` | The user pressed Save, with the picture as `dest` and its `edits` |
 | `loaderror`, `saveerror` | Opening or saving failed, with a `message` |
