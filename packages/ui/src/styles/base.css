@@ -34,8 +34,9 @@
 
   /* What is chosen or under the pointer gets the full foreground colour. */
   --iris-text: rgba(var(--color-foreground), 0.9);
-  /* Menus and dialogs, which float over the editor. */
+  /* Lists, menus and dialogs, which float over the editor. */
   --iris-raised: 50, 50, 51;
+  --iris-raised-border: rgba(var(--color-foreground), 0.1);
   --iris-border: rgba(var(--color-foreground), 0.16);
   --iris-border-strong: rgba(var(--color-foreground), 0.36);
   --iris-muted: rgba(var(--color-foreground), 0.7);
@@ -45,8 +46,8 @@
   --iris-soft: rgba(var(--color-foreground), 0.08);
   --iris-track: rgba(var(--color-foreground), 0.1);
   --iris-active: rgba(var(--color-foreground), 0.15);
-  /* The chosen row of a menu. */
-  --iris-picked: rgba(var(--color-foreground), 0.26);
+  /* The chosen row of a list. */
+  --iris-picked: rgba(var(--color-foreground), 0.25);
   --iris-accent: #ffd843;
   --iris-on-accent: #141210;
   --iris-radius: 8px;
@@ -56,11 +57,16 @@
   --iris-radius-full: 999px;
   --iris-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --iris-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  /* Small, so that the button under a list doesn't go dark. */
+  --iris-list-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   --iris-control-height: 28px;
   /* The settings under the picture, and their captions. */
   --iris-field-height: 25px;
   --iris-field-text-size: 11px;
   --iris-caption: rgba(var(--color-foreground), 0.5);
+  /* Every list of choices. */
+  --iris-row-height: 32px;
+  --iris-row-text-size: 12px;
   --iris-text-size: 12px;
   /* Of the tools and settings under the picture: eight tools and the start of the next,
      which shows that there are more. */
@@ -559,7 +565,7 @@
   position: relative;
   background: rgb(var(--iris-raised));
   color: var(--iris-text);
-  border: 1px solid var(--iris-tile);
+  border: 1px solid var(--iris-raised-border);
   border-radius: var(--iris-box-radius);
   box-shadow: var(--iris-shadow);
   min-width: 280px;

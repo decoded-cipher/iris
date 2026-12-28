@@ -7,11 +7,13 @@ import { icon } from '../icons.js';
 import { ownsKey } from './key-owner.js';
 import { onResize } from './on-resize.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
-import { placeArrow } from './pop-arrow.js';
+import { POP_GAP, placeArrow } from './pop-arrow.js';
 
 export interface DropdownItem<T extends string> {
   readonly value: T;
   readonly label: string;
+  /** SVG markup, shown before the label. */
+  readonly icon?: string;
   /** Shows the choice in this font. */
   readonly fontFamily?: string;
   readonly bold?: boolean;
@@ -36,7 +38,6 @@ export interface DropdownOptions<T extends string> {
   onChange(value: T): void;
 }
 
-const GAP = 10;
 const EDGE = 8;
 const TYPING_PAUSE_MS = 600;
 let count = 0;
@@ -60,7 +61,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
   const text = document.createElement('span');
   text.className = 'iris-dropdown-value';
   button.appendChild(text);
-  button.insertAdjacentHTML('beforeend', icon('triangleDown', { width: 8, height: 8 }));
+  button.insertAdjacentHTML('beforeend', icon('triangleDown', { width: 6, height: 6 }));
 
   function set(next: T): void {
     value = next;
@@ -73,15 +74,16 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
     // Inside a <label>, the click would otherwise come round twice.
     event.preventDefault();
     if (menu) menu.close();
-    else open();
+    // Enter and Space also click, without a click count.
+    else open(event.detail === 0);
   });
   button.addEventListener('keydown', (event) => {
     if (menu || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
     event.preventDefault();
-    open();
+    open(true);
   });
 
-  function open(): void {
+  function open(byKeys: boolean): void {
     const host = button.closest<HTMLElement>('.iris-editor') ?? document.body;
     // Safari doesn't focus a clicked button.
     button.focus({ preventScroll: true });
@@ -93,6 +95,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
     list.className = 'iris-dropdown-list';
     list.setAttribute('role', 'listbox');
     list.setAttribute('aria-label', options.label);
+    if (byKeys) list.dataset.keys = '';
     const rows = items.map((item, index) => {
       const row = document.createElement('div');
       row.id = `${id}-${index}`;
@@ -105,6 +108,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
       if (item.fontFamily) name.style.fontFamily = item.fontFamily;
       if (item.bold) name.style.fontWeight = '700';
       if (item.italic) name.style.fontStyle = 'italic';
+      if (item.icon) row.innerHTML = item.icon;
       row.appendChild(name);
       const reason = disabled.get(item.value);
       if (reason !== undefined) {
@@ -115,7 +119,9 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
       }
       row.addEventListener('click', () => choose(index));
       row.addEventListener('pointermove', (event) => {
-        if (event.pointerType === 'mouse' && active !== index) highlight(index, false);
+        if (event.pointerType !== 'mouse') return;
+        delete list.dataset.keys;
+        if (active !== index) highlight(index, false);
       });
       list.appendChild(row);
       return row;
@@ -172,6 +178,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
       event.stopImmediatePropagation();
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       event.preventDefault();
+      list.dataset.keys = '';
       if (event.key === 'Escape') close();
       else if (event.key === 'ArrowDown') highlight(Math.min(active + 1, rows.length - 1));
       else if (event.key === 'ArrowUp') highlight(Math.max(active - 1, 0));
@@ -219,14 +226,14 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
 function placeList(list: HTMLElement, button: HTMLElement, host: HTMLElement): void {
   const anchor = button.getBoundingClientRect();
   const bounds = host.getBoundingClientRect();
-  const below = bounds.bottom - anchor.bottom - GAP - EDGE;
-  const above = anchor.top - bounds.top - GAP - EDGE;
+  const below = bounds.bottom - anchor.bottom - POP_GAP - EDGE;
+  const above = anchor.top - bounds.top - POP_GAP - EDGE;
   list.style.minWidth = `${anchor.width}px`;
   const isAbove = list.scrollHeight > below && above > below;
   list.dataset.side = isAbove ? 'above' : 'below';
-  list.style.maxHeight = `${Math.min(340, isAbove ? above : below)}px`;
-  if (isAbove) list.style.bottom = `${bounds.bottom - anchor.top + GAP}px`;
-  else list.style.top = `${anchor.bottom - bounds.top + GAP}px`;
+  list.style.maxHeight = `${isAbove ? above : below}px`;
+  if (isAbove) list.style.bottom = `${bounds.bottom - anchor.top + POP_GAP}px`;
+  else list.style.top = `${anchor.bottom - bounds.top + POP_GAP}px`;
   list.style[isAbove ? 'top' : 'bottom'] = 'auto';
   const middle = anchor.left + (anchor.width - list.offsetWidth) / 2 - bounds.left;
   const left = Math.min(middle, bounds.width - list.offsetWidth - EDGE);

@@ -83,10 +83,6 @@
     }
   }
 
-  .iris-shape-popover :is(.iris-preset-button, .iris-shape-more) {
-    height: 40px;
-  }
-
   .iris-shape-toolbar-button {
     position: relative;
     min-width: 36px;

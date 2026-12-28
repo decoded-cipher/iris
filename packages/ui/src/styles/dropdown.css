@@ -1,4 +1,4 @@
-/* A button with a list of choices, used instead of the browser's own menu. */
+/* Lists of choices. The browser's own menu is never used, and all of them look the same. */
 
 .iris-editor .iris-dropdown {
   display: inline-flex;
@@ -51,10 +51,11 @@
   max-width: calc(100% - 16px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--iris-tile);
-  border-radius: 10px;
+  border: 1px solid var(--iris-raised-border);
+  border-radius: var(--iris-box-radius);
   background: rgb(var(--iris-raised));
-  box-shadow: var(--iris-shadow);
+  color: var(--iris-text);
+  box-shadow: var(--iris-list-shadow);
   scrollbar-width: thin;
   scrollbar-color: var(--iris-border-strong) transparent;
   animation: iris-pop-in 0.18s var(--iris-ease);
@@ -68,14 +69,22 @@
   transform-origin: 50% 0;
 }
 
-.iris-dropdown-item {
+/* The crop's shapes are buttons, in a pop-up with more in it. */
+.iris-dropdown-item,
+.iris-shape-popover :is(.iris-preset-button, .iris-shape-more) {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  min-height: 31px;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: var(--iris-row-height);
   padding: 0 14px 0 11px;
-  font-size: var(--iris-text-size);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--iris-row-text-size);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -83,17 +92,38 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* A picture is lighter than a word, so it goes closer to the edge. */
+.iris-dropdown-item:has(svg),
+.iris-shape-popover :is(.iris-preset-button, .iris-shape-more) {
+  padding-left: 8px;
+}
+
+.iris-dropdown-item svg {
+  flex: none;
+  margin-right: -2px;
+}
+
 .iris-dropdown-item.is-active {
   background: var(--iris-soft);
 }
 
-.iris-dropdown-item[aria-selected="true"] {
-  background: var(--iris-picked);
+@media (hover: hover) {
+  .iris-shape-popover :is(.iris-preset-button, .iris-shape-more):hover {
+    background: var(--iris-soft);
+  }
 }
 
-/* Keyboard users still see where they are on the chosen row. */
-.iris-dropdown-item[aria-selected="true"].is-active {
-  box-shadow: inset 0 0 0 1px rgba(var(--color-foreground), 0.4);
+.iris-dropdown-item[aria-selected="true"],
+.iris-shape-popover .iris-preset-button[aria-checked="true"] {
+  background: var(--iris-picked);
+  color: rgb(var(--color-foreground));
+}
+
+/* Where the arrow keys are; a mouse shows that by itself. */
+.iris-dropdown-list[data-keys] .iris-dropdown-item.is-active,
+.iris-shape-popover :is(.iris-preset-button, .iris-shape-more):focus-visible {
+  outline: 2px solid var(--iris-focus-ring);
+  outline-offset: -2px;
 }
 
 .iris-dropdown-item[aria-disabled="true"] {
@@ -102,12 +132,14 @@
 }
 
 .iris-dropdown-item small {
+  margin-left: auto;
+  padding-left: 12px;
   font-size: 11px;
 }
 
 @media (pointer: coarse) {
-  .iris-dropdown-item {
-    min-height: 40px;
-    font-size: 14px;
+  .iris-editor {
+    --iris-row-height: 40px;
+    --iris-row-text-size: 14px;
   }
 }

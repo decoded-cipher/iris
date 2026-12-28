@@ -124,7 +124,7 @@ const BIN: IconNode = [
 const LOCK_BODY = ['rect', { x: 4, y: 11, width: 16, height: 10.5, rx: 2.5, ...SOLID }] as const;
 const LOCK_CLOSED: IconNode = [LOCK_BODY, ['path', { d: 'M8 11V7.5a4 4 0 0 1 8 0V11' }]];
 const LOCK_OPEN: IconNode = [LOCK_BODY, ['path', { d: 'M8 11V6.5a4 4 0 0 1 7.8-1.2' }]];
-const TRIANGLE_DOWN: IconNode = [['path', { d: 'M2 4h20L12 21Z', ...SOLID }]];
+const TRIANGLE_DOWN: IconNode = [['path', { d: 'M2 2h20L12 22Z', ...SOLID }]];
 
 const DEFAULT_SVG_ATTRS: Record<string, string | number> = {
   xmlns: 'http://www.w3.org/2000/svg',

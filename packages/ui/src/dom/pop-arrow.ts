@@ -1,3 +1,6 @@
+/** Between a list or pop-up and its button; the arrow is in it. */
+export const POP_GAP = 13;
+
 /**
  * Point a small arrow from `surface` at its button; `center` is the button's middle,
  * from the overlay's left edge. `data-side` on the surface says which side it opened.

@@ -6,10 +6,10 @@
   --iris-raised: 255, 255, 255;
   --iris-muted: rgba(var(--color-foreground), 0.8);
   --iris-active: rgba(var(--color-foreground), 0.16);
-  --iris-picked: rgba(var(--color-foreground), 0.26);
   --iris-caption: var(--iris-muted);
   --iris-soft: rgba(var(--color-foreground), 0.06);
   --iris-shadow: 0 16px 48px rgba(20, 18, 16, 0.18), 0 2px 8px rgba(20, 18, 16, 0.1);
+  --iris-list-shadow: 0 2px 10px rgba(20, 18, 16, 0.18);
   color-scheme: light;
 }
 

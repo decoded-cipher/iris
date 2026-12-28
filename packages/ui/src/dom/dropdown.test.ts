@@ -57,6 +57,25 @@ describe('buildDropdown', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it('marks the current row only for the keyboard', () => {
+    const { button } = setup();
+    const isMarked = () => list()?.hasAttribute('data-keys');
+    const click = (detail: number) =>
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+    click(1);
+    expect(isMarked()).toBe(false);
+    press('ArrowDown');
+    expect(isMarked()).toBe(true);
+    row('bar')?.dispatchEvent(
+      Object.assign(new MouseEvent('pointermove', { bubbles: true }), { pointerType: 'mouse' }),
+    );
+    expect(isMarked()).toBe(false);
+    press('Escape');
+    // Enter on the button.
+    click(0);
+    expect(isMarked()).toBe(true);
+  });
+
   it('closes on a press elsewhere without choosing', () => {
     const { button, onChange } = setup();
     button.click();
