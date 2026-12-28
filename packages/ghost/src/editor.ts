@@ -28,7 +28,7 @@ import { createCropPicture } from './crop-picture.js';
 import { createPlugins, defaultDependencies, type EditorDependencies } from './dependencies.js';
 import { installKeyboardShortcuts } from './keyboard.js';
 import { laterEdits } from './later-edits.js';
-import { readExportLabel, SCREENS, type ScreenId, screenFor } from './options.js';
+import { readExportLabel, readScreens, type ScreenId, screenFor } from './options.js';
 import { createPictures, type Pictures, type Stage } from './pictures.js';
 import { createPreferences } from './preferences.js';
 import {
@@ -94,11 +94,12 @@ export function openDefaultEditor(
       if (!destroyed) await task();
     });
 
-  const firstScreen = screenFor(options.util);
+  const screens = readScreens(options);
+  const firstScreen = screenFor(options.util, screens);
   const nav = buildUtilityNav(
-    SCREENS,
+    screens,
     firstScreen,
-    (id) => run(async () => switchTo(screenFor(id))),
+    (id) => run(async () => switchTo(screenFor(id, screens))),
     { panelId: shell.utilMain.id },
   );
   for (const button of nav.buttons.values()) button.disabled = true;
@@ -255,7 +256,7 @@ export function openDefaultEditor(
     const step = session.history[direction](takeSnapshot(session));
     if (!step) return;
     restoreSnapshot(session, step.snapshot);
-    await openTool(step.tool ? screenFor(step.tool) : (active?.id ?? firstScreen), true);
+    await openTool(step.tool ? screenFor(step.tool, screens) : (active?.id ?? firstScreen), true);
   }
 
   async function revert(): Promise<void> {

@@ -48,6 +48,8 @@ export interface EditorOptions {
   locale?: Partial<Record<string, string>>;
   /** Synchronous veto for close requests. Returning false keeps the editor open. */
   willClose?: () => boolean;
+  /** Iris only. The tools to show, by id; all of them by default. */
+  tools?: readonly string[];
   /** Iris only. Dark unless a host asks for light. */
   theme?: 'dark' | 'light';
   /** Iris only. Glass lets the picture glow behind the controls. Settings can override it. */

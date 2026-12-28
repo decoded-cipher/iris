@@ -466,6 +466,22 @@ describe('openDefaultEditor (Ghost contract)', () => {
     expect(activeTab()).toBe('crop');
   });
 
+  it.each([
+    [['resize', 'filter', 'nonsense'], 'resize', ['filter', 'resize'], 'resize'],
+    [['filter', 'resize'], 'crop', ['filter', 'resize'], 'filter'],
+  ])('shows only the tools in %j', (tools, util, shown, open) => {
+    openDefaultEditor({ src: sourceFile, tools, util }, makeStubDeps());
+    const buttons = [...document.querySelectorAll<HTMLElement>('.iris-util-nav-button')];
+    expect(buttons.map((button) => button.dataset.utilityId)).toEqual(shown);
+    expect(activeTab()).toBe(open);
+  });
+
+  it.each([[[]], [['nonsense']]])('shows every tool when none in %j is known', (tools) => {
+    openDefaultEditor({ src: sourceFile, tools }, makeStubDeps());
+    expect(document.querySelectorAll('.iris-util-nav-button')).toHaveLength(8);
+    expect(activeTab()).toBe('crop');
+  });
+
   it('mounts the requested utility when its nav button is clicked', async () => {
     const redactMount = vi.fn(() => ({ destroy: vi.fn() }));
     const base = makeStubDeps().createRedactPlugin({ panelHost: document.body });

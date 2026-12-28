@@ -19,9 +19,15 @@ export const SCREENS: readonly (UtilityNavEntry & { readonly id: ScreenId })[] =
   { id: 'resize', label: 'Resize', icon: 'resize' },
 ];
 
-/** The screen for an id, or Crop for any other, which covers rotate, flip and trim. */
-export function screenFor(id: unknown): ScreenId {
-  return SCREENS.find((screen) => screen.id === id)?.id ?? 'crop';
+/** The screens a host asks for by `tools`, in our order; all of them unless one is known. */
+export function readScreens({ tools }: EditorOptions): typeof SCREENS {
+  const asked = Array.isArray(tools) ? SCREENS.filter(({ id }) => tools.includes(id)) : [];
+  return asked.length > 0 ? asked : SCREENS;
+}
+
+/** The screen for an id, or the first for any other, which covers rotate, flip and trim. */
+export function screenFor(id: unknown, screens: typeof SCREENS): ScreenId {
+  return screens.find((screen) => screen.id === id)?.id ?? screens[0]?.id ?? 'crop';
 }
 
 export function readExportLabel({ locale }: EditorOptions): string {
