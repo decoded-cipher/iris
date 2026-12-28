@@ -1,6 +1,6 @@
 // What a page does that installs the packages and has a build of its own.
 import { openEditor } from 'iris-editor';
-import 'iris-editor-ui/styles.css';
+import 'iris-editor/styles.css';
 
 const canvas = document.createElement('canvas');
 canvas.width = 1200;

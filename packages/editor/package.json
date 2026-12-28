@@ -20,6 +20,7 @@
   ],
   "type": "module",
   "sideEffects": [
+    "*.css",
     "./dist/element.js",
     "./src/element.ts"
   ],
@@ -38,7 +39,8 @@
     "./english": {
       "types": "./dist/english.d.ts",
       "import": "./dist/english.js"
-    }
+    },
+    "./styles.css": "./dist/styles.css"
   },
   "files": [
     "dist"
