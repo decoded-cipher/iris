@@ -7,7 +7,7 @@ points here.
 Iris is an image editor for Ghost, forked from `magicpages/kalotyp` with a
 different layout. Ghost loads two files, `iris.js` and `iris.css`, through
 **Settings → Integrations → Pintura** ("Pintura" is Ghost's name for the
-setting). It isn't released, and needs its own look first.
+setting). Only an alpha is out; a full release needs its own look first.
 
 ## Setup & build
 

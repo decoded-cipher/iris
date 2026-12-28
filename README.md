@@ -4,7 +4,7 @@ A light image editor for [Ghost](https://ghost.org). It opens from Ghost's **Edi
 
 Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.com/magicpages/kalotyp) by Magic Pages.
 
-> Iris is still being built. There's no release yet, and its look will change.
+> Iris is still being built. What's out is an early test version (`0.1.0-alpha.1`), and its look will change.
 
 ## What it does
 

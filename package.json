@@ -1,6 +1,6 @@
 {
   "name": "iris",
-  "version": "0.0.0",
+  "version": "0.1.0-alpha.1",
   "private": true,
   "description": "Open-source image editor for Ghost CMS.",
   "license": "MIT",
