@@ -12,7 +12,7 @@ import { buildPrefixCode, writePrefixCode, writeSymbol } from './prefix-code.js'
  * That is run-length coding, which suits alpha masks, whose large areas are
  * fully opaque or fully transparent.
  */
-export function encodeAlphaLossless(alpha: Uint8Array): Uint8Array {
+export function encodeAlphaLossless(alpha: Uint8Array): Uint8Array<ArrayBuffer> {
   const { tokens, count } = tokenize(alpha);
 
   const green = new Uint32Array(GREEN_ALPHABET);

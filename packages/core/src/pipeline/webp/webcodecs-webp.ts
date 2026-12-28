@@ -1,7 +1,7 @@
 import { type BakeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js';
-import { encodeAlphaLossless } from './alpha-lossless.js';
+import { doPixelJob, type PlanesJob } from '../../workers/pixel-jobs.js';
+import { startPixelThread } from '../../workers/pixel-thread.js';
 import { ALPHA_HEADER_LOSSLESS, muxWebP } from './riff.js';
-import { alphaPlane, rgbaToI420 } from './yuv.js';
 
 // WebP export for browsers whose canvas can't encode WebP (Safari). A lossy
 // WebP is one VP8 keyframe in a RIFF container, and browsers ship a VP8
@@ -25,9 +25,16 @@ export function webCodecsCanEncodeWebP(width = PROBE_SIZE, height = PROBE_SIZE):
 /** Encode the bake canvas as a lossy WebP, keeping any transparency. */
 export async function encodeWebPWithWebCodecs(bake: BakeCanvas, quality: number): Promise<Blob> {
   const { width, height } = bake.canvas;
-  const pixels = getBakeContext2D(bake).getImageData(0, 0, width, height).data;
-  const vp8 = await encodeKeyframe(rgbaToI420(pixels, width, height), width, height, quality);
-  const alpha = alphaPlane(pixels);
+  const read = (): PlanesJob => {
+    const pixels = getBakeContext2D(bake).getImageData(0, 0, width, height).data;
+    return { kind: 'planes', pixels, width, height };
+  };
+  const thread = startPixelThread();
+  const { i420, alpha } = await thread
+    .run(read)
+    .then((planes) => planes ?? doPixelJob(read()))
+    .finally(() => thread.stop());
+  const vp8 = await encodeKeyframe(i420, width, height, quality);
   const bytes = muxWebP(
     alpha ? { vp8, width, height, alpha: alphaChunk(alpha) } : { vp8, width, height },
   );
@@ -103,8 +110,7 @@ async function encodeKeyframe(
   return keyframe;
 }
 
-function alphaChunk(alpha: Uint8Array): Uint8Array {
-  const bitstream = encodeAlphaLossless(alpha);
+function alphaChunk(bitstream: Uint8Array): Uint8Array {
   const payload = new Uint8Array(1 + bitstream.length);
   payload[0] = ALPHA_HEADER_LOSSLESS;
   payload.set(bitstream, 1);

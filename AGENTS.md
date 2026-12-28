@@ -52,7 +52,8 @@ iris/
 │   │       │   ├── crop/ rotate/ flip/ resize/ finetune/
 │   │       │   ├── filter/   # presets of finetune values
 │   │       │   ├── annotate/ redact/ fill/ frame/
-│   │       └── state/        # observable store primitive
+│   │       ├── state/        # observable store primitive
+│   │       └── workers/      # slow work on pixels, in background threads
 │   ├── ui/                   # default UI — DOM + plain CSS, no framework
 │   │   └── src/
 │   │       ├── canvas/       # render helpers for the stage
@@ -118,6 +119,16 @@ Nobody should download a tool they don't open. So:
 - Ghost can only load two files, so `ghost/vite.config.ts` turns these imports into plain
   ones. `pnpm size` fails if the bundle would load anything else.
 - `on-demand.spec.ts` checks what is downloaded, on a page built from the packages' `dist`.
+
+### Slow work
+
+Anything that goes through every pixel of a photo freezes the page, so:
+
+- It goes into `core/src/workers/` as a job. A job gets pixels and gives pixels: there is no
+  page in a thread, and nothing of the page may be needed there.
+- A page's security rules can forbid threads. Then the caller does the same job itself, in
+  parts with pauses. The file must come out the same; `threads.spec.ts` checks that.
+- The threads' code is text inside the bundle, as Ghost can't load a third file.
 
 ### Words, icons and colours
 

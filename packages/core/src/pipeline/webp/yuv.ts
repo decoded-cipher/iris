@@ -11,7 +11,11 @@
  * pixels (stored as black) don't darken the colour of the visible edge next
  * to them.
  */
-export function rgbaToI420(pixels: Uint8ClampedArray, width: number, height: number): Uint8Array {
+export function rgbaToI420(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+): Uint8Array<ArrayBuffer> {
   const chromaWidth = (width + 1) >> 1;
   const chromaHeight = (height + 1) >> 1;
   const lumaSize = width * height;

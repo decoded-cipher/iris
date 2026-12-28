@@ -165,40 +165,72 @@ export function boxBlur(
   height: number,
   radius: number,
 ): Uint8ClampedArray {
-  const half = new Uint8ClampedArray(src.length);
-  const out = new Uint8ClampedArray(src.length);
-  blurLines(src, half, height, width, width * 4, 4, radius);
-  blurLines(half, out, width, height, 4, width * 4, radius);
-  return out;
+  return blurDown(blurAcross(src, width, height, radius), width, height, radius);
 }
 
-function blurLines(
+function blurAcross(
   src: Uint8ClampedArray,
-  dst: Uint8ClampedArray,
-  lines: number,
-  length: number,
-  lineStride: number,
-  stride: number,
+  width: number,
+  height: number,
   radius: number,
-): void {
-  const size = radius * 2 + 1;
-  const last = length - 1;
-  for (let line = 0; line < lines; line++) {
-    for (let channel = 0; channel < 3; channel++) {
-      const start = line * lineStride + channel;
-      let sum = 0;
-      for (let k = -radius; k <= radius; k++) {
-        sum += src[start + Math.min(last, Math.max(0, k)) * stride];
-      }
-      for (let i = 0; i < length; i++) {
-        dst[start + i * stride] = sum / size;
-        const enters = i + radius + 1;
-        const leaves = i - radius;
-        sum += src[start + Math.min(enters, last) * stride];
-        sum -= src[start + Math.max(leaves, 0) * stride];
-      }
+): Uint8ClampedArray {
+  const dst = new Uint8ClampedArray(src.length);
+  const share = 1 / (radius * 2 + 1);
+  for (let y = 0; y < height; y++) {
+    const start = y * width * 4;
+    const end = start + (width - 1) * 4;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    for (let k = -radius; k <= radius; k++) {
+      const i = Math.min(end, Math.max(start, start + k * 4));
+      r += src[i];
+      g += src[i + 1];
+      b += src[i + 2];
+    }
+    for (let i = start; i <= end; i += 4) {
+      dst[i] = r * share;
+      dst[i + 1] = g * share;
+      dst[i + 2] = b * share;
+      const enters = Math.min(end, i + (radius + 1) * 4);
+      const leaves = Math.max(start, i - radius * 4);
+      r += src[enters] - src[leaves];
+      g += src[enters + 1] - src[leaves + 1];
+      b += src[enters + 2] - src[leaves + 2];
     }
   }
+  return dst;
+}
+
+/** Goes row by row with a sum for every column: down one column at a time is several times slower. */
+function blurDown(
+  src: Uint8ClampedArray,
+  width: number,
+  height: number,
+  radius: number,
+): Uint8ClampedArray {
+  const dst = new Uint8ClampedArray(src.length);
+  const share = 1 / (radius * 2 + 1);
+  const row = width * 4;
+  const last = (height - 1) * row;
+  const sums = new Int32Array(row);
+  for (let k = -radius; k <= radius; k++) {
+    const from = Math.min(last, Math.max(0, k * row));
+    for (let i = 0; i < row; i++) sums[i] += src[from + i];
+  }
+  for (let start = 0; start <= last; start += row) {
+    const enters = Math.min(last, start + (radius + 1) * row);
+    const leaves = Math.max(0, start - radius * row);
+    for (let i = 0; i < row; i += 4) {
+      dst[start + i] = sums[i] * share;
+      dst[start + i + 1] = sums[i + 1] * share;
+      dst[start + i + 2] = sums[i + 2] * share;
+      sums[i] += src[enters + i] - src[leaves + i];
+      sums[i + 1] += src[enters + i + 1] - src[leaves + i + 1];
+      sums[i + 2] += src[enters + i + 2] - src[leaves + i + 2];
+    }
+  }
+  return dst;
 }
 
 /** Structural raster shape so tests can pass a plain object (some jsdom versions lack `ImageData`). */

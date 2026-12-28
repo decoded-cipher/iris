@@ -28,7 +28,7 @@ export class BitWriter {
   }
 
   /** Flush the partial last byte (zero-padded) and return the written bytes. */
-  finish(): Uint8Array {
+  finish(): Uint8Array<ArrayBuffer> {
     if (this.pendingBits > 0) {
       this.pushByte(this.pending & 0xff);
       this.pending = 0;
