@@ -310,7 +310,7 @@ describe('openEditor', () => {
   });
 
   it.each([
-    [['resize', 'filter', 'nonsense'], 'resize', ['filter', 'resize'], 'resize'],
+    [['resize', 'filter', 'nonsense'], 'filter', ['resize', 'filter'], 'filter'],
     [['filter', 'resize'], 'crop', ['filter', 'resize'], 'filter'],
   ])('shows only the tools in %j', (tools, tool, shown, open) => {
     openEditor({ src: sourceFile, tools, tool }, makeStubDeps());

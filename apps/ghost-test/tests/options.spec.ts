@@ -29,6 +29,16 @@ async function reopen(page: Page, options: object): Promise<void> {
 const colorOf = (page: Page, selector: string): Promise<string> =>
   page.locator(selector).evaluate((element) => getComputedStyle(element).backgroundColor);
 
+async function savedAs(page: Page): Promise<object> {
+  return page.evaluate(async () => {
+    const { editor } = window as unknown as FixtureWindow;
+    const file = await editor.export();
+    const { width, height } = await createImageBitmap(file);
+    const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+    return { type: file.type, width, height, hash: [...new Uint8Array(hash)].join() };
+  });
+}
+
 test('colours set on the page win in both themes, wherever they are', async ({ page }) => {
   await open(page);
   expect(await colorOf(page, '.iris-modal')).toBe('rgb(33, 34, 36)');
@@ -79,4 +89,20 @@ test('an automatic theme follows the system while the editor is open', async ({ 
   expect(await colorOf(page, '.iris-modal')).toBe('rgb(255, 255, 255)');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect.poll(() => colorOf(page, '.iris-modal')).toBe('rgb(33, 34, 36)');
+});
+
+test('the order of the buttons changes nothing in the picture', async ({ page }) => {
+  await open(page);
+  await page.locator('.iris-util-nav-button[data-utility-id="filter"]').click();
+  await page.locator('.iris-filter-thumb').nth(2).click();
+  await page.locator('.iris-util-nav-button[data-utility-id="frame"]').click();
+  await page.locator('.iris-frame-thumb').nth(3).click();
+  const before = await savedAs(page);
+  const edits = await page.evaluate(() => (window as unknown as FixtureWindow).editor.getEdits());
+  await reopen(page, { tools: ['frame', 'resize', 'filter', 'crop'], edits });
+  await expect(page.locator('.iris-root[data-tab="frame"]')).toBeVisible();
+  expect(await savedAs(page)).toEqual(before);
+  expect(await page.evaluate(() => (window as unknown as FixtureWindow).editor.getEdits())).toEqual(
+    edits,
+  );
 });

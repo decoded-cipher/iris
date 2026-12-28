@@ -22,23 +22,22 @@ const SCREENS: readonly Screen[] = [
   { id: 'resize', label: 'Resize', icon: 'resize' },
 ];
 
-/**
- * The screens a page asks for by `tools`, in our order and then its own tools; all of them
- * unless one is known.
- */
+/** The screens in the order a page gives in `tools`; all of them if it names none we know. */
 export function readScreens(
   { tools }: EditorOptions,
   custom: readonly CustomPlugin[],
 ): readonly Screen[] {
-  const all = [
+  const all: readonly Screen[] = [
     ...SCREENS,
     ...custom.map(({ id, label, icon }): Screen => ({ id, label, icon: { svg: icon } })),
   ];
-  const asked = Array.isArray(tools) ? all.filter(({ id }) => tools.includes(id)) : [];
+  const ids = new Set(Array.isArray(tools) ? tools : []);
+  const asked = [...ids].flatMap((id) => all.find((screen) => screen.id === id) ?? []);
   return asked.length > 0 ? asked : all;
 }
 
-/** The screen for an id, or the first for any other, which covers rotate and flip. */
+/** The screen for an id: Crop for rotate and flip, which are in it, and the first for any other. */
 export function screenFor(id: string | undefined, screens: readonly Screen[]): ScreenId {
-  return screens.find((screen) => screen.id === id)?.id ?? screens[0]?.id ?? 'crop';
+  const wanted = id === 'rotate' || id === 'flip' ? 'crop' : id;
+  return screens.find((screen) => screen.id === wanted)?.id ?? screens[0]?.id ?? 'crop';
 }

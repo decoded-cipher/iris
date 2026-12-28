@@ -30,14 +30,14 @@ export interface EditorOptions extends LoadOptions {
    * It has no Close button there, and stays open after Save. Give the element a height.
    */
   container?: HTMLElement | undefined;
-  /** The tools to show, by id; all of them by default. */
+  /** The tools to show, by id and in this order; all of them by default. */
   tools?: readonly string[] | undefined;
   /**
-   * Tools of the page's own. They draw on the finished picture, over everything but Resize, and
-   * come after the built-in tools. If `tools` is given too, their ids have to be in it to show.
+   * Tools of the page's own. They draw on the finished picture, over everything but Resize.
+   * Their buttons come last. If `tools` is given too, it needs their ids, and says where they go.
    */
   customTools?: readonly CustomTool[] | undefined;
-  /** The tool to open first. */
+  /** The tool to open first; the first of `tools` by default. */
   tool?: string | undefined;
   /** Shapes offered in Crop: width divided by height, or undefined for a free crop, and a label. */
   cropPresets?: readonly CropPreset[] | undefined;

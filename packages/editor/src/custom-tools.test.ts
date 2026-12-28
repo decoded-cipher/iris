@@ -87,7 +87,7 @@ describe('a tool of the page’s own', () => {
     expect(buttons().at(-1)).toBe('stamp');
     editors.pop()?.destroy();
     await open({ tools: ['stamp', 'crop'], tool: undefined });
-    expect(buttons()).toEqual(['crop', 'stamp']);
+    expect(buttons()).toEqual(['stamp', 'crop']);
     editors.pop()?.destroy();
     await open({ tools: ['crop'], edits: EDITS });
     expect(buttons()).toEqual(['crop']);
