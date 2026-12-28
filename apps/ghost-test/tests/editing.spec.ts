@@ -397,6 +397,22 @@ test('Tab works on the page again after closing with Settings open', async ({ pa
   await expect(page.locator('#open')).toBeFocused();
 });
 
+test('a size being typed has one outline, around the whole box', async ({ page }) => {
+  await open(page);
+  await page.locator('.iris-util-nav-button[data-utility-id="resize"]').click();
+  const input = page.locator('.iris-resize-input').first();
+  await input.click();
+  await expect(input).toBeFocused();
+  const styleOf = (part: 'input' | 'box'): Promise<string[]> =>
+    input.evaluate((field, of) => {
+      const element = of === 'input' ? field : field.closest('.iris-resize-field');
+      const { boxShadow, backgroundColor } = getComputedStyle(element as Element);
+      return [boxShadow, backgroundColor];
+    }, part);
+  await expect.poll(() => styleOf('input')).toEqual(['none', 'rgba(0, 0, 0, 0)']);
+  expect((await styleOf('box'))[0]).not.toBe('none');
+});
+
 test('clear areas turn white in a JPEG', async ({ page }) => {
   await open(page);
   await page.evaluate(() => {

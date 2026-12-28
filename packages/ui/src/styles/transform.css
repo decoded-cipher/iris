@@ -39,7 +39,14 @@
   color: var(--iris-caption);
 }
 
-.iris-editor .iris-resize-field .iris-resize-input {
+@media (hover: hover) {
+  .iris-resize-field:hover:not(:has(:focus-visible)) {
+    background: var(--iris-active);
+  }
+}
+
+/* The box is what is lit and outlined, so this outranks what other fields do for that. */
+.iris-editor .iris-resize-field input.iris-resize-input:not(:disabled) {
   flex: 1 1 auto;
   min-width: 0;
   padding: 0 0 0 8px;
