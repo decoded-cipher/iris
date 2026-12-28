@@ -1,22 +1,20 @@
 import { openDefaultEditor } from './editor.js';
 
 /**
- * Assign Iris's editor to `window.pintura`. Ghost's loader
- * ignores what the module exports: this side effect is all it uses.
- *
- * The brand name appears here intentionally and only here. It is the
- * literal global identifier Ghost looks up in
- * `koenig-image-editor.js:171`. Renaming this would break the integration.
+ * Assign the editor to `window.iris`, for any page, and to `window.pintura`,
+ * the only name Ghost looks for (`koenig-image-editor.js:171`).
  */
 export function installGlobal(target: typeof globalThis = globalThis): void {
-  const existing = (target as { pintura?: unknown }).pintura;
-  if (existing && typeof existing === 'object') {
-    // Match Ghost's short-circuit: a second import reuses the existing
-    // global (`if (window.pintura) { this.scriptLoaded = true; return; }`).
-    return;
-  }
-  Object.defineProperty(target, 'pintura', {
-    value: { openDefaultEditor },
+  install(target, 'iris', { openEditor: openDefaultEditor });
+  install(target, 'pintura', { openDefaultEditor });
+}
+
+/** Leaves a name that is taken alone, as Ghost does when it finds one. */
+function install(target: typeof globalThis, name: string, value: object): void {
+  const existing = (target as unknown as Record<string, unknown>)[name];
+  if (existing && typeof existing === 'object') return;
+  Object.defineProperty(target, name, {
+    value,
     writable: true,
     configurable: true,
     enumerable: true,

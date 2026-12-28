@@ -67,7 +67,7 @@ iris/
 │           ├── session.ts    # every tool's state for one picture
 │           ├── tools.ts      # the tools, and the order edits apply in
 │           ├── pictures.ts   # what each tool shows as its picture, cached
-│           ├── install-global.ts  # sets window.pintura
+│           ├── install-global.ts  # sets window.iris and window.pintura
 │           ├── contract.ts   # public-facing types
 │           ├── default-presets.ts
 │           └── source-image.ts
@@ -105,7 +105,8 @@ the `TryGhost/Ghost` source. Read it before changing anything in
 
 In one paragraph: Ghost loads the editor as an ES module via dynamic `import()`
 from a URL stored in `settings.pinturaJsUrl`. The module assigns itself to
-`window.pintura`, exposing a single entry point `openDefaultEditor(options)`.
+`window.pintura`, exposing a single entry point `openDefaultEditor(options)`. The
+same function is `window.iris.openEditor` for any other page.
 The returned instance exposes `.on(name, handler)` for `loaderror` and
 `process`. Save fires `process` with a `{ dest: File }` payload that Ghost POSTs
 to `/ghost/api/admin/images/upload`. Ghost reads four CSS custom properties for
@@ -225,6 +226,7 @@ Ghost looks for these exact names. Everything else uses `iris-*`.
 
 | Name | Where | Why |
 |---|---|---|
+| `window.iris` | `packages/ghost/src/install-global.ts` | Any other page opens the editor through it |
 | `window.pintura` | `packages/ghost/src/install-global.ts` | Ghost opens the editor through it |
 | `.pintura-editor` | `packages/ui/src/dom/build-shell-dom.ts` | Ghost sets the font and colours on it |
 | `.PinturaModal` | `packages/ui/src/dom/build-shell-dom.ts` | Ghost detects the Close button inside it |

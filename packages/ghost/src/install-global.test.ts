@@ -2,22 +2,29 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { installGlobal } from './install-global.js';
 
+interface Globals {
+  iris?: { openEditor?: unknown } | undefined;
+  pintura?: { openDefaultEditor?: unknown } | undefined;
+}
+const globals = globalThis as Globals;
+
 afterEach(() => {
-  (globalThis as { pintura?: unknown }).pintura = undefined;
+  globals.iris = undefined;
+  globals.pintura = undefined;
 });
 
 describe('installGlobal', () => {
-  it('sets `globalThis.pintura.openDefaultEditor` as a side effect', () => {
+  it('opens the same editor as `iris.openEditor` and by the name Ghost calls', () => {
     installGlobal(globalThis);
-    const pintura = (globalThis as { pintura?: { openDefaultEditor?: unknown } }).pintura;
-    expect(pintura).toBeDefined();
-    expect(typeof pintura?.openDefaultEditor).toBe('function');
+    expect(typeof globals.iris?.openEditor).toBe('function');
+    expect(globals.pintura?.openDefaultEditor).toBe(globals.iris?.openEditor);
   });
 
   it("does not overwrite an existing global (matches Ghost's short-circuit)", () => {
     const sentinel = { openDefaultEditor: () => undefined as never };
-    (globalThis as { pintura?: unknown }).pintura = sentinel;
+    globals.pintura = sentinel;
     installGlobal(globalThis);
-    expect((globalThis as { pintura?: unknown }).pintura).toBe(sentinel);
+    expect(globals.pintura).toBe(sentinel);
+    expect(typeof globals.iris?.openEditor).toBe('function');
   });
 });
