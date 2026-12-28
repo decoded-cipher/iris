@@ -54,7 +54,7 @@
   border-bottom-width: 2px;
   border-radius: 4px;
   background: var(--iris-soft);
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
   font-size: 11px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -73,6 +73,6 @@
 .iris-cheatsheet-description {
   margin: 0;
   font-size: var(--iris-text-size);
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   line-height: 1.4;
 }

@@ -270,13 +270,14 @@
   align-items: center;
   gap: 4px;
   height: 28px;
-  padding: 0 12px 0 8px;
-  border: 0;
+  padding: 0 11px 0 7px;
+  border: 1px solid transparent;
   border-radius: var(--iris-radius-full);
   background: transparent;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
   font-size: var(--iris-text-size);
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   transition: var(--iris-transition);
@@ -294,7 +295,9 @@
 }
 
 .iris-annotate-tool[aria-pressed="true"] {
+  border-color: var(--iris-active);
   background: var(--iris-active);
+  color: rgb(var(--color-foreground));
 }
 
 .iris-annotate-ends {

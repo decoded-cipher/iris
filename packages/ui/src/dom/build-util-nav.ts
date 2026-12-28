@@ -41,7 +41,7 @@ export function buildUtilityNav(
     button.setAttribute('aria-selected', entry.id === initialActive ? 'true' : 'false');
     button.setAttribute('aria-controls', options.panelId);
     button.tabIndex = entry.id === initialActive ? 0 : -1;
-    button.innerHTML = icon(entry.icon, { width: 20, height: 20, 'stroke-width': 1.75 });
+    button.innerHTML = icon(entry.icon, { width: 17, height: 17, 'stroke-width': 2 });
     const label = document.createElement('span');
     label.textContent = entry.label;
     button.appendChild(label);

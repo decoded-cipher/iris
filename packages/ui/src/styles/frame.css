@@ -46,7 +46,7 @@
 }
 
 .iris-frame-thumb span {
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font-size: 8px;
   font-weight: 500;
 }

@@ -60,7 +60,7 @@
   border: 1px solid var(--iris-tile);
   border-radius: 10px;
   background: transparent;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
   font-size: 26px;
   line-height: 1;
@@ -120,7 +120,7 @@
   border: 1px solid var(--iris-border);
   border-radius: var(--iris-radius-full);
   background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   cursor: pointer;
 }
 
@@ -147,7 +147,7 @@
 .iris-sticker-notice {
   margin: 0;
   max-width: 320px;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font-size: 12px;
   line-height: 1.4;
   text-align: center;

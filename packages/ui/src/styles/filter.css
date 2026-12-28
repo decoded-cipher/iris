@@ -28,7 +28,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
   cursor: pointer;
 }

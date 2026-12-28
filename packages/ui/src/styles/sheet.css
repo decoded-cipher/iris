@@ -76,7 +76,7 @@
 
   .iris-settings-reset {
     background: var(--iris-soft);
-    color: rgb(var(--color-foreground));
+    color: var(--iris-text);
   }
 }
 

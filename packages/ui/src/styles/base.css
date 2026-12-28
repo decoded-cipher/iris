@@ -27,32 +27,40 @@
   --color-background: 33, 34, 36;
   --color-foreground: 255, 255, 255;
   --font-family:
-    Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell,
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell,
     "Helvetica Neue", Arial, sans-serif;
   --editor-modal-border-radius: 0px;
   color-scheme: dark;
 
+  /* What is chosen or under the pointer gets the full foreground colour. */
+  --iris-text: rgba(var(--color-foreground), 0.9);
   /* Menus and dialogs, which float over the editor. */
   --iris-raised: 50, 50, 51;
   --iris-border: rgba(var(--color-foreground), 0.16);
   --iris-border-strong: rgba(var(--color-foreground), 0.36);
   --iris-muted: rgba(var(--color-foreground), 0.7);
-  --iris-tile: rgba(var(--color-foreground), 0.1);
+  --iris-tile: rgba(var(--color-foreground), 0.075);
   /* Leaves a hint of what is outside the crop. */
   --iris-crop-shade: rgba(var(--color-background), 0.85);
   --iris-soft: rgba(var(--color-foreground), 0.08);
   --iris-track: rgba(var(--color-foreground), 0.1);
-  --iris-active: rgba(var(--color-foreground), 0.18);
+  --iris-active: rgba(var(--color-foreground), 0.15);
   /* The chosen row of a menu. */
   --iris-picked: rgba(var(--color-foreground), 0.26);
   --iris-accent: #ffd843;
   --iris-on-accent: #141210;
   --iris-radius: 8px;
+  /* The tools' tiles, lists and pop-ups. */
+  --iris-box-radius: 10px;
   --iris-radius-lg: 12px;
   --iris-radius-full: 999px;
   --iris-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --iris-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
   --iris-control-height: 28px;
+  /* The settings under the picture, and their captions. */
+  --iris-field-height: 25px;
+  --iris-field-text-size: 11px;
+  --iris-caption: rgba(var(--color-foreground), 0.5);
   --iris-text-size: 12px;
   /* Of the tools and settings under the picture: eight tools and the start of the next,
      which shows that there are more. */
@@ -78,7 +86,7 @@
   display: flex;
   background: rgb(var(--color-background));
   font-family: var(--font-family);
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-size: 14px;
@@ -191,7 +199,7 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
   font-size: var(--iris-text-size);
   cursor: pointer;
@@ -338,16 +346,18 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   width: 64px;
   height: 64px;
-  padding: 0;
+  padding: 4px 0 0;
   border: 1px solid var(--iris-tile);
-  border-radius: var(--iris-radius-lg);
+  border-radius: var(--iris-box-radius);
   background: transparent;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
-  font-size: 12px;
+  font-size: 11px;
+  letter-spacing: -0.01em;
+  font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
   transition: var(--iris-transition);
@@ -369,8 +379,9 @@
 }
 
 .iris-util-nav-button[aria-selected="true"]:not(:disabled) {
-  border-color: var(--iris-tile);
+  border-color: var(--iris-active);
   background: var(--iris-active);
+  color: rgb(var(--color-foreground));
 }
 
 .iris-util-nav-button:disabled {
@@ -461,9 +472,10 @@
   border: 1px solid transparent;
   border-radius: var(--iris-radius-full);
   background: transparent;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
   font-size: var(--iris-text-size);
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   transition: var(--iris-transition);
@@ -481,8 +493,9 @@
 }
 
 .iris-choice[aria-checked="true"] {
-  border-color: var(--iris-tile);
+  border-color: var(--iris-active);
   background: var(--iris-active);
+  color: rgb(var(--color-foreground));
 }
 
 .iris-action:focus-visible,
@@ -545,9 +558,9 @@
 .iris-nested-surface {
   position: relative;
   background: rgb(var(--iris-raised));
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   border: 1px solid var(--iris-tile);
-  border-radius: 10px;
+  border-radius: var(--iris-box-radius);
   box-shadow: var(--iris-shadow);
   min-width: 280px;
   max-width: min(520px, calc(100% - 32px));
@@ -614,7 +627,7 @@
 @media (hover: hover) {
   .iris-nested-close:hover {
     background: var(--iris-soft);
-    color: rgb(var(--color-foreground));
+    color: var(--iris-text);
   }
 }
 
@@ -645,7 +658,7 @@
   border-radius: var(--iris-radius-lg);
   background: rgb(var(--iris-raised));
   box-shadow: var(--iris-shadow);
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font-size: var(--iris-text-size);
   line-height: 1.4;
   transform: translateX(-50%);

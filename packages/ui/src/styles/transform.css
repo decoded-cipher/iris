@@ -23,7 +23,7 @@
   padding-right: 8px;
   border: 1px solid rgba(var(--color-foreground), 0.84);
   border-radius: 6px;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font-size: var(--iris-text-size);
   cursor: text;
 }
@@ -64,7 +64,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   cursor: pointer;
   transition: var(--iris-transition);
 }

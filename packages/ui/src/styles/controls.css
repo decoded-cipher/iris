@@ -9,6 +9,8 @@
 
 .iris-panel-controls .iris-field-label {
   padding-inline: 8px;
+  color: var(--iris-caption);
+  font-size: 10px;
 }
 
 /* As tall as the other controls, so the captions line up. */
@@ -32,7 +34,7 @@
   border: 0;
   border-radius: var(--iris-radius);
   background-color: var(--iris-soft);
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
   font-size: var(--iris-text-size);
   transition: var(--iris-transition);
@@ -160,14 +162,14 @@
   justify-content: center;
   gap: 8px;
   min-width: 44px;
-  height: 26px;
+  height: var(--iris-field-height);
   padding: 0 10px;
   border: 0;
   border-radius: var(--iris-radius-full);
   background: transparent;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
-  font-size: var(--iris-text-size);
+  font-size: var(--iris-field-text-size);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -194,13 +196,13 @@
 .iris-number-group {
   display: flex;
   align-items: center;
-  height: 26px;
+  height: var(--iris-field-height);
   border: 1px solid var(--iris-tile);
   border-radius: var(--iris-radius-full);
 }
 
 .iris-number-group .iris-number-button {
-  height: 24px;
+  height: 100%;
 }
 
 .iris-number-group .iris-number-button + .iris-number-button {
@@ -226,7 +228,7 @@
 
 .iris-segments {
   display: inline-flex;
-  height: 26px;
+  height: var(--iris-field-height);
   border: 1px solid var(--iris-tile);
   border-radius: var(--iris-radius-full);
   overflow: hidden;
@@ -241,9 +243,9 @@
   padding: 0 6px;
   border: 0;
   background: transparent;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
-  font-size: var(--iris-text-size);
+  font-size: var(--iris-field-text-size);
   font-weight: 500;
   cursor: pointer;
   transition: var(--iris-transition);
@@ -255,6 +257,7 @@
 
 .iris-segments > button:is([aria-checked="true"], [aria-pressed="true"]) {
   background: var(--iris-active);
+  color: rgb(var(--color-foreground));
 }
 
 @media (hover: hover) {
@@ -454,7 +457,7 @@
   border: 0;
   border-radius: var(--iris-radius);
   background: var(--iris-soft);
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
   font-size: var(--iris-text-size);
   white-space: nowrap;

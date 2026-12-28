@@ -37,7 +37,7 @@
 .iris-sticker-emoji-title {
   font-size: var(--iris-text-size);
   font-weight: 600;
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
 }
 
 .iris-sticker-emoji-close {
@@ -94,7 +94,7 @@
   border: 1px solid var(--iris-border);
   border-radius: var(--iris-radius);
   background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
+  color: var(--iris-text);
   font: inherit;
   font-size: var(--iris-text-size);
 }
