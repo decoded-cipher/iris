@@ -127,8 +127,9 @@ async function rasterAsset(file: File): Promise<ProcessedAsset> {
     const { width, height } = bitmap;
     const scale = Math.min(1, MAX_RASTER_EDGE / Math.max(width, height));
     // Small enough already: keep the original bytes (a JPEG re-encoded as PNG
-    // can triple in size).
-    if (scale === 1 && file.size * 1.4 < MAX_STICKER_CHARS) {
+    // can triple in size). Without a type its address wouldn't be an image's.
+    const isTyped = file.type.startsWith('image/');
+    if (scale === 1 && isTyped && file.size * 1.4 < MAX_STICKER_CHARS) {
       return { src: await readAsDataUrl(file), width, height };
     }
     const outW = Math.max(1, Math.round(width * scale));

@@ -5,6 +5,7 @@
  */
 
 import type { OutputMimeChoice } from 'iris-editor-core';
+import { parseHex } from '../dom/hex.js';
 import { type KeyValueStorage, openStorage } from './key-value.js';
 
 export interface IrisPreferences {
@@ -101,9 +102,8 @@ function mergeWithDefaults(partial: Partial<IrisPreferences>): IrisPreferences {
       ? partial.rememberAnnotationStyle
       : DEFAULT_PREFERENCES.rememberAnnotationStyle;
   const lastLineColor =
-    typeof partial.lastLineColor === 'string'
-      ? partial.lastLineColor
-      : DEFAULT_PREFERENCES.lastLineColor;
+    (typeof partial.lastLineColor === 'string' && parseHex(partial.lastLineColor)) ||
+    DEFAULT_PREFERENCES.lastLineColor;
   const lastLineWidth = clampToRange(
     partial.lastLineWidth,
     1,

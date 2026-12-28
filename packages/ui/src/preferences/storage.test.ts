@@ -26,6 +26,11 @@ describe('loadPreferences / savePreferences', () => {
     expect(loadPreferences('site-a')).toEqual(prefs);
   });
 
+  it('remembers no colour that a drawing could not be saved with', () => {
+    savePreferences('site-a', { ...DEFAULT_PREFERENCES, lastLineColor: 'red' });
+    expect(loadPreferences('site-a').lastLineColor).toBe(DEFAULT_PREFERENCES.lastLineColor);
+  });
+
   it('site scopes do not share preferences', () => {
     savePreferences('site-a', { ...DEFAULT_PREFERENCES, outputQuality: 0.5 });
     savePreferences('site-b', { ...DEFAULT_PREFERENCES, outputQuality: 0.9 });
