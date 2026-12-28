@@ -407,6 +407,18 @@
   cursor: default;
 }
 
+/* The names have little room, and are longer in other languages. */
+.iris-util-nav-button > span,
+.iris-filter-thumb-label,
+.iris-frame-thumb > span {
+  max-width: 100%;
+  /* Letters can reach a little outside their own width. */
+  padding-inline: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Its code is still loading. */
 .iris-util-nav-button[aria-busy="true"] {
   cursor: progress;

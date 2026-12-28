@@ -1,5 +1,6 @@
 /** A picture's edits as plain data, to keep and open again. */
 
+import { EditorError } from '../editor-error.js';
 import type { Rect, Size } from '../geometry/rect.js';
 import type { FillState } from '../plugins/fill/state.js';
 import type { FinetuneState } from '../plugins/finetune/state.js';
@@ -156,7 +157,7 @@ const readFields = object<SavedEdits>({
 export function readSavedEdits(value: unknown): SavedEdits {
   const { version } = recordOf(value, '');
   if (typeof version === 'number' && version > EDITS_VERSION) {
-    throw new Error('These edits were saved by a newer version of the editor.');
+    throw new EditorError('editsNewer', 'These edits were saved by a newer version of the editor.');
   }
   return readFields(value, '');
 }

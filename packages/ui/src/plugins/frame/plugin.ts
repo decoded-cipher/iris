@@ -1,16 +1,15 @@
 import {
   bakeFrame,
-  type FramePresetId,
   type FrameState,
   initialFrameState,
   type UtilityPlugin,
 } from 'iris-editor-core';
+import type { Kit } from '../../kit.js';
 
 export interface FramePluginOptions {
+  readonly kit: Kit;
   /** Where the plugin's panel UI mounts. */
   readonly panelHost: HTMLElement;
-  /** Names to show instead of the presets' own, by id. */
-  readonly labels?: Partial<Record<FramePresetId, string>> | undefined;
 }
 
 export function createFramePlugin(options: FramePluginOptions): UtilityPlugin<FrameState> {
@@ -21,13 +20,13 @@ export function createFramePlugin(options: FramePluginOptions): UtilityPlugin<Fr
       const { mountFrameUtility } = await import('./mount.js');
       return (stageHost, ctx, store) =>
         mountFrameUtility({
+          kit: options.kit,
           stageHost,
           utilHost: options.panelHost,
           source: ctx.source,
           store,
           viewport: ctx.viewport,
           later: ctx.later,
-          labels: options.labels,
           onCommit: () => ctx.bus.emit('commit', { utility: 'frame' }),
         });
     },

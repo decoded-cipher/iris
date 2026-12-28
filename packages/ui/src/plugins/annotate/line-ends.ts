@@ -1,23 +1,29 @@
 import type { ArrowEnd } from 'iris-editor-core';
 import type { DropdownItem } from '../../dom/dropdown.js';
 import { type IconNode, iconHtml } from '../../icons.js';
+import type { ANNOTATE_TEXT } from './text.js';
 
-const ENDS: ReadonlyArray<{ readonly value: ArrowEnd; readonly label: string }> = [
-  { value: 'none', label: 'None' },
-  { value: 'bar', label: 'Bar' },
-  { value: 'arrow-outline', label: 'Arrow' },
-  { value: 'arrow', label: 'Arrow solid' },
-  { value: 'circle-outline', label: 'Circle' },
-  { value: 'circle', label: 'Circle solid' },
-  { value: 'square-outline', label: 'Square' },
-  { value: 'square', label: 'Square solid' },
+type Words = typeof ANNOTATE_TEXT.english;
+
+const ENDS: ReadonlyArray<{ readonly value: ArrowEnd; readonly name: keyof Words }> = [
+  { value: 'none', name: 'noEnd' },
+  { value: 'bar', name: 'barEnd' },
+  { value: 'arrow-outline', name: 'arrowEnd' },
+  { value: 'arrow', name: 'solidArrowEnd' },
+  { value: 'circle-outline', name: 'circleEnd' },
+  { value: 'circle', name: 'solidCircleEnd' },
+  { value: 'square-outline', name: 'squareEnd' },
+  { value: 'square', name: 'solidSquareEnd' },
 ];
 
 /** The ends a line can have, each with a picture of it pointing the right way. */
-export function lineEnds(side: 'start' | 'end'): ReadonlyArray<DropdownItem<ArrowEnd>> {
-  return ENDS.map(({ value, label }) => ({
+export function lineEnds(
+  side: 'start' | 'end',
+  text: Words,
+): ReadonlyArray<DropdownItem<ArrowEnd>> {
+  return ENDS.map(({ value, name }) => ({
     value,
-    label,
+    label: text[name],
     icon: iconHtml(drawing(value, side), { width: 18, height: 18, 'stroke-width': 2.2 }),
   }));
 }

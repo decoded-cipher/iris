@@ -10,7 +10,13 @@ import {
   type UtilityHandle,
   type ViewportController,
 } from 'iris-editor-core';
-import { glidePicture, pictureOnPage, type ShellHandle } from 'iris-editor-ui';
+import {
+  EDITOR_TEXT,
+  glidePicture,
+  type Kit,
+  pictureOnPage,
+  type ShellHandle,
+} from 'iris-editor-ui';
 import { createCropPicture } from './crop-picture.js';
 import type { EditorDependencies } from './dependencies.js';
 import type { OpenedPicture } from './open-picture.js';
@@ -46,6 +52,7 @@ interface Opened extends Session {
 }
 
 export interface WorkspaceOptions {
+  readonly kit: Kit;
   readonly shell: ShellHandle;
   readonly viewport: ViewportController;
   readonly plugins: ToolPlugins;
@@ -246,7 +253,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
       resetSession(session, { source: session.source, bus, viewport });
       record();
       await openTool(active.id);
-      shell.announce('All changes reverted.');
+      shell.announce(options.kit.text(EDITOR_TEXT).reverted);
     },
     getEdits() {
       if (!session) throw noPicture();

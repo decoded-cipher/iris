@@ -1,5 +1,8 @@
 /** The layers of the Redact screen: the picture, the pointer surface and the handles. */
 
+import { SELECTION_TEXT } from '../../dom/text.js';
+import type { Kit } from '../../kit.js';
+
 export interface RedactStageElements {
   readonly container: HTMLDivElement;
   readonly imageCanvas: HTMLCanvasElement;
@@ -7,7 +10,7 @@ export interface RedactStageElements {
   readonly handlesLayer: HTMLDivElement;
 }
 
-export function buildRedactStage(): RedactStageElements {
+export function buildRedactStage(kit: Kit): RedactStageElements {
   const container = document.createElement('div');
   container.className = 'iris-redact-stage';
 
@@ -22,7 +25,7 @@ export function buildRedactStage(): RedactStageElements {
   const handlesLayer = document.createElement('div');
   handlesLayer.className = 'iris-redact-handles';
   handlesLayer.setAttribute('role', 'group');
-  handlesLayer.setAttribute('aria-label', 'Selected area');
+  handlesLayer.setAttribute('aria-label', kit.text(SELECTION_TEXT).areaHandles);
 
   container.appendChild(hitArea);
   container.appendChild(handlesLayer);

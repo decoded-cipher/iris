@@ -35,8 +35,11 @@ import {
   type StickerShape,
   type TextShape,
 } from 'iris-editor-core';
+import { SELECTION_TEXT } from '../../dom/text.js';
+import { fillIn, type Kit } from '../../kit.js';
 
 export interface CoordInputsOptions {
+  readonly kit: Kit;
   /**
    * Called when a typed value commits (blur or Enter). The handler
    * receives the new shape; the mount layer writes it to the store
@@ -94,46 +97,45 @@ export interface CoordInputsHandle {
 
 interface FieldSpec {
   readonly id: string;
-  readonly label: string;
+  /** Its word in `SELECTION_TEXT`. */
+  readonly name: keyof typeof SELECTION_TEXT.english;
   readonly min?: number;
   readonly max?: number;
-  /** Unit named in the accessible label; defaults to pixels. */
-  readonly unit?: string;
 }
 
 const RECT_FIELDS: ReadonlyArray<FieldSpec> = [
-  { id: 'x', label: 'Left' },
-  { id: 'y', label: 'Top' },
-  { id: 'width', label: 'Width', min: 1 },
-  { id: 'height', label: 'Height', min: 1 },
+  { id: 'x', name: 'left' },
+  { id: 'y', name: 'top' },
+  { id: 'width', name: 'width', min: 1 },
+  { id: 'height', name: 'height', min: 1 },
 ];
 
 const ARROW_FIELDS: ReadonlyArray<FieldSpec> = [
-  { id: 'x1', label: 'Start X' },
-  { id: 'y1', label: 'Start Y' },
-  { id: 'x2', label: 'End X' },
-  { id: 'y2', label: 'End Y' },
+  { id: 'x1', name: 'startX' },
+  { id: 'y1', name: 'startY' },
+  { id: 'x2', name: 'endX' },
+  { id: 'y2', name: 'endY' },
 ];
 
 const TEXT_FIELDS: ReadonlyArray<FieldSpec> = [
-  { id: 'x', label: 'X' },
-  { id: 'y', label: 'Y' },
+  { id: 'x', name: 'x' },
+  { id: 'y', name: 'y' },
 ];
 
 const EMOJI_FIELDS: ReadonlyArray<FieldSpec> = [
-  { id: 'x', label: 'X' },
-  { id: 'y', label: 'Y' },
+  { id: 'x', name: 'x' },
+  { id: 'y', name: 'y' },
   // Keep the control's floor + ceiling in sync with the clamp in `applyCoordEdit`.
-  { id: 'size', label: 'Size', min: EMOJI_MIN_SIZE, max: EMOJI_MAX_SIZE },
-  { id: 'rotation', label: 'Angle', unit: 'degrees' },
+  { id: 'size', name: 'size', min: EMOJI_MIN_SIZE, max: EMOJI_MAX_SIZE },
+  { id: 'rotation', name: 'angle' },
 ];
 
 /** Height follows width so the artwork never distorts; there's no Height field. */
 const STICKER_FIELDS: ReadonlyArray<FieldSpec> = [
-  { id: 'x', label: 'X' },
-  { id: 'y', label: 'Y' },
-  { id: 'width', label: 'Width', min: STICKER_MIN_SIZE },
-  { id: 'rotation', label: 'Angle', unit: 'degrees' },
+  { id: 'x', name: 'x' },
+  { id: 'y', name: 'y' },
+  { id: 'width', name: 'width', min: STICKER_MIN_SIZE },
+  { id: 'rotation', name: 'angle' },
 ];
 
 /**
@@ -142,10 +144,11 @@ const STICKER_FIELDS: ReadonlyArray<FieldSpec> = [
  * so styling is one rule set; only the field set changes per shape.
  */
 export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle {
+  const text = options.kit.text(SELECTION_TEXT);
   const container = document.createElement('div');
   container.className = 'iris-annotate-coords';
   container.setAttribute('role', 'group');
-  container.setAttribute('aria-label', 'Selected annotation position');
+  container.setAttribute('aria-label', text.shapePosition);
   container.hidden = true;
 
   let activeShape: Shape | null = null;
@@ -162,7 +165,7 @@ export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle
 
       const labelSpan = document.createElement('span');
       labelSpan.className = 'iris-annotate-coords-label';
-      labelSpan.textContent = spec.label;
+      labelSpan.textContent = text[spec.name];
 
       const input = document.createElement('input');
       input.type = 'number';
@@ -172,7 +175,8 @@ export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle
       input.inputMode = 'numeric';
       if (spec.min !== undefined) input.min = String(spec.min);
       if (spec.max !== undefined) input.max = String(Math.round(spec.max * (options.unit ?? 1)));
-      input.setAttribute('aria-label', `${spec.label} (${spec.unit ?? 'pixels'})`);
+      const unit = spec.id === 'rotation' ? text.inDegrees : text.inPixels;
+      input.setAttribute('aria-label', fillIn(unit, { name: text[spec.name] }));
       input.addEventListener('change', onAnyInputChange);
       input.addEventListener('keydown', onInputKeyDown);
 

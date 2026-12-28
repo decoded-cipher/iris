@@ -6,8 +6,11 @@
  */
 
 import type { RedactRegion } from 'iris-editor-core';
+import { SELECTION_TEXT } from '../../dom/text.js';
+import { fillIn, type Kit } from '../../kit.js';
 
 export interface RedactCoordInputsOptions {
+  readonly kit: Kit;
   onRegionChanged(region: RedactRegion): void;
 }
 
@@ -20,22 +23,23 @@ export interface RedactCoordInputsHandle {
 
 interface FieldSpec {
   readonly id: 'x' | 'y' | 'width' | 'height';
-  readonly label: string;
+  readonly name: 'left' | 'top' | 'width' | 'height';
   readonly min?: number;
 }
 
 const FIELDS: ReadonlyArray<FieldSpec> = [
-  { id: 'x', label: 'Left' },
-  { id: 'y', label: 'Top' },
-  { id: 'width', label: 'Width', min: 1 },
-  { id: 'height', label: 'Height', min: 1 },
+  { id: 'x', name: 'left' },
+  { id: 'y', name: 'top' },
+  { id: 'width', name: 'width', min: 1 },
+  { id: 'height', name: 'height', min: 1 },
 ];
 
 export function buildRedactCoordInputs(options: RedactCoordInputsOptions): RedactCoordInputsHandle {
+  const text = options.kit.text(SELECTION_TEXT);
   const container = document.createElement('div');
   container.className = 'iris-redact-coords';
   container.setAttribute('role', 'group');
-  container.setAttribute('aria-label', 'Selected redaction position');
+  container.setAttribute('aria-label', text.areaPosition);
   container.hidden = true;
 
   let activeRegion: RedactRegion | null = null;
@@ -47,7 +51,7 @@ export function buildRedactCoordInputs(options: RedactCoordInputsOptions): Redac
 
     const labelSpan = document.createElement('span');
     labelSpan.className = 'iris-redact-coords-label';
-    labelSpan.textContent = spec.label;
+    labelSpan.textContent = text[spec.name];
 
     const input = document.createElement('input');
     input.type = 'number';
@@ -56,7 +60,7 @@ export function buildRedactCoordInputs(options: RedactCoordInputsOptions): Redac
     input.step = '1';
     input.inputMode = 'numeric';
     if (spec.min !== undefined) input.min = String(spec.min);
-    input.setAttribute('aria-label', `${spec.label} (pixels)`);
+    input.setAttribute('aria-label', fillIn(text.inPixels, { name: text[spec.name] }));
     input.addEventListener('change', onAnyInputChange);
 
     wrapper.appendChild(labelSpan);

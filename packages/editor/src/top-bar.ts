@@ -1,5 +1,5 @@
 import { computeViewport, type Size, type ViewportController } from 'iris-editor-core';
-import { icon, stagePadding } from 'iris-editor-ui';
+import { EDITOR_TEXT, fillIn, type Kit, stagePadding } from 'iris-editor-ui';
 
 export interface HistoryControls {
   readonly revertButton: HTMLButtonElement;
@@ -8,24 +8,28 @@ export interface HistoryControls {
   readonly redoButton: HTMLButtonElement;
 }
 
-export function buildHistoryControls(handlers: {
-  onRevert: () => void;
-  onUndo: () => void;
-  onRedo: () => void;
-}): HistoryControls {
-  const revertButton = barButton('Revert all changes', icon('revert'), handlers.onRevert);
+export function buildHistoryControls(
+  kit: Kit,
+  handlers: {
+    onRevert: () => void;
+    onUndo: () => void;
+    onRedo: () => void;
+  },
+): HistoryControls {
+  const text = kit.text(EDITOR_TEXT);
+  const revertButton = barButton(text.revert, kit.icon('revert'), handlers.onRevert);
   revertButton.classList.add('iris-history-revert');
 
   const container = document.createElement('div');
   container.className = 'iris-history-controls';
   container.setAttribute('role', 'group');
-  container.setAttribute('aria-label', 'Edit history');
-  const undoButton = barButton('Undo', icon('undo'), handlers.onUndo);
+  container.setAttribute('aria-label', text.history);
+  const undoButton = barButton(text.undo, kit.icon('undo'), handlers.onUndo);
   undoButton.classList.add('iris-history-undo');
-  undoButton.title = 'Undo (Ctrl+Z)';
-  const redoButton = barButton('Redo', icon('redo'), handlers.onRedo);
+  undoButton.title = text.undoHint;
+  const redoButton = barButton(text.redo, kit.icon('redo'), handlers.onRedo);
   redoButton.classList.add('iris-history-redo');
-  redoButton.title = 'Redo (Ctrl+Shift+Z)';
+  redoButton.title = text.redoHint;
   container.append(undoButton, redoButton);
 
   for (const button of [revertButton, undoButton, redoButton]) button.disabled = true;
@@ -41,13 +45,17 @@ export interface ZoomControls {
 const ZOOM_STEP = 1.25;
 
 /** Zoom out, current scale (click to fit), zoom in. The scale is screen pixels per image pixel. */
-export function buildZoomControls(options: {
-  stage: HTMLElement;
-  viewport: ViewportController;
-  /** Size of the picture on the stage, in its own pixels. */
-  getImage: () => Size | undefined;
-}): ZoomControls {
+export function buildZoomControls(
+  kit: Kit,
+  options: {
+    stage: HTMLElement;
+    viewport: ViewportController;
+    /** Size of the picture on the stage, in its own pixels. */
+    getImage: () => Size | undefined;
+  },
+): ZoomControls {
   const { stage, viewport, getImage } = options;
+  const text = kit.text(EDITOR_TEXT);
 
   function zoomBy(factor: number): void {
     const { width, height } = stage.getBoundingClientRect();
@@ -58,10 +66,10 @@ export function buildZoomControls(options: {
   const container = document.createElement('div');
   container.className = 'iris-zoom-controls';
   container.setAttribute('role', 'group');
-  container.setAttribute('aria-label', 'Zoom');
-  const zoomOut = barButton('Zoom out', icon('minus'), () => zoomBy(1 / ZOOM_STEP));
-  const zoomIn = barButton('Zoom in', icon('plus'), () => zoomBy(ZOOM_STEP));
-  const readout = barButton('Fit to screen', '', () => viewport.resetToFit());
+  container.setAttribute('aria-label', text.zoom);
+  const zoomOut = barButton(text.zoomOut, kit.icon('minus'), () => zoomBy(1 / ZOOM_STEP));
+  const zoomIn = barButton(text.zoomIn, kit.icon('plus'), () => zoomBy(ZOOM_STEP));
+  const readout = barButton(text.zoomToFit, '', () => viewport.resetToFit());
   readout.classList.add('iris-zoom-readout');
   container.append(zoomOut, readout, zoomIn);
 
@@ -77,7 +85,7 @@ export function buildZoomControls(options: {
     const percent = `${Math.round(scale * 100)}%`;
     if (readout.textContent === percent) return;
     readout.textContent = percent;
-    readout.setAttribute('aria-label', `${percent} zoom, fit to screen`);
+    readout.setAttribute('aria-label', fillIn(text.zoomLevel, { percent }));
   }
 
   const unsubscribe = viewport.subscribe(refresh);

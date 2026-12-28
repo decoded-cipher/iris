@@ -1,5 +1,6 @@
 /* @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createKit } from '../kit.js';
 import { buildDropdown } from './dropdown.js';
 import { openNestedModal } from './nested-modal.js';
 
@@ -12,7 +13,13 @@ const ITEMS = [
 
 function setup() {
   const onChange = vi.fn();
-  const dropdown = buildDropdown({ label: 'Line end', items: ITEMS, value: 'arrow', onChange });
+  const dropdown = buildDropdown({
+    kit: createKit(),
+    label: 'Line end',
+    items: ITEMS,
+    value: 'arrow',
+    onChange,
+  });
   document.body.appendChild(dropdown.button);
   return { ...dropdown, onChange };
 }
@@ -97,7 +104,13 @@ describe('buildDropdown', () => {
   it('inside a panel, Escape closes the list first', () => {
     const { button } = setup();
     const onClose = vi.fn();
-    openNestedModal({ host: document.body, title: 'Settings', body: button, onClose });
+    openNestedModal({
+      kit: createKit(),
+      host: document.body,
+      title: 'Settings',
+      body: button,
+      onClose,
+    });
     button.click();
     press('Escape');
     expect(list()).toBeNull();
@@ -121,6 +134,7 @@ describe('buildDropdown', () => {
     document.body.replaceChildren();
     const onClose = vi.fn();
     openNestedModal({
+      kit: createKit(),
       host: document.body,
       title: 'Settings',
       body: document.createElement('div'),

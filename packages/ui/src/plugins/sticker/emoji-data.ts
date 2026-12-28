@@ -17,17 +17,23 @@ export interface EmojiEntry {
 }
 
 export interface EmojiGroup {
-  /** Stable group key (the Unicode group slug). */
-  readonly id: string;
-  /** Human-readable group label for the category tab. */
-  readonly label: string;
+  /** The Unicode group's slug, and the group's word in `EMOJI_TEXT`. */
+  readonly id:
+    | 'smileys_emotion'
+    | 'people_body'
+    | 'animals_nature'
+    | 'food_drink'
+    | 'travel_places'
+    | 'activities'
+    | 'objects'
+    | 'symbols'
+    | 'flags';
   readonly emojis: ReadonlyArray<EmojiEntry>;
 }
 
 export const EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [
   {
     id: 'smileys_emotion',
-    label: 'Smileys & Emotion',
     emojis: [
       { char: '😀', name: 'grinning face' },
       { char: '😃', name: 'grinning face with big eyes' },
@@ -204,7 +210,6 @@ export const EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [
   },
   {
     id: 'people_body',
-    label: 'People & Body',
     emojis: [
       { char: '👋', name: 'waving hand' },
       { char: '🤚', name: 'raised back of hand' },
@@ -598,7 +603,6 @@ export const EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [
   },
   {
     id: 'animals_nature',
-    label: 'Animals & Nature',
     emojis: [
       { char: '🐵', name: 'monkey face' },
       { char: '🐒', name: 'monkey' },
@@ -764,7 +768,6 @@ export const EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [
   },
   {
     id: 'food_drink',
-    label: 'Food & Drink',
     emojis: [
       { char: '🍇', name: 'grapes' },
       { char: '🍈', name: 'melon' },
@@ -901,7 +904,6 @@ export const EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [
   },
   {
     id: 'travel_places',
-    label: 'Travel & Places',
     emojis: [
       { char: '🌍', name: 'globe showing Europe-Africa' },
       { char: '🌎', name: 'globe showing Americas' },
@@ -1126,7 +1128,6 @@ export const EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [
   },
   {
     id: 'activities',
-    label: 'Activities',
     emojis: [
       { char: '🎃', name: 'jack-o-lantern' },
       { char: '🎄', name: 'Christmas tree' },
@@ -1217,7 +1218,6 @@ export const EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [
   },
   {
     id: 'objects',
-    label: 'Objects',
     emojis: [
       { char: '👓', name: 'glasses' },
       { char: '🕶️', name: 'sunglasses' },
@@ -1489,7 +1489,6 @@ export const EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [
   },
   {
     id: 'symbols',
-    label: 'Symbols',
     emojis: [
       { char: '🏧', name: 'ATM sign' },
       { char: '🚮', name: 'litter in bin sign' },
@@ -1719,7 +1718,6 @@ export const EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [
   },
   {
     id: 'flags',
-    label: 'Flags',
     emojis: [
       { char: '🏁', name: 'chequered flag' },
       { char: '🚩', name: 'triangular flag' },

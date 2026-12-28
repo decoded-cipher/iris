@@ -1,6 +1,7 @@
 /* @vitest-environment jsdom */
 import type { RedactRegion } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createKit } from '../../kit.js';
 import { buildRedactCoordInputs } from './coord-inputs.js';
 
 function makeRegion(overrides: Partial<RedactRegion> = {}): RedactRegion {
@@ -26,13 +27,13 @@ afterEach(() => {
 
 describe('redact coord-inputs', () => {
   it('hides the row when no region is supplied', () => {
-    const handle = buildRedactCoordInputs({ onRegionChanged: () => {} });
+    const handle = buildRedactCoordInputs({ kit: createKit(), onRegionChanged: () => {} });
     document.body.appendChild(handle.container);
     expect(handle.container.hidden).toBe(true);
   });
 
   it('shows the row and pre-fills inputs when a region is supplied', () => {
-    const handle = buildRedactCoordInputs({ onRegionChanged: () => {} });
+    const handle = buildRedactCoordInputs({ kit: createKit(), onRegionChanged: () => {} });
     document.body.appendChild(handle.container);
     handle.updateForRegion(makeRegion({ x: 10, y: 20, width: 30, height: 40 }));
     expect(handle.container.hidden).toBe(false);
@@ -47,7 +48,7 @@ describe('redact coord-inputs', () => {
 
   it('emits onRegionChanged with the typed values on commit', () => {
     const callback = vi.fn();
-    const handle = buildRedactCoordInputs({ onRegionChanged: callback });
+    const handle = buildRedactCoordInputs({ kit: createKit(), onRegionChanged: callback });
     document.body.appendChild(handle.container);
     handle.updateForRegion(makeRegion());
     const widthInput = handle.container.querySelector<HTMLInputElement>(
@@ -65,7 +66,7 @@ describe('redact coord-inputs', () => {
   });
 
   it('hides the row again when null is supplied', () => {
-    const handle = buildRedactCoordInputs({ onRegionChanged: () => {} });
+    const handle = buildRedactCoordInputs({ kit: createKit(), onRegionChanged: () => {} });
     document.body.appendChild(handle.container);
     handle.updateForRegion(makeRegion());
     expect(handle.container.hidden).toBe(false);
@@ -75,7 +76,7 @@ describe('redact coord-inputs', () => {
 
   it('does not emit when no field actually changed', () => {
     const callback = vi.fn();
-    const handle = buildRedactCoordInputs({ onRegionChanged: callback });
+    const handle = buildRedactCoordInputs({ kit: createKit(), onRegionChanged: callback });
     document.body.appendChild(handle.container);
     const region = makeRegion();
     handle.updateForRegion(region);

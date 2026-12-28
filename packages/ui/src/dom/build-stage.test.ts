@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { createKit } from '../kit.js';
 import { buildStageElements } from './build-stage.js';
 
 describe('buildStageElements', () => {
   it('creates one image canvas and one overlay canvas, in that z-order', () => {
-    const stage = buildStageElements();
+    const stage = buildStageElements(createKit());
     const canvases = stage.container.querySelectorAll('canvas');
     expect(canvases).toHaveLength(2);
     expect(canvases[0]).toBe(stage.imageCanvas);
@@ -11,13 +12,13 @@ describe('buildStageElements', () => {
   });
 
   it('renders eight crop-handle buttons', () => {
-    const stage = buildStageElements();
+    const stage = buildStageElements(createKit());
     const buttons = stage.container.querySelectorAll('button.iris-handle');
     expect(buttons).toHaveLength(8);
   });
 
   it('marks the four corner handles with data-shape="circle"', () => {
-    const stage = buildStageElements();
+    const stage = buildStageElements(createKit());
     for (const direction of ['tl', 'tr', 'bl', 'br'] as const) {
       expect(stage.handles[direction].dataset.shape).toBe('circle');
       expect(stage.handles[direction].dataset.direction).toBe(direction);
@@ -25,7 +26,7 @@ describe('buildStageElements', () => {
   });
 
   it('marks the four edge handles with data-shape="edge"', () => {
-    const stage = buildStageElements();
+    const stage = buildStageElements(createKit());
     for (const direction of ['t', 'r', 'b', 'l'] as const) {
       expect(stage.handles[direction].dataset.shape).toBe('edge');
       expect(stage.handles[direction].dataset.direction).toBe(direction);
@@ -33,7 +34,7 @@ describe('buildStageElements', () => {
   });
 
   it('tags handles with data-shape + data-direction attributes', () => {
-    const stage = buildStageElements();
+    const stage = buildStageElements(createKit());
     expect(stage.container.querySelectorAll('.iris-handle[data-shape~=circle]')).toHaveLength(4);
     expect(stage.container.querySelectorAll('.iris-handle[data-shape=edge]')).toHaveLength(4);
     expect(stage.container.querySelector('.iris-handle[data-direction=tr]')).not.toBeNull();
@@ -42,7 +43,7 @@ describe('buildStageElements', () => {
   });
 
   it('gives every handle an accessible name', () => {
-    const stage = buildStageElements();
+    const stage = buildStageElements(createKit());
     for (const button of Object.values(stage.handles)) {
       expect(button.getAttribute('aria-label')).toBeTruthy();
     }
@@ -52,7 +53,7 @@ describe('buildStageElements', () => {
     // Corner buttons are absolutely positioned with negative left/top offsets
     // relative to a per-corner anchor. Without the wrapper those offsets resolve
     // against the whole stage and three of the four corners get pushed off-screen.
-    const stage = buildStageElements();
+    const stage = buildStageElements(createKit());
     expect(stage.container.querySelectorAll('.iris-corner-anchor')).toHaveLength(4);
     for (const direction of ['tl', 'tr', 'bl', 'br'] as const) {
       const anchor = stage.cornerAnchors[direction];

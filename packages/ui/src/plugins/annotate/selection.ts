@@ -21,6 +21,8 @@ import {
   selectionBounds,
 } from '../../dom/box-handles.js';
 import { attachPointerDrag, type DragHandlers } from '../../dom/pointer-drag.js';
+import { SELECTION_TEXT } from '../../dom/text.js';
+import type { Kit } from '../../kit.js';
 import { buildPathHandles } from './path-handles.js';
 import type { ToolGestureContext } from './tools.js';
 import { resizeFromCorner } from './uniform-resize.js';
@@ -31,7 +33,11 @@ export interface SelectionLayer {
   destroy(): void;
 }
 
-export function buildSelectionLayer(host: HTMLElement, ctx: ToolGestureContext): SelectionLayer {
+export function buildSelectionLayer(
+  kit: Kit,
+  host: HTMLElement,
+  ctx: ToolGestureContext,
+): SelectionLayer {
   /** Run a drag on the selected shape as it was when the drag began. */
   function edit(
     change: (initial: Shape, image: Point, shiftKey: boolean) => Shape,
@@ -53,17 +59,19 @@ export function buildSelectionLayer(host: HTMLElement, ctx: ToolGestureContext):
   }
 
   const box = buildBoxHandles({
+    kit,
     host,
     onCorner: (corner) =>
       edit((shape, image) => resizeFromCorner(shape, corner, image, ctx.store.get().unit)),
     onRotate: () => edit(turnToward),
   });
+  const text = kit.text(SELECTION_TEXT);
   const ends = (['start', 'end'] as const).map((end) => {
     const handle = document.createElement('button');
     handle.type = 'button';
     handle.className = 'iris-annotate-handle';
     handle.dataset.end = end;
-    handle.setAttribute('aria-label', `Move the ${end}`);
+    handle.setAttribute('aria-label', end === 'start' ? text.moveStart : text.moveEnd);
     handle.tabIndex = -1;
     handle.style.display = 'none';
     host.append(handle);
@@ -72,7 +80,7 @@ export function buildSelectionLayer(host: HTMLElement, ctx: ToolGestureContext):
     );
     return { end, handle, detach };
   });
-  const pathHandles = buildPathHandles(host, ctx);
+  const pathHandles = buildPathHandles(kit, host, ctx);
 
   return {
     update(shape, viewport) {

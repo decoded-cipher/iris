@@ -1,3 +1,5 @@
+import { EditorError } from '../editor-error.js';
+
 /**
  * Allocate a canvas suitable for an off-screen bake operation.
  *
@@ -32,11 +34,11 @@ export function getBakeContext2D(
 ): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D {
   if (bake.kind === 'offscreen') {
     const ctx = bake.canvas.getContext('2d', settings);
-    if (!ctx) throw new Error('2D canvas context is not available');
+    if (!ctx) throw new EditorError('canvas', '2D canvas context is not available');
     return ctx;
   }
   const ctx = bake.canvas.getContext('2d', settings);
-  if (!ctx) throw new Error('2D canvas context is not available');
+  if (!ctx) throw new EditorError('canvas', '2D canvas context is not available');
   return ctx;
 }
 
@@ -46,13 +48,15 @@ export async function bakeCanvasToBlob(
   quality: number,
 ): Promise<Blob> {
   if (bake.kind === 'offscreen') {
-    return bake.canvas.convertToBlob({ type: mimeType, quality });
+    return bake.canvas.convertToBlob({ type: mimeType, quality }).catch((cause: unknown) => {
+      throw new EditorError('canvas', 'convertToBlob failed', {}, { cause });
+    });
   }
   return new Promise<Blob>((resolve, reject) => {
     bake.canvas.toBlob(
       (blob) => {
         if (blob) resolve(blob);
-        else reject(new Error('toBlob produced null'));
+        else reject(new EditorError('canvas', 'toBlob produced null'));
       },
       mimeType,
       quality,

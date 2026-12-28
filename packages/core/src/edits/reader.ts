@@ -1,5 +1,7 @@
 /** Checks data from outside piece by piece, and copies only what it knows. */
 
+import { EditorError } from '../editor-error.js';
+
 /** Gives back the value if it is right. `path` says where it is in the data, for the error. */
 export type Read<T> = (value: unknown, path: string) => T;
 
@@ -7,7 +9,10 @@ export type Read<T> = (value: unknown, path: string) => T;
 export type Fields<T> = { readonly [K in keyof T]-?: Read<T[K]> };
 
 export function wrong(path: string): never {
-  throw new Error(`The saved edits can’t be read: ${path || 'they'} ${path ? 'is' : 'are'} wrong.`);
+  throw new EditorError(
+    'editsWrong',
+    `The saved edits can’t be read: ${path || 'they'} ${path ? 'is' : 'are'} wrong.`,
+  );
 }
 
 export const number: Read<number> = (value, path) =>

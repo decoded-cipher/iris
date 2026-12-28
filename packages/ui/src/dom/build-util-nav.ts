@@ -1,5 +1,7 @@
 import type { UtilityId } from 'iris-editor-core';
-import { type IconName, icon } from '../icons.js';
+import type { IconName } from '../icons.js';
+import type { Kit } from '../kit.js';
+import { EDITOR_TEXT } from '../text.js';
 import { revealIn } from './reveal.js';
 
 export interface UtilityNavEntry {
@@ -15,6 +17,7 @@ export interface UtilityNavElements {
 }
 
 export interface BuildUtilityNavOptions {
+  readonly kit: Kit;
   /** Tabpanel id wired into each tab's `aria-controls` to complete the tablist/tab/tabpanel triple. */
   panelId: string;
 }
@@ -29,7 +32,7 @@ export function buildUtilityNav(
   const container = document.createElement('div');
   container.className = 'iris-util-nav';
   container.setAttribute('role', 'tablist');
-  container.setAttribute('aria-label', 'Editor tools');
+  container.setAttribute('aria-label', options.kit.text(EDITOR_TEXT).tools);
 
   const buttons = new Map<UtilityId, HTMLButtonElement>();
   for (const entry of entries) {
@@ -44,7 +47,7 @@ export function buildUtilityNav(
     button.tabIndex = entry.id === initialActive ? 0 : -1;
     button.innerHTML =
       typeof entry.icon === 'string'
-        ? icon(entry.icon, { width: 17, height: 17, 'stroke-width': 2 })
+        ? options.kit.icon(entry.icon, { width: 17, height: 17, 'stroke-width': 2 })
         : entry.icon.svg;
     const label = document.createElement('span');
     label.textContent = entry.label;

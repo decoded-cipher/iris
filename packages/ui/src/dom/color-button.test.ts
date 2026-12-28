@@ -1,9 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { createKit } from '../kit.js';
 import { buildColorButton } from './color-button.js';
 
 function build(value: string | null = '#2ecc40') {
   const onChange = vi.fn<(color: string | null, done: boolean) => void>();
   const color = buildColorButton<string | null>({
+    kit: createKit(),
     label: 'Fill color',
     value,
     seeThrough: true,
@@ -47,6 +49,7 @@ it('accepts short, long and see-through codes, and puts back anything else', () 
 it('never gives a see-through colour where it has to cover', () => {
   const onChange = vi.fn<(color: string, done: boolean) => void>();
   const color = buildColorButton<string>({
+    kit: createKit(),
     label: 'Fill color',
     value: '#000000',
     seeThrough: false,

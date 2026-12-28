@@ -8,12 +8,6 @@ describe('FILTER_PRESETS', () => {
     expect(FILTER_PRESETS[0]?.state).toBe(DEFAULT_FINETUNE_STATE);
   });
 
-  it('every preset has a non-empty label', () => {
-    for (const preset of FILTER_PRESETS) {
-      expect(preset.label.length).toBeGreaterThan(0);
-    }
-  });
-
   it('every preset id is unique', () => {
     const ids = FILTER_PRESETS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);

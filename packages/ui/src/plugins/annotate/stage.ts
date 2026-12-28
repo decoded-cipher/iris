@@ -14,6 +14,9 @@
  * browser doesn't hijack drags for scroll/pinch on touch devices.
  */
 
+import { SELECTION_TEXT } from '../../dom/text.js';
+import type { Kit } from '../../kit.js';
+
 export interface AnnotateStageElements {
   readonly container: HTMLDivElement;
   readonly imageCanvas: HTMLCanvasElement;
@@ -26,7 +29,7 @@ export interface AnnotateStageElements {
   readonly textOverlay: HTMLDivElement;
 }
 
-export function buildAnnotateStage(): AnnotateStageElements {
+export function buildAnnotateStage(kit: Kit): AnnotateStageElements {
   const container = document.createElement('div');
   container.className = 'iris-annotate-stage';
 
@@ -49,7 +52,7 @@ export function buildAnnotateStage(): AnnotateStageElements {
   const handlesLayer = document.createElement('div');
   handlesLayer.className = 'iris-annotate-handles';
   handlesLayer.setAttribute('role', 'group');
-  handlesLayer.setAttribute('aria-label', 'Selected annotation');
+  handlesLayer.setAttribute('aria-label', kit.text(SELECTION_TEXT).shapeHandles);
 
   const textOverlay = document.createElement('div');
   textOverlay.className = 'iris-annotate-text-overlay';

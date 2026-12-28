@@ -1,7 +1,7 @@
 /** The tools that have a screen, and which of them to show. */
 
 import type { CustomId } from 'iris-editor-core';
-import type { CustomPlugin, UtilityNavEntry } from 'iris-editor-ui';
+import { type CustomPlugin, type Kit, TOOL_NAMES, type UtilityNavEntry } from 'iris-editor-ui';
 import type { HiddenId, ToolId } from './tools.js';
 import type { EditorOptions } from './types.js';
 
@@ -10,25 +10,27 @@ export type ScreenId = Exclude<ToolId, HiddenId> | CustomId;
 
 export type Screen = UtilityNavEntry & { readonly id: ScreenId };
 
-const SCREENS: readonly Screen[] = [
-  { id: 'crop', label: 'Crop', icon: 'crop' },
-  { id: 'finetune', label: 'Finetune', icon: 'finetune' },
-  { id: 'filter', label: 'Filter', icon: 'filter' },
-  { id: 'annotate', label: 'Annotate', icon: 'annotate' },
-  { id: 'sticker', label: 'Sticker', icon: 'sticker' },
-  { id: 'fill', label: 'Fill', icon: 'fill' },
-  { id: 'redact', label: 'Redact', icon: 'redact' },
-  { id: 'frame', label: 'Frame', icon: 'frame' },
-  { id: 'resize', label: 'Resize', icon: 'resize' },
-];
+/** Each has an icon of the same name. */
+const SCREENS = [
+  'crop',
+  'finetune',
+  'filter',
+  'annotate',
+  'sticker',
+  'fill',
+  'redact',
+  'frame',
+  'resize',
+] as const satisfies readonly ScreenId[];
 
 /** The screens in the order a page gives in `tools`; all of them if it names none we know. */
 export function readScreens(
-  { tools }: EditorOptions,
+  { tools, kit }: Pick<EditorOptions, 'tools'> & { readonly kit: Kit },
   custom: readonly CustomPlugin[],
 ): readonly Screen[] {
+  const names = kit.text(TOOL_NAMES);
   const all: readonly Screen[] = [
-    ...SCREENS,
+    ...SCREENS.map((id) => ({ id, label: names[id], icon: id })),
     ...custom.map(({ id, label, icon }): Screen => ({ id, label, icon: { svg: icon } })),
   ];
   const ids = new Set(Array.isArray(tools) ? tools : []);

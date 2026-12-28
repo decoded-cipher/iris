@@ -4,6 +4,7 @@
  */
 
 import { type LibrarySticker, svgDataUrl } from './assets.js';
+import type { STICKER_TEXT } from './text.js';
 
 /** Refuse anything bigger before decoding it at all. */
 const MAX_INPUT_BYTES = 10 * 1024 * 1024;
@@ -14,23 +15,26 @@ const SVG_INTRINSIC_EDGE = 1024;
 /** Largest single sticker `data:` URL we'll keep (characters). */
 export const MAX_STICKER_CHARS = 600_000;
 
-/** Upload failure with a message fit for the live region. */
-export class StickerUploadError extends Error {}
+/** Why a file can't be used: a word of `STICKER_TEXT`. */
+export class StickerUploadError extends Error {
+  constructor(readonly reason: keyof typeof STICKER_TEXT.english) {
+    super(reason);
+  }
+}
 
 export const ACCEPTED_STICKER_TYPES = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml';
 
-export async function stickerFromFile(file: File): Promise<LibrarySticker> {
+/** `unnamed` is what to call it when the file has no name. */
+export async function stickerFromFile(file: File, unnamed: string): Promise<LibrarySticker> {
   if (file.size > MAX_INPUT_BYTES) {
-    throw new StickerUploadError('That file is over 10 MB. Pick a smaller image.');
+    throw new StickerUploadError('fileTooLarge');
   }
-  const label = labelFromFileName(file.name);
+  const label = labelFromFileName(file.name) || unnamed;
   const id = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const isSvg = file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
   const asset = isSvg ? await svgAsset(await file.text()) : await rasterAsset(file);
   if (asset.src.length > MAX_STICKER_CHARS) {
-    throw new StickerUploadError(
-      'That image is too detailed to save as a sticker. Try a smaller file.',
-    );
+    throw new StickerUploadError('tooDetailed');
   }
   return { id, label, ...asset };
 }
@@ -54,7 +58,7 @@ export function svgAsset(markup: string): ProcessedAsset {
 
   const size = svgIntrinsicSize(root);
   if (!size) {
-    throw new StickerUploadError('That SVG has no size. It needs a viewBox or width and height.');
+    throw new StickerUploadError('svgWithoutSize');
   }
   const scale = SVG_INTRINSIC_EDGE / Math.max(size.width, size.height);
   const width = Math.max(1, Math.round(size.width * scale));
@@ -86,7 +90,7 @@ function parseSvgRoot(markup: string): Element {
     root = parse(markup.replace(/<svg\b/, `<svg xmlns="${SVG_NS}"`));
   }
   if (!root || root.namespaceURI !== SVG_NS) {
-    throw new StickerUploadError('That SVG file could not be read.');
+    throw new StickerUploadError('svgUnreadable');
   }
   return root;
 }
@@ -121,7 +125,7 @@ async function rasterAsset(file: File): Promise<ProcessedAsset> {
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new StickerUploadError('That file is not an image Iris can read.');
+    throw new StickerUploadError('notAnImage');
   }
   try {
     const { width, height } = bitmap;
@@ -138,7 +142,7 @@ async function rasterAsset(file: File): Promise<ProcessedAsset> {
     canvas.width = outW;
     canvas.height = outH;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new StickerUploadError('Your browser could not process that image.');
+    if (!ctx) throw new StickerUploadError('notProcessed');
     ctx.drawImage(bitmap, 0, 0, outW, outH);
     // PNG keeps transparency (logos); fall back to WebP, which also has alpha,
     // when a photo-like image makes the PNG too large.
@@ -155,15 +159,17 @@ function readAsDataUrl(file: Blob): Promise<string> {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') resolve(reader.result);
-      else reject(new StickerUploadError('That file could not be read.'));
+      else reject(new StickerUploadError('fileUnreadable'));
     };
-    reader.onerror = () => reject(new StickerUploadError('That file could not be read.'));
+    reader.onerror = () => reject(new StickerUploadError('fileUnreadable'));
     reader.readAsDataURL(file);
   });
 }
 
 /** "acme-logo_final.png" → "acme-logo_final"; capped so tiles and announcements stay short. */
 export function labelFromFileName(name: string): string {
-  const base = name.replace(/\.[^.]+$/, '').trim();
-  return (base || 'Custom sticker').slice(0, 60);
+  return name
+    .replace(/\.[^.]+$/, '')
+    .trim()
+    .slice(0, 60);
 }

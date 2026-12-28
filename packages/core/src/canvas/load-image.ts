@@ -1,3 +1,4 @@
+import { EditorError } from '../editor-error.js';
 import { isSvgBlob, resolveSvgPixelSize } from './svg-source.js';
 
 export interface LoadedImage {
@@ -75,7 +76,7 @@ async function rasterizeSvgBlob(blob: Blob): Promise<LoadedImage> {
     canvas.width = size.width;
     canvas.height = size.height;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('2D canvas context is not available');
+    if (!ctx) throw new EditorError('canvas', '2D canvas context is not available');
     ctx.drawImage(element, 0, 0, size.width, size.height);
     return { element: canvas, width: size.width, height: size.height };
   } finally {
@@ -104,7 +105,7 @@ function decodeImageElement(url: string): Promise<HTMLImageElement> {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
+    img.onerror = () => reject(new EditorError('notAPicture', `Failed to load image: ${url}`));
     img.src = url;
   });
 }

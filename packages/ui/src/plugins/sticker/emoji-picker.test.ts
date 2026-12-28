@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createKit } from '../../kit.js';
 import { EMOJI_GROUPS } from './emoji-data.js';
 import { buildEmojiPicker } from './emoji-picker.js';
 
@@ -8,6 +9,7 @@ function setup() {
   const selected: string[] = [];
   let closed = 0;
   const picker = buildEmojiPicker({
+    kit: createKit(),
     host,
     onSelect: (char) => selected.push(char),
     onClose: () => {

@@ -12,10 +12,13 @@ import {
   type ViewportController,
 } from 'iris-editor-core';
 import { revealIn } from '../../dom/reveal.js';
+import { fillIn, type Kit } from '../../kit.js';
 import { mountToneStage } from '../finetune/tone-stage.js';
+import { FILTER_TEXT } from './text.js';
 import { buildThumbnailCache, THUMBNAIL, type ThumbnailCache } from './thumbnails.js';
 
 export interface MountFilterOptions {
+  readonly kit: Kit;
   readonly stageHost: HTMLElement;
   readonly utilHost: HTMLElement;
   readonly source: SourceImage;
@@ -51,6 +54,7 @@ export function mountFilterUtility(options: MountFilterOptions): MountFilterHand
   });
 
   const strip = buildFilterStrip({
+    kit: options.kit,
     groups: FILTER_PRESET_GROUPS,
     thumbnailCache,
     onPresetClick: (preset) => {
@@ -81,6 +85,7 @@ export function mountFilterUtility(options: MountFilterOptions): MountFilterHand
 }
 
 interface FilterStripOptions {
+  readonly kit: Kit;
   readonly groups: readonly (readonly FilterPreset[])[];
   readonly thumbnailCache: ThumbnailCache;
   onPresetClick(preset: FilterPreset): void;
@@ -94,11 +99,12 @@ interface FilterStrip {
 }
 
 function buildFilterStrip(options: FilterStripOptions): FilterStrip {
+  const text = options.kit.text(FILTER_TEXT);
   const container = document.createElement('div');
   container.className = 'iris-filter-panel';
   // Radiogroup, not tablist: presets are mutually-exclusive state, not panel switchers.
   container.setAttribute('role', 'radiogroup');
-  container.setAttribute('aria-label', 'Filter presets');
+  container.setAttribute('aria-label', text.filters);
 
   const list = document.createElement('div');
   list.className = 'iris-filter-strip iris-strip';
@@ -114,14 +120,15 @@ function buildFilterStrip(options: FilterStripOptions): FilterStrip {
   }
 
   function buildThumb(preset: FilterPreset): HTMLButtonElement {
+    const name = text[preset.id];
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-filter-thumb';
     button.dataset.presetId = preset.id;
     button.setAttribute('role', 'radio');
     button.setAttribute('aria-checked', 'false');
-    button.setAttribute('aria-label', `${preset.label} filter`);
-    button.title = preset.label;
+    button.setAttribute('aria-label', fillIn(text.filter, { name }));
+    button.title = name;
 
     const thumbWrap = document.createElement('span');
     thumbWrap.className = 'iris-filter-thumb-image';
@@ -131,7 +138,7 @@ function buildFilterStrip(options: FilterStripOptions): FilterStrip {
 
     const labelEl = document.createElement('span');
     labelEl.className = 'iris-filter-thumb-label';
-    labelEl.textContent = preset.label;
+    labelEl.textContent = name;
 
     button.appendChild(thumbWrap);
     button.appendChild(labelEl);

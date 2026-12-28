@@ -28,7 +28,6 @@ export interface PathToolOptions {
   getScale(): number;
   /** Called when a path stops taking points. */
   onFinish(): void;
-  announce(message: string): void;
 }
 
 export interface PathTool {
@@ -47,7 +46,7 @@ export function draftPathOf(state: AnnotateState): PathShape | null {
 }
 
 export function buildPathTool(options: PathToolOptions): PathTool {
-  const { ctx, hitArea, getScale, announce } = options;
+  const { ctx, hitArea, getScale } = options;
   const { store } = ctx;
   let first: Point | null = null;
   let dragging = false;
@@ -86,7 +85,6 @@ export function buildPathTool(options: PathToolOptions): PathTool {
     // Its own step, so undoing a later edit doesn't reopen the path.
     ctx.commit();
     options.onFinish();
-    announce('Path finished.');
   }
 
   function append(point: Point): void {

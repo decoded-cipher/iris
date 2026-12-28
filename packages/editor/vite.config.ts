@@ -17,12 +17,14 @@ export default defineConfig(({ command }) => ({
     sourcemap: true,
     emptyOutDir: true,
     lib: {
-      entry: resolve(__dirname, 'src/index.ts'),
+      entry: {
+        index: resolve(__dirname, 'src/index.ts'),
+        english: resolve(__dirname, 'src/english.ts'),
+      },
       formats: ['es'],
-      fileName: () => 'index.js',
     },
     rolldownOptions: {
-      external: ['iris-editor-core', 'iris-editor-ui'],
+      external: [/^iris-editor-(core|ui)/],
     },
   },
   test: {

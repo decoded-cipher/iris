@@ -1,7 +1,10 @@
+import { fillIn, type Kit } from '../kit.js';
 import { type NestedModalHandle, openNestedModal } from './nested-modal.js';
 import { buildSlider } from './slider.js';
+import { CONTROL_TEXT } from './text.js';
 
 export interface NumberButtonOptions {
+  readonly kit: Kit;
   readonly label: string;
   /** Shown before the number, inside the button. */
   readonly prefix?: string;
@@ -22,7 +25,8 @@ export interface NumberButton {
 
 /** A number that opens a small slider. */
 export function buildNumberButton(options: NumberButtonOptions): NumberButton {
-  const { label, format } = options;
+  const { kit, label, format } = options;
+  const { nameAndValue } = kit.text(CONTROL_TEXT);
   let popover: NestedModalHandle | undefined;
   const button = document.createElement('button');
   button.type = 'button';
@@ -39,9 +43,10 @@ export function buildNumberButton(options: NumberButtonOptions): NumberButton {
   function show(value: number): void {
     shown.textContent = format(value);
     button.dataset.value = String(value);
-    button.setAttribute('aria-label', `${label}, ${format(value)}`);
+    button.setAttribute('aria-label', fillIn(nameAndValue, { name: label, value: format(value) }));
   }
   const slider = buildSlider({
+    kit,
     label,
     min: options.min,
     max: options.max,
@@ -57,6 +62,7 @@ export function buildNumberButton(options: NumberButtonOptions): NumberButton {
 
   button.addEventListener('click', () => {
     popover = openNestedModal({
+      kit,
       host: button.closest<HTMLElement>('.iris-editor') ?? document.body,
       anchor: button,
       title: label,

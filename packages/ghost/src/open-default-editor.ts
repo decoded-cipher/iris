@@ -1,5 +1,4 @@
-import { type EditorInstance, type EditorOptions, openEditor } from 'iris-editor';
-import type { FramePresetId } from 'iris-editor-core';
+import { type EditorInstance, type EditorOptions, type EditorText, openEditor } from 'iris-editor';
 import type { FrameOption, GhostOptions } from './contract.js';
 import { getSiteScope } from './site-scope.js';
 
@@ -14,35 +13,35 @@ export function openDefaultEditor(options: GhostOptions): EditorInstance {
 }
 
 export function toEditorOptions(options: GhostOptions): EditorOptions {
-  const label = options.locale?.labelButtonExport;
+  const save = options.locale?.labelButtonExport;
   return {
     src: options.src,
     tool: options.util,
     cropPresets: options.cropSelectPresetOptions,
     cropPresetFilter: options.cropSelectPresetFilter,
-    frameLabels: readFrameLabels(options),
-    saveLabel: typeof label === 'string' ? label : undefined,
+    text: {
+      editor: typeof save === 'string' && save ? { save } : {},
+      frame: readFrameNames(options),
+    },
     storageScope: getSiteScope(options.src),
     willClose: options.willClose,
   };
 }
 
-function readFrameLabels(
-  options: GhostOptions,
-): Partial<Record<FramePresetId, string>> | undefined {
+function readFrameNames(options: GhostOptions): NonNullable<EditorText['frame']> {
   const { frameOptions } = options;
-  if (!Array.isArray(frameOptions)) return undefined;
+  if (!Array.isArray(frameOptions)) return {};
   const locale = (options.locale ?? {}) as Record<string, string>;
-  const labels: Partial<Record<FramePresetId, string>> = {};
+  const names: Record<string, string> = {};
   for (const entry of frameOptions as ReadonlyArray<FrameOption>) {
     if (!Array.isArray(entry)) continue;
     const [style = 'none', labelFor] = entry;
     try {
       const label = labelFor(locale);
-      if (typeof label === 'string' && label.length > 0) labels[style] = label;
+      if (typeof label === 'string' && label.length > 0) names[style] = label;
     } catch {
-      // Its own text is missing: keep the default label.
+      // Its own text is missing: keep our name.
     }
   }
-  return Object.keys(labels).length === 0 ? undefined : labels;
+  return names;
 }

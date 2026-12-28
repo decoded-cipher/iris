@@ -1,4 +1,6 @@
 import type { CropPreset } from 'iris-editor-core';
+import type { Kit } from '../kit.js';
+import { CROP_TEXT } from '../plugins/crop/text.js';
 
 export interface PresetRowElements {
   readonly container: HTMLDivElement;
@@ -7,14 +9,16 @@ export interface PresetRowElements {
 
 /** Build the aspect-ratio preset row. `activeIndex` indexes into the visible presets passed in. */
 export function buildPresetRow(
+  kit: Kit,
   visiblePresets: readonly CropPreset[],
   activeIndex: number,
   onSelect: (visibleIndex: number, preset: CropPreset) => void,
 ): PresetRowElements {
+  const text = kit.text(CROP_TEXT);
   const container = document.createElement('div');
   container.className = 'iris-preset-row';
   container.setAttribute('role', 'radiogroup');
-  container.setAttribute('aria-label', 'Crop aspect ratio');
+  container.setAttribute('aria-label', text.ratio);
 
   const buttons: HTMLButtonElement[] = [];
   visiblePresets.forEach((preset, index) => {
@@ -22,7 +26,7 @@ export function buildPresetRow(
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-preset-button';
-    button.append(ratioIcon(ratio), label);
+    button.append(ratioIcon(ratio), label || text.free);
     button.setAttribute('role', 'radio');
     button.setAttribute('aria-checked', index === activeIndex ? 'true' : 'false');
     button.dataset.presetIndex = String(index);

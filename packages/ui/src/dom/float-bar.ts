@@ -1,6 +1,7 @@
 /** The dark bar of actions that floats by a selection. */
 
-import { type IconName, icon } from '../icons.js';
+import type { IconName } from '../icons.js';
+import type { Kit } from '../kit.js';
 
 const GAP = 14;
 const EDGE = 6;
@@ -19,7 +20,7 @@ export interface FloatBar {
   place(bounds: { left: number; right: number; top: number; bottom: number }): void;
 }
 
-export function buildFloatBar(stage: HTMLElement, label: string): FloatBar {
+export function buildFloatBar(kit: Kit, stage: HTMLElement, label: string): FloatBar {
   const container = document.createElement('div');
   container.className = 'iris-shape-toolbar';
   container.setAttribute('role', 'toolbar');
@@ -41,7 +42,7 @@ export function buildFloatBar(stage: HTMLElement, label: string): FloatBar {
       button.dataset.action = name;
       button.title = text;
       button.setAttribute('aria-label', text);
-      button.innerHTML = icon(name);
+      button.innerHTML = kit.icon(name);
       button.addEventListener('click', onClick);
       group.append(button);
       return button;

@@ -1,12 +1,13 @@
 import { openEditor } from 'iris-editor';
+import { ENGLISH } from 'iris-editor/english';
 import { openDefaultEditor } from './open-default-editor.js';
 
 /**
- * Put the editor on `window.iris`, for any page, and its Ghost version on
+ * Put the editor on `window.iris`, for any page, with its words to translate, and its Ghost version on
  * `window.pintura`, the only name Ghost looks for (`koenig-image-editor.js:171`).
  */
 export function installGlobal(target: typeof globalThis = globalThis): void {
-  install(target, 'iris', { openEditor });
+  install(target, 'iris', { openEditor, english: ENGLISH });
   install(target, 'pintura', { openDefaultEditor });
 }
 

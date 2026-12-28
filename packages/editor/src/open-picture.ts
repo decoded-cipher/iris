@@ -1,6 +1,7 @@
 /** Gets the picture and makes sure it can be edited. */
 
 import {
+  EditorError,
   MAX_PICTURE_PIXELS,
   MAX_PICTURE_SIDE,
   readSavedEdits,
@@ -49,7 +50,10 @@ export function openPicture(
     const file = await dependencies.sourceToFile(src, options);
     const { element, width, height } = await dependencies.loadImage(file);
     if (Math.max(width, height) > MAX_PICTURE_SIDE || width * height > MAX_PICTURE_PIXELS) {
-      throw new Error(`It is too large to edit here (${width} × ${height} pixels).`);
+      throw new EditorError('tooLarge', `${width} × ${height} pixels is too large to edit.`, {
+        width,
+        height,
+      });
     }
     if (edits) {
       checkSize(edits, { width, height });
@@ -62,8 +66,11 @@ export function openPicture(
 
 function checkSize({ picture }: SavedEdits, { width, height }: Size): void {
   if (picture.width === width && picture.height === height) return;
-  throw new Error(
-    `The saved edits are for a picture of ${picture.width} × ${picture.height} pixels, and this one has ${width} × ${height}.`,
+  const saved = { savedWidth: picture.width, savedHeight: picture.height };
+  throw new EditorError(
+    'editsOtherSize',
+    `The edits are for ${saved.savedWidth} × ${saved.savedHeight} pixels, not ${width} × ${height}.`,
+    { ...saved, width, height },
   );
 }
 

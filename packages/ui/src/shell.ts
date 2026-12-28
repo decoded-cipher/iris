@@ -3,13 +3,14 @@ import { buildShellDom, type ShellDom } from './dom/build-shell-dom.js';
 import { registerEditor } from './dom/key-owner.js';
 import { keepAboveKeyboard } from './dom/keyboard-space.js';
 import { attachStripScroll } from './dom/strip-scroll.js';
-import { icon } from './icons.js';
+import type { Kit } from './kit.js';
+import { EDITOR_TEXT } from './text.js';
 
 const NOTICE_MS = 12_000;
 
 export interface ShellOptions {
   host: HTMLElement;
-  exportLabel: string;
+  kit: Kit;
   /** The host is a place on the page, instead of the whole screen. */
   isEmbedded?: boolean;
   onExportClick: () => void;
@@ -43,6 +44,8 @@ export interface ShellHandle {
 }
 
 export function mountShell(options: ShellOptions): ShellHandle {
+  const { kit } = options;
+  const words = kit.text(EDITOR_TEXT);
   const dom: ShellDom = buildShellDom(options);
 
   const onExport = () => options.onExportClick();
@@ -93,8 +96,8 @@ export function mountShell(options: ShellOptions): ShellHandle {
     const dismiss = document.createElement('button');
     dismiss.type = 'button';
     dismiss.className = 'iris-bar-button';
-    dismiss.setAttribute('aria-label', 'Dismiss');
-    dismiss.innerHTML = icon('close', { width: 16, height: 16 });
+    dismiss.setAttribute('aria-label', words.dismiss);
+    dismiss.innerHTML = kit.icon('close', { width: 16, height: 16 });
     dismiss.addEventListener('click', dismissNotice);
     notice.append(text, dismiss);
     dom.modal.appendChild(notice);
@@ -107,7 +110,7 @@ export function mountShell(options: ShellOptions): ShellHandle {
   }));
   function setSaving(saving: boolean): void {
     if (saving) dismissNotice();
-    for (const { label, text } of labels) label.textContent = saving ? 'Saving…' : text;
+    for (const { label, text } of labels) label.textContent = saving ? words.saving : text;
     // Stays focusable, so keyboard users are not thrown out of the editor.
     dom.exportButton.setAttribute('aria-disabled', String(saving));
     const others = [...dom.barStart.children].filter((child) => child !== dom.closeButton);

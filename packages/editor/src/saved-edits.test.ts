@@ -1,5 +1,7 @@
 /* @vitest-environment jsdom */
+
 import type { SavedEdits, SourceImage, UtilityContext } from 'iris-editor-core';
+import { createKit } from 'iris-editor-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditorDependencies } from './dependencies.js';
 import { openEditor } from './editor.js';
@@ -37,7 +39,7 @@ const EDITS: SavedEdits = {
 
 function startSession(edits?: SavedEdits): Session {
   const deps = makeStubDeps();
-  const host = { panelHost: document.body };
+  const host = { kit: createKit(), panelHost: document.body };
   const plugins = {
     crop: deps.createCropPlugin({
       ...host,
@@ -123,7 +125,7 @@ describe('an editor opened with edits', () => {
   ): Promise<{ editor: EditorInstance; turn(quarterTurns: 0 | 1 | 2 | 3): void }> {
     let ctx: UtilityContext | undefined;
     const base = makeStubDeps(dependencies);
-    const host = { panelHost: document.body, toolbarHost: document.body };
+    const host = { kit: createKit(), panelHost: document.body, toolbarHost: document.body };
     const crop = base.createCropPlugin({ ...host, presets: [], presetFilter: undefined });
     const mount = (_host: HTMLElement, context: UtilityContext) => {
       ctx = context;
@@ -177,7 +179,7 @@ describe('an editor opened with edits', () => {
     expect(sourceToFile).toHaveBeenCalledOnce();
     const other = { ...UNHIDDEN, picture: { width: 80, height: 60 } };
     await expect(editor.load('a.png', { edits: other })).rejects.toThrow(
-      'for a picture of 80 × 60 pixels, and this one has 800 × 600',
+      'for 80 × 60 pixels, not 800 × 600',
     );
     expect(onError).toHaveBeenCalledTimes(2);
     expect(await editor.getEdits()).toMatchObject({ rotate: { quarterTurns: 1 } });

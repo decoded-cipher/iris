@@ -12,10 +12,13 @@ import {
 } from 'iris-editor-core';
 import { buildFloatBar } from '../../dom/float-bar.js';
 import type { IconName } from '../../icons.js';
+import type { Kit } from '../../kit.js';
 import { boundsOnScreen } from './selection.js';
+import { ANNOTATE_TEXT } from './text.js';
 import { buildTextEditor } from './text-editor.js';
 
 export interface TextSessionOptions {
+  readonly kit: Kit;
   readonly stage: HTMLElement;
   readonly overlay: HTMLDivElement;
   readonly store: Store<AnnotateState>;
@@ -38,7 +41,8 @@ export interface TextSession {
 }
 
 export function buildTextSession(options: TextSessionOptions): TextSession {
-  const { stage, overlay, store, getViewport, onStyle } = options;
+  const { kit, stage, overlay, store, getViewport, onStyle } = options;
+  const words = kit.text(ANNOTATE_TEXT);
   let editingId: string | null = null;
   let lastPress: PointerEvent | undefined;
 
@@ -64,6 +68,7 @@ export function buildTextSession(options: TextSessionOptions): TextSession {
   }
 
   const editor = buildTextEditor({
+    label: words.editedText,
     host: overlay,
     onInput(text) {
       const shape = shapeBeingEdited();
@@ -74,7 +79,7 @@ export function buildTextSession(options: TextSessionOptions): TextSession {
     onCommit: finish,
   });
 
-  const bar = buildFloatBar(stage, 'Text format');
+  const bar = buildFloatBar(kit, stage, words.textFormat);
   bar.container.classList.add('iris-text-format');
   // Keep the caret in the text.
   bar.container.addEventListener('mousedown', (event) => event.preventDefault());
@@ -94,29 +99,29 @@ export function buildTextSession(options: TextSessionOptions): TextSession {
   }
   addToggle(
     'bold',
-    'Bold',
+    words.bold,
     (shape) => shape.fontWeight === 'bold',
     (on) => ({ fontWeight: on ? 'bold' : 'normal' }),
   );
   addToggle(
     'italic',
-    'Italic',
+    words.italic,
     (shape) => shape.fontStyle === 'italic',
     (on) => ({ fontStyle: on ? 'italic' : 'normal' }),
   );
   addToggle(
     'underline',
-    'Underline',
+    words.underline,
     (shape) => shape.underline === true,
     (underline) => ({ underline }),
   );
   addToggle(
     'strikethrough',
-    'Strikethrough',
+    words.strikethrough,
     (shape) => shape.strikethrough === true,
     (strikethrough) => ({ strikethrough }),
   );
-  bar.addButton(bar.addGroup(), 'clearFormat', 'Clear formatting', () =>
+  bar.addButton(bar.addGroup(), 'clearFormat', words.clearFormat, () =>
     onStyle({ fontWeight: 'normal', fontStyle: 'normal', underline: false, strikethrough: false }),
   );
 

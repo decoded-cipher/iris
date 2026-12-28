@@ -6,10 +6,12 @@ import {
   initialCropState,
   type UtilityPlugin,
 } from 'iris-editor-core';
+import type { Kit } from '../../kit.js';
 
 const UTILITY_ID = 'crop';
 
 export interface CropPluginOptions {
+  readonly kit: Kit;
   /** The shapes to offer. */
   readonly presets: readonly CropPreset[];
   /** Offer only wide or only tall shapes. */
@@ -34,6 +36,7 @@ export function createCropPlugin(options: CropPluginOptions): UtilityPlugin<Crop
       const { mountCropUtility } = await import('./mount.js');
       return (stageHost, ctx, store) =>
         mountCropUtility({
+          kit: options.kit,
           stageHost,
           utilHost: options.panelHost,
           source: ctx.source,

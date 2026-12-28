@@ -1,4 +1,17 @@
+/** What a page changes about how the editor looks and what it says. */
+
+import { createKit, type Kit } from 'iris-editor-ui';
 import type { EditorOptions } from './types.js';
+
+/** Throws for an icon that would show as text, or as nothing. */
+export function readKit({ text, icons }: EditorOptions): Kit {
+  for (const [name, svg] of Object.entries(icons ?? {})) {
+    if (svg !== undefined && !/^\s*<svg[\s>]/i.test(svg)) {
+      throw new TypeError(`The icon “${name}” has to be an <svg> as text.`);
+    }
+  }
+  return createKit({ text: text ?? {}, icons: icons ?? {} });
+}
 
 /** Sets the theme. With `auto` it changes with the system, until the returned function is called. */
 export function applyTheme(editor: HTMLElement, theme: EditorOptions['theme']): () => void {

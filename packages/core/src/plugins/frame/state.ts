@@ -27,41 +27,38 @@ export interface FrameSettings {
 
 export interface FramePreset {
   readonly id: FramePresetId;
-  /** UI label. A page can pass its own. */
-  readonly label: string;
   /** Whether the frame has a colour. */
   readonly acceptsColor: boolean;
   /** The settings this frame has, with their starting values. */
   readonly settings: Partial<FrameSettings>;
 }
 
-/** Labels are the English defaults. */
 export const FRAME_PRESETS: readonly FramePreset[] = [
-  { id: 'none', label: 'None', acceptsColor: false, settings: {} },
-  { id: 'solidSharp', label: 'Mat', acceptsColor: true, settings: { size: 25 } },
-  { id: 'solidRound', label: 'Bevel', acceptsColor: true, settings: { size: 25 } },
+  { id: 'none', acceptsColor: false, settings: {} },
+  { id: 'solidSharp', acceptsColor: true, settings: { size: 25 } },
+  { id: 'solidRound', acceptsColor: true, settings: { size: 25 } },
   {
     id: 'lineSingle',
-    label: 'Line',
+
     acceptsColor: true,
     settings: { size: 3, offset: 25, radius: 0 },
   },
   {
     id: 'zebra',
-    label: 'Zebra',
+
     acceptsColor: true,
     settings: { size: 3, offset: 25, spacing: 13, radius: 0, amount: 2 },
   },
-  { id: 'lumber', label: 'Lumber', acceptsColor: true, settings: { size: 3, offset: 25 } },
+  { id: 'lumber', acceptsColor: true, settings: { size: 3, offset: 25 } },
   {
     id: 'inset',
-    label: 'Inset',
+
     acceptsColor: true,
     settings: { size: 3, offset: 25, spacing: 50 },
   },
-  { id: 'plus', label: 'Plus', acceptsColor: true, settings: { size: 3, offset: 15 } },
-  { id: 'hook', label: 'Hook', acceptsColor: true, settings: { size: 3, offset: 25 } },
-  { id: 'polaroid', label: 'Polaroid', acceptsColor: true, settings: {} },
+  { id: 'plus', acceptsColor: true, settings: { size: 3, offset: 15 } },
+  { id: 'hook', acceptsColor: true, settings: { size: 3, offset: 25 } },
+  { id: 'polaroid', acceptsColor: true, settings: {} },
 ];
 
 export const FRAME_PRESET_IDS: readonly FramePresetId[] = FRAME_PRESETS.map(({ id }) => id);

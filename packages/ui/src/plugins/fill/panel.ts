@@ -2,6 +2,9 @@
 
 import { PALETTE } from '../../dom/color-button.js';
 import { revealIn } from '../../dom/reveal.js';
+import { COLOR_NAMES } from '../../dom/text.js';
+import type { Kit } from '../../kit.js';
+import { FILL_TEXT } from './text.js';
 
 export interface FillPanel {
   readonly container: HTMLDivElement;
@@ -11,13 +14,16 @@ export interface FillPanel {
 }
 
 export interface FillPanelOptions {
+  readonly kit: Kit;
   readonly color: string | null;
   /** Whether a colour would show anywhere in this picture. */
   readonly isUseful: boolean;
   onChange(color: string | null): void;
 }
 
-export function buildFillPanel({ color, isUseful, onChange }: FillPanelOptions): FillPanel {
+export function buildFillPanel({ kit, color, isUseful, onChange }: FillPanelOptions): FillPanel {
+  const text = kit.text(FILL_TEXT);
+  const names = kit.text(COLOR_NAMES);
   const container = document.createElement('div');
   container.className = 'iris-fill-panel';
 
@@ -26,13 +32,8 @@ export function buildFillPanel({ color, isUseful, onChange }: FillPanelOptions):
   const choices = document.createElement('div');
   choices.className = 'iris-fill-choices';
   choices.setAttribute('role', 'radiogroup');
-  choices.setAttribute('aria-label', 'Fill color');
-  choices.setAttribute(
-    'aria-description',
-    isUseful
-      ? 'Shows behind the see-through parts of the picture'
-      : 'This picture has no see-through parts to fill',
-  );
+  choices.setAttribute('aria-label', text.color);
+  choices.setAttribute('aria-description', isUseful ? text.hint : text.notNeeded);
 
   const swatches = new Map<string | null, HTMLButtonElement>();
   for (const { value, name } of PALETTE) {
@@ -41,8 +42,8 @@ export function buildFillPanel({ color, isUseful, onChange }: FillPanelOptions):
     swatch.className = 'iris-fill-swatch';
     swatch.dataset.color = value ?? 'none';
     swatch.setAttribute('role', 'radio');
-    swatch.setAttribute('aria-label', name);
-    swatch.title = name;
+    swatch.setAttribute('aria-label', names[name]);
+    swatch.title = names[name];
     if (value) swatch.style.setProperty('--iris-swatch', value);
     swatch.addEventListener('click', () => onChange(value));
     swatches.set(value, swatch);
@@ -51,10 +52,10 @@ export function buildFillPanel({ color, isUseful, onChange }: FillPanelOptions):
 
   const custom = document.createElement('label');
   custom.className = 'iris-fill-swatch iris-fill-custom';
-  custom.title = 'Any other color';
+  custom.title = text.otherColor;
   const input = document.createElement('input');
   input.type = 'color';
-  input.setAttribute('aria-label', 'Any other color');
+  input.setAttribute('aria-label', text.otherColor);
   input.addEventListener('change', () => onChange(input.value));
   custom.appendChild(input);
 

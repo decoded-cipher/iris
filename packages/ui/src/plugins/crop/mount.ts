@@ -36,11 +36,12 @@ import { buildStageElements } from '../../dom/build-stage.js';
 import type { NestedModalHandle } from '../../dom/nested-modal.js';
 import { onThemeChange } from '../../dom/on-theme-change.js';
 import { reducedMotion } from '../../dom/reveal.js';
-import { icon } from '../../icons.js';
+import type { Kit } from '../../kit.js';
 import { buildCropDialPanel } from './dial-panel.js';
 import { bindCropInteractions } from './interaction.js';
 import { createCropMover } from './mover.js';
 import { openShapePopover } from './shape-popover.js';
+import { CROP_TEXT } from './text.js';
 import { buildCropToolbar } from './toolbar.js';
 import {
   focusedViewport,
@@ -52,6 +53,7 @@ import {
 } from './view.js';
 
 export interface MountCropOptions {
+  readonly kit: Kit;
   readonly stageHost: HTMLElement;
   readonly utilHost: HTMLElement;
   /** Row above the image. Falls back to `utilHost`. */
@@ -77,20 +79,20 @@ const JPEG_SPACE = '#ffffff';
 
 /** Mount the crop UI. Expects the store pre-initialised via `initialCropState`. */
 export function mountCropUtility(options: MountCropOptions): MountCropHandle {
-  const { stageHost, utilHost, source, store, viewport: controller, later } = options;
+  const { kit, stageHost, utilHost, source, store, viewport: controller, later } = options;
   const commit = options.onCommit ?? (() => {});
   const flip = options.geometry?.flip ?? createStore<FlipState>(initialFlipState());
   const rotate = options.geometry?.rotate ?? createStore<RotateState>(initialRotateState());
 
   const fill = options.geometry?.fill;
 
-  const stage = buildStageElements();
+  const stage = buildStageElements(kit);
   const recenter = document.createElement('button');
   recenter.type = 'button';
   recenter.className = 'iris-recenter';
-  recenter.setAttribute('aria-label', 'Centre the crop');
-  recenter.title = 'Centre the crop';
-  recenter.innerHTML = icon('recenter', { width: 22, height: 22 });
+  recenter.title = kit.text(CROP_TEXT).recenter;
+  recenter.setAttribute('aria-label', recenter.title);
+  recenter.innerHTML = kit.icon('recenter', { width: 22, height: 22 });
   recenter.hidden = true;
   stage.container.appendChild(recenter);
   stageHost.appendChild(stage.container);
@@ -117,6 +119,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   }
 
   const toolbar = buildCropToolbar({
+    kit,
     onRotateLeft: () => {
       const before = viewport.scale;
       const next = turnCropLeft(read());
@@ -143,6 +146,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     return dialBase;
   };
   const panel = buildCropDialPanel({
+    kit,
     angle: rotate.get().freeAngle,
     scale: cropScale(store.get()),
     onAngle: (degrees) => {
@@ -169,6 +173,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       return;
     }
     shapePopover = openShapePopover({
+      kit,
       host: utilHost.closest<HTMLElement>('.iris-editor') ?? utilHost,
       anchor: toolbar.shapeButton,
       store,

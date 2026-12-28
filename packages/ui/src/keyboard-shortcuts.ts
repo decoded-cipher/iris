@@ -1,149 +1,144 @@
 /**
  * Manifest of every keyboard shortcut. The cheatsheet UI reads this list.
  * This is a manifest, not a registry — handlers live with the features that own them.
- * "Ctrl" stands in for Ctrl/Cmd: handlers check `ctrlKey || metaKey`, so one label covers both.
  */
+
+import type { SHORTCUT_TEXT } from './cheatsheet/text.js';
+
+type Word = keyof typeof SHORTCUT_TEXT.english;
 
 export type KeyboardShortcutContext = 'editor' | 'annotate' | 'sticker' | 'redact' | 'text';
 
 export interface KeyboardShortcut {
-  /** Tokens rendered as `<kbd>` pills joined by " + ". Use platform-neutral spelling ("Ctrl", "Esc", "Arrow keys"). */
-  readonly keys: ReadonlyArray<string>;
-  readonly description: string;
+  /** Pressed together: words of `SHORTCUT_TEXT`, or the character on the key. */
+  readonly keys: ReadonlyArray<Word | '?' | 'Z' | 'Y' | 'D'>;
+  readonly action: Word;
   readonly context: KeyboardShortcutContext;
 }
 
 export const KEYBOARD_SHORTCUTS: ReadonlyArray<KeyboardShortcut> = [
   {
     keys: ['?'],
-    description: 'Show keyboard shortcuts',
+    action: 'showShortcuts',
     context: 'editor',
   },
   {
-    keys: ['Esc'],
-    description: 'Clear the selection, or close the editor',
+    keys: ['esc'],
+    action: 'leave',
     context: 'editor',
   },
   {
-    keys: ['Ctrl', 'Z'],
-    description: 'Undo',
+    keys: ['ctrl', 'Z'],
+    action: 'undo',
     context: 'editor',
   },
   {
-    keys: ['Ctrl', 'Shift', 'Z'],
-    description: 'Redo',
+    keys: ['ctrl', 'shift', 'Z'],
+    action: 'redo',
     context: 'editor',
   },
   {
-    keys: ['Ctrl', 'Y'],
-    description: 'Redo',
+    keys: ['ctrl', 'Y'],
+    action: 'redo',
     context: 'editor',
   },
   {
-    keys: ['Tab'],
-    description: 'Go to the next control',
+    keys: ['tab'],
+    action: 'next',
     context: 'editor',
   },
   {
-    keys: ['Shift', 'Tab'],
-    description: 'Go to the previous control',
+    keys: ['shift', 'tab'],
+    action: 'previous',
     context: 'editor',
   },
 
   {
-    keys: ['Delete'],
-    description: 'Delete the drawing',
+    keys: ['del'],
+    action: 'deleteDrawing',
     context: 'annotate',
   },
   {
-    keys: ['Ctrl', 'D'],
-    description: 'Copy the drawing',
+    keys: ['ctrl', 'D'],
+    action: 'copyDrawing',
     context: 'annotate',
   },
   {
-    keys: ['Enter'],
-    description: 'Finish the path being drawn',
+    keys: ['enter'],
+    action: 'finishPath',
     context: 'annotate',
   },
   {
-    keys: ['Arrow keys'],
-    description: 'Move the drawing a little',
+    keys: ['arrows'],
+    action: 'moveDrawing',
     context: 'annotate',
   },
   {
-    keys: ['Shift', 'Arrow keys'],
-    description: 'Move the drawing further',
+    keys: ['shift', 'arrows'],
+    action: 'moveDrawingFar',
     context: 'annotate',
   },
   {
-    keys: ['Shift', 'while drawing'],
-    description: 'Keep it a square, circle or straight line',
+    keys: ['shift', 'whileDrawing'],
+    action: 'keepShape',
     context: 'annotate',
   },
 
   {
-    keys: ['Delete'],
-    description: 'Delete the sticker',
+    keys: ['del'],
+    action: 'deleteSticker',
     context: 'sticker',
   },
   {
-    keys: ['Ctrl', 'D'],
-    description: 'Copy the sticker',
+    keys: ['ctrl', 'D'],
+    action: 'copySticker',
     context: 'sticker',
   },
   {
-    keys: ['Arrow keys'],
-    description: 'Move the sticker a little',
+    keys: ['arrows'],
+    action: 'moveSticker',
     context: 'sticker',
   },
   {
-    keys: ['Shift', 'Arrow keys'],
-    description: 'Move the sticker further',
+    keys: ['shift', 'arrows'],
+    action: 'moveStickerFar',
     context: 'sticker',
   },
   {
-    keys: ['Shift', 'while rotating'],
-    description: 'Turn in even steps',
+    keys: ['shift', 'whileRotating'],
+    action: 'evenSteps',
     context: 'sticker',
   },
 
   {
-    keys: ['Delete'],
-    description: 'Delete the hidden area',
+    keys: ['del'],
+    action: 'deleteArea',
     context: 'redact',
   },
   {
-    keys: ['Arrow keys'],
-    description: 'Move the hidden area a little',
+    keys: ['arrows'],
+    action: 'moveArea',
     context: 'redact',
   },
   {
-    keys: ['Shift', 'Arrow keys'],
-    description: 'Move the hidden area further',
+    keys: ['shift', 'arrows'],
+    action: 'moveAreaFar',
     context: 'redact',
   },
 
   {
-    keys: ['Enter'],
-    description: 'Finish the text',
+    keys: ['enter'],
+    action: 'finishText',
     context: 'text',
   },
   {
-    keys: ['Shift', 'Enter'],
-    description: 'Start a new line',
+    keys: ['shift', 'enter'],
+    action: 'newLine',
     context: 'text',
   },
   {
-    keys: ['Esc'],
-    description: 'Discard the changes to the text',
+    keys: ['esc'],
+    action: 'discardText',
     context: 'text',
   },
 ];
-
-export const KEYBOARD_SHORTCUT_CONTEXT_LABELS: Readonly<Record<KeyboardShortcutContext, string>> = {
-  editor: 'Editor',
-  annotate: 'Annotate',
-  sticker: 'Sticker',
-  redact: 'Redact',
-  text: 'While typing',
-};

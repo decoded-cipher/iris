@@ -7,10 +7,12 @@ import {
   type UtilityContext,
   type ViewportController,
 } from 'iris-editor-core';
+import type { Kit } from '../../kit.js';
 import { buildFinetunePanel } from './panel.js';
 import { mountToneStage } from './tone-stage.js';
 
 export interface MountFinetuneOptions {
+  readonly kit: Kit;
   readonly stageHost: HTMLElement;
   readonly utilHost: HTMLElement;
   readonly source: SourceImage;
@@ -40,6 +42,7 @@ export function mountFinetuneUtility(options: MountFinetuneOptions): MountFinetu
   });
 
   const panel = buildFinetunePanel({
+    kit: options.kit,
     state: store.get(),
     onInput: (key, value) => store.set(setFinetune(store.get(), key, value)),
     onCommit: commit,

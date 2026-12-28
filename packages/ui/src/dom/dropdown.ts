@@ -3,7 +3,7 @@
  * Focus stays on the button; the highlighted choice is announced through it.
  */
 
-import { icon } from '../icons.js';
+import type { Kit } from '../kit.js';
 import { ownsKey } from './key-owner.js';
 import { onResize } from './on-resize.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
@@ -31,6 +31,7 @@ export interface Dropdown<T extends string> {
 }
 
 export interface DropdownOptions<T extends string> {
+  readonly kit: Kit;
   readonly label: string;
   readonly items: ReadonlyArray<DropdownItem<T>>;
   readonly value: T;
@@ -61,7 +62,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
   const text = document.createElement('span');
   text.className = 'iris-dropdown-value';
   button.appendChild(text);
-  button.insertAdjacentHTML('beforeend', icon('triangleDown', { width: 6, height: 6 }));
+  button.insertAdjacentHTML('beforeend', options.kit.icon('triangleDown', { width: 6, height: 6 }));
 
   function set(next: T): void {
     value = next;

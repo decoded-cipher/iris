@@ -10,10 +10,12 @@ import {
   setCropRound,
 } from 'iris-editor-core';
 import { buildPresetRow, setActivePresetButton } from '../../dom/build-preset-row.js';
+import { setIconText } from '../../dom/icon-text.js';
 import { type NestedModalHandle, openNestedModal } from '../../dom/nested-modal.js';
 import { buildToggle } from '../../dom/toggle.js';
-import { icon } from '../../icons.js';
+import type { Kit } from '../../kit.js';
 import { buildCropDimensionsRow } from './dimensions.js';
+import { CROP_TEXT } from './text.js';
 
 type Side = 'landscape' | 'portrait';
 
@@ -24,6 +26,7 @@ const isOnSide = ([ratio]: CropPreset, side: Side): boolean =>
 
 /** "Crop shape": the ratio presets, wide or tall, with switches and exact numbers under More. */
 export function openShapePopover(options: {
+  kit: Kit;
   host: HTMLElement;
   anchor: HTMLElement;
   store: Store<CropState>;
@@ -35,14 +38,15 @@ export function openShapePopover(options: {
   onCrop(crop: CropState): void;
   onClose(): void;
 }): NestedModalHandle {
-  const { store, presets } = options;
+  const { kit, store, presets } = options;
+  const text = kit.text(CROP_TEXT);
   const visible = filterPresets(presets, options.presetFilter);
 
   const body = document.createElement('div');
   body.className = 'iris-shape-popover-body';
   const ratioNow = store.get().aspectRatio ?? store.get().rect.width / store.get().rect.height;
   let side: Side = ratioNow < 1 ? 'portrait' : 'landscape';
-  const row = buildPresetRow(visible, -1, (_index, preset) => {
+  const row = buildPresetRow(kit, visible, -1, (_index, preset) => {
     options.onPreset(presets.indexOf(preset));
     handle.close();
   });
@@ -50,15 +54,15 @@ export function openShapePopover(options: {
   const sides = document.createElement('div');
   sides.className = 'iris-shape-sides';
   sides.setAttribute('role', 'group');
-  sides.setAttribute('aria-label', 'Orientation');
+  sides.setAttribute('aria-label', text.orientation);
   const sideButtons = SIDES.map((id) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-shape-side';
     button.dataset.side = id;
-    button.title = id === 'landscape' ? 'Landscape' : 'Portrait';
+    button.title = text[id];
     button.setAttribute('aria-label', button.title);
-    button.innerHTML = icon('check', { 'stroke-width': 3 });
+    button.innerHTML = kit.icon('check', { 'stroke-width': 3 });
     button.addEventListener('click', () => turnTo(id));
     sides.appendChild(button);
     return button;
@@ -93,6 +97,7 @@ export function openShapePopover(options: {
   showSide();
 
   const dimensions = buildCropDimensionsRow({
+    kit,
     initial: store.get().rect,
     bounds: cropBounds(store.get()),
     onCommit: (next) => {
@@ -100,10 +105,8 @@ export function openShapePopover(options: {
       dimensions.sync(store.get().rect);
     },
   });
-  const room = buildToggle('Space around the picture', (on) =>
-    options.onCrop(setCropRoom(store.get(), on)),
-  );
-  const round = buildToggle('Round', (on) => options.onCrop(setCropRound(store.get(), on)));
+  const room = buildToggle(text.room, (on) => options.onCrop(setCropRoom(store.get(), on)));
+  const round = buildToggle(text.round, (on) => options.onCrop(setCropRound(store.get(), on)));
   const switches = document.createElement('div');
   switches.append(room.row, round.row);
   const extras = document.createElement('div');
@@ -114,7 +117,7 @@ export function openShapePopover(options: {
   const more = document.createElement('button');
   more.type = 'button';
   more.className = 'iris-shape-more';
-  more.innerHTML = `${icon('more')}<span>More</span>`;
+  setIconText(more, kit.icon('more'), text.more);
   more.setAttribute('aria-expanded', 'false');
   more.addEventListener('click', () => {
     extras.hidden = false;
@@ -138,9 +141,10 @@ export function openShapePopover(options: {
 
   options.anchor.setAttribute('aria-expanded', 'true');
   const handle = openNestedModal({
+    kit,
     host: options.host,
     anchor: options.anchor,
-    title: 'Crop shape',
+    title: text.shape,
     showCloseButton: false,
     body,
     variant: 'iris-shape-popover',

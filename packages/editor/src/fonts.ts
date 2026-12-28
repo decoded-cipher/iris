@@ -1,7 +1,7 @@
 import { type FontChoice, isFontFamily } from 'iris-editor-core';
 
 /** Shown when a page wants no fonts, or gave none a canvas can use. */
-const SYSTEM_ONLY: readonly FontChoice[] = [{ label: 'System', family: 'system' }];
+const SYSTEM_ONLY: readonly FontChoice[] = [{ label: '', family: 'system' }];
 
 /** The page's fonts, or undefined for the built-in ones. */
 export function readFonts(

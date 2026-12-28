@@ -1,6 +1,6 @@
 /** The page's own tools: checked when the editor opens, and their states in saved edits. */
 
-import { plainCopy, type SavedEdits } from 'iris-editor-core';
+import { EditorError, plainCopy, type SavedEdits } from 'iris-editor-core';
 import type { CustomPlugin, CustomTool } from 'iris-editor-ui';
 import type { ToolId } from './tools.js';
 import type { EditorOptions } from './types.js';
@@ -48,7 +48,9 @@ export async function openCustomEdits(
   for (const [id, saved] of Object.entries(edits.custom)) {
     const plugin = plugins.find((known) => known.id === id);
     // Without the tool its drawing would be missing from the picture.
-    if (!plugin) throw new Error(`The saved edits need the tool “${id}”, which isn’t here.`);
+    if (!plugin) {
+      throw new EditorError('editsNeedTool', `The edits need the tool “${id}”.`, { name: id });
+    }
     custom[id] = plugin.read(saved);
     await plugin.prepare(custom[id]);
   }

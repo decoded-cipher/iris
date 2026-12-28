@@ -1,6 +1,7 @@
 /* @vitest-environment jsdom */
 import { afterEach, describe, expect, it } from 'vitest';
 import { KEYBOARD_SHORTCUTS } from '../keyboard-shortcuts.js';
+import { createKit } from '../kit.js';
 import { openCheatsheet } from './modal.js';
 
 let host: HTMLElement | null = null;
@@ -21,7 +22,7 @@ function mountHost(): HTMLElement {
 describe('openCheatsheet', () => {
   it('renders one section per context bucket present in the manifest', () => {
     const trigger = mountHost();
-    openCheatsheet({ host: trigger, onClose: () => {} });
+    openCheatsheet({ kit: createKit(), host: trigger, onClose: () => {} });
     const sections = trigger.querySelectorAll('.iris-cheatsheet-section');
     const presentContexts = new Set(KEYBOARD_SHORTCUTS.map((s) => s.context));
     expect(sections.length).toBe(presentContexts.size);
@@ -29,7 +30,7 @@ describe('openCheatsheet', () => {
 
   it('renders every manifest entry as a dt/dd pair', () => {
     const trigger = mountHost();
-    openCheatsheet({ host: trigger, onClose: () => {} });
+    openCheatsheet({ kit: createKit(), host: trigger, onClose: () => {} });
     const dts = trigger.querySelectorAll('.iris-cheatsheet-keys');
     const dds = trigger.querySelectorAll('.iris-cheatsheet-description');
     expect(dts.length).toBe(KEYBOARD_SHORTCUTS.length);
@@ -38,7 +39,7 @@ describe('openCheatsheet', () => {
 
   it('joins multi-key shortcuts with visible plus separators', () => {
     const trigger = mountHost();
-    openCheatsheet({ host: trigger, onClose: () => {} });
+    openCheatsheet({ kit: createKit(), host: trigger, onClose: () => {} });
     // Ctrl+Shift+Z renders three <kbd> pills and two `+` separators.
     const dts = Array.from(trigger.querySelectorAll<HTMLElement>('.iris-cheatsheet-keys'));
     const multiKey = dts.find((dt) => dt.querySelectorAll('kbd').length >= 2);
@@ -51,6 +52,7 @@ describe('openCheatsheet', () => {
     const trigger = mountHost();
     let closed = false;
     const handle = openCheatsheet({
+      kit: createKit(),
       host: trigger,
       onClose: () => {
         closed = true;

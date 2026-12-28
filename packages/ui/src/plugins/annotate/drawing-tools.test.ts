@@ -10,6 +10,7 @@ import {
   setActiveTool,
 } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createKit } from '../../kit.js';
 import { type MountAnnotateHandle, mountAnnotateUtility } from './mount.js';
 
 class StubResizeObserver {
@@ -57,7 +58,14 @@ beforeEach(() => {
   document.body.append(stageHost, utilHost);
   commit = vi.fn<() => void>();
   store = createStore<AnnotateState>(initialAnnotateState({ imageSize }));
-  handle = mountAnnotateUtility({ stageHost, utilHost, source: SOURCE, store, onCommit: commit });
+  handle = mountAnnotateUtility({
+    kit: createKit(),
+    stageHost,
+    utilHost,
+    source: SOURCE,
+    store,
+    onCommit: commit,
+  });
 });
 
 afterEach(() => {

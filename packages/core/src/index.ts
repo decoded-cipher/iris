@@ -32,6 +32,7 @@ export {
   type ViewportControllerListener,
   type ViewportControllerSnapshot,
 } from './canvas/viewport-controller.js';
+export { EditorError, type EditorErrorCode } from './editor-error.js';
 export { isSamePlain, plainCopy } from './edits/plain.js';
 export {
   EDITS_VERSION,
@@ -285,7 +286,7 @@ export {
 } from './plugins/finetune/math.js';
 export {
   DEFAULT_FINETUNE_STATE,
-  FINETUNE_ADJUSTMENTS,
+  FINETUNE_KEYS,
   FINETUNE_MAX,
   FINETUNE_MIN,
   FINETUNE_STEP,

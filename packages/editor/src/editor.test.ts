@@ -1,4 +1,5 @@
 /* @vitest-environment jsdom */
+
 import type {
   AnnotateState,
   CropPreset,
@@ -17,6 +18,7 @@ import type {
   UtilityContext,
   UtilityPlugin,
 } from 'iris-editor-core';
+import { createKit } from 'iris-editor-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openEditor } from './editor.js';
 import { makeStubDeps, sourceFile } from './stub-dependencies.js';
@@ -31,6 +33,7 @@ afterEach(() => {
 
 function trackCropGeometry(onMount: (ctx: UtilityContext) => void): UtilityPlugin<CropState> {
   const base = makeStubDeps().createCropPlugin({
+    kit: createKit(),
     presets: [],
     presetFilter: undefined,
     panelHost: document.body,
@@ -86,8 +89,8 @@ describe('openEditor', () => {
     expect(document.querySelector('.iris-modal button[title="Close"]')).not.toBeNull();
   });
 
-  it('renders the export button with .iris-button-export and uses `saveLabel`', () => {
-    openEditor({ src: sourceFile, saveLabel: 'Use this picture' }, makeStubDeps());
+  it('renders the export button with .iris-button-export and the page’s own word', () => {
+    openEditor({ src: sourceFile, text: { editor: { save: 'Use this picture' } } }, makeStubDeps());
     const button = document.querySelector<HTMLButtonElement>('.iris-button-export');
     expect(button).not.toBeNull();
     expect(button?.textContent).toContain('Use this picture');
@@ -327,7 +330,7 @@ describe('openEditor', () => {
 
   it('mounts the requested utility when its nav button is clicked', async () => {
     const redactMount = vi.fn(() => ({ destroy: vi.fn() }));
-    const base = makeStubDeps().createRedactPlugin({ panelHost: document.body });
+    const base = makeStubDeps().createRedactPlugin({ kit: createKit(), panelHost: document.body });
     const deps = makeStubDeps({
       createRedactPlugin: () => ({
         ...base,
@@ -361,7 +364,7 @@ describe('openEditor', () => {
     // Each stub bake adds its name to the picture's type, so the type tells the order.
     let order = '';
     const base = makeStubDeps();
-    const host = { panelHost: document.body };
+    const host = { kit: createKit(), panelHost: document.body };
     const stores: {
       frame?: Store<FrameState>;
       redact?: Store<RedactState>;
@@ -432,7 +435,10 @@ describe('openEditor', () => {
   it('keeps Filter and Finetune apart, and shows each what the other does', async () => {
     const contexts: Partial<Record<string, UtilityContext>> = {};
     const stores: Partial<Record<string, Store<FinetuneState>>> = {};
-    const base = makeStubDeps().createFinetunePlugin({ panelHost: document.body });
+    const base = makeStubDeps().createFinetunePlugin({
+      kit: createKit(),
+      panelHost: document.body,
+    });
     const track = (id: 'filter' | 'finetune'): UtilityPlugin<FinetuneState> => ({
       ...base,
       id,
@@ -503,7 +509,10 @@ describe('openEditor', () => {
     let store: Store<AnnotateState> | undefined;
     let releaseBake: () => void = () => {};
     let bakes = 0;
-    const base = makeStubDeps().createAnnotatePlugin({ panelHost: document.body });
+    const base = makeStubDeps().createAnnotatePlugin({
+      kit: createKit(),
+      panelHost: document.body,
+    });
     openEditor(
       { src: sourceFile, tool: 'sticker' },
       makeStubDeps({
@@ -618,6 +627,7 @@ describe('openEditor', () => {
     let geometry: UtilityContext['geometry'];
     let bus: EventBus<EditorEvents> | undefined;
     const base = makeStubDeps().createCropPlugin({
+      kit: createKit(),
       presets: [],
       presetFilter: undefined,
       panelHost: document.body,

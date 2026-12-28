@@ -1,4 +1,6 @@
 import type { CornerHandle, EdgeHandle, HandleDirection } from 'iris-editor-core';
+import type { Kit } from '../kit.js';
+import { CROP_TEXT } from '../plugins/crop/text.js';
 
 export interface StageElements {
   readonly container: HTMLDivElement;
@@ -19,7 +21,8 @@ const CORNERS: readonly CornerHandle[] = ['tl', 'tr', 'bl', 'br'];
 const EDGES: readonly EdgeHandle[] = ['t', 'r', 'b', 'l'];
 
 /** Build the interactive crop UI inside the stage. */
-export function buildStageElements(): StageElements {
+export function buildStageElements(kit: Kit): StageElements {
+  const text = kit.text(CROP_TEXT);
   const container = document.createElement('div');
   container.className = 'iris-stage-container';
 
@@ -37,11 +40,11 @@ export function buildStageElements(): StageElements {
   const handlesLayer = document.createElement('div');
   handlesLayer.className = 'iris-handles';
   handlesLayer.setAttribute('role', 'group');
-  handlesLayer.setAttribute('aria-label', 'Crop region');
+  handlesLayer.setAttribute('aria-label', text.region);
 
   const handles = {} as Record<HandleDirection, HTMLButtonElement>;
   for (const direction of EDGES) {
-    const button = createEdgeButton(direction);
+    const button = createHandle('edge', direction, text[HANDLE_WORDS[direction]]);
     handles[direction] = button;
     handlesLayer.appendChild(button);
   }
@@ -51,7 +54,7 @@ export function buildStageElements(): StageElements {
     const anchor = document.createElement('div');
     anchor.className = 'iris-corner-anchor';
     anchor.dataset.direction = direction;
-    const button = createCornerButton(direction);
+    const button = createHandle('circle', direction, text[HANDLE_WORDS[direction]]);
     anchor.appendChild(button);
     handles[direction] = button;
     cornerAnchors[direction] = anchor;
@@ -74,45 +77,28 @@ export function buildStageElements(): StageElements {
   };
 }
 
-function createCornerButton(direction: CornerHandle): HTMLButtonElement {
+function createHandle(
+  shape: 'circle' | 'edge',
+  direction: HandleDirection,
+  label: string,
+): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'iris-handle';
-  button.dataset.shape = 'circle';
+  button.dataset.shape = shape;
   button.dataset.direction = direction;
-  button.setAttribute('aria-label', labelFor(direction));
+  button.setAttribute('aria-label', label);
   button.tabIndex = 0;
   return button;
 }
 
-function createEdgeButton(direction: EdgeHandle): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'iris-handle';
-  button.dataset.shape = 'edge';
-  button.dataset.direction = direction;
-  button.setAttribute('aria-label', labelFor(direction));
-  button.tabIndex = 0;
-  return button;
-}
-
-function labelFor(direction: HandleDirection): string {
-  switch (direction) {
-    case 'tl':
-      return 'Top-left crop handle';
-    case 'tr':
-      return 'Top-right crop handle';
-    case 'bl':
-      return 'Bottom-left crop handle';
-    case 'br':
-      return 'Bottom-right crop handle';
-    case 't':
-      return 'Top crop handle';
-    case 'r':
-      return 'Right crop handle';
-    case 'b':
-      return 'Bottom crop handle';
-    case 'l':
-      return 'Left crop handle';
-  }
-}
+const HANDLE_WORDS = {
+  tl: 'topLeft',
+  tr: 'topRight',
+  bl: 'bottomLeft',
+  br: 'bottomRight',
+  t: 'top',
+  r: 'right',
+  b: 'bottom',
+  l: 'left',
+} as const satisfies Record<HandleDirection, string>;

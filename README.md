@@ -18,7 +18,7 @@ Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.
 - **Sticker**: emoji, numbered markers, AI-content labels, and your own images.
 - **Resize**: set the width, the height or both, up to 8000 pixels a side.
 
-Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 114 KB compressed and sends no usage data.
+Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 119 KB compressed and sends no usage data.
 
 ## Install
 
@@ -145,18 +145,22 @@ window.iris.openEditor({ src: 'photo.jpg', customTools: [caption] });
 - Edits can come from anywhere. `read(saved)` lets the tool check its state first.
 - These tools draw over all other edits, and only Resize comes after them. They can't change the pixels under them, and get no presses on the picture.
 
-### Your own tools, look and files
+### Your own look and language
 
 ```js
 window.iris.openEditor({
   src: 'photo.jpg',
   tools: ['crop', 'filter', 'annotate'], // only these, in this order
+  text: { editor: { save: 'Fertig' }, tools: { crop: 'Zuschneiden' } },
+  icons: { crop: '<svg viewBox="0 0 24 24">…</svg>' },
   theme: 'auto', // follows the system; or 'dark' or 'light'
   output: { format: 'image/webp', maxWidth: 2000 },
 });
 ```
 
-`output` takes `format`, `quality`, `stripMetadata`, `maxWidth` and `maxHeight`. What you set there disappears from the user's Settings. A picture over the largest size is made smaller only as it is saved, so Resize still shows its full size.
+- **Text.** `window.iris.english` holds every word of the editor, to start a translation from. What you leave out stays English. Keep the parts in curly brackets, such as `{name}`: the editor fills them in.
+- **Icons.** Each is an `<svg>` as text, by its name in [`icons.ts`](packages/ui/src/icons.ts). It goes on the page as it is, so never use one that a user sent you.
+- **Files.** `output` takes `format`, `quality`, `stripMetadata`, `maxWidth` and `maxHeight`. What you set there disappears from the user's Settings. A picture over the largest size is made smaller only as it is saved, so Resize still shows its full size.
 
 Colours, corners and the font are set in your own styles:
 

@@ -4,10 +4,12 @@ import {
   initialAnnotateState,
   type UtilityPlugin,
 } from 'iris-editor-core';
+import type { Kit } from '../../kit.js';
 import type { KeyValueStorage } from '../../preferences/key-value.js';
 import type { StickerLibrary } from './library.js';
 
 export interface StickerPluginOptions {
+  readonly kit: Kit;
   /** Where the panel mounts (same panel-host-as-closure pattern as the other plugins). */
   readonly panelHost: HTMLElement;
   /** Where "Your stickers" are kept; pass the same value as for the preferences. */
@@ -29,10 +31,11 @@ export function createStickerPlugin(options: StickerPluginOptions): UtilityPlugi
       initialAnnotateState({ imageSize: { width: ctx.source.width, height: ctx.source.height } }),
     async load() {
       const { createStickerLibrary, mountStickerUtility } = await import('./mount.js');
-      library ??= createStickerLibrary(options.storageScope, options.storage);
+      library ??= createStickerLibrary(options.kit, options.storageScope, options.storage);
       const stickers = library;
       return (stageHost, ctx, store) =>
         mountStickerUtility({
+          kit: options.kit,
           stageHost,
           utilHost: options.panelHost,
           source: ctx.source,

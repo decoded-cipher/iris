@@ -1,4 +1,5 @@
 import { createBakeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js';
+import { EditorError } from '../../editor-error.js';
 import type { SourceImage } from '../utility.js';
 import { paintArrow } from './arrow.js';
 import { cssFontString, EMOJI_FONT_STACK } from './fonts.js';
@@ -172,7 +173,7 @@ async function awaitStickerImages(
   await Promise.all(
     [...sources].map(async (src) => {
       const image = (await loadStickerImage(src)) ?? (await loadStickerImage(src));
-      if (!image) throw new Error("A sticker image couldn't be loaded.");
+      if (!image) throw new EditorError('stickerMissing', 'A sticker image couldn’t be loaded.');
       images.set(src, image);
     }),
   );

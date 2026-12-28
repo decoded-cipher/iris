@@ -1,5 +1,6 @@
 import { type AnnotateTool, defaultStylePalette, type StylePalette } from 'iris-editor-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createKit } from '../../kit.js';
 import { buildAnnotatePanel } from './panel.js';
 import { fieldsFor } from './style-fields.js';
 
@@ -9,6 +10,7 @@ function build(initialTool: AnnotateTool = 'select') {
   const onStyle = vi.fn<(change: Partial<StylePalette>, done: boolean) => void>();
   const events: { insert: unknown[] } = { insert: [] };
   const panel = buildAnnotatePanel({
+    kit: createKit(),
     initialTool,
     unit: 2,
     fontPercent: 10,

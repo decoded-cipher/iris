@@ -23,13 +23,15 @@ export {
   type NestedModalOptions,
   openNestedModal,
 } from './dom/nested-modal.js';
+export type { EditorText } from './english.js';
+export { ERROR_TEXT, explain } from './errors.js';
 export { type IconName, icon, iconHtml } from './icons.js';
 export {
-  KEYBOARD_SHORTCUT_CONTEXT_LABELS,
   KEYBOARD_SHORTCUTS,
   type KeyboardShortcut,
   type KeyboardShortcutContext,
 } from './keyboard-shortcuts.js';
+export { createKit, fillIn, type Kit, type KitOptions } from './kit.js';
 export { prepareTextFonts } from './plugins/annotate/fonts-loader.js';
 export type { AnnotatePluginOptions } from './plugins/annotate/plugin.js';
 export { createAnnotatePlugin } from './plugins/annotate/plugin.js';
@@ -67,3 +69,4 @@ export {
 export { type OpenSettingsOptions, openSettings, type SettingsHandle } from './settings/panel.js';
 export type { ShellHandle, ShellOptions } from './shell.js';
 export { mountShell } from './shell.js';
+export { EDITOR_TEXT, TOOL_NAMES } from './text.js';

@@ -35,9 +35,10 @@ import {
 
 /** Display size of a rectangle or ellipse placed with a click. */
 const CLICKED_BOX = { width: 80, height: 48 };
-const NEW_TEXT = 'Text';
 
 export interface PressOptions {
+  /** What a text says until something is typed. */
+  readonly newText: string;
   readonly ctx: ToolGestureContext;
   readonly pathTool: PathTool;
   readonly text: TextSession;
@@ -71,7 +72,14 @@ export function buildPress(options: PressOptions): (event: PointerEvent) => Drag
       const shape = add((id, { currentStyle }): TextShape => {
         const { fontSize, lineHeight = TEXT_LINE_HEIGHT } = currentStyle;
         const y = point.y - (fontSize * lineHeight) / 2;
-        return { id, kind: 'text', x: point.x, y, text: NEW_TEXT, ...textLookOf(currentStyle) };
+        return {
+          id,
+          kind: 'text',
+          x: point.x,
+          y,
+          text: options.newText,
+          ...textLookOf(currentStyle),
+        };
       });
       if (shape.kind === 'text') text.open(shape, true);
     }

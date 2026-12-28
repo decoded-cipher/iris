@@ -10,6 +10,7 @@ import {
   selectShape,
 } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createKit } from '../../kit.js';
 import { mountAnnotateUtility } from './mount.js';
 
 // jsdom lacks ResizeObserver and pointer-capture; stub both (mirrors the crop
@@ -64,7 +65,13 @@ describe('annotate mount — position and size', () => {
     const store = createStore<AnnotateState>(
       addShape(initialAnnotateState({ imageSize: { width: 1200, height: 800 } }), EMOJI),
     );
-    const handle = mountAnnotateUtility({ stageHost, utilHost, source: SOURCE, store });
+    const handle = mountAnnotateUtility({
+      kit: createKit(),
+      stageHost,
+      utilHost,
+      source: SOURCE,
+      store,
+    });
     const before = store.get();
     stageHost.querySelector<HTMLButtonElement>('[data-action="position"]')?.click();
 
@@ -87,7 +94,13 @@ describe('annotate mount — position and size', () => {
     const store = createStore<AnnotateState>(
       addShape(initialAnnotateState({ imageSize: { width: 1200, height: 800 } }), EMOJI),
     );
-    const handle = mountAnnotateUtility({ stageHost, utilHost, source: SOURCE, store });
+    const handle = mountAnnotateUtility({
+      kit: createKit(),
+      stageHost,
+      utilHost,
+      source: SOURCE,
+      store,
+    });
     stageHost.querySelector<HTMLButtonElement>('[data-action="position"]')?.click();
     const field = document.activeElement as HTMLInputElement;
     // jsdom doesn't raise `change` on blur; the browser does.

@@ -1,3 +1,4 @@
+import { EditorError } from 'iris-editor-core';
 import type { EditorOptions, PictureSource } from './types.js';
 
 export interface SourceOptions {
@@ -24,17 +25,22 @@ async function fetchUrlAsFile(
     src,
     typeof window !== 'undefined' ? window.location.href : 'http://localhost',
   );
-  const response = await fetch(url.href, {
-    credentials: 'omit',
-    mode: 'cors',
-    ...(signal ? { signal } : {}),
+  const blob = await download().catch((cause: unknown) => {
+    if (signal?.aborted) throw cause;
+    throw new EditorError('download', 'The picture couldn’t be downloaded.', {}, { cause });
   });
-  if (!response.ok) {
-    throw new Error(`Source fetch failed: ${response.status} ${response.statusText}`);
-  }
-  const blob = await response.blob();
   const type = await imageTypeOf(blob);
   return new File([blob], inferFileName(url.pathname, type), { type });
+
+  async function download(): Promise<Blob> {
+    const response = await fetch(url.href, {
+      credentials: 'omit',
+      mode: 'cors',
+      ...(signal ? { signal } : {}),
+    });
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    return response.blob();
+  }
 }
 
 /** Some storage serves pictures without a type, or with a wrong one; their first bytes tell. */

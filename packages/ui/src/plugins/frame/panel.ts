@@ -12,12 +12,13 @@ import { buildColorButton } from '../../dom/color-button.js';
 import { buildField } from '../../dom/field.js';
 import { buildNumberButton, type NumberButton } from '../../dom/number-button.js';
 import { revealIn } from '../../dom/reveal.js';
+import type { Kit } from '../../kit.js';
+import { FRAME_TEXT } from './text.js';
 import { coversEdge, frameThumb } from './thumb.js';
 
 export interface FramePanelOptions {
+  readonly kit: Kit;
   readonly initial: FrameState;
-  /** Names to show instead of the presets' own, by id. */
-  readonly labels?: Partial<Record<FramePresetId, string>> | undefined;
   onPreset(id: FramePresetId): void;
   /** `done` is false while a slider is still being dragged. */
   onColor(color: string, done: boolean): void;
@@ -34,40 +35,41 @@ export interface FramePanel {
 
 const percent = (value: number): string => `${value}%`;
 
-/** In the order they are shown. `name` is spoken where the caption alone is not clear. */
+/** In the order they are shown. */
 const SETTINGS: ReadonlyArray<{
   readonly id: keyof FrameSettings;
-  readonly caption: string;
-  readonly name: string;
   readonly min: number;
   readonly max: number;
   format(value: number): string;
 }> = [
-  { id: 'size', caption: 'size', name: 'Size', min: 1, max: 100, format: percent },
-  { id: 'offset', caption: 'offset', name: 'Offset', min: 0, max: 100, format: percent },
-  { id: 'spacing', caption: 'offset', name: 'Line offset', min: 0, max: 100, format: percent },
-  { id: 'radius', caption: 'radius', name: 'Radius', min: 0, max: 100, format: percent },
-  { id: 'amount', caption: 'amount', name: 'Amount', min: 1, max: 6, format: String },
+  { id: 'size', min: 1, max: 100, format: percent },
+  { id: 'offset', min: 0, max: 100, format: percent },
+  { id: 'spacing', min: 0, max: 100, format: percent },
+  { id: 'radius', min: 0, max: 100, format: percent },
+  { id: 'amount', min: 1, max: 6, format: String },
 ];
 
 export function buildFramePanel(options: FramePanelOptions): FramePanel {
-  const { initial, labels } = options;
+  const { kit, initial } = options;
+  const text = kit.text(FRAME_TEXT);
   const container = document.createElement('div');
   container.className = 'iris-frame-panel';
 
   const controls = document.createElement('div');
   controls.className = 'iris-panel-controls iris-strip';
   const color = buildColorButton<string>({
-    label: 'Frame color',
+    kit,
+    label: text.color,
     value: initial.color,
     seeThrough: false,
     onChange: options.onColor,
   });
-  const colorField = buildField('color', color.button);
+  const colorField = buildField(text.colorShort, color.button);
   controls.append(colorField);
-  const settings = SETTINGS.map(({ id, caption, name, min, max, format }) => {
+  const settings = SETTINGS.map(({ id, min, max, format }) => {
     const control: NumberButton = buildNumberButton({
-      label: name,
+      kit,
+      label: text[id],
       min,
       max,
       step: 1,
@@ -76,7 +78,7 @@ export function buildFramePanel(options: FramePanelOptions): FramePanel {
       onChange: (value, done) => options.onSetting(id, value, done),
     });
     control.button.dataset.setting = id;
-    const field = buildField(caption, control.button);
+    const field = buildField(text[`${id}Short`], control.button);
     controls.append(field);
     return { id, control, field };
   });
@@ -84,8 +86,8 @@ export function buildFramePanel(options: FramePanelOptions): FramePanel {
   const strip = document.createElement('div');
   strip.className = 'iris-frame-strip iris-strip';
   strip.setAttribute('role', 'radiogroup');
-  strip.setAttribute('aria-label', 'Frames');
-  const thumbs = FRAME_PRESETS.map(({ id, label }) => {
+  strip.setAttribute('aria-label', text.frames);
+  const thumbs = FRAME_PRESETS.map(({ id }) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-frame-thumb';
@@ -93,9 +95,9 @@ export function buildFramePanel(options: FramePanelOptions): FramePanel {
     if (coversEdge(id)) button.dataset.solid = '';
     button.setAttribute('role', 'radio');
     button.innerHTML = frameThumb(id);
-    const text = document.createElement('span');
-    text.textContent = labels?.[id] ?? label;
-    button.append(text);
+    const name = document.createElement('span');
+    name.textContent = text[id];
+    button.append(name);
     button.addEventListener('click', () => options.onPreset(id));
     strip.append(button);
     return { id, button };

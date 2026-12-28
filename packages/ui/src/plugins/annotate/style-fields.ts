@@ -60,15 +60,24 @@ export function fieldsFor(tool: AnnotateTool, selected: Shape | null): ReadonlyA
   return FIELDS[selected?.kind ?? tool];
 }
 
+const SIZE_NAMES = [
+  'extraSmall',
+  'small',
+  'mediumSmall',
+  'medium',
+  'mediumLarge',
+  'large',
+  'extraLarge',
+] as const;
+
 export interface NamedSize {
   readonly value: number;
-  readonly label: string;
+  /** Its word in `ANNOTATE_TEXT`. Without one it shows as a percentage. */
+  readonly name?: (typeof SIZE_NAMES)[number] | 'noOutline';
 }
 
 const named = (values: ReadonlyArray<number>): ReadonlyArray<NamedSize> =>
-  ['Extra small', 'Small', 'Medium small', 'Medium', 'Medium large', 'Large', 'Extra large'].map(
-    (label, index) => ({ label, value: values[index] ?? 0 }),
-  );
+  SIZE_NAMES.map((name, index) => ({ name, value: values[index] ?? 0 }));
 
 /** In drawing units (see `drawingUnit`). */
 export const LINE_WIDTHS = named([5, 10, 20, 35, 50, 70, 100]);
@@ -76,7 +85,7 @@ export const LINE_HEIGHTS = named([0.8, 0.9, 1, TEXT_LINE_HEIGHT, 1.4, 1.6, 1.8]
 /** Percent of the picture's width and height together. */
 export const FONT_SIZES: ReadonlyArray<NamedSize> = [
   1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32,
-].map((value) => ({ value, label: `${value}%` }));
+].map((value) => ({ value }));
 
 /** The listed size closest to one that may have been set by dragging. */
 export function nearestSize(sizes: ReadonlyArray<NamedSize>, value: number): NamedSize | undefined {

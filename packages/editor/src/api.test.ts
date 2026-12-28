@@ -1,5 +1,7 @@
 /* @vitest-environment jsdom */
+
 import type { EditorEvents, EventBus, RotateState, Store } from 'iris-editor-core';
+import { createKit } from 'iris-editor-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditorDependencies } from './dependencies.js';
 import { openEditor } from './editor.js';
@@ -31,6 +33,7 @@ function open(
   let bus: EventBus<EditorEvents> | undefined;
   const base = makeStubDeps(dependencies);
   const crop = base.createCropPlugin({
+    kit: createKit(),
     presets: [],
     presetFilter: undefined,
     panelHost: document.body,

@@ -2,6 +2,7 @@
 
 import {
   type CustomId,
+  EditorError,
   isSamePlain,
   plainCopy,
   type Size,
@@ -111,7 +112,7 @@ function bakeWith(
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('2D canvas context is not available');
+  if (!ctx) throw new EditorError('canvas', '2D canvas context is not available');
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(bitmap, 0, 0, width, height);
   draw(ctx);

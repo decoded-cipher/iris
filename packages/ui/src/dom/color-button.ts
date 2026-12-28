@@ -1,37 +1,41 @@
 /** A colour dot, and the picker it opens. */
 
+import { fillIn, type Kit } from '../kit.js';
 import { expandHex, type Hsv, hexOf, hsvOf, opacityOf, parseHex, withOpacity } from './hex.js';
 import { type NestedModalHandle, openNestedModal } from './nested-modal.js';
 import { attachPointerDrag, clientToElement } from './pointer-drag.js';
 import { buildSlider } from './slider.js';
+import { COLOR_NAMES, CONTROL_TEXT } from './text.js';
 
 export interface PaletteColor {
   /** `null` is transparent. */
   readonly value: string | null;
-  readonly name: string;
+  /** Its word in `COLOR_NAMES`. */
+  readonly name: keyof typeof COLOR_NAMES.english;
 }
 
 export const PALETTE: ReadonlyArray<PaletteColor> = [
-  { value: null, name: 'Transparent' },
-  { value: '#ffffff', name: 'White' },
-  { value: '#dddddd', name: 'Silver' },
-  { value: '#aaaaaa', name: 'Grey' },
-  { value: '#000000', name: 'Black' },
-  { value: '#001f3f', name: 'Navy' },
-  { value: '#0074d9', name: 'Blue' },
-  { value: '#7fdbff', name: 'Aqua' },
-  { value: '#39cccc', name: 'Teal' },
-  { value: '#3d9970', name: 'Olive' },
-  { value: '#2ecc40', name: 'Green' },
-  { value: '#ffdc00', name: 'Yellow' },
-  { value: '#ff851b', name: 'Orange' },
-  { value: '#ff4136', name: 'Red' },
-  { value: '#85144b', name: 'Maroon' },
-  { value: '#f012be', name: 'Fuchsia' },
-  { value: '#b10dc9', name: 'Purple' },
+  { value: null, name: 'transparent' },
+  { value: '#ffffff', name: 'white' },
+  { value: '#dddddd', name: 'silver' },
+  { value: '#aaaaaa', name: 'grey' },
+  { value: '#000000', name: 'black' },
+  { value: '#001f3f', name: 'navy' },
+  { value: '#0074d9', name: 'blue' },
+  { value: '#7fdbff', name: 'aqua' },
+  { value: '#39cccc', name: 'teal' },
+  { value: '#3d9970', name: 'olive' },
+  { value: '#2ecc40', name: 'green' },
+  { value: '#ffdc00', name: 'yellow' },
+  { value: '#ff851b', name: 'orange' },
+  { value: '#ff4136', name: 'red' },
+  { value: '#85144b', name: 'maroon' },
+  { value: '#f012be', name: 'fuchsia' },
+  { value: '#b10dc9', name: 'purple' },
 ];
 
 export interface ColorButtonOptions<T extends string | null> {
+  readonly kit: Kit;
   readonly label: string;
   readonly value: T;
   /** Draw the dot as a ring: the colour of a line, not of an area. */
@@ -55,7 +59,9 @@ const KEY_STEP = 0.02;
 export function buildColorButton<T extends string | null>(
   options: ColorButtonOptions<T>,
 ): ColorButton<T> {
-  const { label, seeThrough } = options;
+  const { kit, label, seeThrough } = options;
+  const text = kit.text(CONTROL_TEXT);
+  const names = kit.text(COLOR_NAMES);
   let hsv: Hsv = { h: 0, s: 0, v: 1 };
   let opacity = 1;
   let current: string | null = null;
@@ -74,7 +80,7 @@ export function buildColorButton<T extends string | null>(
   area.className = 'iris-color-area';
   area.tabIndex = 0;
   area.setAttribute('role', 'slider');
-  area.setAttribute('aria-label', 'Brightness and strength');
+  area.setAttribute('aria-label', text.shade);
   area.setAttribute('aria-valuemin', '0');
   area.setAttribute('aria-valuemax', '100');
   const thumb = document.createElement('span');
@@ -114,7 +120,8 @@ export function buildColorButton<T extends string | null>(
   });
 
   const hue = buildSlider({
-    label: 'Hue',
+    kit,
+    label: text.hue,
     className: 'iris-color-hue',
     min: 0,
     max: 360,
@@ -123,7 +130,8 @@ export function buildColorButton<T extends string | null>(
     onChange: (h, done) => mix({ ...hsv, h }, done),
   });
   const alpha = buildSlider({
-    label: 'Opacity',
+    kit,
+    label: text.opacity,
     className: 'iris-color-opacity',
     min: 0,
     max: 100,
@@ -141,14 +149,14 @@ export function buildColorButton<T extends string | null>(
   const heading = document.createElement('div');
   heading.className = 'iris-color-heading';
   const title = document.createElement('span');
-  title.textContent = 'Color palette';
+  title.textContent = text.palette;
   const hexInput = document.createElement('input');
   hexInput.type = 'text';
   hexInput.className = 'iris-color-hex';
   hexInput.maxLength = 9;
   hexInput.spellcheck = false;
   hexInput.autocomplete = 'off';
-  hexInput.setAttribute('aria-label', 'Color code');
+  hexInput.setAttribute('aria-label', text.colorCode);
   hexInput.placeholder = '#000000';
   hexInput.addEventListener('change', () => {
     const typed = parseHex(hexInput.value.trim());
@@ -160,15 +168,15 @@ export function buildColorButton<T extends string | null>(
   const grid = document.createElement('div');
   grid.className = 'iris-color-swatches';
   grid.setAttribute('role', 'radiogroup');
-  grid.setAttribute('aria-label', 'Color palette');
+  grid.setAttribute('aria-label', text.palette);
   const swatches = PALETTE.filter(({ value }) => seeThrough || value !== null).map(
     ({ value, name }) => {
       const swatch = document.createElement('button');
       swatch.type = 'button';
       swatch.className = 'iris-color-swatch';
       swatch.setAttribute('role', 'radio');
-      swatch.setAttribute('aria-label', name);
-      swatch.title = name;
+      swatch.setAttribute('aria-label', names[name]);
+      swatch.title = names[name];
       swatch.dataset.color = value ?? 'none';
       swatch.style.setProperty('--iris-swatch', value ?? 'transparent');
       swatch.addEventListener('click', () => choose(value));
@@ -180,6 +188,7 @@ export function buildColorButton<T extends string | null>(
 
   button.addEventListener('click', () => {
     popover = openNestedModal({
+      kit,
       host: button.closest<HTMLElement>('.iris-editor') ?? document.body,
       anchor: button,
       placement: 'above',
@@ -227,8 +236,8 @@ export function buildColorButton<T extends string | null>(
     const shown = current ?? 'transparent';
     button.style.setProperty('--iris-swatch', shown);
     button.dataset.color = current ?? 'none';
-    const name = nameOf(current);
-    button.setAttribute('aria-label', `${label}, ${name}`);
+    const name = nameOf(current, names);
+    button.setAttribute('aria-label', fillIn(text.nameAndValue, { name: label, value: name }));
     button.title = label;
     area.style.setProperty('--iris-hue', hexOf({ h: hsv.h, s: 1, v: 1 }));
     area.setAttribute('aria-valuenow', String(Math.round(hsv.v * 100)));
@@ -258,6 +267,7 @@ export function buildColorButton<T extends string | null>(
   };
 }
 
-function nameOf(color: string | null): string {
-  return PALETTE.find(({ value }) => value === color)?.name ?? color ?? 'Transparent';
+function nameOf(color: string | null, names: typeof COLOR_NAMES.english): string {
+  const known = PALETTE.find(({ value }) => value === color);
+  return known ? names[known.name] : (color ?? names.transparent);
 }

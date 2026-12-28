@@ -1,12 +1,21 @@
 /** One open editor: loads pictures into its workspace, saves and closes. */
 
 import { EventBus, ViewportController } from 'iris-editor-core';
-import { attachStageGestures, installFocusTrap, mountShell, pauseKeys } from 'iris-editor-ui';
+import {
+  attachStageGestures,
+  EDITOR_TEXT,
+  ERROR_TEXT,
+  explain,
+  fillIn,
+  installFocusTrap,
+  mountShell,
+  pauseKeys,
+} from 'iris-editor-ui';
 import { createCloseRequest } from './close-request.js';
 import { readCustomTools } from './custom-tools.js';
 import { createPlugins, defaultDependencies, type EditorDependencies } from './dependencies.js';
 import { installKeyboardShortcuts } from './keyboard.js';
-import { applyTheme } from './look.js';
+import { applyTheme, readKit } from './look.js';
 import type { OpenedPicture } from './open-picture.js';
 import { createPictureLoader } from './picture-loader.js';
 import { createPopUps } from './pop-ups.js';
@@ -27,8 +36,11 @@ export function openEditor(
   options: EditorOptions,
   dependencies: EditorDependencies = defaultDependencies,
 ): EditorInstance {
-  // First, as it throws for a mistake.
+  // First, as these throw for a mistake.
   const customTools = readCustomTools(options);
+  const kit = readKit(options);
+  const words = kit.text(EDITOR_TEXT);
+  const errors = kit.text(ERROR_TEXT);
   const bus = new EventBus<EditorEventPayloads>();
   const viewport = new ViewportController();
   const storageScope = options.storageScope ?? window.location.origin;
@@ -42,14 +54,14 @@ export function openEditor(
   (options.container ?? document.body).appendChild(host);
   const shell = mountShell({
     host,
+    kit,
     isEmbedded,
-    exportLabel: options.saveLabel || 'Done',
     onExportClick: startSaving,
     onCloseClick: () => requestClose('button'),
     onSettingsClick: () => popUps.toggleSettings(),
   });
 
-  const popUps = createPopUps({ shell, preferences, output: options.output });
+  const popUps = createPopUps({ kit, shell, preferences, output: options.output });
 
   const queue = createTaskQueue();
   /** Do it once everything asked for before is done, unless the editor closes first. */
@@ -60,37 +72,44 @@ export function openEditor(
   /** The same for a press of the user, who is told when it fails. */
   const act = (task: () => Promise<void>): void => {
     run(task).catch((error: unknown) => {
-      if (!destroyed) shell.warn(`That didn’t work. ${messageOf(error)}`);
+      if (!destroyed) shell.warn(fillIn(errors.notDone, { problem: explain(error, kit) }));
     });
   };
 
   const plugins = createPlugins(
     dependencies,
-    { ...options, storageScope },
+    { ...options, kit, storageScope },
     { panel: shell.utilMain, toolbar: shell.utilToolbar },
     {
       tools: customTools,
       onError({ label }, error) {
-        if (!destroyed) shell.warn(`“${label}” doesn’t work. ${messageOf(error)}`);
+        if (!destroyed) {
+          shell.warn(fillIn(errors.ownTool, { name: label, problem: explain(error, kit) }));
+        }
         // For whoever made it: the console shows where it happened.
         reportError(error);
       },
     },
   );
-  const nav = buildToolNav(shell, plugins, options, {
-    pick: (id) => act(() => workspace.switchTo(id)),
-    error(error) {
-      if (!destroyed) shell.warn(messageOf(error));
+  const nav = buildToolNav(
+    shell,
+    plugins,
+    { ...options, kit },
+    {
+      pick: (id) => act(() => workspace.switchTo(id)),
+      error(error) {
+        if (!destroyed) shell.warn(explain(error, kit));
+      },
     },
-  });
+  );
   const undo = (): void => act(() => workspace.stepHistory('undo'));
   const redo = (): void => act(() => workspace.stepHistory('redo'));
-  const historyControls = buildHistoryControls({
+  const historyControls = buildHistoryControls(kit, {
     onRevert: () => act(() => workspace.revert()),
     onUndo: undo,
     onRedo: redo,
   });
-  const zoomControls = buildZoomControls({
+  const zoomControls = buildZoomControls(kit, {
     stage: shell.stage,
     viewport,
     getImage: () => workspace.shownSize(),
@@ -102,6 +121,7 @@ export function openEditor(
   status.setAttribute('role', 'status');
 
   const workspace = createWorkspace({
+    kit,
     shell,
     viewport,
     preferences,
@@ -126,14 +146,14 @@ export function openEditor(
   const focusTrap = isEmbedded
     ? undefined
     : installFocusTrap({ host: shell.editor, initialFocus: shell.editor });
-  if (!isEmbedded) shell.announce('Image editor opened. Use Tab to navigate.');
+  if (!isEmbedded) shell.announce(words.opened);
 
   const requestClose = createCloseRequest({
     confirm: options.confirm,
     willClose: options.willClose,
     question() {
-      if (saving) return 'The picture is still being saved. Close without saving?';
-      return workspace.hasNewEdits ? 'Close without saving your changes?' : undefined;
+      if (saving) return words.askToCloseWhileSaving;
+      return workspace.hasNewEdits ? words.askToClose : undefined;
     },
     makeWay() {
       const resumeKeys = pauseKeys(shell.editor);
@@ -174,7 +194,7 @@ export function openEditor(
 
   function load(src: PictureSource, { edits }: LoadOptions = {}): Promise<void> {
     if (destroyed) return refused();
-    if (!workspace.isOpen) showStatus('Loading image…');
+    if (!workspace.isOpen) showStatus(words.loading);
     return loader.load(src, edits);
   }
 
@@ -184,13 +204,13 @@ export function openEditor(
     if (destroyed) throw closedError();
     status.remove();
     setReady(true);
-    shell.announce(`Image loaded. ${width} by ${height} pixels.`);
+    shell.announce(fillIn(words.loaded, { width, height }));
     bus.emit('load', { width, height });
   }
 
   function reportLoadError(error: unknown): void {
-    const message = messageOf(error);
-    const text = `The picture couldn’t be opened. ${message}`;
+    const message = explain(error, kit);
+    const text = fillIn(errors.notOpened, { problem: message });
     if (workspace.isOpen) {
       shell.warn(text);
     } else {
@@ -238,14 +258,14 @@ export function openEditor(
       if (destroyed) return;
       bus.emit('process', { dest: file, edits });
       // Before closing, while the live region still exists.
-      shell.announce('Image saved.');
+      shell.announce(words.saved);
       // `willClose` can refuse Close and Escape, not Save.
       if (!isEmbedded) close();
     } catch (error) {
       if (destroyed) return;
-      const message = messageOf(error);
+      const message = explain(error, kit);
       bus.emit('saveerror', { message, cause: error });
-      shell.warn(`The picture wasn’t saved. ${message}`);
+      shell.warn(fillIn(errors.notSaved, { problem: message }));
     } finally {
       saving = false;
       if (!destroyed) shell.setSaving(false);
@@ -304,10 +324,6 @@ export function openEditor(
     reset: () => afterLoad(unlessClosed(() => workspace.revert())),
     destroy: close,
   };
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** For a call on a closed editor. A page that ignores the answer gets no error for it. */

@@ -1,12 +1,13 @@
 /* @vitest-environment jsdom */
 import type { MountTool } from 'iris-editor-core';
+import { createKit } from 'iris-editor-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openEditor } from './editor.js';
 import { makeStubDeps, sourceFile } from './stub-dependencies.js';
 import type { EditorInstance } from './types.js';
 
 const mount: MountTool<object> = () => ({ destroy: () => {} });
-const host = { panelHost: document.body };
+const host = { kit: createKit(), panelHost: document.body };
 
 describe('tools whose code is loaded when they open', () => {
   let editor: EditorInstance;

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createKit } from '../../kit.js';
 import { createStickerLibrary } from './library.js';
 import { LIBRARY_CHAR_BUDGET, loadCustomStickers, saveCustomStickers } from './library-storage.js';
 import { labelFromFileName, svgAsset } from './upload.js';
@@ -46,7 +47,7 @@ describe('sticker library uploads', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('adds an SVG upload to "Yours" and persists it for the site', async () => {
-    const library = createStickerLibrary('site-a');
+    const library = createStickerLibrary(createKit(), 'site-a');
     const result = await library.upload(
       SVG_FILE(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect width="20" height="10"/></svg>',
@@ -54,14 +55,16 @@ describe('sticker library uploads', () => {
     );
     expect(result).toMatchObject({ status: 'saved', message: 'logo added to your stickers.' });
     expect(library.stickersFor('custom', 'black').map((s) => s.label)).toEqual(['logo']);
-    expect(createStickerLibrary('site-a').stickersFor('custom', 'black')).toHaveLength(1);
+    expect(createStickerLibrary(createKit(), 'site-a').stickersFor('custom', 'black')).toHaveLength(
+      1,
+    );
   });
 
   it('keeps the sticker for the session when storage refuses the write', async () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
     });
-    const library = createStickerLibrary('site-a');
+    const library = createStickerLibrary(createKit(), 'site-a');
     const result = await library.upload(
       SVG_FILE('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'),
     );
@@ -75,7 +78,7 @@ describe('sticker library uploads', () => {
     saveCustomStickers('site-a', [
       { id: 'big', label: 'Big', src: `data:image/png;base64,${big}`, width: 1, height: 1 },
     ]);
-    const library = createStickerLibrary('site-a');
+    const library = createStickerLibrary(createKit(), 'site-a');
     const result = await library.upload(
       SVG_FILE('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'),
     );
@@ -87,7 +90,7 @@ describe('sticker library uploads', () => {
   });
 
   it('removes an upload and persists the removal', async () => {
-    const library = createStickerLibrary('site-a');
+    const library = createStickerLibrary(createKit(), 'site-a');
     await library.upload(
       SVG_FILE('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'),
     );
@@ -101,7 +104,7 @@ describe('sticker library uploads', () => {
   });
 
   it('hides a sticker for the session when storage refuses the removal', async () => {
-    const library = createStickerLibrary('site-a');
+    const library = createStickerLibrary(createKit(), 'site-a');
     await library.upload(
       SVG_FILE('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'),
     );
@@ -121,8 +124,8 @@ describe('sticker library uploads', () => {
   });
 
   it('keeps uploads and removals made by another editor on the same site', async () => {
-    const first = createStickerLibrary('site-a');
-    const second = createStickerLibrary('site-a');
+    const first = createStickerLibrary(createKit(), 'site-a');
+    const second = createStickerLibrary(createKit(), 'site-a');
     await first.upload(SVG_FILE('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'));
     await second.upload(
       SVG_FILE('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>', 'badge.svg'),
@@ -140,7 +143,7 @@ describe('sticker library uploads', () => {
   });
 
   it('tells subscribers when "Yours" changes, until they unsubscribe', async () => {
-    const library = createStickerLibrary('site-a');
+    const library = createStickerLibrary(createKit(), 'site-a');
     const listener = vi.fn();
     const stop = library.subscribe(listener);
     await library.upload(
@@ -201,15 +204,15 @@ describe('svgAsset', () => {
 
   it('rejects an SVG with no usable size or markup that is not SVG', () => {
     expect(() => svgAsset('<svg xmlns="http://www.w3.org/2000/svg" width="100%"/>')).toThrow(
-      'needs a viewBox',
+      'svgWithoutSize',
     );
-    expect(() => svgAsset('<html></html>')).toThrow('could not be read');
+    expect(() => svgAsset('<html></html>')).toThrow('svgUnreadable');
   });
 });
 
 describe('labelFromFileName', () => {
-  it('drops the extension and falls back for empty names', () => {
+  it('drops the extension', () => {
     expect(labelFromFileName('acme-logo.final.png')).toBe('acme-logo.final');
-    expect(labelFromFileName('.png')).toBe('Custom sticker');
+    expect(labelFromFileName('.png')).toBe('');
   });
 });

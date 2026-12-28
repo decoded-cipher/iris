@@ -1,3 +1,5 @@
+/** What a page changes about the editor: its words, icons, tools, theme and files. */
+
 import type { EncodeOptions, SourceImage } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openEditor } from './editor.js';
@@ -58,6 +60,28 @@ describe('tool', () => {
     ['resize', ['filter', 'resize'], 'resize'],
   ])('opens %s of %j on %s', (tool, shown, screen) => {
     expect(firstOpen(open({ tool, tools: shown }))).toBe(screen);
+  });
+});
+
+describe('text and icons', () => {
+  it('uses the words given, each editor its own', () => {
+    const one = open({ text: { editor: { save: 'Fertig' }, tools: { crop: 'Zuschneiden' } } });
+    const other = open();
+    const crop = ({ element }: EditorInstance) =>
+      element.querySelector('[data-utility-id="crop"]')?.textContent;
+    expect([crop(one), crop(other)]).toEqual(['Zuschneiden', 'Crop']);
+    expect(one.element.textContent).toContain('Fertig');
+    expect(one.element.textContent).toContain('Filter');
+  });
+
+  it('uses the icons given', () => {
+    const { element } = open({ icons: { crop: '<svg class="mine"></svg>' } });
+    expect(element.querySelector('[data-utility-id="crop"] svg.mine')).not.toBeNull();
+  });
+
+  it('refuses an icon that is no picture, before anything is on the page', () => {
+    expect(() => open({ icons: { crop: 'crop.svg' } })).toThrow('“crop”');
+    expect(document.querySelector('.iris-editor')).toBeNull();
   });
 });
 

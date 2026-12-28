@@ -10,9 +10,11 @@ import {
   type ViewportController,
 } from 'iris-editor-core';
 import { showLivePicture } from '../../canvas/live-picture.js';
+import type { Kit } from '../../kit.js';
 import { buildFillPanel } from './panel.js';
 
 export interface MountFillOptions {
+  readonly kit: Kit;
   readonly stageHost: HTMLElement;
   readonly utilHost: HTMLElement;
   readonly source: SourceImage;
@@ -33,6 +35,7 @@ export function mountFillUtility(options: MountFillOptions): { destroy(): void }
   });
 
   const panel = buildFillPanel({
+    kit: options.kit,
     color: store.get().color,
     isUseful: hasSeeThroughParts(source),
     onChange(color) {

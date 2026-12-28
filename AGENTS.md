@@ -60,6 +60,8 @@ iris/
 │   │       ├── dom/          # shell, focus trap, nested-modal helper
 │   │       ├── settings/     # the Settings panel
 │   │       ├── preferences/  # what it remembers, per site
+│   │       ├── kit.ts        # the words and icons of one editor
+│   │       ├── english.ts    # every word, from the `text.ts` beside each part
 │   │       ├── plugins/      # per-tool mount + panel DOM + CSS
 │   │       │   └── custom/   # the screen and the bake of a page's own tool
 │   │       └── styles/       # base / mobile / per-plugin stylesheets
@@ -67,7 +69,7 @@ iris/
 │   │   └── src/
 │   │       ├── types.ts      # its options, events and instance
 │   │       ├── editor.ts     # opens, saves and closes an editor
-│   │       ├── look.ts       # the page's own theme
+│   │       ├── look.ts       # the page's own words, icons and theme
 │   │       ├── workspace.ts  # the open picture: its tools, history and file
 │   │       ├── session.ts    # every tool's state for one picture
 │   │       ├── saved-edits.ts # that state as data to keep, and back
@@ -117,10 +119,17 @@ Nobody should download a tool they don't open. So:
   ones. `pnpm size` fails if the bundle would load anything else.
 - `on-demand.spec.ts` checks what is downloaded, on a page built from the packages' `dist`.
 
-### Colours
+### Words, icons and colours
 
-A page can change them, so none is fixed in the code:
+A page can change all of them, so none is fixed in the code:
 
+- Words for people are in the `text.ts` beside the part that shows them, and are read with
+  `kit.text(…)`. That way the words of a tool load with the tool. `language.spec.ts` opens
+  the editor in a made-up language and fails for any other text.
+- Pages keep translations by group and key. Don't rename either once it is released.
+- An error the user should hear about is an `EditorError` with a code. Its words are in
+  `ui/src/errors.ts`; its `message` is for developers.
+- Icons come from `kit.icon(…)`.
 - Colours come from the variables in `base.css`. The first block there is what the README
   offers to pages. They are in `:where(…)`, so that a page's own rule always wins.
 - A canvas can't read variables. Give the element the colour and read that.
@@ -255,7 +264,7 @@ and the `?` keyboard cheatsheet.
 Non-negotiable for the published bundle:
 
 - Bundle size: < 300 KB gzipped for `iris.js + iris.css` combined
-  (currently ~114 KB).
+  (currently ~119 KB).
 - 60fps for all transformations on a 4000×3000 image, mid-range 2020-era Android.
 - Test coverage: > 85% on the core engine, > 70% overall.
 - E2E passes inside a real Ghost (`apps/ghost-test`), chromium + mobile-chromium.

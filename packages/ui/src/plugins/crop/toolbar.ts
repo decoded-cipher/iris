@@ -1,37 +1,43 @@
-import { type IconName, icon } from '../../icons.js';
+import { setIconText } from '../../dom/icon-text.js';
+import type { IconName } from '../../icons.js';
+import type { Kit } from '../../kit.js';
+import { CROP_TEXT } from './text.js';
 
 export interface CropToolbar {
   readonly container: HTMLDivElement;
   readonly shapeButton: HTMLButtonElement;
 }
 
-export function buildCropToolbar(handlers: {
+export function buildCropToolbar(options: {
+  kit: Kit;
   onRotateLeft(): void;
   onFlip(axis: 'horizontal' | 'vertical'): void;
   onShape(): void;
 }): CropToolbar {
+  const { kit } = options;
+  const text = kit.text(CROP_TEXT);
   const container = document.createElement('div');
   container.className = 'iris-crop-toolbar iris-strip';
   container.setAttribute('role', 'group');
-  container.setAttribute('aria-label', 'Crop actions');
+  container.setAttribute('aria-label', text.actions);
 
-  const shapeButton = action('cropShape', 'Crop shape', handlers.onShape);
+  function action(name: IconName, label: string, onClick: () => void): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'iris-action';
+    setIconText(button, kit.icon(name), label);
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  const shapeButton = action('cropShape', text.shape, options.onShape);
   shapeButton.setAttribute('aria-haspopup', 'dialog');
   shapeButton.setAttribute('aria-expanded', 'false');
   container.append(
-    action('rotateLeft', 'Rotate left', handlers.onRotateLeft),
-    action('flipHorizontal', 'Flip horizontal', () => handlers.onFlip('horizontal')),
-    action('flipVertical', 'Flip vertical', () => handlers.onFlip('vertical')),
+    action('rotateLeft', text.rotateLeft, options.onRotateLeft),
+    action('flipHorizontal', text.flipHorizontal, () => options.onFlip('horizontal')),
+    action('flipVertical', text.flipVertical, () => options.onFlip('vertical')),
     shapeButton,
   );
   return { container, shapeButton };
-}
-
-function action(name: IconName, label: string, onClick: () => void): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'iris-action';
-  button.innerHTML = `${icon(name)}<span>${label}</span>`;
-  button.addEventListener('click', onClick);
-  return button;
 }

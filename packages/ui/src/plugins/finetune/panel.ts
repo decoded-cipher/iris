@@ -1,5 +1,5 @@
 import {
-  FINETUNE_ADJUSTMENTS,
+  FINETUNE_KEYS,
   FINETUNE_MAX,
   FINETUNE_MIN,
   FINETUNE_STEP,
@@ -9,6 +9,8 @@ import {
 import { buildChoiceRow } from '../../dom/build-choice-row.js';
 import { buildDial, type Dial } from '../../dom/build-dial.js';
 import { revealIn } from '../../dom/reveal.js';
+import type { Kit } from '../../kit.js';
+import { FINETUNE_TEXT } from './text.js';
 
 export interface FinetunePanel {
   readonly container: HTMLDivElement;
@@ -22,19 +24,21 @@ let lastShown: FinetuneKey = 'brightness';
 
 /** One dial per adjustment, picked from a row of names. */
 export function buildFinetunePanel(options: {
+  kit: Kit;
   state: FinetuneState;
   onInput(key: FinetuneKey, value: number): void;
   onCommit(): void;
 }): FinetunePanel {
+  const text = options.kit.text(FINETUNE_TEXT);
   const container = document.createElement('div');
   container.className = 'iris-finetune-panel';
   container.setAttribute('role', 'group');
-  container.setAttribute('aria-label', 'Finetune adjustments');
+  container.setAttribute('aria-label', text.adjustments);
 
   const dials = new Map<FinetuneKey, Dial>();
-  for (const { key, label } of FINETUNE_ADJUSTMENTS) {
+  for (const key of FINETUNE_KEYS) {
     const dial = buildDial({
-      label,
+      label: text[key],
       min: FINETUNE_MIN,
       max: FINETUNE_MAX,
       step: FINETUNE_STEP,
@@ -49,8 +53,8 @@ export function buildFinetunePanel(options: {
   }
 
   const choices = buildChoiceRow<FinetuneKey>({
-    label: 'Adjustment',
-    choices: FINETUNE_ADJUSTMENTS.map(({ key, label }) => ({ id: key, label })),
+    label: text.adjustment,
+    choices: FINETUNE_KEYS.map((key) => ({ id: key, label: text[key] })),
     active: lastShown,
     onSelect: show,
   });

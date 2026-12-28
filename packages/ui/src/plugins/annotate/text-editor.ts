@@ -33,6 +33,7 @@ import {
 } from 'iris-editor-core';
 
 export interface TextEditorOptions {
+  readonly label: string;
   readonly host: HTMLDivElement;
   onInput(text: string): void;
   /** `press` is the click outside that ended it, if one did. */
@@ -52,7 +53,7 @@ export interface TextEditorHandle {
 export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
   const editor = document.createElement('textarea');
   editor.className = 'iris-annotate-text-editor';
-  editor.setAttribute('aria-label', 'Annotation text');
+  editor.setAttribute('aria-label', options.label);
   // No soft-wrapping unless the text has a fixed width, matching the canvas.
   // This also makes `scrollWidth` the widest line's width.
   editor.setAttribute('wrap', 'off');

@@ -17,6 +17,8 @@ export default defineConfig(({ command }) => ({
     lib: {
       entry: {
         index: resolve(__dirname, 'src/index.ts'),
+        // On its own, as the editor itself needs only the words of the tools in use.
+        english: resolve(__dirname, 'src/english.ts'),
         // On its own: an import of it would end up in the types, which don't have the file.
         styles: resolve(__dirname, 'src/styles/index.css'),
       },

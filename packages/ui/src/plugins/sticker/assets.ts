@@ -7,6 +7,7 @@
  */
 
 import type { StickerAsset } from 'iris-editor-core';
+import { fillIn } from '../../kit.js';
 import aiBlack from './assets/eu/ai-black.svg?raw';
 import aiBlack50 from './assets/eu/ai-black-50.svg?raw';
 import aiGeneratedBlack from './assets/eu/ai-generated-black.svg?raw';
@@ -19,6 +20,9 @@ import aiModifiedWhite from './assets/eu/ai-modified-white.svg?raw';
 import aiModifiedWhite50 from './assets/eu/ai-modified-white-50.svg?raw';
 import aiWhite from './assets/eu/ai-white.svg?raw';
 import aiWhite50 from './assets/eu/ai-white-50.svg?raw';
+import type { STICKER_TEXT } from './text.js';
+
+type Words = typeof STICKER_TEXT.english;
 
 /** A sticker the panel can place: a `StickerAsset` with a stable id for the tile. */
 export interface LibrarySticker extends StickerAsset {
@@ -30,12 +34,12 @@ export type EuLabelVariant = 'black' | 'white' | 'black-50' | 'white-50';
 
 export const EU_LABEL_VARIANTS: ReadonlyArray<{
   readonly id: EuLabelVariant;
-  readonly label: string;
+  readonly name: keyof Words;
 }> = [
-  { id: 'black', label: 'Black' },
-  { id: 'white', label: 'White' },
-  { id: 'black-50', label: 'Black, 50% transparent' },
-  { id: 'white-50', label: 'White, 50% transparent' },
+  { id: 'black', name: 'black' },
+  { id: 'white', name: 'white' },
+  { id: 'black-50', name: 'halfBlack' },
+  { id: 'white-50', name: 'halfWhite' },
 ];
 
 const EU_LABEL_MARKUP: Readonly<
@@ -51,12 +55,15 @@ const EU_LABEL_MARKUP: Readonly<
 };
 
 /** The three EU AI labels in one colourway. */
-export function euLabelStickers(variant: EuLabelVariant): ReadonlyArray<LibrarySticker> {
+export function euLabelStickers(
+  variant: EuLabelVariant,
+  text: Words,
+): ReadonlyArray<LibrarySticker> {
   const markup = EU_LABEL_MARKUP[variant];
   return [
-    svgSticker(`eu-ai-${variant}`, 'AI', markup.ai),
-    svgSticker(`eu-ai-generated-${variant}`, 'AI generated', markup.generated),
-    svgSticker(`eu-ai-modified-${variant}`, 'AI modified', markup.modified),
+    svgSticker(`eu-ai-${variant}`, text.ai, markup.ai),
+    svgSticker(`eu-ai-generated-${variant}`, text.aiGenerated, markup.generated),
+    svgSticker(`eu-ai-modified-${variant}`, text.aiModified, markup.modified),
   ];
 }
 
@@ -76,11 +83,11 @@ const MARKERS: ReadonlyArray<{
 ];
 
 /** Numbered dots, for pointing at things in order. */
-export function markerStickers(): ReadonlyArray<LibrarySticker> {
+export function markerStickers(text: Words): ReadonlyArray<LibrarySticker> {
   return MARKERS.map(({ digit, from, to }, index) => {
     const number = index + 1;
     const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><linearGradient id="g" x2="1" y2="1"><stop offset=".15" stop-color="${from}"/><stop offset=".85" stop-color="${to}"/></linearGradient><circle cx="32" cy="32" r="29" fill="url(#g)" stroke="#fff" stroke-width="4"/><path d="${digit}" fill="none" stroke="#fff" stroke-width="6.5" stroke-linejoin="round"/></svg>`;
-    return svgSticker(`marker-${number}`, `Marker ${number}`, markup);
+    return svgSticker(`marker-${number}`, fillIn(text.marker, { number }), markup);
   });
 }
 

@@ -2,6 +2,7 @@
 
 import {
   type CheatsheetHandle,
+  type Kit,
   openCheatsheet,
   openSettings,
   type SettingsHandle,
@@ -18,12 +19,13 @@ export interface PopUps {
 }
 
 export function createPopUps(options: {
+  readonly kit: Kit;
   readonly shell: ShellHandle;
   readonly preferences: EditorPreferences;
   /** What the page decides, so the user can't. */
   readonly output: ExportOptions | undefined;
 }): PopUps {
-  const { shell, preferences } = options;
+  const { kit, shell, preferences } = options;
   let settings: SettingsHandle | undefined;
   let cheatsheet: CheatsheetHandle | undefined;
 
@@ -34,6 +36,7 @@ export function createPopUps(options: {
         return;
       }
       settings = openSettings({
+        kit,
         host: shell.editor,
         anchor: shell.settingsButton,
         output: preferences.output,
@@ -52,6 +55,7 @@ export function createPopUps(options: {
         return;
       }
       cheatsheet = openCheatsheet({
+        kit,
         host: shell.editor,
         onClose: () => {
           cheatsheet = undefined;

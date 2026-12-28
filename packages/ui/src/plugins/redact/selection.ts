@@ -16,6 +16,7 @@ import {
   type SelectedBox,
 } from '../../dom/box-handles.js';
 import type { DragHandlers } from '../../dom/pointer-drag.js';
+import type { Kit } from '../../kit.js';
 import { resizeBoxFromCorner } from '../annotate/uniform-resize.js';
 import type { RedactContext } from './press.js';
 
@@ -24,7 +25,11 @@ export interface RedactSelection {
   destroy(): void;
 }
 
-export function buildRedactSelection(host: HTMLElement, ctx: RedactContext): RedactSelection {
+export function buildRedactSelection(
+  kit: Kit,
+  host: HTMLElement,
+  ctx: RedactContext,
+): RedactSelection {
   function edit(
     change: (initial: RedactRegion, image: Point, shiftKey: boolean) => RedactRegion,
   ): DragHandlers | null {
@@ -44,6 +49,7 @@ export function buildRedactSelection(host: HTMLElement, ctx: RedactContext): Red
     };
   }
   const handles = buildBoxHandles({
+    kit,
     host,
     onCorner: (corner) => edit((region, image) => resizeBoxFromCorner(region, corner, image)),
     onRotate: () =>

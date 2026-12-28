@@ -7,6 +7,7 @@ import {
   ViewportController,
 } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createKit } from '../../kit.js';
 import { mountCropUtility } from './mount.js';
 
 // jsdom lacks ResizeObserver and pointer-capture; stub both.
@@ -107,6 +108,7 @@ describe('crop and zoom', () => {
       },
     });
     const handle = mountCropUtility({
+      kit: createKit(),
       stageHost,
       utilHost,
       source: SOURCE as never,

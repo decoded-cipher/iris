@@ -1,6 +1,8 @@
 import { FREE_ANGLE_MAX, FREE_ANGLE_MIN, FREE_ANGLE_STEP } from 'iris-editor-core';
 import { buildChoiceRow } from '../../dom/build-choice-row.js';
 import { buildDial } from '../../dom/build-dial.js';
+import type { Kit } from '../../kit.js';
+import { CROP_TEXT } from './text.js';
 
 type Mode = 'rotation' | 'scale';
 
@@ -11,17 +13,19 @@ export interface CropDialPanel {
 
 /** Rotation and Scale dials, one shown at a time. */
 export function buildCropDialPanel(options: {
+  kit: Kit;
   angle: number;
   scale: number;
   onAngle(degrees: number): void;
   onScale(percent: number): void;
   onCommit(): void;
 }): CropDialPanel {
+  const text = options.kit.text(CROP_TEXT);
   const container = document.createElement('div');
   container.className = 'iris-crop-panel';
 
   const rotation = buildDial({
-    label: 'Rotation',
+    label: text.rotation,
     min: FREE_ANGLE_MIN,
     max: FREE_ANGLE_MAX,
     step: FREE_ANGLE_STEP,
@@ -32,7 +36,7 @@ export function buildCropDialPanel(options: {
     onCommit: options.onCommit,
   });
   const scale = buildDial({
-    label: 'Scale',
+    label: text.scale,
     min: 0,
     max: 100,
     step: 1,
@@ -49,10 +53,10 @@ export function buildCropDialPanel(options: {
     choices.setActive(mode);
   }
   const choices = buildChoiceRow<Mode>({
-    label: 'Dial',
+    label: text.dial,
     choices: [
-      { id: 'rotation', label: 'Rotation' },
-      { id: 'scale', label: 'Scale' },
+      { id: 'rotation', label: text.rotation },
+      { id: 'scale', label: text.scale },
     ],
     active: 'rotation',
     onSelect: show,

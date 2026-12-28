@@ -26,7 +26,7 @@ export const EMOJI_FONT_STACK =
 export interface FontDef {
   /** Stable key stored on the shape; resolved to a CSS stack via `fontStackFor`. */
   readonly key: string;
-  /** Human label shown in the picker. */
+  /** The name to show; empty for the system's own font, which has none. */
   readonly label: string;
   /** CSS font-family stack, including a generic fallback. */
   readonly stack: string;
@@ -46,7 +46,7 @@ export interface FontDef {
 export const TEXT_FONTS: readonly FontDef[] = [
   {
     key: 'system',
-    label: 'System',
+    label: '',
     stack: SYSTEM_FONT_STACK,
     bunnyName: null,
     generic: 'sans-serif',
@@ -186,7 +186,7 @@ const FONT_BY_KEY = new Map<string, FontDef>(TEXT_FONTS.map((f) => [f.key, f]));
 
 /** A font of the page's own. The page loads it; drawings keep its `family` as their font key. */
 export interface FontChoice {
-  /** The name to show. */
+  /** The name to show. Without one it is called the system font. */
   readonly label: string;
   /** A CSS `font-family` value, such as `"Acme Sans", sans-serif`. */
   readonly family: string;

@@ -9,6 +9,7 @@
  * refused live here, for the rest of the session.
  */
 
+import { fillIn, type Kit } from '../../kit.js';
 import type { KeyValueStorage } from '../../preferences/key-value.js';
 import {
   type EuLabelVariant,
@@ -23,6 +24,7 @@ import {
   saveCustomStickers,
 } from './library-storage.js';
 import type { ImageStickerSet, StickerSet } from './panel.js';
+import { STICKER_TEXT } from './text.js';
 import { StickerUploadError, stickerFromFile } from './upload.js';
 
 /**
@@ -53,9 +55,11 @@ export interface StickerLibrary {
 }
 
 export function createStickerLibrary(
+  kit: Kit,
   storageScope: string,
   storage?: KeyValueStorage | null,
 ): StickerLibrary {
+  const text = kit.text(STICKER_TEXT);
   // Uploads storage refused to save, and saved stickers whose removal it
   // refused to save: both apply on top of storage for this session.
   let sessionOnly: LibrarySticker[] = [];
@@ -76,22 +80,21 @@ export function createStickerLibrary(
     set: 'emoji',
     variant: 'black',
     stickersFor(set, variant) {
-      if (set === 'markers') return markerStickers();
-      return set === 'eu' ? euLabelStickers(variant) : custom();
+      if (set === 'markers') return markerStickers(text);
+      return set === 'eu' ? euLabelStickers(variant, text) : custom();
     },
     async upload(file) {
       let sticker: LibrarySticker;
       try {
-        sticker = await stickerFromFile(file);
+        sticker = await stickerFromFile(file, text.unnamed);
       } catch (error) {
-        const message =
-          error instanceof StickerUploadError ? error.message : 'That image could not be added.';
-        return { status: 'refused', message };
+        const reason = error instanceof StickerUploadError ? error.reason : 'notAdded';
+        return { status: 'refused', message: text[reason] };
       }
       if (libraryCharCount(custom()) + sticker.src.length > LIBRARY_CHAR_BUDGET) {
         return {
           status: 'refused',
-          message: 'Your sticker library is full. Remove a sticker to keep another.',
+          message: text.full,
           sticker,
         };
       }
@@ -103,17 +106,17 @@ export function createStickerLibrary(
       if (!saved) sessionOnly = [...sessionOnly, sticker];
       notify();
       return saved
-        ? { status: 'saved', message: `${sticker.label} added to your stickers.`, sticker }
+        ? { status: 'saved', message: fillIn(text.added, { name: sticker.label }), sticker }
         : {
             status: 'session',
-            message: `${sticker.label} added for this session. It couldn't be kept for next time.`,
+            message: fillIn(text.addedForNow, { name: sticker.label }),
             sticker,
           };
     },
     remove(sticker) {
       const removed: StickerLibraryResult = {
         status: 'saved',
-        message: `${sticker.label} removed from your stickers.`,
+        message: fillIn(text.removed, { name: sticker.label }),
       };
       if (sessionOnly.some((s) => s.id === sticker.id)) {
         sessionOnly = sessionOnly.filter((s) => s.id !== sticker.id);
@@ -134,7 +137,7 @@ export function createStickerLibrary(
       notify();
       return {
         status: 'session',
-        message: `${sticker.label} removed for this session. The change couldn't be kept, so it will be back next time.`,
+        message: fillIn(text.removedForNow, { name: sticker.label }),
       };
     },
     subscribe(listener) {

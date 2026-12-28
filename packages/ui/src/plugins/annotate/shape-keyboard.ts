@@ -14,9 +14,12 @@ import {
   translateShape,
 } from 'iris-editor-core';
 import { ownsKey } from '../../dom/key-owner.js';
+import { SELECTION_TEXT } from '../../dom/text.js';
+import type { Kit } from '../../kit.js';
 import { selectedShapeOf } from './selection.js';
 
 export interface ShapeKeyboardOptions {
+  readonly kit: Kit;
   /** The tool's stage: only keys meant for its editor count. */
   readonly stage: HTMLElement;
   readonly store: Store<AnnotateState>;
@@ -29,6 +32,7 @@ export interface ShapeKeyboardOptions {
 /** Install the handler on `document`; returns the detach function. */
 export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
   const { stage, store, commit, announce } = options;
+  const text = options.kit.text(SELECTION_TEXT);
   const onKeyDown = (event: KeyboardEvent): void => {
     if (!ownsKey(stage, event)) return;
     // `event.target` is an EventTarget; keydown on `document` always comes
@@ -47,7 +51,7 @@ export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
         event.stopPropagation();
         store.update((current) => selectShape(current, null));
         // Focus doesn't move, so a screen reader user needs a cue.
-        announce('Selection cleared.');
+        announce(text.cleared);
       }
       return;
     }
@@ -65,7 +69,7 @@ export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
       event.preventDefault();
       store.update((current) => duplicateShape(current, id));
       commit();
-      announce('Copy added and selected.');
+      announce(text.copied);
       return;
     }
     if (

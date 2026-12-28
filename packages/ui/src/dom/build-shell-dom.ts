@@ -1,4 +1,5 @@
-import { icon } from '../icons.js';
+import type { Kit } from '../kit.js';
+import { EDITOR_TEXT } from '../text.js';
 
 export interface ShellDom {
   readonly editor: HTMLElement;
@@ -22,7 +23,7 @@ export interface ShellDom {
 }
 
 export interface BuildShellDomOptions {
-  exportLabel: string;
+  kit: Kit;
   /** Part of a page, not a window over it. */
   isEmbedded?: boolean;
 }
@@ -37,6 +38,8 @@ let nextEditorId = 0;
  * to complete the tablist/tab/tabpanel triple.
  */
 export function buildShellDom(options: BuildShellDomOptions): ShellDom {
+  const { kit } = options;
+  const text = kit.text(EDITOR_TEXT);
   const editorId = `iris-editor-${++nextEditorId}`;
   const titleId = `${editorId}-title`;
 
@@ -52,26 +55,26 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   const title = document.createElement('h2');
   title.id = titleId;
   title.className = 'iris-visually-hidden';
-  title.textContent = 'Image editor';
+  title.textContent = text.title;
 
   const modal = document.createElement('div');
   modal.className = 'iris-modal';
 
   const closeButton = document.createElement('button');
   closeButton.type = 'button';
-  closeButton.title = 'Close';
-  closeButton.setAttribute('aria-label', 'Close image editor');
+  closeButton.title = text.close;
+  closeButton.setAttribute('aria-label', text.closeEditor);
   closeButton.className = 'iris-bar-button iris-button-close';
-  closeButton.innerHTML = icon('close');
+  closeButton.innerHTML = kit.icon('close');
 
   const settingsButton = document.createElement('button');
   settingsButton.type = 'button';
-  settingsButton.title = 'Settings';
-  settingsButton.setAttribute('aria-label', 'Settings');
+  settingsButton.title = text.settings;
+  settingsButton.setAttribute('aria-label', text.settings);
   settingsButton.setAttribute('aria-haspopup', 'dialog');
   settingsButton.setAttribute('aria-expanded', 'false');
   settingsButton.className = 'iris-bar-button iris-button-settings';
-  settingsButton.innerHTML = icon('settings');
+  settingsButton.innerHTML = kit.icon('settings');
 
   const root = document.createElement('div');
   root.className = 'iris-root';
@@ -83,7 +86,7 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   const stage = document.createElement('div');
   stage.className = 'iris-stage';
   stage.setAttribute('role', 'region');
-  stage.setAttribute('aria-label', 'Image preview');
+  stage.setAttribute('aria-label', text.picture);
   // Takes focus when the picture is pressed, so the arrow keys act on it.
   stage.tabIndex = -1;
 
@@ -111,12 +114,12 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   const exportButton = document.createElement('button');
   exportButton.type = 'button';
   exportButton.className = 'iris-button-export';
-  exportButton.setAttribute('aria-label', options.exportLabel);
+  exportButton.setAttribute('aria-label', text.save);
   const exportLabel = document.createElement('span');
   exportLabel.className = 'iris-export-label';
-  exportLabel.textContent = options.exportLabel;
+  exportLabel.textContent = text.save;
   // Phones show the tick instead (see mobile.css).
-  exportButton.innerHTML = icon('check');
+  exportButton.innerHTML = kit.icon('check');
   exportButton.appendChild(exportLabel);
 
   if (!options.isEmbedded) barStart.appendChild(closeButton);

@@ -14,9 +14,12 @@ import { buildDropdown } from '../dom/dropdown.js';
 import { trackFill } from '../dom/field.js';
 import { openNestedModal } from '../dom/nested-modal.js';
 import { buildToggle } from '../dom/toggle.js';
+import type { Kit } from '../kit.js';
 import { DEFAULT_PREFERENCES } from '../preferences/storage.js';
+import { SETTINGS_TEXT } from './text.js';
 
 export interface OpenSettingsOptions {
+  readonly kit: Kit;
   readonly host: HTMLElement;
   readonly anchor: HTMLElement;
   readonly output: Store<OutputState>;
@@ -39,23 +42,26 @@ export interface SettingsHandle {
 
 const FORMATS: ReadonlyArray<{
   readonly value: OutputMimeChoice;
-  readonly label: string;
-  readonly hint: string;
+  /** The same in every language. */
+  readonly label?: string;
+  readonly hint: 'autoHint' | 'webpHint' | 'avifHint' | 'jpegHint' | 'pngHint';
 }> = [
-  { value: 'auto', label: 'Same as original', hint: 'Keeps the format of the picture you opened.' },
-  { value: 'image/webp', label: 'WebP', hint: 'Small files. Good for most pictures.' },
-  { value: 'image/avif', label: 'AVIF', hint: 'The smallest files, but slower to save.' },
-  { value: 'image/jpeg', label: 'JPEG', hint: 'Works everywhere. Clear areas turn white.' },
-  { value: 'image/png', label: 'PNG', hint: 'Full quality and larger files. Keeps clear areas.' },
+  { value: 'auto', hint: 'autoHint' },
+  { value: 'image/webp', label: 'WebP', hint: 'webpHint' },
+  { value: 'image/avif', label: 'AVIF', hint: 'avifHint' },
+  { value: 'image/jpeg', label: 'JPEG', hint: 'jpegHint' },
+  { value: 'image/png', label: 'PNG', hint: 'pngHint' },
 ];
 
 export function openSettings(options: OpenSettingsOptions): SettingsHandle {
-  const { host, anchor, output, decided = {} } = options;
+  const { kit, host, anchor, output, decided = {} } = options;
+  const text = kit.text(SETTINGS_TEXT);
 
   const format = buildDropdown({
-    label: 'Format',
+    kit,
+    label: text.format,
     className: 'iris-settings-format',
-    items: FORMATS,
+    items: FORMATS.map(({ value, label = text.auto }) => ({ value, label })),
     value: output.get().mimeChoice,
     onChange: (choice) => output.update((state) => setOutputMime(state, choice)),
   });
@@ -76,24 +82,24 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
   readout.className = 'iris-settings-readout';
   readout.setAttribute('aria-hidden', 'true');
 
-  const metadata = buildToggle('Remove location and camera details', (checked) => {
+  const metadata = buildToggle(text.stripMetadata, (checked) => {
     output.update((state) => setStripMetadata(state, checked));
   });
   const metadataHint = document.createElement('p');
   metadataHint.className = 'iris-settings-hint';
   metadataHint.setAttribute('aria-live', 'polite');
 
-  const remember = buildToggle('Remember my drawing colour and width', (checked) =>
+  const remember = buildToggle(text.rememberStyle, (checked) =>
     options.onRememberDrawingStyle(checked),
   );
   remember.input.checked = options.rememberDrawingStyle;
 
-  const reset = button('Reset', 'iris-settings-reset', () => {
+  const reset = button(text.reset, 'iris-settings-reset', () => {
     output.update(() => DEFAULT_OUTPUT_STATE);
     remember.input.checked = DEFAULT_PREFERENCES.rememberAnnotationStyle;
     options.onRememberDrawingStyle(remember.input.checked);
   });
-  const done = button('Done', 'iris-settings-done', () => handle.close());
+  const done = button(text.done, 'iris-settings-done', () => handle.close());
   const footer = document.createElement('footer');
   footer.className = 'iris-settings-footer';
   footer.append(reset, done);
@@ -106,8 +112,8 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
     decided.stripMetadata === undefined &&
     [undefined, 'auto', 'image/jpeg'].includes(decided.format);
   body.append(
-    ...(decided.format === undefined ? [row('Format', format.button), hint] : []),
-    ...(asksQuality ? [row('Quality', quality, readout)] : []),
+    ...(decided.format === undefined ? [row(text.format, format.button), hint] : []),
+    ...(asksQuality ? [row(text.quality, quality, readout)] : []),
     ...(asksMetadata ? [metadata.row, metadataHint] : []),
     remember.row,
     footer,
@@ -115,7 +121,8 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
 
   function sync(state: OutputState): void {
     format.set(state.mimeChoice);
-    hint.textContent = FORMATS.find(({ value }) => value === state.mimeChoice)?.hint ?? '';
+    const chosen = FORMATS.find(({ value }) => value === state.mimeChoice);
+    hint.textContent = chosen ? text[chosen.hint] : '';
     const percent = Math.round(state.quality * 100);
     quality.value = String(percent);
     // PNG is always full quality.
@@ -123,18 +130,17 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
     syncQualityFill();
     readout.textContent = quality.disabled ? '' : String(percent);
     metadata.input.checked = state.stripMetadata;
-    metadataHint.textContent = state.stripMetadata
-      ? ''
-      : 'Kept only when a JPEG is saved as a JPEG.';
+    metadataHint.textContent = state.stripMetadata ? '' : text.metadataHint;
   }
   sync(output.get());
   const unsubscribe = output.subscribe(sync);
 
   anchor.setAttribute('aria-expanded', 'true');
   const handle = openNestedModal({
+    kit,
     host,
     anchor,
-    title: 'Settings',
+    title: text.title,
     body,
     variant: 'iris-settings-popover',
     showCloseButton: false,
@@ -148,7 +154,7 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
   for (const { value } of FORMATS) {
     if (value === 'auto') continue;
     void canEncodeMime(value).then((supported) => {
-      if (!supported) format.disable(value, 'Not in this browser');
+      if (!supported) format.disable(value, text.notSupported);
     });
   }
 

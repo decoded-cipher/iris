@@ -32,26 +32,24 @@ export const DEFAULT_FINETUNE_STATE: FinetuneState = {
 
 export type FinetuneKey = keyof FinetuneState;
 
-export const FINETUNE_ADJUSTMENTS: readonly {
-  readonly key: FinetuneKey;
-  readonly label: string;
-}[] = [
-  { key: 'brightness', label: 'Brightness' },
-  { key: 'contrast', label: 'Contrast' },
-  { key: 'saturation', label: 'Saturation' },
-  { key: 'exposure', label: 'Exposure' },
-  { key: 'temperature', label: 'Temperature' },
-  { key: 'gamma', label: 'Gamma' },
-  { key: 'clarity', label: 'Clarity' },
-  { key: 'vignette', label: 'Vignette' },
-];
+/** In the order they are shown. */
+export const FINETUNE_KEYS = [
+  'brightness',
+  'contrast',
+  'saturation',
+  'exposure',
+  'temperature',
+  'gamma',
+  'clarity',
+  'vignette',
+] as const satisfies readonly FinetuneKey[];
 
 export function initialFinetuneState(): FinetuneState {
   return DEFAULT_FINETUNE_STATE;
 }
 
 export function isFinetuneNoOp(state: FinetuneState): boolean {
-  return FINETUNE_ADJUSTMENTS.every(({ key }) => state[key] === 0);
+  return FINETUNE_KEYS.every((key) => state[key] === 0);
 }
 
 /** Update a single adjustment, clamped to the legal range. */

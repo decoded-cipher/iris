@@ -1,5 +1,6 @@
 import { type CropPreset, createStore, initialCropState, type Rect } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createKit } from '../../kit.js';
 import { mountCropUtility } from './mount.js';
 
 // jsdom lacks ResizeObserver.
@@ -52,6 +53,7 @@ describe('crop dimensions inputs — keyboard alternative', () => {
     const source = makeSource();
     const store = createStore(initialCropState({ imageSize: source, presets, filter: undefined }));
     const handle = mountCropUtility({
+      kit: createKit(),
       stageHost,
       utilHost,
       toolbarHost,
@@ -82,6 +84,7 @@ describe('crop dimensions inputs — keyboard alternative', () => {
     const source = makeSource();
     const store = createStore(initialCropState({ imageSize: source, presets, filter: undefined }));
     const handle = mountCropUtility({
+      kit: createKit(),
       stageHost,
       utilHost,
       toolbarHost,
@@ -107,6 +110,7 @@ describe('crop dimensions inputs — keyboard alternative', () => {
     const source = makeSource();
     const store = createStore(initialCropState({ imageSize: source, presets, filter: undefined }));
     const handle = mountCropUtility({
+      kit: createKit(),
       stageHost,
       utilHost,
       toolbarHost,
@@ -131,6 +135,7 @@ describe('crop dimensions inputs — keyboard alternative', () => {
     const source = makeSource();
     const store = createStore(initialCropState({ imageSize: source, presets, filter: undefined }));
     const handle = mountCropUtility({
+      kit: createKit(),
       stageHost,
       utilHost,
       toolbarHost,

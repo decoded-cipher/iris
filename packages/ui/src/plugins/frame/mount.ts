@@ -1,7 +1,6 @@
 /** The Frame screen: a live preview of the framed picture, and its controls. */
 
 import {
-  type FramePresetId,
   type FrameState,
   frameInsets,
   frameOutputSize,
@@ -18,17 +17,17 @@ import {
 } from 'iris-editor-core';
 import { paintSpread, type StageView, spreadPicture } from '../../canvas/picture-spread.js';
 import { buildPreviewCanvas } from '../../canvas/preview-canvas.js';
+import type { Kit } from '../../kit.js';
 import { buildFramePanel } from './panel.js';
 
 export interface MountFrameOptions {
+  readonly kit: Kit;
   readonly stageHost: HTMLElement;
   readonly utilHost: HTMLElement;
   readonly source: SourceImage;
   readonly store: Store<FrameState>;
   readonly viewport?: ViewportController | undefined;
   readonly later?: LaterEdits | undefined;
-  /** Names to show instead of the presets' own, by id. */
-  readonly labels?: Partial<Record<FramePresetId, string>> | undefined;
   readonly onCommit?: (() => void) | undefined;
 }
 
@@ -46,7 +45,7 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
 
   const panel = buildFramePanel({
     initial: store.get(),
-    labels: options.labels,
+    kit: options.kit,
     onPreset(id) {
       if (store.get().presetId === id) return;
       store.update((current) => setFramePreset(current, id));

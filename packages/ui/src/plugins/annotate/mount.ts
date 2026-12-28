@@ -6,7 +6,6 @@ import {
   createCenteredShape,
   type FontChoice,
   isKeyboardPlaceableKind,
-  type KeyboardPlaceableKind,
   type LaterEdits,
   mintShapeId,
   onStickerImageReady,
@@ -26,6 +25,8 @@ import {
 import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
 import { attachPointerDrag, clientToElement } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
+import { SELECTION_TEXT } from '../../dom/text.js';
+import { fillIn, type Kit } from '../../kit.js';
 import { buildCoordInputs } from './coord-inputs.js';
 import { requestAnnotateFonts, watchFonts } from './fonts-loader.js';
 import { startMarqueeGesture } from './marquee.js';
@@ -38,10 +39,12 @@ import { attachShapeKeyboard } from './shape-keyboard.js';
 import { buildShapeToolbar } from './shape-toolbar.js';
 import { buildAnnotateStage } from './stage.js';
 import { fieldsFor, restyleShape, styleOfShape } from './style-fields.js';
+import { ANNOTATE_TEXT } from './text.js';
 import { buildTextSession } from './text-session.js';
 import type { ToolGestureContext } from './tools.js';
 
 export interface MountAnnotateOptions {
+  readonly kit: Kit;
   readonly stageHost: HTMLElement;
   readonly utilHost: HTMLElement;
   readonly source: SourceImage;
@@ -61,12 +64,13 @@ export interface MountAnnotateHandle {
 }
 
 export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnotateHandle {
-  const { stageHost, utilHost, source, store, viewport: controller } = options;
+  const { kit, stageHost, utilHost, source, store, viewport: controller } = options;
+  const words = kit.text(ANNOTATE_TEXT);
   const commit = options.onCommit ?? (() => {});
   const announce = options.onAnnounce ?? (() => {});
   const unit = store.get().unit ?? 1;
 
-  const stage = buildAnnotateStage();
+  const stage = buildAnnotateStage(kit);
   stageHost.appendChild(stage.container);
   const { imageCanvas, shapesCanvas, liveCanvas } = stage;
   const canvases = [imageCanvas, shapesCanvas, liveCanvas];
@@ -119,15 +123,18 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     getScale: () => viewport.scale,
   };
 
-  const selectionLayer = buildSelectionLayer(stage.handlesLayer, toolContext);
+  const selectionLayer = buildSelectionLayer(kit, stage.handlesLayer, toolContext);
   const pathTool = buildPathTool({
     ctx: toolContext,
     hitArea: stage.hitArea,
     getScale: () => viewport.scale,
-    onFinish: () => updateSelection(store.get()),
-    announce,
+    onFinish() {
+      updateSelection(store.get());
+      announce(words.pathFinished);
+    },
   });
   const text = buildTextSession({
+    kit,
     stage: stage.container,
     overlay: stage.textOverlay,
     store,
@@ -137,6 +144,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     onChange: () => updateSelection(store.get()),
   });
   const shapeToolbar = buildShapeToolbar({
+    kit,
     stage: stage.container,
     store,
     commit,
@@ -151,6 +159,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     stage.hitArea,
     buildPress({
       ctx: toolContext,
+      newText: words.newText,
       pathTool,
       text,
       startMarquee: (event) => startMarqueeGesture(toolContext, event, setMarquee),
@@ -171,11 +180,11 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     store.update((current) => ({ ...addShape(current, shape), nextShapeNumber }));
     if (shape.kind === 'text') {
       text.open(shape);
-      announce('Text annotation placed at centre. Type to enter text.');
+      announce(words.textPlaced);
       return;
     }
     commit();
-    announce(`${NAMES[tool]} placed at centre. Move it with the arrow keys.`);
+    announce(fillIn(kit.text(SELECTION_TEXT).placed, { name: words[tool] }));
     if (viaKeyboard) positionPopover.open(shapeToolbar.positionButton, true);
   }
 
@@ -208,16 +217,18 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   }
 
   const coordInputs = buildCoordInputs({
+    kit,
     unit,
     onShapeChanged: (shape) => {
       store.update((current) => replaceShape(current, shape));
       commit();
     },
   });
-  const positionPopover = buildPositionPopover(coordInputs.container);
+  const positionPopover = buildPositionPopover(kit, coordInputs.container);
 
   const initialState = store.get();
   const panel = buildAnnotatePanel({
+    kit,
     initialTool: initialState.activeTool,
     unit,
     fontPercent: (source.width + source.height) / 100,
@@ -287,7 +298,13 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   });
 
   // After the path tool's own handler, so Esc and Enter finish an open path first.
-  const detachKeyboard = attachShapeKeyboard({ stage: stage.container, store, commit, announce });
+  const detachKeyboard = attachShapeKeyboard({
+    kit,
+    stage: stage.container,
+    store,
+    commit,
+    announce,
+  });
   const stopStickerWatch = onStickerImageReady(paintShapes);
 
   return {
@@ -312,14 +329,6 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     },
   };
 }
-
-const NAMES: Record<KeyboardPlaceableKind, string> = {
-  rect: 'Rectangle',
-  ellipse: 'Ellipse',
-  arrow: 'Arrow',
-  line: 'Line',
-  text: 'Text',
-};
 
 function ringCursor(size: number): string {
   const box = size + 4;

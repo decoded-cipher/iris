@@ -1,6 +1,6 @@
 /** Gets the code of a tool's screen when it is first needed, and keeps it. */
 
-import type { MountTool, UtilityPlugin } from 'iris-editor-core';
+import { EditorError, type MountTool, type UtilityPlugin } from 'iris-editor-core';
 import type { ScreenId } from './screens.js';
 import type { HiddenId, ToolId, ToolPlugins } from './tools.js';
 
@@ -19,9 +19,12 @@ export function createToolScreens(plugins: ToolPlugins): ToolScreens {
       return mount;
     } catch (cause) {
       // Not kept, so opening the tool again tries again.
-      throw new Error('The tool couldn’t be loaded. Check the connection and try again.', {
-        cause,
-      });
+      throw new EditorError(
+        'toolNotLoaded',
+        `The code of “${id}” couldn’t be loaded.`,
+        {},
+        { cause },
+      );
     }
   }
 

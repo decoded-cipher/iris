@@ -1,6 +1,11 @@
 /** The buttons for the tools, and what happens when one is picked. */
 
-import { buildUtilityNav, type ShellHandle, setActiveUtilityButton } from 'iris-editor-ui';
+import {
+  buildUtilityNav,
+  type Kit,
+  type ShellHandle,
+  setActiveUtilityButton,
+} from 'iris-editor-ui';
 import { readScreens, type ScreenId, screenFor } from './screens.js';
 import { createToolScreens, type ToolScreens } from './tool-screens.js';
 import type { ToolPlugins } from './tools.js';
@@ -19,7 +24,7 @@ export interface ToolNav {
 export function buildToolNav(
   shell: ShellHandle,
   plugins: ToolPlugins,
-  options: EditorOptions,
+  options: EditorOptions & { readonly kit: Kit },
   on: { pick(id: ScreenId): void; error(error: unknown): void },
 ): ToolNav {
   const entries = readScreens(options, plugins.custom);
@@ -36,6 +41,7 @@ export function buildToolNav(
     onError: on.error,
   });
   const nav = buildUtilityNav(entries, first, (id) => pick(screenFor(id, entries)), {
+    kit: options.kit,
     panelId: shell.utilMain.id,
   });
   shell.navTools.appendChild(nav.container);

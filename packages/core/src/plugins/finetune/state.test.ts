@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_FINETUNE_STATE,
-  FINETUNE_ADJUSTMENTS,
+  FINETUNE_KEYS,
   FINETUNE_MAX,
   FINETUNE_MIN,
   initialFinetuneState,
@@ -21,9 +21,9 @@ describe('initialFinetuneState', () => {
   });
 });
 
-describe('FINETUNE_ADJUSTMENTS', () => {
+describe('FINETUNE_KEYS', () => {
   it('lists the adjustments in the documented order', () => {
-    expect(FINETUNE_ADJUSTMENTS.map((a) => a.key)).toEqual([
+    expect(FINETUNE_KEYS).toEqual([
       'brightness',
       'contrast',
       'saturation',
@@ -33,12 +33,6 @@ describe('FINETUNE_ADJUSTMENTS', () => {
       'clarity',
       'vignette',
     ]);
-  });
-
-  it('every adjustment has a non-empty label', () => {
-    for (const adj of FINETUNE_ADJUSTMENTS) {
-      expect(adj.label.length).toBeGreaterThan(0);
-    }
   });
 });
 

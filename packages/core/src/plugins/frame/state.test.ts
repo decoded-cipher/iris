@@ -33,14 +33,6 @@ describe('frame state', () => {
     );
   });
 
-  it('every preset has a label, acceptsColor and colour flag', () => {
-    for (const preset of FRAME_PRESETS) {
-      expect(typeof preset.label).toBe('string');
-      expect(preset.label.length).toBeGreaterThan(0);
-      expect(typeof preset.acceptsColor).toBe('boolean');
-    }
-  });
-
   it('"none" is the only preset that does not accept colour customisation', () => {
     expect(FRAME_PRESETS.filter((p) => !p.acceptsColor).map((p) => p.id)).toEqual(['none']);
   });

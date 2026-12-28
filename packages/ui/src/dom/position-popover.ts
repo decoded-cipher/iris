@@ -1,4 +1,6 @@
+import type { Kit } from '../kit.js';
 import { type NestedModalHandle, openNestedModal } from './nested-modal.js';
+import { SELECTION_TEXT } from './text.js';
 
 export interface PositionPopover {
   /** `focusField` puts the keyboard straight into the first number. */
@@ -7,16 +9,17 @@ export interface PositionPopover {
 }
 
 /** "Position and size": exact numbers for whatever is selected. */
-export function buildPositionPopover(fields: HTMLElement): PositionPopover {
+export function buildPositionPopover(kit: Kit, fields: HTMLElement): PositionPopover {
   let handle: NestedModalHandle | undefined;
   return {
     open(anchor, focusField = false) {
       if (handle) return;
       handle = openNestedModal({
+        kit,
         host: anchor.closest<HTMLElement>('.iris-editor') ?? document.body,
         anchor,
         placement: 'above',
-        title: 'Position and size',
+        title: kit.text(SELECTION_TEXT).position,
         body: fields,
         variant: 'iris-position-popover',
         onClose: () => {

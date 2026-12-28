@@ -65,9 +65,11 @@ describe('toEditorOptions', () => {
       tool: 'crop',
       cropPresets: ghostOptions.cropSelectPresetOptions,
       cropPresetFilter: 'landscape',
-      // An empty name and one that fails keep the editor's own.
-      frameLabels: { none: 'None', solidSharp: 'Mat' },
-      saveLabel: 'Save and close',
+      text: {
+        editor: { save: 'Save and close' },
+        // An empty name and one that fails keep the editor's own.
+        frame: { none: 'None', solidSharp: 'Mat' },
+      },
       storageScope: 'https://example.com/blog',
       willClose: undefined,
     });
@@ -76,7 +78,6 @@ describe('toEditorOptions', () => {
   it('needs only a picture', () => {
     const options = toEditorOptions({ src });
     expect(options).toMatchObject({ src, storageScope: 'https://example.com/blog' });
-    expect(options.frameLabels).toBeUndefined();
-    expect(options.saveLabel).toBeUndefined();
+    expect(options.text).toEqual({ editor: {}, frame: {} });
   });
 });

@@ -2,7 +2,7 @@ import type { CropPreset } from 'iris-editor-core';
 
 /** The shapes Crop offers when the page names none. */
 export const DEFAULT_CROP_PRESETS: readonly CropPreset[] = [
-  [undefined, 'Custom'],
+  [undefined, ''],
   [1, '1:1'],
   [2, '2:1'],
   [1.5, '3:2'],

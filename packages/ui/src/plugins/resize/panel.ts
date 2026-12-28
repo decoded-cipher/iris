@@ -1,9 +1,11 @@
 import { RESIZE_MAX_DIMENSION, RESIZE_MIN_DIMENSION, type Size } from 'iris-editor-core';
-import { icon } from '../../icons.js';
+import { fillIn, type Kit } from '../../kit.js';
+import { RESIZE_TEXT } from './text.js';
 
 type Side = 'width' | 'height';
 
 export interface ResizePanelOptions {
+  readonly kit: Kit;
   /** `null` when the box was emptied. */
   onSide(side: Side, pixels: number | null): void;
   onLock(locked: boolean): void;
@@ -21,19 +23,21 @@ export interface ResizePanel {
 }
 
 export function buildResizePanel(options: ResizePanelOptions): ResizePanel {
+  const { kit } = options;
+  const text = kit.text(RESIZE_TEXT);
   const container = document.createElement('div');
   container.className = 'iris-resize-panel';
   container.setAttribute('role', 'group');
-  container.setAttribute('aria-label', 'Size');
-  container.title = `Up to ${RESIZE_MAX_DIMENSION} pixels on each side`;
+  container.setAttribute('aria-label', text.size);
+  container.title = fillIn(text.limit, { max: RESIZE_MAX_DIMENSION });
 
-  const width = buildSide('width', 'Width in pixels', 'W');
-  const height = buildSide('height', 'Height in pixels', 'H');
+  const width = buildSide('width', text.width, text.widthShort);
+  const height = buildSide('height', text.height, text.heightShort);
   const lock = document.createElement('button');
   lock.type = 'button';
   lock.className = 'iris-resize-lock';
-  lock.setAttribute('aria-label', 'Lock the shape');
-  lock.title = 'Lock the shape';
+  lock.title = text.lock;
+  lock.setAttribute('aria-label', lock.title);
   lock.addEventListener('click', () =>
     options.onLock(lock.getAttribute('aria-pressed') !== 'true'),
   );
@@ -81,12 +85,15 @@ export function buildResizePanel(options: ResizePanelOptions): ResizePanel {
         input.value = set ? String(value) : '';
       }
       lock.setAttribute('aria-pressed', String(state.locked));
-      lock.innerHTML = icon(state.locked ? 'lockClosed' : 'lockOpen');
+      lock.innerHTML = kit.icon(state.locked ? 'lockClosed' : 'lockOpen');
       const { original } = state;
-      const now = `${state.width.value} × ${state.height.value} pixels`;
-      const before = `${original.width} × ${original.height}`;
-      summary.textContent =
-        now === `${before} pixels` ? `Original size, ${now}` : `${now}, was ${before}`;
+      const size = { width: state.width.value, height: state.height.value };
+      const isOriginal = size.width === original.width && size.height === original.height;
+      summary.textContent = fillIn(isOriginal ? text.originalSize : text.newSize, {
+        ...size,
+        oldWidth: original.width,
+        oldHeight: original.height,
+      });
     },
   };
 }

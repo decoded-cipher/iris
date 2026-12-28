@@ -20,9 +20,11 @@ import {
   spreadCanvas,
 } from '../../canvas/preview-canvas.js';
 import { onThemeChange } from '../../dom/on-theme-change.js';
+import type { Kit } from '../../kit.js';
 import { buildResizePanel } from './panel.js';
 
 export interface MountResizeOptions {
+  readonly kit: Kit;
   readonly stageHost: HTMLElement;
   readonly utilHost: HTMLElement;
   readonly source: SourceImage;
@@ -53,6 +55,7 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
     commit();
   }
   const panel = buildResizePanel({
+    kit: options.kit,
     onSide(side, pixels) {
       const state = store.get();
       if (pixels === null) change(clearResizeSide(state, side));

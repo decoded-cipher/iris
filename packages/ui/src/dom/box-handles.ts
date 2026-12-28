@@ -1,21 +1,24 @@
 /** The outline, corner dots and turning knob around whatever is selected. */
 
 import { centerOf, type Point, type Rect, rotatedCorners, type Viewport } from 'iris-editor-core';
+import type { Kit } from '../kit.js';
 import { attachPointerDrag, type DragHandlers } from './pointer-drag.js';
+import { SELECTION_TEXT } from './text.js';
 
 export type Corner = 'tl' | 'tr' | 'bl' | 'br';
 
 export const CORNERS: ReadonlyArray<Corner> = ['tl', 'tr', 'bl', 'br'];
-const CORNER_NAMES: Record<Corner, string> = {
-  tl: 'top left',
-  tr: 'top right',
-  bl: 'bottom left',
-  br: 'bottom right',
-};
+const CORNER_WORDS = {
+  tl: 'resizeTopLeft',
+  tr: 'resizeTopRight',
+  bl: 'resizeBottomLeft',
+  br: 'resizeBottomRight',
+} as const satisfies Record<Corner, string>;
 /** Display pixels from the bottom of the box to the knob. */
 const KNOB_DISTANCE = 20;
 
 export interface BoxHandlesOptions {
+  readonly kit: Kit;
   readonly host: HTMLElement;
   onCorner(corner: Corner, event: PointerEvent): DragHandlers | null;
   onRotate(event: PointerEvent): DragHandlers | null;
@@ -37,6 +40,7 @@ export interface BoxHandles {
 
 export function buildBoxHandles(options: BoxHandlesOptions): BoxHandles {
   const { host } = options;
+  const text = options.kit.text(SELECTION_TEXT);
   const outline = document.createElement('div');
   outline.className = 'iris-box-outline';
   outline.hidden = true;
@@ -57,12 +61,12 @@ export function buildBoxHandles(options: BoxHandlesOptions): BoxHandles {
   }
 
   const corners = CORNERS.map((corner) => {
-    const handle = addHandle('iris-annotate-handle', `Resize from ${CORNER_NAMES[corner]}`);
+    const handle = addHandle('iris-annotate-handle', text[CORNER_WORDS[corner]]);
     handle.dataset.direction = corner;
     cleanups.push(attachPointerDrag(handle, (event) => options.onCorner(corner, event)));
     return { corner, handle };
   });
-  const knob = addHandle('iris-annotate-rotate-handle', 'Rotate');
+  const knob = addHandle('iris-annotate-rotate-handle', text.rotate);
   cleanups.push(attachPointerDrag(knob, (event) => options.onRotate(event)));
 
   return {

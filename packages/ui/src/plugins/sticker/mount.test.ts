@@ -14,10 +14,12 @@ import {
   type StickerShape,
 } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createKit } from '../../kit.js';
 import { euLabelStickers } from './assets.js';
 import { createStickerLibrary } from './library.js';
 import { saveCustomStickers } from './library-storage.js';
 import { mountStickerUtility } from './mount.js';
+import { STICKER_TEXT } from './text.js';
 
 class StubResizeObserver {
   observe(): void {}
@@ -61,11 +63,12 @@ describe('sticker mount', () => {
     const onCommit = vi.fn();
     const onAnnounce = vi.fn();
     const handle = mountStickerUtility({
+      kit: createKit(),
       stageHost,
       utilHost,
       source: SOURCE,
       store,
-      library: createStickerLibrary('test-site'),
+      library: createStickerLibrary(createKit(), 'test-site'),
       onCommit,
       onAnnounce,
     });
@@ -105,7 +108,7 @@ describe('sticker mount', () => {
     const shape = state.shapes[0] as StickerShape;
     expect(shape.kind).toBe('sticker');
     expect(state.selectedId).toBe(shape.id);
-    expect(shape.src).toBe(euLabelStickers('black')[1]?.src);
+    expect(shape.src).toBe(euLabelStickers('black', STICKER_TEXT.english)[1]?.src);
     expect(shape.x + shape.width / 2).toBeCloseTo(800, 0);
     expect(shape.y + shape.height / 2).toBeCloseTo(450, 0);
     expect(onCommit).toHaveBeenCalledTimes(1);
@@ -118,7 +121,9 @@ describe('sticker mount', () => {
     utilHost.querySelector<HTMLButtonElement>('.iris-sticker-variant-select')?.click();
     document.querySelector<HTMLElement>('.iris-dropdown-item[data-value="white-50"]')?.click();
     tile('AI').click();
-    expect((store.get().shapes[0] as StickerShape).src).toBe(euLabelStickers('white-50')[0]?.src);
+    expect((store.get().shapes[0] as StickerShape).src).toBe(
+      euLabelStickers('white-50', STICKER_TEXT.english)[0]?.src,
+    );
   });
 
   it('removes the selected sticker with the Delete key', () => {

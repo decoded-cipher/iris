@@ -29,14 +29,18 @@ import { ownsKey } from '../../dom/key-owner.js';
 import { keyboardOnly } from '../../dom/keyboard-only.js';
 import { attachPointerDrag, clientToElement } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
+import { SELECTION_TEXT } from '../../dom/text.js';
+import { fillIn, type Kit } from '../../kit.js';
 import { buildRedactCoordInputs } from './coord-inputs.js';
 import { buildRedactPress } from './press.js';
 import { buildRegionBar } from './region-bar.js';
 import { paintRedactImageLayer } from './render.js';
 import { buildRedactSelection } from './selection.js';
 import { buildRedactStage } from './stage.js';
+import { REDACT_TEXT } from './text.js';
 
 export interface MountRedactOptions {
+  readonly kit: Kit;
   readonly stageHost: HTMLElement;
   readonly utilHost: HTMLElement;
   readonly source: SourceImage;
@@ -53,13 +57,15 @@ export interface MountRedactHandle {
 }
 
 export function mountRedactUtility(options: MountRedactOptions): MountRedactHandle {
-  const { stageHost, utilHost, source, store, viewport: controller, later } = options;
+  const { kit, stageHost, utilHost, source, store, viewport: controller, later } = options;
+  const text = kit.text(REDACT_TEXT);
+  const words = kit.text(SELECTION_TEXT);
   const commit = options.onCommit ?? (() => {});
   const announce = options.onAnnounce ?? (() => {});
   /** How far a copy sits from its original, and the smallest nudge. */
   const unit = Math.max(1, Math.round(drawingUnit(source)));
 
-  const stage = buildRedactStage();
+  const stage = buildRedactStage(kit);
   stageHost.appendChild(stage.container);
   const spread = spreadPicture(stageHost, stage.container, [stage.imageCanvas], controller);
 
@@ -94,8 +100,9 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
   }
 
   const context = { store, toImageSpace, getScale: () => viewport.scale, commit };
-  const selection = buildRedactSelection(stage.handlesLayer, context);
+  const selection = buildRedactSelection(kit, stage.handlesLayer, context);
   const bar = buildRegionBar({
+    kit,
     stage: stage.container,
     store,
     commit,
@@ -111,7 +118,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
     if (selectedId === null) return;
     store.update((current) => duplicateRedactRegion(current, selectedId, 16 * unit));
     commit();
-    announce('Copy added and selected.');
+    announce(words.copied);
   }
 
   function deleteSelected(): void {
@@ -119,7 +126,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
     if (selectedId === null) return;
     store.update((current) => deleteRedactRegion(current, selectedId));
     commit();
-    announce('Deleted.');
+    announce(words.deleted);
   }
 
   function insertAtCenter(): void {
@@ -133,29 +140,27 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
     });
     store.update((current) => ({ ...addRegion(current, region), nextRegionNumber }));
     commit();
-    announce('Hidden area placed at centre. Move it with the arrow keys.');
+    announce(fillIn(words.placed, { name: words.hiddenArea }));
     positionPopover.open(bar.positionButton, true);
   }
 
   // ----- Without a pointer -----
   const coordInputs = buildRedactCoordInputs({
+    kit,
     onRegionChanged: (region: RedactRegion) => {
       store.update((current) => replaceRedactRegion(current, region));
       commit();
     },
   });
-  const positionPopover = buildPositionPopover(coordInputs.container);
+  const positionPopover = buildPositionPopover(kit, coordInputs.container);
 
   const panel = document.createElement('div');
   panel.className = 'iris-redact-panel';
   const insertButton = keyboardOnly(document.createElement('button'));
   insertButton.type = 'button';
   insertButton.classList.add('iris-action');
-  insertButton.textContent = 'Hide an area';
-  insertButton.setAttribute(
-    'aria-description',
-    'Saves a new picture. The original file stays where it is.',
-  );
+  insertButton.textContent = text.hide;
+  insertButton.setAttribute('aria-description', text.hint);
   insertButton.addEventListener('click', insertAtCenter);
   panel.append(insertButton);
   utilHost.appendChild(panel);
@@ -206,7 +211,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
         event.preventDefault();
         event.stopPropagation();
         store.update((current) => selectRedactRegion(current, null));
-        announce('Selection cleared.');
+        announce(words.cleared);
       }
       return;
     }

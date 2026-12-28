@@ -334,6 +334,17 @@ function resolve(name: IconName): IconNode {
   }
 }
 
+/** An `<svg>` of the page's own, as large as ours would be in its place. */
+export function sizedIcon(
+  svg: string,
+  { width = 16, height = 16 }: Record<string, string | number> = {},
+): string {
+  // Of an attribute that is there twice, browsers take the first.
+  return svg
+    .trim()
+    .replace(/^<svg/i, `<svg width="${width}" height="${height}" aria-hidden="true"`);
+}
+
 /** Render an icon by name. */
 export function icon(name: IconName, attrs?: Record<string, string | number>): string {
   return iconHtml(resolve(name), attrs);

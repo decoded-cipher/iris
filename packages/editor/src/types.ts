@@ -4,11 +4,10 @@ import type {
   CropPreset,
   CropPresetFilter,
   FontChoice,
-  FramePresetId,
   OutputMimeChoice,
   SavedEdits,
 } from 'iris-editor-core';
-import type { CustomTool, KeyValueStorage } from 'iris-editor-ui';
+import type { CustomTool, EditorText, IconName, KeyValueStorage } from 'iris-editor-ui';
 
 /** An address, or a file. */
 export type PictureSource = string | Blob | File;
@@ -39,14 +38,23 @@ export interface EditorOptions extends LoadOptions {
   customTools?: readonly CustomTool[] | undefined;
   /** The tool to open first; the first of `tools` by default. */
   tool?: string | undefined;
-  /** Shapes offered in Crop: width divided by height, or undefined for a free crop, and a label. */
+  /**
+   * Shapes offered in Crop: width divided by height, or undefined for a free crop, and a label.
+   * With an empty label, a free crop has the editor's own word for it.
+   */
   cropPresets?: readonly CropPreset[] | undefined;
   /** Offer only wide or only tall shapes. */
   cropPresetFilter?: CropPresetFilter | undefined;
-  /** Names for the frames, by id. */
-  frameLabels?: Partial<Record<FramePresetId, string>> | undefined;
-  /** The Save button's text. */
-  saveLabel?: string | undefined;
+  /**
+   * Words to use instead of the English ones: a translation, or a few of your own. All of them
+   * are in `iris-editor/english`. Keep the `{names}` in them, which are filled in.
+   */
+  text?: EditorText | undefined;
+  /**
+   * Icons to use instead of ours, by name: each an `<svg>` as text. It is put on the page as it
+   * is, so it must not come from a user. `currentColor` in it follows the theme.
+   */
+  icons?: Readonly<Partial<Record<IconName, string>>> | undefined;
   /** Dark by default. `auto` follows the system. */
   theme?: 'dark' | 'light' | 'auto' | undefined;
   /**

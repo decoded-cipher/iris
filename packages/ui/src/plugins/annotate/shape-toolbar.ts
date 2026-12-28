@@ -13,10 +13,13 @@ import {
 } from 'iris-editor-core';
 import { buildFloatBar } from '../../dom/float-bar.js';
 import { keyboardOnly } from '../../dom/keyboard-only.js';
+import { SELECTION_TEXT } from '../../dom/text.js';
+import type { Kit } from '../../kit.js';
 import { boundsOnScreen, selectedShapeOf } from './selection.js';
 import { toggleFixedWidth } from './uniform-resize.js';
 
 export interface ShapeToolbarOptions {
+  readonly kit: Kit;
   /** Positioned ancestor the toolbar is placed in. */
   readonly stage: HTMLElement;
   readonly store: Store<AnnotateState>;
@@ -37,8 +40,9 @@ export interface ShapeToolbar {
 }
 
 export function buildShapeToolbar(options: ShapeToolbarOptions): ShapeToolbar {
-  const { stage, store, commit, announce, onEditText } = options;
-  const bar = buildFloatBar(stage, 'Selected shape');
+  const { kit, stage, store, commit, announce, onEditText } = options;
+  const text = kit.text(SELECTION_TEXT);
+  const bar = buildFloatBar(kit, stage, text.shape);
 
   const withSelected = (run: (shape: Shape) => void) => (): void => {
     const shape = selectedShapeOf(store.get());
@@ -53,7 +57,7 @@ export function buildShapeToolbar(options: ShapeToolbarOptions): ShapeToolbar {
   const flip = bar.addButton(
     main,
     'flipHorizontal',
-    'Flip horizontally',
+    text.flip,
     withSelected((shape) => {
       if (mirrors(shape)) change({ ...shape, flipX: !shape.flipX });
     }),
@@ -61,36 +65,36 @@ export function buildShapeToolbar(options: ShapeToolbarOptions): ShapeToolbar {
   const front = bar.addButton(
     main,
     'bringToFront',
-    'Bring to front',
+    text.bringToFront,
     withSelected(({ id }) => {
       if (store.get().shapes.at(-1)?.id === id) return;
       store.update((current) => bringShapeToFront(current, id));
       commit();
-      announce('Brought to front.');
+      announce(text.broughtToFront);
     }),
   );
   bar.addButton(
     main,
     'duplicate',
-    'Duplicate',
+    text.duplicate,
     withSelected(({ id }) => {
       store.update((current) => duplicateShape(current, id));
       commit();
-      announce('Copy added and selected.');
+      announce(text.copied);
     }),
   );
   const position = keyboardOnly(
-    bar.addButton(main, 'position', 'Position and size', () => options.onPosition(position)),
+    bar.addButton(main, 'position', text.position, () => options.onPosition(position)),
   );
   position.setAttribute('aria-haspopup', 'dialog');
   bar.addButton(
     main,
     'delete',
-    'Delete',
+    text.delete,
     withSelected(({ id }) => {
       store.update((current) => deleteShape(current, id));
       commit();
-      announce('Deleted.');
+      announce(text.deleted);
     }),
   );
 
@@ -98,7 +102,7 @@ export function buildShapeToolbar(options: ShapeToolbarOptions): ShapeToolbar {
   const fixed = bar.addButton(
     widthGroup,
     'fixedText',
-    'Fixed width',
+    text.fixedWidth,
     withSelected((shape) => {
       if (shape.kind === 'text') change(toggleFixedWidth(shape));
     }),
@@ -108,7 +112,7 @@ export function buildShapeToolbar(options: ShapeToolbarOptions): ShapeToolbar {
   editText.type = 'button';
   editText.className = 'iris-shape-toolbar-button';
   editText.dataset.action = 'edit';
-  editText.textContent = 'Edit text';
+  editText.textContent = text.editText;
   editText.addEventListener(
     'click',
     withSelected((shape) => {

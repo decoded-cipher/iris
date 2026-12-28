@@ -1,4 +1,7 @@
 import type { Rect } from 'iris-editor-core';
+import { SELECTION_TEXT } from '../../dom/text.js';
+import { fillIn, type Kit } from '../../kit.js';
+import { CROP_TEXT } from './text.js';
 
 export interface CropDimensionsRow {
   readonly container: HTMLDivElement;
@@ -7,6 +10,7 @@ export interface CropDimensionsRow {
 }
 
 interface BuildCropDimensionsRowOptions {
+  readonly kit: Kit;
   readonly initial: Rect;
   readonly bounds: Rect;
   onCommit(rect: Rect): void;
@@ -17,12 +21,15 @@ export function buildCropDimensionsRow(options: BuildCropDimensionsRowOptions): 
   const container = document.createElement('div');
   container.className = 'iris-crop-dims';
   container.setAttribute('role', 'group');
-  container.setAttribute('aria-label', 'Crop region dimensions');
+  container.setAttribute('aria-label', options.kit.text(CROP_TEXT).position);
 
-  const xInput = makeNumericInput('Left', options.initial.x);
-  const yInput = makeNumericInput('Top', options.initial.y);
-  const wInput = makeNumericInput('Width', options.initial.width);
-  const hInput = makeNumericInput('Height', options.initial.height);
+  const text = options.kit.text(SELECTION_TEXT);
+  const field = (label: string, value: number): ReturnType<typeof makeNumericInput> =>
+    makeNumericInput(label, fillIn(text.inPixels, { name: label }), value);
+  const xInput = field(text.left, options.initial.x);
+  const yInput = field(text.top, options.initial.y);
+  const wInput = field(text.width, options.initial.width);
+  const hInput = field(text.height, options.initial.height);
 
   function readRect(): Rect {
     return {
@@ -76,6 +83,7 @@ function setRange(input: HTMLInputElement, min: number, max: number): void {
 
 function makeNumericInput(
   label: string,
+  name: string,
   value: number,
 ): { wrapper: HTMLLabelElement; input: HTMLInputElement } {
   const wrapper = document.createElement('label');
@@ -90,7 +98,7 @@ function makeNumericInput(
   input.className = 'iris-crop-dims-input';
   input.step = '1';
   input.value = String(Math.round(value));
-  input.setAttribute('aria-label', `${label} (pixels)`);
+  input.setAttribute('aria-label', name);
 
   wrapper.appendChild(labelSpan);
   wrapper.appendChild(input);

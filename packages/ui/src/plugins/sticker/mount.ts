@@ -28,6 +28,8 @@ import {
 import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
 import { attachPointerDrag, clientToElement, pickReach } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
+import { SELECTION_TEXT } from '../../dom/text.js';
+import { fillIn, type Kit } from '../../kit.js';
 import { buildCoordInputs } from '../annotate/coord-inputs.js';
 import { paintImageLayer, paintShapesLayer } from '../annotate/render.js';
 import { buildSelectionLayer, selectedShapeOf } from '../annotate/selection.js';
@@ -39,11 +41,13 @@ import type { LibrarySticker } from './assets.js';
 import type { EmojiPickerHandle } from './emoji-picker.js';
 import type { StickerLibrary } from './library.js';
 import { buildStickerPanel } from './panel.js';
+import { STICKER_TEXT } from './text.js';
 
 // Loaded with the screen, as it holds the artwork.
 export { createStickerLibrary } from './library.js';
 
 export interface MountStickerOptions {
+  readonly kit: Kit;
   readonly stageHost: HTMLElement;
   readonly utilHost: HTMLElement;
   readonly source: SourceImage;
@@ -61,12 +65,13 @@ export interface MountStickerHandle {
 }
 
 export function mountStickerUtility(options: MountStickerOptions): MountStickerHandle {
-  const { stageHost, utilHost, source, store, library, viewport: controller } = options;
+  const { kit, stageHost, utilHost, source, store, library, viewport: controller } = options;
+  const words = kit.text(STICKER_TEXT);
   const commit = options.onCommit ?? (() => {});
   const announce = options.onAnnounce ?? (() => {});
   const imageSize = { width: source.width, height: source.height };
 
-  const stage = buildAnnotateStage();
+  const stage = buildAnnotateStage(kit);
   // The canvas only selects and moves here; reuse annotate's select cursor.
   stage.container.dataset.tool = 'select';
   stageHost.appendChild(stage.container);
@@ -108,8 +113,9 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     getScale: () => viewport.scale,
   };
 
-  const selectionLayer = buildSelectionLayer(stage.handlesLayer, toolContext);
+  const selectionLayer = buildSelectionLayer(kit, stage.handlesLayer, toolContext);
   const shapeToolbar = buildShapeToolbar({
+    kit,
     stage: stage.container,
     store,
     commit,
@@ -140,32 +146,36 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   });
 
   const coordInputs = buildCoordInputs({
+    kit,
     unit: store.get().unit ?? 1,
     onShapeChanged: (shape) => {
       store.update((current) => replaceShape(current, shape));
       commit();
     },
   });
-  const positionPopover = buildPositionPopover(coordInputs.container);
+  const positionPopover = buildPositionPopover(kit, coordInputs.container);
 
-  function addCentred(create: (id: string) => Shape, label: string): void {
+  function addCentred(create: (id: string) => Shape, name: string): void {
     store.update((current) => {
       const { id, nextShapeNumber } = mintShapeId(current);
       return { ...addShape(current, create(id)), nextShapeNumber };
     });
     commit();
-    announce(`${label} placed at centre. Move it with the arrow keys.`);
+    announce(fillIn(kit.text(SELECTION_TEXT).placed, { name }));
   }
 
   function place(sticker: LibrarySticker): void {
     addCentred(
       (id) => createCenteredSticker(sticker, { imageSize, id }),
-      `${sticker.label} sticker`,
+      fillIn(words.placedSticker, { name: sticker.label }),
     );
   }
 
   function placeEmoji(char: string): void {
-    addCentred((id) => createCenteredEmoji(char, { imageSize, id }), `${char} emoji`);
+    addCentred(
+      (id) => createCenteredEmoji(char, { imageSize, id }),
+      fillIn(words.placedEmoji, { emoji: char }),
+    );
   }
 
   let emojiPicker: EmojiPickerHandle | undefined;
@@ -179,6 +189,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
         const { buildEmojiPicker } = await import('./emoji-picker.js');
         if (disposed) return;
         emojiPicker ??= buildEmojiPicker({
+          kit,
           host: stage.container,
           onSelect: (char) => {
             closeEmojiPicker();
@@ -188,7 +199,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
         });
       } catch {
         if (disposed) return;
-        const problem = 'The emoji list couldn’t be loaded. Check the connection and try again.';
+        const problem = words.emojiNotLoaded;
         panel.setNotice(problem);
         announce(problem);
         return;
@@ -208,6 +219,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   }
 
   const panel = buildStickerPanel({
+    kit,
     initialSet: library.set,
     initialVariant: library.variant,
     stickersFor: (set, variant) => library.stickersFor(set, variant),
@@ -284,7 +296,13 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     if (selectionChanged || shapesChanged) coordInputs.updateForShape(selectedShapeOf(next));
   });
 
-  const detachKeyboard = attachShapeKeyboard({ stage: stage.container, store, commit, announce });
+  const detachKeyboard = attachShapeKeyboard({
+    kit,
+    stage: stage.container,
+    store,
+    commit,
+    announce,
+  });
   const stopStickerWatch = onStickerImageReady(paintShapes);
 
   return {

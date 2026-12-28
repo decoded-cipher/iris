@@ -12,10 +12,12 @@
  * the panel) so showing it never reflows the stage.
  */
 
-import { icon } from '../../icons.js';
+import type { Kit } from '../../kit.js';
 import { EMOJI_GROUPS, type EmojiEntry } from './emoji-data.js';
+import { EMOJI_TEXT } from './emoji-text.js';
 
 export interface EmojiPickerOptions {
+  readonly kit: Kit;
   readonly host: HTMLElement;
   /** A cell was chosen; the value is the emoji character. */
   onSelect(char: string): void;
@@ -51,13 +53,15 @@ function fillEmojiVisual(button: HTMLElement, char: string): void {
 }
 
 export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle {
+  const { kit } = options;
+  const text = kit.text(EMOJI_TEXT);
   let open = false;
   let activeGroupIndex = 0;
 
   const root = document.createElement('div');
   root.className = 'iris-sticker-emoji-picker';
   root.setAttribute('role', 'group');
-  root.setAttribute('aria-label', 'Emoji picker');
+  root.setAttribute('aria-label', text.picker);
   root.hidden = true;
   // Keys pressed inside the picker are the picker's: the canvas shortcuts
   // (nudge, delete, Esc-to-deselect) skip events from this subtree.
@@ -68,13 +72,13 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
   header.className = 'iris-sticker-emoji-header';
   const title = document.createElement('span');
   title.className = 'iris-sticker-emoji-title';
-  title.textContent = 'Emoji';
+  title.textContent = text.title;
   const closeButton = document.createElement('button');
   closeButton.type = 'button';
   closeButton.className = 'iris-sticker-emoji-close';
-  closeButton.innerHTML = icon('close');
-  closeButton.setAttribute('aria-label', 'Close emoji picker');
-  closeButton.title = 'Close';
+  closeButton.innerHTML = kit.icon('close');
+  closeButton.setAttribute('aria-label', text.closePicker);
+  closeButton.title = text.close;
   closeButton.addEventListener('click', () => options.onClose());
   header.appendChild(title);
   header.appendChild(closeButton);
@@ -82,12 +86,12 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
   // ----- Search -----
   const searchWrap = document.createElement('div');
   searchWrap.className = 'iris-sticker-emoji-search';
-  searchWrap.innerHTML = icon('search', { 'aria-hidden': 'true' });
+  searchWrap.innerHTML = kit.icon('search', { 'aria-hidden': 'true' });
   const searchInput = document.createElement('input');
   searchInput.type = 'search';
   searchInput.className = 'iris-sticker-emoji-search-input';
-  searchInput.setAttribute('aria-label', 'Search emoji');
-  searchInput.placeholder = 'Search emoji';
+  searchInput.setAttribute('aria-label', text.search);
+  searchInput.placeholder = text.search;
   searchInput.autocomplete = 'off';
   searchInput.spellcheck = false;
   searchWrap.appendChild(searchInput);
@@ -99,14 +103,14 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
   // are no tab panels and search can leave none active, so tab semantics would
   // mislead assistive tech.
   tabs.setAttribute('role', 'group');
-  tabs.setAttribute('aria-label', 'Emoji categories');
+  tabs.setAttribute('aria-label', text.categories);
   const tabButtons: HTMLButtonElement[] = [];
   EMOJI_GROUPS.forEach((group, index) => {
     const tab = document.createElement('button');
     tab.type = 'button';
     tab.className = 'iris-sticker-emoji-tab';
-    tab.setAttribute('aria-label', group.label);
-    tab.title = group.label;
+    tab.setAttribute('aria-label', text[group.id]);
+    tab.title = text[group.id];
     // The group's first emoji as the tab icon (OS-font glyph).
     const firstEmoji = group.emojis[0];
     if (firstEmoji) {
@@ -124,12 +128,12 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
   const grid = document.createElement('div');
   grid.className = 'iris-sticker-emoji-grid';
   grid.setAttribute('role', 'group');
-  grid.setAttribute('aria-label', 'Emoji');
+  grid.setAttribute('aria-label', text.title);
   grid.style.setProperty('--iris-emoji-cols', String(GRID_COLUMNS));
 
   const empty = document.createElement('p');
   empty.className = 'iris-sticker-emoji-empty';
-  empty.textContent = 'No emoji found.';
+  empty.textContent = text.noneFound;
   empty.hidden = true;
 
   root.appendChild(header);

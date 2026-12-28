@@ -4,34 +4,32 @@
  */
 
 import { buildDropdown } from '../../dom/dropdown.js';
-import { icon } from '../../icons.js';
+import { setIconText } from '../../dom/icon-text.js';
+import { fillIn, type Kit } from '../../kit.js';
 import { EU_LABEL_VARIANTS, type EuLabelVariant, type LibrarySticker } from './assets.js';
+import { STICKER_TEXT } from './text.js';
 import { ACCEPTED_STICKER_TYPES } from './upload.js';
 
 /** Sets whose tiles are image stickers from the library. */
 export type ImageStickerSet = 'markers' | 'eu' | 'custom';
 export type StickerSet = ImageStickerSet | 'emoji';
 
-const SETS: ReadonlyArray<{ readonly id: StickerSet; readonly label: string }> = [
-  { id: 'emoji', label: 'Emoji' },
-  { id: 'markers', label: 'Markers' },
-  { id: 'eu', label: 'AI labels' },
-  { id: 'custom', label: 'Yours' },
-];
+const SETS: ReadonlyArray<StickerSet> = ['emoji', 'markers', 'eu', 'custom'];
 
 /** One click away; the last tile opens all the others. */
-const QUICK_EMOJI: ReadonlyArray<readonly [char: string, name: string]> = [
+const QUICK_EMOJI = [
   ['⭐', 'star'],
-  ['😊', 'smiling face'],
-  ['👍', 'thumbs up'],
-  ['👎', 'thumbs down'],
-  ['🎨', 'artist palette'],
+  ['😊', 'smile'],
+  ['👍', 'thumbsUp'],
+  ['👎', 'thumbsDown'],
+  ['🎨', 'palette'],
   ['🖌️', 'paintbrush'],
-  ['🌤️', 'sun behind small cloud'],
-  ['🌥️', 'sun behind large cloud'],
-];
+  ['🌤️', 'smallCloud'],
+  ['🌥️', 'largeCloud'],
+] as const;
 
 export interface StickerPanelOptions {
+  readonly kit: Kit;
   readonly initialSet: StickerSet;
   readonly initialVariant: EuLabelVariant;
   /** Stickers shown for a set (the EU set depends on the colourway). */
@@ -66,6 +64,8 @@ export interface StickerPanel {
 }
 
 export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
+  const { kit } = options;
+  const text = kit.text(STICKER_TEXT);
   let activeSet = options.initialSet;
   let variant = options.initialVariant;
 
@@ -78,22 +78,22 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   const setGroup = document.createElement('div');
   setGroup.className = 'iris-segments';
   setGroup.setAttribute('role', 'group');
-  setGroup.setAttribute('aria-label', 'Sticker set');
+  setGroup.setAttribute('aria-label', text.sets);
   const setButtons = new Map<StickerSet, HTMLButtonElement>();
   for (const set of SETS) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-sticker-set';
-    button.dataset.set = set.id;
-    button.textContent = set.label;
+    button.dataset.set = set;
+    button.textContent = text[set];
     button.addEventListener('click', () => {
-      if (activeSet === set.id) return;
-      activeSet = set.id;
+      if (activeSet === set) return;
+      activeSet = set;
       setNotice(null);
-      options.onSetChange(set.id);
+      options.onSetChange(set);
       render();
     });
-    setButtons.set(set.id, button);
+    setButtons.set(set, button);
     setGroup.appendChild(button);
   }
 
@@ -101,12 +101,13 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   variantField.className = 'iris-sticker-variant';
   const variantText = document.createElement('span');
   variantText.setAttribute('aria-hidden', 'true');
-  variantText.textContent = 'Style';
+  variantText.textContent = text.style;
   const variantPicker = buildDropdown({
-    label: 'Style',
+    kit,
+    label: text.style,
     // Same size as annotate's font picker.
     className: 'iris-annotate-font iris-sticker-variant-select',
-    items: EU_LABEL_VARIANTS.map(({ id, label }) => ({ value: id, label })),
+    items: EU_LABEL_VARIANTS.map(({ id, name }) => ({ value: id, label: text[name] })),
     value: variant,
     onChange: (next) => {
       variant = next;
@@ -134,19 +135,21 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   const uploadButton = document.createElement('button');
   uploadButton.type = 'button';
   uploadButton.className = 'iris-action iris-sticker-upload';
-  uploadButton.innerHTML = `${icon('picture')}<span>Select image</span>`;
+  setIconText(uploadButton, kit.icon('picture'), text.upload);
   uploadButton.addEventListener('click', () => fileInput.click());
   header.append(uploadButton, setGroup, variantField);
 
   const emojiTiles = QUICK_EMOJI.map(([char, name]) => {
-    const button = tile(`Add ${name}`, () => options.onPickEmoji(char));
+    const button = tile(fillIn(text.addEmoji, { name: text[name] }), () =>
+      options.onPickEmoji(char),
+    );
     button.dataset.char = char;
     button.textContent = char;
     return button;
   });
-  const emojiButton = tile('More emoji', () => options.onChooseEmoji());
+  const emojiButton = tile(text.moreEmoji, () => options.onChooseEmoji());
   emojiButton.classList.add('iris-sticker-choose-emoji');
-  emojiButton.innerHTML = icon('more');
+  emojiButton.innerHTML = kit.icon('more');
 
   const notice = document.createElement('p');
   notice.className = 'iris-sticker-notice';
@@ -166,8 +169,7 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
       button.hidden = id === 'custom' && own === 0 && activeSet !== 'custom';
     }
     variantField.hidden = activeSet !== 'eu';
-    const setLabel = SETS.find((s) => s.id === activeSet)?.label ?? '';
-    strip.setAttribute('aria-label', setLabel);
+    strip.setAttribute('aria-label', text[activeSet]);
     strip.dataset.set = activeSet;
 
     if (activeSet === 'emoji') {
@@ -182,7 +184,7 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
     if (activeSet === 'custom' && tiles.length === 0) {
       const hint = document.createElement('p');
       hint.className = 'iris-sticker-hint';
-      hint.textContent = 'Images you select are kept here for next time.';
+      hint.textContent = text.noneYet;
       strip.appendChild(hint);
     }
   }
@@ -197,7 +199,9 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   }
 
   function stickerTile(sticker: LibrarySticker): HTMLButtonElement {
-    const button = tile(`Add ${sticker.label} sticker`, () => options.onPick(sticker));
+    const button = tile(fillIn(text.addSticker, { name: sticker.label }), () =>
+      options.onPick(sticker),
+    );
     button.dataset.stickerId = sticker.id;
     button.title = sticker.label;
     const img = document.createElement('img');
@@ -214,8 +218,8 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'iris-sticker-remove';
-    remove.innerHTML = icon('close', { width: 12, height: 12 });
-    remove.setAttribute('aria-label', `Remove ${sticker.label} from your stickers`);
+    remove.innerHTML = kit.icon('close', { width: 12, height: 12 });
+    remove.setAttribute('aria-label', fillIn(text.remove, { name: sticker.label }));
     remove.addEventListener('click', () => {
       const index = removeButtons().indexOf(remove);
       options.onRemoveCustom(sticker);

@@ -2,6 +2,8 @@
 
 import { type PathShape, type Point, replaceShape, type Viewport } from 'iris-editor-core';
 import { attachPointerDrag, type DragHandlers } from '../../dom/pointer-drag.js';
+import { SELECTION_TEXT } from '../../dom/text.js';
+import { fillIn, type Kit } from '../../kit.js';
 import type { ToolGestureContext } from './tools.js';
 
 export interface PathHandles {
@@ -9,7 +11,11 @@ export interface PathHandles {
   destroy(): void;
 }
 
-export function buildPathHandles(host: HTMLElement, ctx: ToolGestureContext): PathHandles {
+export function buildPathHandles(
+  kit: Kit,
+  host: HTMLElement,
+  ctx: ToolGestureContext,
+): PathHandles {
   const handles: Array<{ button: HTMLButtonElement; detach: () => void }> = [];
 
   function startPointDrag(index: number): DragHandlers | null {
@@ -35,7 +41,8 @@ export function buildPathHandles(host: HTMLElement, ctx: ToolGestureContext): Pa
     button.type = 'button';
     button.className = 'iris-annotate-handle';
     button.dataset.point = String(index);
-    button.setAttribute('aria-label', `Move point ${index + 1}`);
+    const { movePoint } = kit.text(SELECTION_TEXT);
+    button.setAttribute('aria-label', fillIn(movePoint, { number: index + 1 }));
     button.tabIndex = -1;
     host.appendChild(button);
     handles.push({ button, detach: attachPointerDrag(button, () => startPointDrag(index)) });

@@ -15,15 +15,15 @@ import { selectionBounds } from '../../dom/box-handles.js';
 import { buildColorButton } from '../../dom/color-button.js';
 import { buildFloatBar } from '../../dom/float-bar.js';
 import { keyboardOnly } from '../../dom/keyboard-only.js';
+import { SELECTION_TEXT } from '../../dom/text.js';
+import type { Kit } from '../../kit.js';
 import { selectedBoxOf } from './selection.js';
+import { REDACT_TEXT } from './text.js';
 
-const MODES: ReadonlyArray<{ readonly id: RedactMode; readonly label: string }> = [
-  { id: 'pixelate', label: 'Pixelate' },
-  { id: 'blur', label: 'Blur' },
-  { id: 'solid', label: 'Solid fill' },
-];
+const MODES: ReadonlyArray<RedactMode> = ['pixelate', 'blur', 'solid'];
 
 export interface RegionBarOptions {
+  readonly kit: Kit;
   readonly stage: HTMLElement;
   readonly store: Store<RedactState>;
   commit(): void;
@@ -42,8 +42,10 @@ export interface RegionBar {
 }
 
 export function buildRegionBar(options: RegionBarOptions): RegionBar {
-  const { stage, store, commit } = options;
-  const bar = buildFloatBar(stage, 'Hidden area');
+  const { kit, stage, store, commit } = options;
+  const text = kit.text(REDACT_TEXT);
+  const words = kit.text(SELECTION_TEXT);
+  const bar = buildFloatBar(kit, stage, words.hiddenArea);
 
   /** Apply to the selected area, and to the ones drawn after it. */
   function change(apply: (state: RedactState, id: string) => RedactState): void {
@@ -53,18 +55,18 @@ export function buildRegionBar(options: RegionBarOptions): RegionBar {
   }
 
   const main = bar.addGroup();
-  bar.addButton(main, 'duplicate', 'Duplicate', options.onDuplicate);
+  bar.addButton(main, 'duplicate', words.duplicate, options.onDuplicate);
   const position = keyboardOnly(
-    bar.addButton(main, 'position', 'Position and size', () => options.onPosition(position)),
+    bar.addButton(main, 'position', words.position, () => options.onPosition(position)),
   );
   position.setAttribute('aria-haspopup', 'dialog');
-  bar.addButton(main, 'delete', 'Delete', options.onDelete);
+  bar.addButton(main, 'delete', words.delete, options.onDelete);
 
   const how = bar.addGroup();
   how.setAttribute('role', 'group');
-  how.setAttribute('aria-label', 'How it is hidden');
-  const modeButtons = MODES.map(({ id, label }) => {
-    const button = bar.addButton(how, id, label, () => {
+  how.setAttribute('aria-label', text.how);
+  const modeButtons = MODES.map((id) => {
+    const button = bar.addButton(how, id, text[id], () => {
       change((state, selected) =>
         setRedactRegionMode(setRedactCurrentMode(state, id), selected, id),
       );
@@ -73,7 +75,8 @@ export function buildRegionBar(options: RegionBarOptions): RegionBar {
     return { id, button };
   });
   const color = buildColorButton<string>({
-    label: 'Fill color',
+    kit,
+    label: text.color,
     value: store.get().currentColor,
     seeThrough: false,
     onChange(value, done) {

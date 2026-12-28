@@ -1,7 +1,9 @@
-import { icon } from '../icons.js';
+import { fillIn, type Kit } from '../kit.js';
 import { trackFill } from './field.js';
+import { CONTROL_TEXT } from './text.js';
 
 export interface SliderOptions {
+  readonly kit: Kit;
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -22,7 +24,8 @@ export interface Slider {
 
 /** A slider between a minus and a plus. */
 export function buildSlider(options: SliderOptions): Slider {
-  const { min, max, step, label, format = String } = options;
+  const { kit, min, max, step, label, format = String } = options;
+  const text = kit.text(CONTROL_TEXT);
   const container = document.createElement('div');
   container.className = `iris-slider ${options.className ?? ''}`.trim();
   const input = document.createElement('input');
@@ -48,8 +51,11 @@ export function buildSlider(options: SliderOptions): Slider {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-slider-step';
-    button.innerHTML = icon(name, { width: 12, height: 12 });
-    button.setAttribute('aria-label', `${direction > 0 ? 'More' : 'Less'} ${label.toLowerCase()}`);
+    button.innerHTML = kit.icon(name, { width: 12, height: 12 });
+    button.setAttribute(
+      'aria-label',
+      fillIn(direction > 0 ? text.more : text.less, { name: label }),
+    );
     // The slider itself is the keyboard's way.
     button.tabIndex = -1;
     button.addEventListener('click', () => {

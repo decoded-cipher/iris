@@ -4,13 +4,16 @@
  * allows for the editor covers it too. Keeps Tab inside.
  */
 
+import { fillIn, type Kit } from '../kit.js';
 import { wrapTab } from './focusable.js';
 import { ownsKey } from './key-owner.js';
 import { onResize } from './on-resize.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
 import { POP_GAP, placeArrow } from './pop-arrow.js';
+import { CONTROL_TEXT } from './text.js';
 
 export interface NestedModalOptions {
+  readonly kit: Kit;
   readonly host: HTMLElement;
   /** When supplied, the overlay positions as a popover next to this element instead of centred. */
   readonly anchor?: HTMLElement;
@@ -64,7 +67,8 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
     closeButton = document.createElement('button');
     closeButton.type = 'button';
     closeButton.className = 'iris-nested-close';
-    closeButton.setAttribute('aria-label', `Close ${options.title}`);
+    const { close } = options.kit.text(CONTROL_TEXT);
+    closeButton.setAttribute('aria-label', fillIn(close, { name: options.title }));
     closeButton.textContent = '×';
     closeButton.addEventListener('click', () => requestClose());
     header.appendChild(closeButton);

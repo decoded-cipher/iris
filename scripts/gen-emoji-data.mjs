@@ -27,7 +27,9 @@ const total = groups.reduce((sum, g) => sum + g.emojis.length, 0);
 // One JSON line per group keeps the committed file small (a handful of lines)
 // and keeps `tsc` from inferring ~1900 literal types (the explicit annotation
 // widens it to the shared interface instead).
-const groupLines = groups.map((g) => `  ${JSON.stringify(g)},`).join('\n');
+const groupLines = groups
+  .map(({ id, emojis }) => `  ${JSON.stringify({ id, emojis })},`)
+  .join('\n');
 
 const header = `/**
  * GENERATED FILE — do not edit by hand.
@@ -48,10 +50,8 @@ export interface EmojiEntry {
 }
 
 export interface EmojiGroup {
-  /** Stable group key (the Unicode group slug). */
-  readonly id: string;
-  /** Human-readable group label for the category tab. */
-  readonly label: string;
+  /** The Unicode group's slug, and the group's word in \`EMOJI_TEXT\`. */
+  readonly id:${groups.map(({ id }) => `\n    | '${id}'`).join('')};
   readonly emojis: ReadonlyArray<EmojiEntry>;
 }
 `;

@@ -4,8 +4,10 @@ import {
   type FinetuneState,
   type UtilityPlugin,
 } from 'iris-editor-core';
+import type { Kit } from '../../kit.js';
 
 export interface FilterPluginOptions {
+  readonly kit: Kit;
   readonly panelHost: HTMLElement;
 }
 
@@ -18,6 +20,7 @@ export function createFilterPlugin(options: FilterPluginOptions): UtilityPlugin<
       const { mountFilterUtility } = await import('./mount.js');
       return (stageHost, ctx, store) =>
         mountFilterUtility({
+          kit: options.kit,
           stageHost,
           utilHost: options.panelHost,
           source: ctx.source,

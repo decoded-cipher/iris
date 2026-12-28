@@ -5,9 +5,11 @@ import {
   initialAnnotateState,
   type UtilityPlugin,
 } from 'iris-editor-core';
+import type { Kit } from '../../kit.js';
 import { prepareTextFonts } from './fonts-loader.js';
 
 export interface AnnotatePluginOptions {
+  readonly kit: Kit;
   /**
    * Where the plugin's panel UI mounts. The plugin's stage UI is
    * mounted into the `host` argument of the standard plugin `mount()`
@@ -39,6 +41,7 @@ export function createAnnotatePlugin(options: AnnotatePluginOptions): UtilityPlu
       const { mountAnnotateUtility } = await import('./mount.js');
       return (stageHost, ctx, store) =>
         mountAnnotateUtility({
+          kit: options.kit,
           stageHost,
           utilHost: options.panelHost,
           fonts: options.fonts,

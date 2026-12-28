@@ -14,6 +14,7 @@ import type {
 } from 'iris-editor-core';
 import { EMOJI_MAX_SIZE, STICKER_MIN_SIZE } from 'iris-editor-core';
 import { afterEach, describe, expect, it } from 'vitest';
+import { createKit } from '../../kit.js';
 import { applyCoordEdit, buildCoordInputs } from './coord-inputs.js';
 
 const RECT: RectShape = {
@@ -81,7 +82,7 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
   });
 
   it('hides itself when no shape is selected', () => {
-    const handle = buildCoordInputs({ onShapeChanged: () => {} });
+    const handle = buildCoordInputs({ kit: createKit(), onShapeChanged: () => {} });
     document.body.appendChild(handle.container);
     handle.updateForShape(null);
     expect(handle.container.hidden).toBe(true);
@@ -95,7 +96,7 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
     ['text', TEXT, ['X (pixels)', 'Y (pixels)']],
     ['emoji', EMOJI, ['X (pixels)', 'Y (pixels)', 'Size (pixels)', 'Angle (degrees)']],
   ] as const)('renders the right field set and labels for %s', (_kind, shape, expectedLabels) => {
-    const handle = buildCoordInputs({ onShapeChanged: () => {} });
+    const handle = buildCoordInputs({ kit: createKit(), onShapeChanged: () => {} });
     document.body.appendChild(handle.container);
     handle.updateForShape(shape);
     expect(handle.container.hidden).toBe(false);
@@ -108,7 +109,7 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
   });
 
   it('hides for freehand and highlight (pointer-only kinds)', () => {
-    const handle = buildCoordInputs({ onShapeChanged: () => {} });
+    const handle = buildCoordInputs({ kit: createKit(), onShapeChanged: () => {} });
     document.body.appendChild(handle.container);
     handle.updateForShape({
       id: 'f',
@@ -125,7 +126,10 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
 
   it('emits onShapeChanged when an input commits', () => {
     const seen: Shape[] = [];
-    const handle = buildCoordInputs({ onShapeChanged: (shape) => seen.push(shape) });
+    const handle = buildCoordInputs({
+      kit: createKit(),
+      onShapeChanged: (shape) => seen.push(shape),
+    });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     const widthInput = handle.container.querySelector<HTMLInputElement>(
@@ -140,7 +144,7 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
   });
 
   it('reflects external shape mutations into the inputs (pointer↔keyboard parity)', () => {
-    const handle = buildCoordInputs({ onShapeChanged: () => {} });
+    const handle = buildCoordInputs({ kit: createKit(), onShapeChanged: () => {} });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     handle.updateForShape({ ...RECT, x: 999, y: 888 });
@@ -155,7 +159,7 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
   });
 
   it('does not overwrite a focused, partially-typed input', () => {
-    const handle = buildCoordInputs({ onShapeChanged: () => {} });
+    const handle = buildCoordInputs({ kit: createKit(), onShapeChanged: () => {} });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     const widthInput = handle.container.querySelector<HTMLInputElement>(
@@ -170,7 +174,7 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
   });
 
   it('rebuilds the field set when the selection switches kinds', () => {
-    const handle = buildCoordInputs({ onShapeChanged: () => {} });
+    const handle = buildCoordInputs({ kit: createKit(), onShapeChanged: () => {} });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     expect(handle.container.querySelectorAll('.iris-annotate-coords-input').length).toBe(4);
@@ -194,7 +198,10 @@ describe('coord-inputs invalid and clamped values', () => {
 
   it('restores the field from the shape when the input is not a number', () => {
     const seen: Shape[] = [];
-    const handle = buildCoordInputs({ onShapeChanged: (shape) => seen.push(shape) });
+    const handle = buildCoordInputs({
+      kit: createKit(),
+      onShapeChanged: (shape) => seen.push(shape),
+    });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     const x = fieldOf(handle.container, 'x');
@@ -208,7 +215,7 @@ describe('coord-inputs invalid and clamped values', () => {
   });
 
   it('restores a cleared field even while it has focus', () => {
-    const handle = buildCoordInputs({ onShapeChanged: () => {} });
+    const handle = buildCoordInputs({ kit: createKit(), onShapeChanged: () => {} });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     const width = fieldOf(handle.container, 'width');
@@ -220,7 +227,10 @@ describe('coord-inputs invalid and clamped values', () => {
 
   it('shows the clamped value when an emoji size is capped', () => {
     const seen: Shape[] = [];
-    const handle = buildCoordInputs({ onShapeChanged: (shape) => seen.push(shape) });
+    const handle = buildCoordInputs({
+      kit: createKit(),
+      onShapeChanged: (shape) => seen.push(shape),
+    });
     document.body.appendChild(handle.container);
     handle.updateForShape(EMOJI);
     const size = fieldOf(handle.container, 'size');
@@ -234,7 +244,10 @@ describe('coord-inputs invalid and clamped values', () => {
 
   it('shows the clamped value when an emoji size is already at the cap', () => {
     const seen: Shape[] = [];
-    const handle = buildCoordInputs({ onShapeChanged: (shape) => seen.push(shape) });
+    const handle = buildCoordInputs({
+      kit: createKit(),
+      onShapeChanged: (shape) => seen.push(shape),
+    });
     document.body.appendChild(handle.container);
     handle.updateForShape({ ...EMOJI, size: EMOJI_MAX_SIZE });
     const size = fieldOf(handle.container, 'size');
@@ -257,7 +270,10 @@ describe('coord-inputs Enter key', () => {
 
   it('applies the typed value on Enter without a change event and keeps focus', () => {
     const seen: Shape[] = [];
-    const handle = buildCoordInputs({ onShapeChanged: (shape) => seen.push(shape) });
+    const handle = buildCoordInputs({
+      kit: createKit(),
+      onShapeChanged: (shape) => seen.push(shape),
+    });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     const x = fieldOf(handle.container, 'x');
@@ -273,7 +289,10 @@ describe('coord-inputs Enter key', () => {
 
   it('does not commit twice when the blur change follows Enter', () => {
     const seen: Shape[] = [];
-    const handle = buildCoordInputs({ onShapeChanged: (shape) => seen.push(shape) });
+    const handle = buildCoordInputs({
+      kit: createKit(),
+      onShapeChanged: (shape) => seen.push(shape),
+    });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     const y = fieldOf(handle.container, 'y');
@@ -286,7 +305,10 @@ describe('coord-inputs Enter key', () => {
 
   it('restores the field on Enter when the value is not a number', () => {
     const seen: Shape[] = [];
-    const handle = buildCoordInputs({ onShapeChanged: (shape) => seen.push(shape) });
+    const handle = buildCoordInputs({
+      kit: createKit(),
+      onShapeChanged: (shape) => seen.push(shape),
+    });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     const x = fieldOf(handle.container, 'x');
@@ -299,7 +321,10 @@ describe('coord-inputs Enter key', () => {
 
   it('ignores other keys', () => {
     const seen: Shape[] = [];
-    const handle = buildCoordInputs({ onShapeChanged: (shape) => seen.push(shape) });
+    const handle = buildCoordInputs({
+      kit: createKit(),
+      onShapeChanged: (shape) => seen.push(shape),
+    });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
     const x = fieldOf(handle.container, 'x');

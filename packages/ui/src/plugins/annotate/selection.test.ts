@@ -12,6 +12,7 @@ import {
 } from 'iris-editor-core';
 import { describe, expect, it } from 'vitest';
 import { rotationToward } from '../../dom/box-handles.js';
+import { createKit } from '../../kit.js';
 import { buildSelectionLayer } from './selection.js';
 import { resizeFromCorner, toggleFixedWidth } from './uniform-resize.js';
 
@@ -223,7 +224,7 @@ describe('selection handles follow the shape rotation', () => {
     const host = document.createElement('div');
     const viewport = { displayRect: { x: 10, y: 20, width: 500, height: 500 }, scale: 0.5 };
     const store = createStore(initialAnnotateState({ imageSize: { width: 1000, height: 1000 } }));
-    const layer = buildSelectionLayer(host, {
+    const layer = buildSelectionLayer(createKit(), host, {
       store,
       toImageSpace: (p) => ({ x: p.clientX, y: p.clientY }),
       setLiveShape: () => {},

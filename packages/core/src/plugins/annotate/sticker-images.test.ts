@@ -136,7 +136,7 @@ describe('paintShape for stickers', () => {
     const source = { bitmap: document.createElement('canvas'), width: 200, height: 100 };
     await expect(
       bakeAnnotate({ shapes: [sticker('data:bad-bake')] }, { ...source, mimeType: 'image/png' }),
-    ).rejects.toThrow("A sticker image couldn't be loaded.");
+    ).rejects.toThrow('A sticker image couldn’t be loaded.');
     expect(decodeAttempts.get('data:bad-bake')).toBe(2);
   });
 });
