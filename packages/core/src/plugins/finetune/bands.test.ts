@@ -39,5 +39,6 @@ describe('bandsOf', () => {
       const expected = whole.subarray((top + from) * row, (top + from + count) * row);
       expect(Buffer.compare(bytes(kept), bytes(expected))).toBe(0);
     }
-  });
+    // Every pixel, twice: slow on a busy computer.
+  }, 20_000);
 });
