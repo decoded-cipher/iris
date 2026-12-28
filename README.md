@@ -1,6 +1,6 @@
-[![Iris: powerful image editing in just 128 KB](docs/images/banner.png)](https://decoded-cipher.github.io/iris/)
+[![Iris: powerful image editing in just 128 KB](docs/images/banner.png)](https://iris.arjunkrishna.dev)
 
-**[Try it in your browser](https://decoded-cipher.github.io/iris/)** · [Docs](https://decoded-cipher.github.io/iris/docs/) · [npm](https://www.npmjs.com/package/iris-editor)
+**[Try it in your browser](https://iris.arjunkrishna.dev)** · [Docs](https://iris.arjunkrishna.dev/docs/) · [npm](https://www.npmjs.com/package/iris-editor)
 
 Iris is the powerful, lightweight image editor for the web. It brings nine tools to any page, in 128 KB and with no dependencies. Named after the Greek goddess of the rainbow.
 

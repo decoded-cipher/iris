@@ -1,8 +1,8 @@
-[![Iris: powerful image editing in just 128 KB](https://raw.githubusercontent.com/decoded-cipher/iris/master/docs/images/banner.png)](https://decoded-cipher.github.io/iris/)
+[![Iris: powerful image editing in just 128 KB](https://raw.githubusercontent.com/decoded-cipher/iris/master/docs/images/banner.png)](https://iris.arjunkrishna.dev)
 
 # iris-editor
 
-The powerful, lightweight image editor for the web: crop, filters, colours, redaction, drawing, text, frames, stickers and resize. **[Try it in your browser](https://decoded-cipher.github.io/iris/).**
+The powerful, lightweight image editor for the web: crop, filters, colours, redaction, drawing, text, frames, stickers and resize. **[Try it in your browser](https://iris.arjunkrishna.dev).**
 
 ![The editor with drawings on a photo, and with filters on a phone](https://raw.githubusercontent.com/decoded-cipher/iris/master/docs/images/editor.webp)
 
@@ -47,9 +47,9 @@ import 'iris-editor/styles.css';
 <IrisEditor src="photo.jpg" style={{ height: 600 }} onProcess={({ dest }) => upload(dest)} />;
 ```
 
-- [Vue, Svelte, Angular and others](https://decoded-cipher.github.io/iris/docs/frameworks.html)
-- [Options, methods and events](https://decoded-cipher.github.io/iris/docs/api.html)
-- [Your own look, language and tools](https://decoded-cipher.github.io/iris/docs/customize.html)
+- [Vue, Svelte, Angular and others](https://iris.arjunkrishna.dev/docs/frameworks.html)
+- [Options, methods and events](https://iris.arjunkrishna.dev/docs/api.html)
+- [Your own look, language and tools](https://iris.arjunkrishna.dev/docs/customize.html)
 
 It brings its own types, and needs a browser from 2024 or later.
 

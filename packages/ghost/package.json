@@ -4,7 +4,7 @@
   "description": "Iris, the powerful, lightweight image editor, in the two files that Ghost loads.",
   "license": "MIT",
   "author": "Arjun Krishna",
-  "homepage": "https://decoded-cipher.github.io/iris/docs/ghost.html",
+  "homepage": "https://iris.arjunkrishna.dev/docs/ghost.html",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/decoded-cipher/iris.git",

@@ -4,7 +4,7 @@
   "description": "The powerful, lightweight image editor for the web: crop, filters, drawing, text, redaction and more, with no dependencies. As a function, an HTML element or a React component.",
   "license": "MIT",
   "author": "Arjun Krishna",
-  "homepage": "https://decoded-cipher.github.io/iris/",
+  "homepage": "https://iris.arjunkrishna.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/decoded-cipher/iris.git",
