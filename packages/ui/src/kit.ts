@@ -1,5 +1,6 @@
-/** What the parts of one editor share: its words and icons, and what the page leaves out. */
+/** What the parts of one editor share: its words and icons, and what the page chose. */
 
+import { type ChoiceOptions, type Choices, readChoices } from './choices.js';
 import { type IconName, icon, sizedIcon } from './icons.js';
 
 type Words = Readonly<Record<string, string>>;
@@ -20,7 +21,7 @@ export const textGroup = <T extends Words>(id: string, english: T): TextGroup<T>
 export type EditorPart =
   'topBar' | 'toolList' | 'cropShape' | 'cropHandles' | 'flipVertical' | 'rotation' | 'scale';
 
-export interface KitOptions {
+export interface KitOptions extends ChoiceOptions {
   /** By the group's id, then the word's. Anything left out stays English. */
   readonly text?: Readonly<Record<string, object | undefined>> | undefined;
   /** An `<svg>` as text, by the icon's name. */
@@ -32,9 +33,11 @@ export interface Kit {
   text<T extends Words>(group: TextGroup<T>): T;
   icon(name: IconName, attrs?: Record<string, string | number>): string;
   hides(part: EditorPart): boolean;
+  readonly choices: Choices;
 }
 
-export function createKit({ text = {}, icons = {}, hide = [] }: KitOptions = {}): Kit {
+export function createKit(options: KitOptions = {}): Kit {
+  const { text = {}, icons = {}, hide = [] } = options;
   const known = new Map<TextGroup, Words>();
   return {
     text<T extends Words>(group: TextGroup<T>): T {
@@ -47,6 +50,7 @@ export function createKit({ text = {}, icons = {}, hide = [] }: KitOptions = {})
       return own === undefined ? icon(name, attrs) : sizedIcon(own, attrs);
     },
     hides: (part) => hide.includes(part),
+    choices: readChoices(options),
   };
 }
 

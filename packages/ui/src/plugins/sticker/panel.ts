@@ -5,6 +5,7 @@
 
 import { buildDropdown } from '../../dom/dropdown.js';
 import { setIconText } from '../../dom/icon-text.js';
+import { stackControls } from '../../dom/stack-controls.js';
 import { fillIn, type Kit } from '../../kit.js';
 import { EU_LABEL_VARIANTS, type EuLabelVariant, type LibrarySticker } from './assets.js';
 import { STICKER_TEXT } from './text.js';
@@ -155,7 +156,8 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   notice.className = 'iris-sticker-notice';
   notice.hidden = true;
 
-  container.append(strip, notice, header, fileInput);
+  stackControls(kit, container, [strip, notice], header);
+  container.append(fileInput);
 
   function setNotice(message: string | null): void {
     notice.textContent = message ?? '';

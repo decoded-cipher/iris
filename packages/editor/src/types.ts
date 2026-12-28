@@ -7,7 +7,14 @@ import type {
   OutputMimeChoice,
   SavedEdits,
 } from 'iris-editor-core';
-import type { CustomTool, EditorPart, EditorText, IconName, KeyValueStorage } from 'iris-editor-ui';
+import type {
+  ChoiceOptions,
+  CustomTool,
+  EditorPart,
+  EditorText,
+  IconName,
+  KeyValueStorage,
+} from 'iris-editor-ui';
 
 /** An address, or a file. */
 export type PictureSource = string | Blob | File;
@@ -21,7 +28,7 @@ export interface LoadOptions {
   edits?: SavedEdits | null | undefined;
 }
 
-export interface EditorOptions extends LoadOptions {
+export interface EditorOptions extends LoadOptions, ChoiceOptions {
   /** The picture to open: the original, if there are `edits`. */
   src: PictureSource;
   /**

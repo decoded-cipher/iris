@@ -71,16 +71,18 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
     const stage = preview.container.getBoundingClientRect();
     if (stage.width <= 0 || stage.height <= 0) return;
     const { width, height } = resolveOutputSize(store.get(), upstream);
-    const x = Math.round((stage.width - width) / 2);
-    const gap = 12;
-    const y = Math.round((stage.height + gap - height) / 2);
     const around = spaceAround(stageHost);
-    // Clear of the top bar, and of the tools when they are at the side.
+    // Clear of what is over the picture, and of the tools when they are at the side.
+    const gap = 12;
     const left = around.left > 0 ? gap : 0;
+    const right = around.right > 0 ? gap : 0;
+    const bottom = options.kit.choices.layout.controls === 'top' ? gap : 0;
+    const x = Math.round((stage.width - width) / 2);
+    const y = Math.round((stage.height + gap - bottom - height) / 2);
     const draw = (ctx: CanvasRenderingContext2D): void => {
       ctx.drawImage(source.bitmap, x, y, width, height);
       fadeOutside(ctx, stage, around, () =>
-        ctx.rect(left, gap, stage.width - left, stage.height - gap),
+        ctx.rect(left, gap, stage.width - left - right, stage.height - gap - bottom),
       );
     };
     paintPreview(preview.canvas, { stage, around }, draw);

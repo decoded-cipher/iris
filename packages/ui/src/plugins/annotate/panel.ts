@@ -17,6 +17,7 @@ import { setIconText } from '../../dom/icon-text.js';
 import { keyboardOnly } from '../../dom/keyboard-only.js';
 import { buildNumberButton, type NumberButton } from '../../dom/number-button.js';
 import { revealIn } from '../../dom/reveal.js';
+import { stackControls } from '../../dom/stack-controls.js';
 import type { IconName } from '../../icons.js';
 import type { Kit } from '../../kit.js';
 import { TOOL_NAMES } from '../../text.js';
@@ -441,7 +442,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   // A key press reports no click count.
   insertButton.addEventListener('click', (event) => options.onInsertAtCenter(event.detail === 0));
   controls.append(insertButton);
-  container.append(controls, toolbar);
+  stackControls(kit, container, [controls], toolbar);
 
   function setActiveTool(tool: AnnotateTool): void {
     for (const [id, button] of toolButtons) {

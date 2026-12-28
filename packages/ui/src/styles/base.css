@@ -150,32 +150,67 @@
   outline: none;
 }
 
+/* Rows for the bar, a row of tools, the picture with a column of tools at either side, and
+ * again a row of tools and the bar. Those that aren't used have no height. */
 .iris-root {
+  --iris-bar-outer: 16px;
+  --iris-bar-inner: 4px;
+  --iris-bar-inline: 16px;
+  /* A column of tools, and how far it moves the middle of the bar. */
+  --iris-column-at: 1;
+  --iris-column-inline: 16px 0;
+  --iris-column-block: 0 4px;
+  --iris-column-shift: 56px;
+  /* A row of tools. */
+  --iris-row-at: 4;
+  --iris-row-block: 0 12px;
+  --iris-row-inline: 16px;
   display: grid;
-  grid-template: "bar bar" auto "rail main" minmax(0, 1fr) / auto minmax(0, 1fr);
+  grid-template: auto auto minmax(0, 1fr) auto auto / auto minmax(0, 1fr) auto;
   width: 100%;
   height: 100%;
   min-height: 0;
+  padding-block: var(--iris-safe-top) var(--iris-safe-bottom);
 }
 
-/* Left out by the page, they no longer keep clear of a phone's camera and bottom edge. */
-.iris-root:has(> .iris-top-bar[hidden]) {
-  padding-top: var(--iris-safe-top);
+.iris-root[data-tool-column="right"] {
+  --iris-column-at: 3;
+  --iris-column-inline: 0 16px;
+  --iris-column-shift: -56px;
 }
 
-.iris-root:has(> .iris-nav-tools[hidden]) {
-  padding-bottom: var(--iris-safe-bottom);
+.iris-root[data-tool-row="top"] {
+  --iris-row-at: 2;
+  --iris-row-block: 8px 4px;
+}
+
+.iris-root[data-bar="bottom"] {
+  --iris-row-block: 0 4px;
+}
+
+.iris-root[data-bar="bottom"][data-tool-row="top"] {
+  --iris-row-block: 12px 4px;
+}
+
+/* Without the bar above them, the tools are what is at the edge. */
+.iris-root:where([data-bar="bottom"], :has(> .iris-top-bar[hidden])) {
+  --iris-column-block: 12px 4px;
 }
 
 /* ----- Top bar ----- */
 
 .iris-top-bar {
-  grid-area: bar;
+  grid-area: 1 / 1 / auto / -1;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 8px;
-  padding: calc(16px + var(--iris-safe-top)) 16px 4px;
+  padding: var(--iris-bar-outer) var(--iris-bar-inline) var(--iris-bar-inner);
+}
+
+.iris-root[data-bar="bottom"] > .iris-top-bar {
+  grid-row: 5;
+  padding-block: var(--iris-bar-inner) var(--iris-bar-outer);
 }
 
 .iris-bar-start,
@@ -331,10 +366,11 @@
 /* ----- Tool rail ----- */
 
 .iris-nav-tools {
-  grid-area: rail;
+  grid-area: 3 / var(--iris-column-at);
   min-width: 0;
   min-height: 0;
-  padding: 0 0 4px 16px;
+  padding-block: var(--iris-column-block);
+  padding-inline: var(--iris-column-inline);
 }
 
 .iris-util-nav {
@@ -360,24 +396,58 @@
   mask-image: var(--iris-fade);
 }
 
-/* Halfway down the window: as far from its bottom as from its top. */
+/* A column halfway down the editor: as far from its bottom as from its top. */
 @container iris (min-width: 600px) and (min-height: 501px) and (orientation: landscape) {
-  .iris-nav-tools {
-    display: flex;
-    flex-direction: column;
-    padding-block: 16px 64px;
+  .iris-root:not([data-direction]) {
+    --iris-column-block: 16px 64px;
   }
 
-  .iris-util-nav {
+  .iris-root:not([data-direction])[data-bar="bottom"] {
+    --iris-column-block: 64px 16px;
+  }
+
+  .iris-root:not([data-direction]) > .iris-nav-tools {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .iris-root:not([data-direction]) .iris-util-nav {
     flex: 0 1 auto;
     min-height: 0;
     margin-block: auto;
   }
 
-  /* Over the picture, which the tools push to the right. */
-  .iris-root:not(:has(> .iris-nav-tools[hidden])) .iris-bar-center {
+  /* Over the picture, which the tools push aside. */
+  .iris-root:not([data-direction], :has(> .iris-nav-tools[hidden])) .iris-bar-center {
     position: relative;
-    left: 56px;
+    left: var(--iris-column-shift);
+  }
+}
+
+/* The same where the page asks for a column. */
+@container iris (min-width: 600px) and (min-height: 501px) {
+  .iris-root[data-direction="horizontal"] {
+    --iris-column-block: 16px 64px;
+  }
+
+  .iris-root[data-direction="horizontal"][data-bar="bottom"] {
+    --iris-column-block: 64px 16px;
+  }
+
+  .iris-root[data-direction="horizontal"] > .iris-nav-tools {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .iris-root[data-direction="horizontal"] .iris-util-nav {
+    flex: 0 1 auto;
+    min-height: 0;
+    margin-block: auto;
+  }
+
+  .iris-root[data-direction="horizontal"]:not(:has(> .iris-nav-tools[hidden])) .iris-bar-center {
+    position: relative;
+    left: var(--iris-column-shift);
   }
 }
 
@@ -460,7 +530,7 @@
 /* ----- Stage and panels ----- */
 
 .iris-main {
-  grid-area: main;
+  grid-area: 3 / 2;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -491,6 +561,11 @@
   justify-content: center;
   min-height: 104px;
   padding: 0 24px 16px;
+}
+
+/* Between a tool's buttons and the picture. */
+.iris-root[data-controls="top"] > .iris-main > .iris-util-main {
+  padding-block: 8px 0;
 }
 
 .iris-util-main:focus-visible {

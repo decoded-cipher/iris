@@ -1,6 +1,7 @@
 import { FREE_ANGLE_MAX, FREE_ANGLE_MIN, FREE_ANGLE_STEP } from 'iris-editor-core';
 import { buildChoiceRow } from '../../dom/build-choice-row.js';
 import { buildDial } from '../../dom/build-dial.js';
+import { stackControls } from '../../dom/stack-controls.js';
 import type { Kit } from '../../kit.js';
 import { CROP_TEXT } from './text.js';
 
@@ -51,8 +52,9 @@ export function buildCropDialPanel(options: {
 
   const dials = { rotation: rotation.container, scale: scale.container };
   const modes = MODES.filter((mode) => !kit.hides(mode));
-  container.append(...modes.map((mode) => dials[mode]));
-  if (modes.length > 1) {
+  const shown = modes.map((mode) => dials[mode]);
+  if (modes.length <= 1) container.append(...shown);
+  else {
     const show = (active: Mode): void => {
       for (const mode of modes) dials[mode].hidden = mode !== active;
       choices.setActive(active);
@@ -64,7 +66,7 @@ export function buildCropDialPanel(options: {
       onSelect: show,
     });
     show('rotation');
-    container.append(choices.container);
+    stackControls(kit, container, shown, choices.container);
   }
 
   return {

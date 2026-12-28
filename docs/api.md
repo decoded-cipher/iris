@@ -23,6 +23,7 @@ Only `src` is needed.
 | `cropPresets` | The shapes Crop offers, such as `[[undefined, 'Free'], [16 / 9, 'Wide']]` |
 | `cropPresetFilter` | `'landscape'` or `'portrait'`, to offer only those |
 | `output` | How pictures are saved: `format`, `quality`, `stripMetadata`, `maxWidth`, `maxHeight` |
+| `layout` | [Where things go](customize.md#where-things-go), such as `{ bar: 'bottom' }` |
 | `theme` | `'dark'`, `'light'`, or `'auto'` to follow the system |
 | `text`, `icons`, `customTools` | [Your own words, icons and tools](customize.md) |
 | `confirm`, `fetch`, `storage`, `fonts` | [Your own parts](customize.md#your-own-parts) in place of the browser's |

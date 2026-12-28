@@ -140,11 +140,15 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   liveRegion.setAttribute('aria-live', 'polite');
   liveRegion.setAttribute('aria-atomic', 'true');
 
-  main.appendChild(utilToolbar);
-  main.appendChild(stage);
-  main.appendChild(utilMain);
-
-  root.append(topBar, navTools, main);
+  // In the order they are seen in, which is the order Tab goes by. The rest is up to the styles.
+  const { layout } = kit.choices;
+  main.append(utilToolbar, ...(layout.controls === 'top' ? [utilMain, stage] : [stage, utilMain]));
+  root.append(...(layout.bar === 'bottom' ? [navTools, main, topBar] : [topBar, navTools, main]));
+  if (layout.direction !== 'auto') root.dataset.direction = layout.direction;
+  root.dataset.bar = layout.bar;
+  root.dataset.toolColumn = layout.toolColumn;
+  root.dataset.toolRow = layout.toolRow;
+  root.dataset.controls = layout.controls;
 
   modal.appendChild(title);
   modal.appendChild(root);

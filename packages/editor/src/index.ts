@@ -1,10 +1,12 @@
 export type { FontChoice, OutputMimeChoice, SavedEdits } from 'iris-editor-core';
 export type {
+  ChoiceOptions,
   CustomTool,
   EditorPart,
   EditorText,
   IconName,
   KeyValueStorage,
+  LayoutOptions,
   ToolControls,
 } from 'iris-editor-ui';
 export { openEditor } from './editor.js';

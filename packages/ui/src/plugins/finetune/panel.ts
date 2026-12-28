@@ -9,6 +9,7 @@ import {
 import { buildChoiceRow } from '../../dom/build-choice-row.js';
 import { buildDial, type Dial } from '../../dom/build-dial.js';
 import { revealIn } from '../../dom/reveal.js';
+import { stackControls } from '../../dom/stack-controls.js';
 import type { Kit } from '../../kit.js';
 import { FINETUNE_TEXT } from './text.js';
 
@@ -49,7 +50,6 @@ export function buildFinetunePanel(options: {
       onCommit: options.onCommit,
     });
     dials.set(key, dial);
-    container.appendChild(dial.container);
   }
 
   const choices = buildChoiceRow<FinetuneKey>({
@@ -61,7 +61,8 @@ export function buildFinetunePanel(options: {
   const row = document.createElement('div');
   row.className = 'iris-finetune-choices iris-strip';
   row.appendChild(choices.container);
-  container.appendChild(row);
+  const controls = [...dials.values()].map((dial) => dial.container);
+  stackControls(options.kit, container, controls, row);
 
   function show(key: FinetuneKey): void {
     lastShown = key;

@@ -57,6 +57,24 @@ openEditor({ src: 'photo.jpg', hide: ['cropShape', 'flipVertical', 'scale'] });
 | `cropHandles` | The corners and edges to drag in Crop. The picture can still be moved and zoomed under the frame |
 | `rotation`, `scale` | These dials under the picture in Crop |
 
+## Where things go
+
+```js
+openEditor({
+  src: 'photo.jpg',
+  layout: { direction: 'horizontal', toolColumn: 'right', bar: 'bottom' },
+});
+```
+
+| In `layout` | Values, the usual one first |
+|---|---|
+| `direction` | `auto`, `horizontal` for the tools in a column beside the picture, `vertical` for a row. `auto` picks the one that suits the shape of the editor |
+| `toolColumn` | `left`, `right` |
+| `toolRow` | `bottom`, `top` |
+| `bar` | `top`, `bottom`: undo, zoom, Settings and Done |
+| `controls` | `bottom`, `top`: the controls of the open tool |
+| `controlTabs` | `below`, `above`: the buttons that choose what the controls are for |
+
 ## Your own parts
 
 These options take the place of what the editor uses by itself:

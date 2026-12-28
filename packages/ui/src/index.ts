@@ -6,6 +6,7 @@ export {
   type OpenCheatsheetOptions,
   openCheatsheet,
 } from './cheatsheet/modal.js';
+export type { ChoiceOptions, LayoutOptions } from './choices.js';
 export {
   buildUtilityNav,
   setActiveUtilityButton,

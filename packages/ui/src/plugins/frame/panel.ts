@@ -12,6 +12,7 @@ import { buildColorButton } from '../../dom/color-button.js';
 import { buildField } from '../../dom/field.js';
 import { buildNumberButton, type NumberButton } from '../../dom/number-button.js';
 import { revealIn } from '../../dom/reveal.js';
+import { stackControls } from '../../dom/stack-controls.js';
 import type { Kit } from '../../kit.js';
 import { FRAME_TEXT } from './text.js';
 import { coversEdge, frameThumb } from './thumb.js';
@@ -102,7 +103,7 @@ export function buildFramePanel(options: FramePanelOptions): FramePanel {
     strip.append(button);
     return { id, button };
   });
-  container.append(controls, strip);
+  stackControls(kit, container, [controls], strip);
 
   function closePopovers(): void {
     color.close();
