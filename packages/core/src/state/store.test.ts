@@ -36,10 +36,10 @@ describe('createStore', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it('update() receives the current state and merges the result', () => {
-    const store = createStore<S>({ a: 10, b: 'x' });
-    store.update((current) => ({ a: current.a + 5 }));
-    expect(store.get()).toEqual({ a: 15, b: 'x' });
+  it('update() receives the current state and puts the result in its place', () => {
+    const store = createStore<S & { c?: boolean }>({ a: 10, b: 'x', c: true });
+    store.update(({ a, b }) => ({ a: a + 5, b }));
+    expect(store.get()).toStrictEqual({ a: 15, b: 'x' });
   });
 
   it('isolates listener exceptions so other listeners still run', () => {

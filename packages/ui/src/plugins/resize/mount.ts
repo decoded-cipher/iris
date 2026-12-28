@@ -43,7 +43,7 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
 
   function change(next: ResizeState): void {
     if (next === store.get()) return;
-    store.set(next);
+    store.update(() => next);
     commit();
   }
   const panel = buildResizePanel({

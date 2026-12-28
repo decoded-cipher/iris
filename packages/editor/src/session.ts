@@ -146,12 +146,13 @@ export function restoreSnapshot(session: Session, snapshot: SessionSnapshot): vo
     restoreWhole(tools, id, saved(id));
   }
   const { shapes, selectedId, draftPathId, imageSize } = saved('annotate');
-  tools.annotate.store.update(({ activeTool }) => ({
+  tools.annotate.store.update((state) => ({
+    ...state,
     shapes,
     selectedId,
     draftPathId: draftPathId ?? null,
     imageSize,
-    activeTool: draftPathId ? 'path' : activeTool,
+    activeTool: draftPathId ? 'path' : state.activeTool,
   }));
   const redact = saved('redact');
   tools.redact.store.set({
@@ -187,6 +188,7 @@ export function tidyTool(tools: Tools, id: ToolId): void {
   if (id === 'redact') tools.redact.store.set({ selectedId: null });
   if (id !== 'annotate' && id !== 'sticker') return;
   tools.annotate.store.update((state) => ({
+    ...state,
     shapes: visibleShapes(state),
     selectedId: null,
     draftPathId: null,

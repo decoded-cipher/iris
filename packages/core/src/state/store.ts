@@ -7,8 +7,10 @@ export type Unsubscribe = () => void;
 
 export interface Store<T> {
   get(): T;
+  /** Change some of the state. */
   set(next: Partial<T>): void;
-  update(updater: (state: T) => Partial<T>): void;
+  /** Put a whole new state in its place, so what the new one leaves out is gone. */
+  update(updater: (state: T) => T): void;
   subscribe(listener: StoreListener<T>): Unsubscribe;
 }
 
@@ -37,9 +39,9 @@ export function createStore<T extends object>(initial: T): Store<T> {
       state = { ...state, ...next };
       notify(previous);
     },
-    update(updater: (state: T) => Partial<T>): void {
+    update(updater: (state: T) => T): void {
       const previous = state;
-      state = { ...state, ...updater(state) };
+      state = updater(state);
       notify(previous);
     },
     subscribe(listener: StoreListener<T>): Unsubscribe {
