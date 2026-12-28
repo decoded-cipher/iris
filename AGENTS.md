@@ -310,7 +310,12 @@ Non-negotiable for the published bundle:
 - Zero `any` types and zero runtime dependencies in published code.
 
 CI checks lint, typecheck, test, build, bundle-size budget, and `test:axe`. It only
-runs when started by hand from the Actions tab, so run them locally before a push.
+runs when started by hand from the Actions tab, or as part of a release, so run them
+locally before a push.
+
+To release, set the version in every `package.json`, give it a dated part in `CHANGELOG.md`,
+push, and start **Release** from the Actions tab: first as a trial, which publishes nothing.
+npm trusts `release.yml` by its name, so renaming that file breaks publishing.
 
 ### What "done" looks like
 

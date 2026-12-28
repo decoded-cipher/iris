@@ -1,8 +1,9 @@
 name: CI
 
-# Started by hand from the Actions tab.
+# Started by hand from the Actions tab, and by a release.
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -61,6 +62,17 @@ jobs:
         # because axe findings are about DOM/ARIA shape, not
         # engine-specific rendering.
         run: pnpm --filter iris-editor-ghost-test test:axe
+
+      - name: Pack
+        run: pnpm --filter "./packages/*" exec pnpm pack --pack-destination "$RUNNER_TEMP/packages"
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages/*.tgz
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload bundle build
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0

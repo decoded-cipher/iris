@@ -1,8 +1,9 @@
 name: Website
 
-# Started by hand from the Actions tab.
+# Started by hand from the Actions tab, and by a release.
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
