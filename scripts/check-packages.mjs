@@ -40,12 +40,14 @@ async function check(name, out) {
     complain(`has ${extra}`);
   }
   const manifest = await readFile(join(folder, 'package.json'), 'utf8');
-  if (manifest.includes('workspace:')) complain('needs a package only this repository has');
+  if (/workspace:|iris-editor-(core|ui)/.test(manifest))
+    complain('needs a part of this repository');
   for (const target of targetsOf(JSON.parse(manifest).exports)) {
     await access(join(folder, target)).catch(() => complain(`exports ${target}, which is missing`));
   }
   for (const path of files.filter((path) => /\.(js|d\.ts)$/.test(path))) {
     const text = await readFile(join(folder, path), 'utf8');
+    if (/['"]iris-editor-(core|ui)/.test(text)) complain(`${path} needs a part of this repository`);
     if (/\/\/# sourceMappingURL=\S+\.map\s*$/.test(text)) complain(`${path} names a missing map`);
     if (path.endsWith('.d.ts') && text.includes('<reference path'))
       complain(`${path} needs a file`);
@@ -53,7 +55,7 @@ async function check(name, out) {
   console.log(`  ${JSON.parse(manifest).name.padEnd(20)} ${files.length} files`);
 }
 
-for (const name of ['core', 'ui', 'editor', 'ghost']) {
+for (const name of ['editor', 'ghost']) {
   const out = await mkdtemp(join(tmpdir(), 'iris-package-'));
   try {
     await check(name, out);
@@ -61,6 +63,14 @@ for (const name of ['core', 'ui', 'editor', 'ghost']) {
     await rm(out, { recursive: true });
   }
 }
+// Its types are gathered from three folders, so see that nothing they name is missing.
+const options = ['--strict', '--skipLibCheck', 'false', '--module', 'esnext'];
+options.push('--moduleResolution', 'bundler', '--target', 'es2022', '--types', 'react');
+const entries = ['index', 'element', 'react', 'english'].map((name) => `dist/${name}.d.ts`);
+await run('pnpm', ['exec', 'tsc', '--noEmit', '--ignoreConfig', ...options, ...entries], {
+  cwd: join(root, 'packages', 'editor'),
+}).catch(({ stdout }) => problems.push(`editor: ${stdout}`));
+
 if (problems.length > 0) {
   console.error(`\nFAIL:\n${problems.join('\n')}`);
   process.exit(1);

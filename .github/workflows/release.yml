@@ -35,7 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(jq -r .version package.json)
-          for package in packages/*/package.json; do
+          for package in packages/editor/package.json packages/ghost/package.json; do
             [ "$(jq -r .version "$package")" = "$version" ] || { echo "::error::$package isn't at $version"; exit 1; }
           done
           awk -v title="## $version" '/^## / { on = ($0 == title); next } on' CHANGELOG.md > notes.md
@@ -80,8 +80,8 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           case "$VERSION" in *-*) tag=next ;; *) tag=latest ;; esac
-          # The ones that others need come first. A second try skips what is already there.
-          for name in iris-editor-core iris-editor-ui iris-editor iris-editor-ghost; do
+          # A second try skips what is already there.
+          for name in iris-editor iris-editor-ghost; do
             if curl -sf -o /dev/null "https://registry.npmjs.org/$name/$VERSION"; then
               echo "$name $VERSION is already on npm"
             else
@@ -94,7 +94,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           # npm looks through a new version before anyone can install it, mostly for 5 to 15 minutes.
-          for name in iris-editor-core iris-editor-ui iris-editor iris-editor-ghost; do
+          for name in iris-editor iris-editor-ghost; do
             until curl -sf -o /dev/null "https://registry.npmjs.org/$name/$VERSION"; do
               [ "$SECONDS" -lt 2400 ] || { echo "::error::npm doesn't show $name $VERSION yet. Run the failed jobs again later."; exit 1; }
               sleep 15

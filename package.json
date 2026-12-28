@@ -16,7 +16,7 @@
   },
   "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "build": "pnpm --filter iris-editor-core --filter iris-editor-ui --filter iris-editor --filter iris-editor-ghost build",
+    "build": "pnpm --filter iris-editor-core --filter iris-editor-ui build && pnpm --filter iris-editor --filter iris-editor-ghost build",
     "dev": "pnpm --filter iris-editor-playground dev",
     "test": "pnpm --filter iris-editor-core --filter iris-editor-ui --filter iris-editor --filter iris-editor-ghost test",
     "test:e2e": "pnpm --filter iris-editor-ghost-test test",

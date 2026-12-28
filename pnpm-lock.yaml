@@ -86,13 +86,6 @@ importers:
         version: 4.1.12(@types/node@26.6.4)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.4))
 
   packages/editor:
-    dependencies:
-      iris-editor-core:
-        specifier: workspace:*
-        version: link:../core
-      iris-editor-ui:
-        specifier: workspace:*
-        version: link:../ui
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -120,16 +113,6 @@ importers:
         version: 4.1.12(@types/node@26.6.4)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.4))
 
   packages/ghost:
-    dependencies:
-      iris-editor:
-        specifier: workspace:*
-        version: link:../editor
-      iris-editor-core:
-        specifier: workspace:*
-        version: link:../core
-      iris-editor-ui:
-        specifier: workspace:*
-        version: link:../ui
     devDependencies:
       jsdom:
         specifier: 31.3.0

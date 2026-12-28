@@ -65,7 +65,7 @@ jobs:
         run: pnpm --filter iris-editor-ghost-test test:axe
 
       - name: Pack
-        run: pnpm --filter "./packages/*" exec pnpm pack --pack-destination "$RUNNER_TEMP/packages"
+        run: pnpm --filter iris-editor --filter iris-editor-ghost exec pnpm pack --pack-destination "$RUNNER_TEMP/packages"
 
       - name: Upload the packages
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0

@@ -14,7 +14,8 @@ setting), and they work on any page without a build step.
 - **pnpm** workspaces. Install with `pnpm install`.
 - `pnpm dev` — the website (`apps/playground`): a page for trying the editor, and the
   guides. It runs on the source, so no build is needed.
-- `pnpm build` — library build of the four packages via Vite.
+- `pnpm build` — builds the two packages that go on npm: `iris-editor`, with core and ui
+  inside it, and `iris-editor-ghost`, the two files. Core and ui are never published.
 - `pnpm test` — Vitest unit tests across core / ui / editor / ghost.
 - `pnpm typecheck` — `tsc --noEmit` per package.
 - `pnpm lint` — Biome check (lint + format). `pnpm lint:fix` to apply.
@@ -124,7 +125,7 @@ Nobody should download a tool they don't open. So:
   picking the new one again tries again.
 - Ghost can only load two files, so `ghost/vite.config.ts` turns these imports into plain
   ones. `pnpm size` fails if the bundle would load anything else.
-- `on-demand.spec.ts` checks what is downloaded, on a page built from the packages' `dist`.
+- `on-demand.spec.ts` checks what is downloaded, on a page built from the package's `dist`.
 
 ### Slow work
 
@@ -285,9 +286,8 @@ and the `?` keyboard cheatsheet.
   Constants: UPPER_SNAKE.
 - One module = one job. Files over 300 lines get split.
 - **Internal barrel files are forbidden** (e.g. a `plugins/index.ts` re-exporting
-  everything) — they break tree-shaking on the consumer side. The published
-  package's *root* `index.ts` is the one intentional exception: it IS the
-  package's stable API surface (see the docblock atop `packages/core/src/index.ts`).
+  everything) — they break tree-shaking on the consumer side. A package's *root*
+  `index.ts` is the one intentional exception: it is what the other packages may use.
 - Public APIs documented with TSDoc. Internal code: comment only when behaviour
   isn't obvious.
 - Tests live next to the file they test: `crop.ts` and `crop.test.ts` in the
@@ -313,7 +313,7 @@ CI checks lint, typecheck, test, build, bundle-size budget, and `test:axe`. It o
 runs when started by hand from the Actions tab, or as part of a release, so run them
 locally before a push.
 
-To release, set the version in every `package.json`, give it a dated part in `CHANGELOG.md`,
+To release, set the version in the `package.json` of the root, `editor` and `ghost`, give it a dated part in `CHANGELOG.md`,
 push, and start **Release** from the Actions tab: first as a trial, which publishes nothing.
 npm trusts `release.yml` by its name, so renaming that file breaks publishing.
 

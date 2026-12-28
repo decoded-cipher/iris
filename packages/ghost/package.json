@@ -18,14 +18,10 @@
   ],
   "type": "module",
   "main": "./dist/iris.js",
-  "types": "./dist/index.d.ts",
   "unpkg": "./dist/iris.js",
   "jsdelivr": "./dist/iris.js",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/iris.js"
-    },
+    ".": "./dist/iris.js",
     "./styles.css": "./dist/iris.css"
   },
   "files": [
@@ -36,17 +32,12 @@
     "access": "public"
   },
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json",
+    "build": "vite build",
     "prepack": "node ../../scripts/copy-notices.mjs",
     "dev": "vite build --watch",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "iris-editor-core": "workspace:*",
-    "iris-editor": "workspace:*",
-    "iris-editor-ui": "workspace:*"
   },
   "devDependencies": {
     "typescript": "6.0.3",

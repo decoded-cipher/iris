@@ -56,16 +56,12 @@
     "access": "public"
   },
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json",
+    "build": "vite build && tsc -p tsconfig.build.json && node ../../scripts/gather-types.mjs",
     "prepack": "node ../../scripts/copy-notices.mjs",
     "dev": "vite build --watch",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "iris-editor-core": "workspace:*",
-    "iris-editor-ui": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=18"

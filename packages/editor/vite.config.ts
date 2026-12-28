@@ -1,16 +1,14 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-export default defineConfig(({ command }) => ({
+export default defineConfig({
   resolve: {
-    // Tests run on the source; the build leaves both packages as imports.
-    alias:
-      command === 'build'
-        ? {}
-        : {
-            'iris-editor-core': resolve(__dirname, '../core/src/index.ts'),
-            'iris-editor-ui': resolve(__dirname, '../ui/src/index.ts'),
-          },
+    // Both are part of this package, for the tests as well as the build.
+    alias: {
+      'iris-editor-core': resolve(__dirname, '../core/src/index.ts'),
+      'iris-editor-ui/english': resolve(__dirname, '../ui/src/english.ts'),
+      'iris-editor-ui': resolve(__dirname, '../ui/src/index.ts'),
+    },
   },
   build: {
     target: 'es2022',
@@ -24,14 +22,19 @@ export default defineConfig(({ command }) => ({
         element: resolve(__dirname, 'src/element.ts'),
         react: resolve(__dirname, 'src/react.ts'),
         english: resolve(__dirname, 'src/english.ts'),
-        // A copy, so that a page has to install only this package.
         styles: resolve(__dirname, '../ui/src/styles/index.css'),
       },
       formats: ['es'],
     },
     rolldownOptions: {
-      external: [/^iris-editor-(core|ui)/, /^react($|\/)/],
-      output: { chunkFileNames: '[name].js' },
+      external: [/^react($|\/)/],
+      output: {
+        // Vite minifies only the names in a library.
+        minify: true,
+        // The parts that are loaded later, named after their tool.
+        chunkFileNames: ({ name, facadeModuleId }) =>
+          `${facadeModuleId?.match(/plugins\/(\w+)\/mount/)?.[1] ?? name}.js`,
+      },
     },
   },
   test: {
@@ -39,4 +42,4 @@ export default defineConfig(({ command }) => ({
     globals: false,
     include: ['src/**/*.test.ts'],
   },
-}));
+});
