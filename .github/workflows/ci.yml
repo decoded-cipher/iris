@@ -8,86 +8,112 @@ on:
 permissions:
   contents: read
 
+# Ubuntu is pinned: Playwright can't install Chromium on ubuntu-latest (26.04) yet.
 jobs:
-  ci:
-    name: lint · typecheck · test · build · size
-    # Pinned: Playwright can't install Chromium on ubuntu-latest (26.04) yet.
+  lint:
+    name: Lint
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
 
-      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+  types:
+    name: Types
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: 10.33.0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm typecheck
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: pnpm
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm test
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
 
-      - name: Lint
-        run: pnpm lint
-
-      # First, as the browser tests take their types from it.
-      - name: Build
+      - name: Build the packages
         run: pnpm build
 
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Test
-        run: pnpm test
-
-      - name: Bundle-size budget
+      - name: Check their size
         run: pnpm size
 
-      - name: Contents of the packages
+      - name: Check what is in them
         run: pnpm check:packages
 
-      - name: Install Playwright Chromium
-        run: pnpm --filter iris-editor-ghost-test exec playwright install --with-deps chromium
-
-      - name: Accessibility gate (axe-core desktop + mobile + keyboard-only flow)
-        # Two axe projects run here. The desktop project verifies the
-        # editor's ARIA / focus model on a 1280×900 viewport plus the
-        # keyboard-only edit-and-save round-trip. The iPhone-13 mobile
-        # project (390×844, chromium engine) re-runs axe under the
-        # narrow-viewport layout so violations specific to that layout
-        # fail CI alongside desktop ones. A single engine suffices
-        # because axe findings are about DOM/ARIA shape, not
-        # engine-specific rendering.
-        run: pnpm --filter iris-editor-ghost-test test:axe
+      - name: Build the website
+        run: pnpm --filter iris-editor-playground build
 
       - name: Pack
         run: pnpm --filter iris-editor --filter iris-editor-ghost exec pnpm pack --pack-destination "$RUNNER_TEMP/packages"
 
-      - name: Upload the packages
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages
           path: ${{ runner.temp }}/packages/*.tgz
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload bundle build
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: iris-dist
-          path: packages/ghost/dist
+          name: build
+          path: |
+            packages/editor/dist
+            packages/ghost/dist
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload Playwright report on failure
-        if: failure()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+  browser:
+    name: Browser tests ${{ matrix.part }}/4
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: playwright-report
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+          path: packages
+
+      - name: Install Chromium
+        run: pnpm --filter iris-editor-ghost-test exec playwright install --with-deps --only-shell chromium
+
+      - name: Test
+        run: pnpm --filter iris-editor-ghost-test test:axe --fully-parallel --shard=${{ matrix.part }}/4
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-tests-${{ matrix.part }}
           path: apps/ghost-test/playwright-report
           if-no-files-found: ignore
           retention-days: 7
