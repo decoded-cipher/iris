@@ -79,7 +79,7 @@ test('saves a line, an arrow with both ends, and a path left open', async ({ pag
   await drag(page, [100, 100], [500, 100]);
   await useTool(page, 'arrow');
   await page.locator('button[data-side="start"]').click();
-  await page.getByRole('option', { name: 'Circle' }).click();
+  await page.getByRole('option', { name: 'Circle solid' }).click();
   await drag(page, [100, 300], [500, 300]);
   await useTool(page, 'path');
   await clickEach(page, [

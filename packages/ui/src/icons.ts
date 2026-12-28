@@ -43,7 +43,7 @@ import {
   Undo2,
 } from 'lucide';
 
-type IconNode = ReadonlyArray<readonly [string, Record<string, string | number>]>;
+export type IconNode = ReadonlyArray<readonly [string, Record<string, string | number>]>;
 
 // Our own drawings, on Lucide's 24px grid.
 const SOLID = { fill: 'currentColor', stroke: 'none' };

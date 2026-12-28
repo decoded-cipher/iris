@@ -17,6 +17,7 @@ import { keyboardOnly } from '../../dom/keyboard-only.js';
 import { buildNumberButton, type NumberButton } from '../../dom/number-button.js';
 import { revealIn } from '../../dom/reveal.js';
 import { type IconName, icon } from '../../icons.js';
+import { lineEnds } from './line-ends.js';
 import {
   FONT_SIZES,
   LINE_HEIGHTS,
@@ -71,15 +72,6 @@ const TOOLS: ReadonlyArray<{
   { id: 'ellipse', label: 'Ellipse' },
   { id: 'highlight', label: 'Highlight' },
   { id: 'select', label: 'Select', description: 'Select a drawing to edit it' },
-];
-
-const ENDS: ReadonlyArray<{ readonly value: ArrowEnd; readonly label: string }> = [
-  { value: 'none', label: 'None' },
-  { value: 'bar', label: 'Bar' },
-  { value: 'arrow-outline', label: 'Arrow' },
-  { value: 'arrow', label: 'Arrow solid' },
-  { value: 'circle', label: 'Circle solid' },
-  { value: 'square', label: 'Square solid' },
 ];
 
 const ALIGNS: ReadonlyArray<{ id: TextAlign; label: string; icon: IconName }> = [
@@ -245,7 +237,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   const [start, end] = (['start', 'end'] as const).map((side) => {
     const picker = buildDropdown<ArrowEnd>({
       label: `Line ${side}`,
-      items: ENDS,
+      items: lineEnds(side),
       value: 'none',
       onChange: (value) =>
         onStyle(side === 'start' ? { arrowStart: value } : { arrowEnd: value }, true),

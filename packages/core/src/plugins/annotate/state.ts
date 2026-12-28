@@ -15,7 +15,15 @@ export type ShapeKind =
 export type AnnotateTool = Exclude<ShapeKind, 'emoji' | 'sticker'> | 'select' | 'line' | 'eraser';
 
 /** What an arrow or line draws at one of its ends. */
-export type ArrowEnd = 'none' | 'arrow' | 'arrow-outline' | 'circle' | 'square' | 'bar';
+export type ArrowEnd =
+  | 'none'
+  | 'arrow'
+  | 'arrow-outline'
+  | 'circle'
+  | 'circle-outline'
+  | 'square'
+  | 'square-outline'
+  | 'bar';
 
 interface ShapeBase {
   /** Stable per-session id; survives undo/redo. */
