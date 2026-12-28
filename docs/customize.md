@@ -1,0 +1,92 @@
+# Your own look, language and tools
+
+These are all [options](api.md) of the editor. In React they are properties of `<IrisEditor>`, and `<iris-editor>` takes them in `options`.
+
+## Your own look and language
+
+```js
+openEditor({
+  src: 'photo.jpg',
+  tools: ['crop', 'filter', 'annotate'], // only these, in this order
+  text: { editor: { save: 'Fertig' }, tools: { crop: 'Zuschneiden' } },
+  icons: { crop: '<svg viewBox="0 0 24 24">…</svg>' },
+  theme: 'auto', // follows the system; or 'dark' or 'light'
+  output: { format: 'image/webp', maxWidth: 2000 },
+});
+```
+
+- **Text.** `ENGLISH` from `iris-editor/english` holds every word of the editor, to start a translation from. Without a build step it is `window.iris.english`. What you leave out stays English. Keep the parts in curly brackets, such as `{name}`: the editor fills them in.
+- **Icons.** Each is an `<svg>` as text, by its name in [`icons.ts`](../packages/ui/src/icons.ts). It goes on the page as it is, so never use one that a user sent you.
+- **Files.** `output` takes `format`, `quality`, `stripMetadata`, `maxWidth` and `maxHeight`. What you set there disappears from the user's Settings. A picture over the largest size is made smaller only as it is saved, so Resize still shows its full size.
+
+Colours, corners and the font are set in your own styles:
+
+```css
+.iris-editor {
+  --iris-accent: #3b82f6;
+  --iris-on-accent: white;
+}
+```
+
+| Variable | What it's for |
+|---|---|
+| `--iris-background` | The editor |
+| `--iris-foreground` | Text, icons and outlines |
+| `--iris-raised` | Lists, menus and dialogs |
+| `--iris-accent` | The Done button, and the chosen filter or frame |
+| `--iris-on-accent` | The text on the Done button |
+| `--iris-radius` | The corners of fields, lists and pop-ups |
+| `--iris-outer-radius` | The corners of the editor itself |
+| `--iris-font` | The font of the editor, not of texts on the picture |
+
+`.iris-editor[data-theme="light"]` sets them for the light theme only, and `"dark"` for the dark one.
+
+## Your own parts
+
+These options take the place of what the editor uses by itself:
+
+| Option | Instead of | Give it |
+|---|---|---|
+| `confirm` | The browser's question before edits are lost | A function that gets the question and returns true or false, or a promise of it |
+| `fetch` | `window.fetch` for a picture's address | A function like it, to add a sign-in header for example |
+| `storage` | `localStorage` for settings and stickers | An object like it, or `null` to keep nothing |
+| `fonts` | The built-in text fonts | A list such as `[{ label: 'Acme', family: '"Acme Sans", sans-serif' }]`. Load the fonts in your page |
+
+## Your own tools
+
+A page can add tools to the editor. One draws on the picture, and gets a panel for its controls. This one writes a line at the bottom:
+
+```js
+const caption = {
+  id: 'caption',
+  label: 'Caption',
+  icon: '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4 18h16M4 13h10"/></svg>',
+  state: { text: '' }, // what it starts with: nothing is drawn yet
+  open({ panel, state, set, commit }) {
+    const field = document.createElement('input');
+    field.type = 'text';
+    field.placeholder = 'Caption';
+    field.value = state.text;
+    field.addEventListener('input', () => set({ text: field.value }));
+    field.addEventListener('change', () => commit());
+    panel.append(field);
+  },
+  paint(ctx, { text }, { width, height }) {
+    const size = height / 20;
+    ctx.font = `600 ${size}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'white';
+    ctx.fillText(text, width / 2, height - size);
+  },
+};
+
+openEditor({ src: 'photo.jpg', customTools: [caption] });
+```
+
+`set` changes the state and draws again, and `commit` makes the changes one step to undo. `paint` draws both what is on the screen and the saved picture, always in the picture's own pixels. The rest works by itself: undo, revert, and saving the edits.
+
+- The state has to be plain data that JSON can hold.
+- If `paint` needs an image or a font, load it in `prepare(state)` and return a promise. The editor waits for it. An image from another site needs its permission (CORS), or the picture can't be saved.
+- Give the tool to every editor that opens its edits. Without it the picture isn't opened, as the drawing would be missing.
+- Edits can come from anywhere. `read(saved)` lets the tool check its state first.
+- These tools draw over all other edits, and only Resize comes after them. They can't change the pixels under them, and get no presses on the picture.

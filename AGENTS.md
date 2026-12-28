@@ -4,10 +4,10 @@ Guidance for AI coding agents (and humans skimming for the rules) working in
 the Iris repository. This is the canonical instruction file; `CLAUDE.md`
 points here.
 
-Iris is an image editor for Ghost, forked from `magicpages/kalotyp` with a
-different layout. Ghost loads two files, `iris.js` and `iris.css`, through
-**Settings → Integrations → Pintura** ("Pintura" is Ghost's name for the
-setting). Only an alpha is out.
+Iris is an image editor for any web page: a function, an element and a React
+component. Ghost is one of its uses. It loads two files, `iris.js` and `iris.css`,
+through **Settings → Integrations → Pintura** ("Pintura" is Ghost's name for the
+setting), and they work on any page without a build step. Only an alpha is out.
 
 ## Setup & build
 
@@ -92,7 +92,7 @@ iris/
 ├── apps/
 │   ├── playground/           # Vite dev harness — no Ghost needed
 │   └── ghost-test/           # docker-compose Ghost + Playwright E2E
-└── docs/
+└── docs/                     # the guides for people who use it
     └── ghost-contract.md     # the spec, cited line-for-line from Ghost
 ```
 
