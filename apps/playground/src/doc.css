@@ -1,0 +1,245 @@
+/* The guides and the change log. Loaded after page.css, whose colours it uses. */
+
+.page {
+  --line: light-dark(rgb(20 18 16 / 0.13), rgb(255 255 255 / 0.16));
+  --soft: light-dark(rgb(20 18 16 / 0.05), rgb(255 255 255 / 0.08));
+
+  .page-petals.is-low svg {
+    top: -100px;
+    right: max(-180px, 50% - 760px);
+    left: auto;
+    width: 360px;
+    height: 360px;
+  }
+
+  .doc-title {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    padding: 20px 0 36px;
+  }
+
+  .doc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: clamp(28px, 3vw, 40px) var(--side) clamp(48px, 5vw, 64px);
+  }
+
+  /* ----- List of guides ----- */
+
+  .doc-pages ul {
+    padding: 0;
+    list-style: none;
+  }
+
+  .doc-pages a {
+    display: block;
+    padding: 5px 0;
+    text-decoration: none;
+  }
+
+  .doc-pages > ul > li > a {
+    font: 700 14px / 1.4 var(--display);
+  }
+
+  .doc-pages ul ul {
+    margin: 2px 0 10px 1px;
+    padding-left: 14px;
+    border-left: 2px solid var(--line);
+  }
+
+  .doc-pages ul ul a {
+    padding: 3px 0;
+    color: var(--quiet);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .doc-pages a:hover {
+    text-decoration: underline;
+  }
+
+  @media (min-width: 901px) {
+    .doc:has(.doc-pages) {
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: clamp(36px, 4.5vw, 64px);
+    }
+
+    .doc-pages {
+      position: sticky;
+      top: 24px;
+      align-self: start;
+      max-height: calc(100svh - 48px);
+      overflow: auto;
+    }
+
+    .doc-pages > ul > li > a[aria-current] {
+      text-decoration: underline;
+      text-decoration-color: var(--yellow);
+      text-decoration-thickness: 3px;
+    }
+  }
+
+  /* On small screens the guides stand in a row that scrolls. */
+  @media (max-width: 900px) {
+    .doc-pages {
+      margin: 0 calc(-1 * var(--side)) 28px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .doc-pages > ul {
+      display: flex;
+      gap: 8px;
+      width: max-content;
+      padding: 4px var(--side);
+    }
+
+    .doc-pages > ul > li > a {
+      padding: 10px 16px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .doc-pages > ul > li > a[aria-current] {
+      border-color: var(--yellow);
+      background: var(--yellow);
+      color: var(--black);
+    }
+
+    .doc-pages ul ul {
+      display: none;
+    }
+  }
+
+  /* ----- Text ----- */
+
+  .doc-text {
+    max-width: 720px;
+
+    > * + * {
+      margin-top: 14px;
+    }
+
+    :is(h2, h3) {
+      scroll-margin-top: 24px;
+    }
+
+    h2 {
+      margin-top: 40px;
+      font-size: clamp(20px, 1.8vw, 24px);
+    }
+
+    > h2:first-child {
+      margin-top: 0;
+    }
+
+    h3 {
+      margin-bottom: 0;
+      margin-top: 28px;
+      font: 800 16px / 1.3 var(--display);
+    }
+
+    :is(ul, ol) {
+      display: grid;
+      gap: 8px;
+      padding-left: 20px;
+    }
+
+    li::marker {
+      color: var(--quiet);
+    }
+
+    li > * + * {
+      margin-top: 12px;
+    }
+
+    :not(pre) > code {
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--soft);
+      font: 0.875em / 1.4 var(--code);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .doc-table {
+    overflow-x: auto;
+  }
+
+  .doc-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  .doc-table :is(th, td) {
+    padding: 9px 20px 9px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .doc-table th {
+    color: var(--quiet);
+    font-weight: 500;
+  }
+
+  .doc-table thead:not(:has(th:not(:empty))) {
+    display: none;
+  }
+
+  /* Names stay whole; what they are for takes the rest. */
+  .doc-table td:not(:last-child) code {
+    white-space: nowrap;
+  }
+
+  .doc-code {
+    position: relative;
+  }
+
+  .doc-code pre {
+    margin: 0;
+    padding: 16px 18px;
+    overflow-x: auto;
+    border-radius: 5px;
+    background: var(--soft);
+    font: 13px / 1.65 var(--code);
+    tab-size: 2;
+  }
+
+  .doc-copy {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    min-height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--paper);
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+
+  .doc-code:hover .doc-copy,
+  .doc-copy:focus-visible {
+    opacity: 1;
+  }
+
+  /* Without a pointer to hover with it is always there, below the code it would cover. */
+  @media (hover: none) {
+    .doc-copy {
+      position: static;
+      min-height: 40px;
+      margin-top: 8px;
+      opacity: 1;
+    }
+  }
+
+  .doc-text > .doc-next {
+    margin-top: 40px;
+  }
+}

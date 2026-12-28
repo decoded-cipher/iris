@@ -2,7 +2,7 @@
   "name": "iris-editor-playground",
   "version": "0.0.0",
   "private": true,
-  "description": "Standalone harness for Iris's Ghost adapter — no Ghost required.",
+  "description": "A page for trying Iris in the browser.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,9 +11,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "iris-editor-ghost": "workspace:*"
+    "iris-editor": "workspace:*",
+    "iris-editor-ui": "workspace:*"
   },
   "devDependencies": {
+    "@types/node": "^26.6.4",
     "typescript": "6.0.3",
     "vite": "8.4.6"
   }

@@ -1,154 +1,34 @@
-/// <reference lib="dom" />
+/** What is around the live editor: the buttons that lead to it, and the first lines of code. */
 
-// Shape of the global Ghost's loader expects the editor module to set
-// (the global's name is fixed by Ghost's contract; the types are ours).
-interface EditorGlobal {
-  openDefaultEditor: (options: EditorOptions) => EditorInstance;
-}
-interface EditorOptions {
-  src: string | Blob | File;
-  util?: string;
-  [k: string]: unknown;
-}
-interface EditorInstance {
-  on(event: 'process', cb: (result: { dest: File }) => void): void;
-  on(event: 'loaderror', cb: (err: { message: string }) => void): void;
-}
+import { icon } from 'iris-editor-ui';
+import { TOOLS } from './content.js';
+import { element } from './dom.js';
+import { highlight } from './highlight.js';
+import { choosePhoto, openOwn, openTool } from './live.js';
+import { FIRST_LOOK, lookCode } from './look.js';
 
-const SAMPLES: ReadonlyArray<{ label: string; url: string }> = [
-  {
-    label: 'Landscape',
-    url: 'https://images.unsplash.com/photo-1520503922584-590e8f7a90d7?w=2000&q=80',
-  },
-  {
-    label: 'Portrait',
-    url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=1400&q=80',
-  },
-  {
-    label: 'Wide',
-    url: 'https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?w=2400&q=80',
-  },
-];
+const page = element('page');
+const tools = element('tools');
 
-const log = document.getElementById('log') as HTMLPreElement;
-const srcUrl = document.getElementById('src-url') as HTMLInputElement;
-const srcFile = document.getElementById('src-file') as HTMLInputElement;
-const utilSelect = document.getElementById('util') as HTMLSelectElement;
-const openButton = document.getElementById('open') as HTMLButtonElement;
-const resetButton = document.getElementById('reset') as HTMLButtonElement;
-const samples = document.getElementById('samples') as HTMLDivElement;
-const result = document.getElementById('result') as HTMLDivElement;
-const resultMeta = document.getElementById('result-meta') as HTMLDivElement;
-const resultImg = document.getElementById('result-img') as HTMLImageElement;
-const resultDownload = document.getElementById('result-download') as HTMLButtonElement;
-
-let lastObjectUrl: string | null = null;
-let lastDownloadName = '';
-
-resultDownload.addEventListener('click', () => {
-  if (!lastObjectUrl) return;
-  const link = document.createElement('a');
-  link.href = lastObjectUrl;
-  link.download = lastDownloadName;
-  link.click();
-});
-
-function stamp(): string {
-  // Wall-clock isn't available to the build at module scope, but it is at
-  // runtime in the browser — this file only runs in the browser.
-  return new Date().toISOString().slice(11, 19);
+for (const tool of TOOLS) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'page-tool';
+  button.innerHTML = icon(tool.id, { width: 20, height: 20, 'stroke-width': 1.75 });
+  const name = document.createElement('strong');
+  name.textContent = tool.name;
+  const text = document.createElement('span');
+  text.textContent = tool.text;
+  button.append(name, text);
+  button.addEventListener('click', () => openTool(tool.id));
+  tools.append(button);
 }
 
-function write(line: string, kind: 'info' | 'process' | 'error' = 'info'): void {
-  const span = document.createElement('span');
-  span.className = `ev-${kind}`;
-  span.textContent = `[${stamp()}] ${line}\n`;
-  log.appendChild(span);
-  log.scrollTop = log.scrollHeight;
-}
+element('choose').addEventListener('click', choosePhoto);
+element('code').innerHTML = highlight(lookCode(FIRST_LOOK, 'js'));
 
-for (const sample of SAMPLES) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'sample';
-  btn.textContent = sample.label;
-  btn.addEventListener('click', () => {
-    srcUrl.value = sample.url;
-    srcFile.value = '';
-    write(`source set to ${sample.label.toLowerCase()} sample`);
-  });
-  samples.appendChild(btn);
-}
-
-write('Importing /iris.js …');
-const irisUrl = '/iris.js';
-await import(/* @vite-ignore */ irisUrl).catch((error: unknown) => {
-  write(`import failed: ${error instanceof Error ? error.message : String(error)}`, 'error');
-  throw error;
-});
-
-const pintura = (globalThis as { pintura?: EditorGlobal }).pintura;
-if (!pintura) {
-  write('window.pintura is not set — build the ghost package first (pnpm build).', 'error');
-  openButton.disabled = true;
-} else {
-  write(`window.pintura ready: { ${Object.keys(pintura).join(', ')} }`);
-}
-
-async function showResult(dest: File): Promise<void> {
-  if (lastObjectUrl) URL.revokeObjectURL(lastObjectUrl);
-  lastObjectUrl = URL.createObjectURL(dest);
-
-  const dims = await imageDimensions(lastObjectUrl);
-  const dimsText = dims ? ` · ${dims.width}×${dims.height}px` : '';
-  resultMeta.textContent = `${dest.name} · ${dest.type || 'unknown'} · ${formatBytes(dest.size)}${dimsText}`;
-  resultImg.src = lastObjectUrl;
-  lastDownloadName = dest.name;
-  result.classList.add('show');
-}
-
-function imageDimensions(url: string): Promise<{ width: number; height: number } | null> {
-  return new Promise((resolve) => {
-    const probe = new Image();
-    probe.onload = () => resolve({ width: probe.naturalWidth, height: probe.naturalHeight });
-    probe.onerror = () => resolve(null);
-    probe.src = url;
-  });
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-openButton.addEventListener('click', () => {
-  if (!pintura) return;
-  const file = srcFile.files?.[0];
-  const src: string | File = file ?? srcUrl.value.trim();
-  const util = utilSelect.value || undefined;
-  write(
-    `openDefaultEditor({ src: ${file ? `File("${file.name}")` : `"${src}"`}${util ? `, util: "${util}"` : ''} })`,
-  );
-
-  const editor = pintura.openDefaultEditor(util ? { src, util } : { src });
-  editor.on('process', (r) => {
-    write(`process → ${r.dest.name} (${formatBytes(r.dest.size)}, ${r.dest.type})`, 'process');
-    void showResult(r.dest);
-  });
-  editor.on('loaderror', (err) => {
-    write(`loaderror → ${err.message}`, 'error');
-  });
-});
-
-resetButton.addEventListener('click', () => {
-  log.replaceChildren();
-  result.classList.remove('show');
-  if (lastObjectUrl) {
-    URL.revokeObjectURL(lastObjectUrl);
-    lastObjectUrl = null;
-  }
-  for (const node of document.querySelectorAll('.pintura-editor')) node.remove();
-  for (const node of document.querySelectorAll('[data-iris-host]')) node.remove();
-  write('reset');
+page.addEventListener('dragover', (event) => event.preventDefault());
+page.addEventListener('drop', (event) => {
+  event.preventDefault();
+  openOwn(event.dataTransfer?.files[0]);
 });

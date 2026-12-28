@@ -1,0 +1,522 @@
+/* The editor stands in the middle of this page. Class names here start with `page` or `live`,
+ * and a rule for bare elements leaves out what is in `#live-editor`, or it would restyle it. */
+
+@font-face {
+  font-family: "Red Hat Display";
+  src: url("./fonts/red-hat-display-latin.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Red Hat Text";
+  src: url("./fonts/red-hat-text-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+html.is-editing {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  background: light-dark(#fff, #1d1a16);
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+.page {
+  --yellow: #ffc933;
+  --black: #141210;
+  --paper: light-dark(#fff, #1d1a16);
+  --ink: light-dark(#141210, #f6f3ec);
+  --quiet: light-dark(#5a5650, #b8b2a6);
+  --tint: light-dark(#fff4d1, #2d2820);
+  --display: "Red Hat Display", ui-sans-serif, system-ui, sans-serif;
+  --code: Menlo, Consolas, ui-monospace, monospace;
+  /* Text lines up at 1120px while the colours run edge to edge. */
+  --side: max(20px, 4vw, 50% - 560px);
+  color: var(--ink);
+  font:
+    15px / 1.55 "Red Hat Text",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+
+  *:where(:not(#live-editor *)),
+  *:where(:not(#live-editor *))::before,
+  *:where(:not(#live-editor *))::after {
+    box-sizing: border-box;
+  }
+
+  [hidden]:where(:not(#live-editor *)) {
+    display: none !important;
+  }
+
+  :is(h1, h2, p, ul, fieldset):where(:not(#live-editor *)) {
+    margin: 0;
+  }
+
+  fieldset:where(:not(#live-editor *)) {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  :is(h1, h2):where(:not(#live-editor *)) {
+    font-family: var(--display);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  h1:where(:not(#live-editor *)) {
+    font-size: clamp(28px, 3vw, 40px);
+  }
+
+  h2:where(:not(#live-editor *)) {
+    font-size: clamp(21px, 2vw, 26px);
+  }
+
+  :is(p, span):where(:not(#live-editor *)) {
+    /* Not `text-wrap`, which would also wrap the lines of code. */
+    text-wrap-style: pretty;
+  }
+
+  a:where(:not(#live-editor *)) {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+
+  button:where(:not(#live-editor *)) {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  button:disabled:where(:not(#live-editor *)) {
+    cursor: progress;
+  }
+
+  :focus-visible:where(:not(#live-editor *)) {
+    outline: 2px solid var(--focus, var(--ink));
+    outline-offset: 2px;
+  }
+
+  pre code:where(:not(#live-editor *)) {
+    font: inherit;
+  }
+
+  .code-note {
+    color: var(--quiet);
+  }
+
+  .code-text {
+    color: light-dark(#8a5300, #ffd27a);
+  }
+
+  .page-top {
+    display: flow-root;
+    --ink: var(--black);
+    --quiet: #3d372a;
+    --paper: var(--yellow);
+    --tint: #ffe08a;
+    position: relative;
+    padding: 0 var(--side);
+    background: var(--yellow);
+    color: var(--ink);
+  }
+
+  .page-petals {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: rgb(255 255 255 / 0.3);
+    pointer-events: none;
+  }
+
+  /* One on either side of the text. */
+  .page-petals svg {
+    position: absolute;
+    top: 28px;
+    left: calc(50% - 800px);
+    width: 400px;
+    height: 400px;
+    fill: currentColor;
+  }
+
+  .page-petals svg + svg {
+    right: calc(50% - 800px);
+    left: auto;
+  }
+
+  .page-bar {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    min-height: 60px;
+  }
+
+  .page-bar nav {
+    display: flex;
+    gap: clamp(14px, 3vw, 24px);
+  }
+
+  .page-bar nav a {
+    padding: 10px 0;
+    font: 700 14px / 1.4 var(--display);
+    text-decoration-color: transparent;
+    white-space: nowrap;
+    transition: text-decoration-color 0.18s ease;
+  }
+
+  .page-bar nav a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .page-home {
+    min-width: 0;
+    border-radius: 4px;
+  }
+
+  .page-logo {
+    display: block;
+    width: 87px;
+    min-width: 0;
+    height: 32px;
+    fill: currentColor;
+  }
+
+  .page-hero {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    padding: 20px 0 44px;
+    text-align: center;
+  }
+
+  .page-hero h1 {
+    max-width: 17em;
+  }
+
+  .page-hero p {
+    max-width: 62ch;
+  }
+
+  .page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .page-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 16px;
+    border: 1.5px solid var(--ink);
+    border-radius: 99px;
+    background: transparent;
+    color: var(--ink);
+    font: 700 14px / 1.2 var(--display);
+    text-decoration: none;
+  }
+
+  .page-button.is-main {
+    background: var(--black);
+    color: #fff;
+  }
+
+  .page-tools,
+  .page-code,
+  .page-facts {
+    display: grid;
+    gap: 24px;
+    padding: clamp(40px, 4.5vw, 64px) var(--side);
+  }
+
+  .page-tools h2 {
+    text-align: center;
+  }
+
+  .page-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .page-tool {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    align-content: start;
+    gap: 2px 12px;
+    padding: 18px 20px;
+    border: 0;
+    --round: 22px;
+    border-radius: 0;
+    background: var(--tint);
+    text-align: left;
+  }
+
+  /* Round where four tiles meet, which leaves a sparkle there, and at the corners of the whole block. */
+  .page-tool:first-child {
+    border-top-left-radius: var(--round);
+  }
+
+  .page-tool:last-child {
+    border-bottom-right-radius: var(--round);
+  }
+
+  @media (min-width: 901px) {
+    .page-tool:nth-child(3) {
+      border-top-right-radius: var(--round);
+    }
+
+    .page-tool:nth-child(7) {
+      border-bottom-left-radius: var(--round);
+    }
+
+    .page-tool:nth-child(-n + 6):not(:nth-child(3n)) {
+      border-bottom-right-radius: var(--round);
+    }
+
+    .page-tool:nth-child(-n + 6):not(:nth-child(3n + 1)) {
+      border-bottom-left-radius: var(--round);
+    }
+
+    .page-tool:nth-child(n + 4):not(:nth-child(3n)) {
+      border-top-right-radius: var(--round);
+    }
+
+    .page-tool:nth-child(n + 4):not(:nth-child(3n + 1)) {
+      border-top-left-radius: var(--round);
+    }
+  }
+
+  @media (max-width: 900px) {
+    .page-tool:nth-child(2) {
+      border-top-right-radius: var(--round);
+    }
+
+    .page-tool:nth-child(-n + 6):nth-child(odd) {
+      border-bottom-right-radius: var(--round);
+    }
+
+    .page-tool:nth-child(-n + 6):nth-child(even) {
+      border-bottom-left-radius: var(--round);
+    }
+
+    .page-tool:nth-child(n + 3):nth-child(-n + 8):nth-child(odd) {
+      border-top-right-radius: var(--round);
+    }
+
+    .page-tool:nth-child(n + 3):nth-child(even) {
+      border-top-left-radius: var(--round);
+    }
+
+    .page-tool:last-child {
+      grid-column: 1 / -1;
+      border-bottom-left-radius: var(--round);
+    }
+  }
+
+  .page-tool svg {
+    grid-row: span 2;
+  }
+
+  .page-tool strong {
+    font: 800 15px / 20px var(--display);
+  }
+
+  .page-tool span {
+    color: var(--quiet);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .page-code {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: center;
+    gap: 24px clamp(28px, 5vw, 64px);
+    padding-top: 0;
+
+    > div {
+      display: grid;
+      justify-items: start;
+      gap: 14px;
+    }
+
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      padding: 0;
+      list-style: none;
+      font-weight: 600;
+    }
+
+    pre {
+      margin: 0;
+      padding: 18px 20px;
+      overflow-x: auto;
+      border-radius: 5px;
+      background: light-dark(#f6f4ef, #282420);
+      font: 13px / 1.7 var(--code);
+    }
+  }
+
+  .page-facts,
+  .page-foot {
+    --quiet: #cbc6bb;
+    --focus: var(--yellow);
+    background: var(--black);
+    color: #fff;
+  }
+
+  .page-facts ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px clamp(24px, 4vw, 48px);
+    padding: 0;
+    list-style: none;
+    color: var(--quiet);
+    font-size: 14px;
+  }
+
+  .page-facts a {
+    color: #fff;
+  }
+
+  .page-facts strong {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--yellow);
+    font: 800 15px / 1.4 var(--display);
+  }
+
+  .page-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+    padding: 20px var(--side) 28px;
+    color: var(--quiet);
+    font-size: 13px;
+  }
+
+  .page-foot .page-logo {
+    flex: none;
+    color: var(--yellow);
+  }
+
+  .page-foot p:last-child {
+    margin-left: auto;
+  }
+
+  @media (hover: hover) {
+    .page-tool:hover {
+      background: var(--yellow);
+      color: var(--black);
+    }
+
+    .page-tool:hover span {
+      color: inherit;
+    }
+
+    .page-button:hover {
+      background: rgb(from var(--ink) r g b / 0.12);
+    }
+
+    .page-button.is-main:hover {
+      background: #39342b;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .page-button {
+      min-height: 44px;
+      padding: 0 20px;
+    }
+
+    .page-bar nav a {
+      padding: 12px 0;
+    }
+
+    .page-code li a,
+    .page-foot a {
+      display: inline-block;
+      padding: 8px 0;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .page-petals svg {
+      left: calc(50% - 640px);
+    }
+
+    .page-petals svg + svg {
+      right: calc(50% - 640px);
+    }
+
+    .page-grid,
+    .page-facts ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 700px) {
+    .page-code {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .page-foot p:last-child {
+      margin-left: 0;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .page-petals svg {
+      left: -290px;
+    }
+
+    .page-petals svg + svg {
+      right: -290px;
+    }
+
+    .page-hero {
+      padding: 12px 0 32px;
+    }
+
+    .page-facts ul {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    /* The icon stands above the name, or two columns leave no room for the text. */
+    .page-tool {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+      padding: 16px 14px;
+    }
+
+    .page-tool svg {
+      grid-row: auto;
+      margin-bottom: 4px;
+    }
+  }
+
+  /* Very large monitors: everything grows together. */
+  @media (min-width: 2200px) {
+    zoom: 1.25;
+  }
+}

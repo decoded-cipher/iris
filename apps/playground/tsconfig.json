@@ -3,10 +3,13 @@
   "compilerOptions": {
     "outDir": "./dist",
     "noEmit": true,
-    "types": ["vite/client"],
+    "rootDir": "../..",
+    "types": ["vite/client", "node"],
     "paths": {
-      "iris-editor-ghost": ["../../packages/ghost/src/index.ts"]
+      "iris-editor": ["../../packages/editor/src/index.ts"],
+      "iris-editor-core": ["../../packages/core/src/index.ts"],
+      "iris-editor-ui": ["../../packages/ui/src/index.ts"]
     }
   },
-  "include": ["src/**/*", "vite.config.ts"]
+  "include": ["src/**/*", "*.ts"]
 }

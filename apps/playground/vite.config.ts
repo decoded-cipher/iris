@@ -1,59 +1,27 @@
-import { readFile, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig } from 'vite';
+import { FILES, pages } from './pages.js';
 
-const distDir = resolve(__dirname, '../../packages/ghost/dist');
-
-/**
- * Serve `/iris.js` and `/iris.css` directly from
- * `packages/ghost/dist` without Vite's import transform. Matches how Ghost
- * loads the bundle in production: dynamic `import()` of a static asset
- * served as plain JS, no module rewriting in the middle.
- *
- * Without this plugin Vite intercepts `?import` requests for files served
- * out of `publicDir` and rejects them — breaking the playground's Ghost-
- * shaped loader path.
- */
-function serveIrisBundle(): Plugin {
-  return {
-    name: 'iris-serve-bundle',
-    configureServer(server) {
-      server.middlewares.use(async (req, res, next) => {
-        const url = req.url ?? '';
-        const match = url.match(/^\/iris\.(js|css)(?:\?.*)?$/);
-        if (!match) return next();
-        const ext = match[1];
-        const filePath = resolve(distDir, `iris.${ext}`);
-        try {
-          await stat(filePath);
-        } catch {
-          res.statusCode = 404;
-          res.end('Not built yet — run `pnpm --filter iris-editor-ghost build`.');
-          return;
-        }
-        const buf = await readFile(filePath);
-        res.setHeader(
-          'Content-Type',
-          ext === 'js' ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8',
-        );
-        res.setHeader('Cache-Control', 'no-store');
-        res.end(buf);
-      });
-    },
-  };
-}
+const packages = resolve(import.meta.dirname, '../../packages');
 
 export default defineConfig({
-  root: __dirname,
-  plugins: [serveIrisBundle()],
-  build: {
-    target: 'es2022',
-  },
-  server: {
-    port: 5173,
-    open: true,
-    fs: {
-      allow: [resolve(__dirname, '../../')],
+  // A page that isn't there is an error, not the first page.
+  appType: 'mpa',
+  plugins: [pages()],
+  // Relative, so the built page works from any folder of a site.
+  base: './',
+  resolve: {
+    // The source, so that a change in the editor shows without a build.
+    alias: {
+      'iris-editor/styles.css': resolve(packages, 'ui/src/styles/index.css'),
+      'iris-editor-core': resolve(packages, 'core/src/index.ts'),
+      'iris-editor-ui': resolve(packages, 'ui/src/index.ts'),
+      'iris-editor': resolve(packages, 'editor/src/index.ts'),
     },
   },
+  build: {
+    target: 'es2022',
+    rolldownOptions: { input: FILES.map((file) => resolve(import.meta.dirname, file)) },
+  },
+  server: { port: 5173, open: true },
 });

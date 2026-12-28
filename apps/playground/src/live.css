@@ -1,0 +1,604 @@
+/* The live editor section. Loaded after page.css, whose colours it uses. */
+
+.page .live {
+  --line: light-dark(rgb(20 18 16 / 0.13), rgb(255 255 255 / 0.16));
+  --soft: light-dark(rgb(20 18 16 / 0.07), rgb(255 255 255 / 0.12));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 16px var(--side) 0;
+
+  /* ----- Small controls ----- */
+
+  .live-bar {
+    display: grid;
+    /* The choices stay in the middle, whatever stands on either side. */
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px 16px;
+  }
+
+  .live-side {
+    display: flex;
+    gap: 6px;
+  }
+
+  .live-side:last-child {
+    justify-content: end;
+  }
+
+  .live-bar button,
+  .live-panel button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: transparent;
+    font-size: 12px;
+    transition: background-color 0.18s ease;
+  }
+
+  .live-bar svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .live-bar fieldset {
+    display: flex;
+  }
+
+  .live-side fieldset button:first-child {
+    border-radius: 5px 0 0 5px;
+  }
+
+  .live-side fieldset button:last-child {
+    margin-left: -1px;
+    border-radius: 0 5px 5px 0;
+  }
+
+  .live-bar .live-setups {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 16px;
+  }
+
+  :is(.live-setups, .live-ticks) label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 26px;
+    color: var(--quiet);
+    font-size: 12px;
+  }
+
+  :is(.live-setups, .live-ticks) input {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border-radius: 4px;
+    background: var(--soft);
+    appearance: none;
+  }
+
+  .live-setups input {
+    border: 1px solid var(--line);
+    border-radius: 50%;
+  }
+
+  .live-setups input:checked::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  .live-ticks input:checked::before {
+    content: "";
+    width: 4px;
+    height: 8px;
+    margin-top: -2px;
+    border: solid var(--ink);
+    border-width: 0 1.75px 1.75px 0;
+    rotate: 45deg;
+  }
+
+  .live-ticks input:disabled {
+    opacity: 0.5;
+  }
+
+  :is(.live-bar, .live-panel) button:is([aria-pressed="true"], [aria-expanded="true"]) {
+    background-color: var(--soft);
+  }
+
+  /* ----- Side panel ----- */
+
+  .live-work {
+    display: flex;
+    gap: 24px;
+    /* However low the window is: at 1120 by 672 the tools scroll, so that is seen too. */
+    height: 672px;
+  }
+
+  .live-panel {
+    flex: 0 0 174px;
+    padding-block: 6px 24px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(transparent, #000 6px calc(100% - 32px), transparent);
+    mask-image: linear-gradient(transparent, #000 6px calc(100% - 32px), transparent);
+    animation: live-in 0.3s ease-out;
+  }
+
+  .live-panel[data-show="code"] {
+    flex-basis: 344px;
+  }
+
+  .live-panel[data-show="code"] #live-customise,
+  .live-panel[data-show="customise"] #live-code {
+    display: none;
+  }
+
+  #live-customise {
+    display: grid;
+    gap: 28px;
+  }
+
+  .live-panel legend {
+    margin-bottom: 8px;
+    padding: 0;
+    color: var(--quiet);
+    font-size: 11.5px;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .live-photos,
+  .live-accents {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .live-panel :is(.live-photos, .live-accents) button {
+    width: 28px;
+    min-height: 28px;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .live-photos img {
+    width: 28px;
+    height: 28px;
+    object-fit: cover;
+    transition: filter 0.18s ease;
+  }
+
+  .live-photos button:not(.live-own) {
+    border: 0;
+    background: var(--soft);
+  }
+
+  .live-photos button[aria-pressed="false"] img {
+    filter: grayscale(1);
+  }
+
+  .live-own svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+  }
+
+  .live-accents {
+    margin-top: 8px;
+  }
+
+  .live-panel .live-accents button {
+    border: 0;
+    border-radius: 4px;
+    background: var(--swatch);
+  }
+
+  .live-accents button[aria-pressed="true"] {
+    box-shadow:
+      inset 0 0 0 2px var(--ink),
+      inset 0 0 0 4px var(--paper);
+  }
+
+  .live-panel .live-choice {
+    justify-content: space-between;
+    width: 100%;
+    min-height: 24px;
+    margin-block: 1px 4px;
+    padding: 0 8px 0 6px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--soft);
+    color: var(--quiet);
+  }
+
+  .live-choice::after {
+    content: "";
+    width: 5px;
+    height: 5px;
+    margin-top: -3px;
+    border: solid var(--ink);
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+  }
+
+  .live-list {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+  }
+
+  .live-panel .live-list button {
+    display: flex;
+    justify-content: start;
+    width: 100%;
+    min-height: 26px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 3px;
+  }
+
+  .live-panel .live-list button:is([aria-selected="true"], :focus) {
+    outline: 0;
+    background: var(--soft);
+  }
+
+  .live-ways {
+    display: flex;
+  }
+
+  .live-ways button {
+    padding: 0 10px;
+    border-radius: 0;
+  }
+
+  .live-ways button:first-child {
+    border-radius: 5px 0 0 5px;
+  }
+
+  .live-ways button:last-child {
+    border-radius: 0 5px 5px 0;
+  }
+
+  .live-ways button + button {
+    margin-left: -1px;
+  }
+
+  #live-code p {
+    margin-top: 12px;
+    color: var(--quiet);
+    font-size: 12px;
+  }
+
+  .live-panel pre {
+    margin: 10px 0;
+    padding: 12px;
+    overflow-x: auto;
+    border-radius: 5px;
+    background: var(--soft);
+    font: 11.5px / 1.65 var(--code);
+  }
+
+  /* ----- Editor ----- */
+
+  .live-stage {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    margin-inline: auto;
+    border-radius: 5px;
+    background: #fff;
+  }
+
+  /* On top, so the editor has the whole size. */
+  .live-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--line);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .live-stage[data-theme="dark"] {
+    background: rgb(33 34 36);
+  }
+
+  /* A phone: a thin edge, a camera, and room beside that camera above the editor's buttons. */
+  .live-stage[data-screen="phone"] {
+    max-width: 318px;
+    border: 7px solid #17150f;
+    border-radius: 30px;
+    background: #fff;
+    box-shadow:
+      0 0 0 1.5px #8d887c,
+      0 14px 32px rgb(0 0 0 / 0.16);
+
+    &[data-theme="dark"] {
+      background: rgb(6 7 9);
+    }
+
+    .iris-editor {
+      --iris-safe-top: 28px;
+      --iris-safe-bottom: 2px;
+    }
+
+    &[data-theme="dark"] .iris-editor {
+      --iris-background: rgb(6 7 9);
+    }
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      top: 10px;
+      left: calc(50% - 6px);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #17150f;
+      pointer-events: none;
+    }
+
+    /* The buttons on its side. */
+    &::after {
+      inset: 118px -12px auto auto;
+      width: 2.5px;
+      height: 34px;
+      border: 0;
+      border-radius: 0 2px 2px 0;
+      background: #8d887c;
+      box-shadow: 0 52px #8d887c;
+    }
+  }
+
+  #live-editor {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    /* Inside the edge of the phone. */
+    border-radius: 5px;
+    opacity: 0;
+    transition: opacity 0.6s ease-out;
+  }
+
+  /* A new editor lies over the one before until its picture shows. */
+  #live-editor > div {
+    position: absolute;
+    inset: 0;
+  }
+
+  [data-screen="phone"] #live-editor {
+    border-radius: 22px;
+  }
+
+  .is-ready #live-editor {
+    opacity: 1;
+  }
+
+  .live-start {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    border: 0;
+    background: none;
+  }
+
+  .live-under {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 36px;
+    color: var(--quiet);
+    font-size: 13px;
+  }
+
+  #live-status {
+    margin-left: auto;
+  }
+
+  @media (hover: hover) {
+    .live-bar button:hover,
+    .live-panel button:not(.live-accents *, .live-photos *):hover {
+      background-color: var(--soft);
+    }
+  }
+
+  @media (pointer: coarse) {
+    .live-bar button,
+    .live-panel :is(.live-choice, .live-list button, .live-ways button, #live-copy) {
+      min-height: 44px;
+      font-size: 14px;
+    }
+
+    .live-side fieldset button {
+      min-width: 46px;
+    }
+
+    :is(.live-setups, .live-ticks) label {
+      min-height: 44px;
+      font-size: 14px;
+    }
+
+    :is(.live-setups, .live-ticks) input {
+      width: 20px;
+      height: 20px;
+    }
+
+    .live-panel :is(.live-photos, .live-accents) button,
+    .live-photos img {
+      width: 44px;
+      min-height: 44px;
+    }
+
+    .live-photos img {
+      height: 44px;
+    }
+  }
+
+  /* No room beside the editor, and a small screen can't show a larger one. */
+  @media (max-width: 800px) {
+    .live-bar {
+      grid-template-columns: 1fr auto;
+    }
+
+    .live-bar .live-setups {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      flex-wrap: nowrap;
+      justify-content: start;
+      /* Holds its hidden parts too, or they would widen the page. */
+      position: relative;
+      margin-inline: calc(-1 * var(--side));
+      padding-inline: var(--side);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .live-setups label {
+      white-space: nowrap;
+    }
+
+    .live-bar .live-screens {
+      display: none;
+    }
+
+    .live-work {
+      flex-direction: column;
+      height: auto;
+    }
+
+    .live-panel,
+    .live-panel[data-show="code"] {
+      flex-basis: auto;
+    }
+
+    .live-panel {
+      padding-block: 6px;
+      overflow: visible;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+
+    #live-customise {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .live-panel :is(.live-photos, .live-tools) {
+      grid-column: 1 / -1;
+    }
+
+    .live-tools {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .live-tools legend {
+      grid-column: 1 / -1;
+    }
+
+    .live-stage,
+    .live-stage[data-screen="phone"] {
+      flex: none;
+      width: 100%;
+      max-width: none;
+      height: clamp(440px, 76svh, 660px);
+    }
+  }
+
+  @media (max-width: 340px) {
+    .live-side:first-child svg {
+      display: none;
+    }
+
+    .live-bar button {
+      padding: 0 7px;
+    }
+
+    .live-side fieldset button {
+      min-width: 40px;
+    }
+  }
+
+  /* A phone held sideways: the whole editor fits on the screen. */
+  @media (max-height: 500px) and (pointer: coarse) {
+    .live-stage,
+    .live-stage[data-screen="phone"] {
+      align-self: start;
+      height: max(300px, 100svh - 16px);
+    }
+
+    .live-stage [data-iris-host] {
+      min-height: 0;
+    }
+  }
+
+  @media (min-width: 801px) and (max-height: 500px) and (pointer: coarse) {
+    .live-work {
+      height: max(300px, 100svh - 16px);
+    }
+  }
+}
+
+/* The editor needs the whole width of a phone. */
+@media (max-width: 480px) {
+  .page .live :is(.live-stage, .live-stage[data-screen]) {
+    width: auto;
+    margin-inline: calc(-1 * var(--side));
+    border-radius: 0;
+  }
+}
+
+@keyframes live-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page .live .live-panel,
+  .page .live #live-editor {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* The page is larger there, but an editor is as large as the screen allows anyway. */
+@media (min-width: 2200px) {
+  .page .live .live-work {
+    height: 840px;
+    zoom: 0.8;
+  }
+}

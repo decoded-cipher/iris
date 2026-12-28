@@ -12,7 +12,8 @@ setting), and they work on any page without a build step. Only an alpha is out.
 ## Setup & build
 
 - **pnpm** workspaces. Install with `pnpm install`.
-- `pnpm dev` — Vite dev playground (`apps/playground`), no Ghost needed.
+- `pnpm dev` — the website (`apps/playground`): a page for trying the editor, and the
+  guides. It runs on the source, so no build is needed.
 - `pnpm build` — library build of the four packages via Vite.
 - `pnpm test` — Vitest unit tests across core / ui / editor / ghost.
 - `pnpm typecheck` — `tsc --noEmit` per package.
@@ -90,7 +91,7 @@ iris/
 │           ├── site-scope.ts           # which Ghost site a picture belongs to
 │           └── contract.ts             # what Ghost passes
 ├── apps/
-│   ├── playground/           # Vite dev harness — no Ghost needed
+│   ├── playground/           # the website: the editor to try, and the guides
 │   └── ghost-test/           # docker-compose Ghost + Playwright E2E
 └── docs/                     # the guides for people who use it
     └── ghost-contract.md     # the spec, cited line-for-line from Ghost
@@ -296,7 +297,7 @@ and the `?` keyboard cheatsheet.
 Non-negotiable for the published bundle:
 
 - Bundle size: < 300 KB gzipped for `iris.js + iris.css` combined
-  (currently ~122 KB).
+  (currently ~124 KB).
 - 60fps for all transformations on a 4000×3000 image, mid-range 2020-era Android.
 - Test coverage: > 85% on the core engine, > 70% overall.
 - E2E passes inside a real Ghost (`apps/ghost-test`), chromium + mobile-chromium.
@@ -359,6 +360,15 @@ Ghost looks for these exact names. Everything else uses `iris-*`.
 | `window.pintura` | `packages/ghost/src/install-global.ts` | Ghost opens the editor through it |
 | `.pintura-editor` | `packages/ghost/src/open-default-editor.ts` | Ghost sets the font and colours on it |
 | `.PinturaModal` | `packages/ghost/src/open-default-editor.ts` | Ghost detects the Close button inside it |
+
+### The website
+
+- `pages.ts` makes its guides from `README.md`, `docs` and `CHANGELOG.md`. Write there, not in
+  the pages. `markdown.ts` knows only the Markdown they use, so look at the page after
+  using anything new.
+- The editor stands in the middle of the first page. A rule for bare elements in `page.css`
+  has to leave out `#live-editor`, as the others do.
+- Add what people will notice to `CHANGELOG.md`, under the next version.
 
 ### Notices of other projects
 

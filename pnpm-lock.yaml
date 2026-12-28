@@ -50,10 +50,16 @@ importers:
 
   apps/playground:
     dependencies:
-      iris-editor-ghost:
+      iris-editor:
         specifier: workspace:*
-        version: link:../../packages/ghost
+        version: link:../../packages/editor
+      iris-editor-ui:
+        specifier: workspace:*
+        version: link:../../packages/ui
     devDependencies:
+      '@types/node':
+        specifier: ^26.6.4
+        version: 26.6.4
       typescript:
         specifier: 6.0.3
         version: 6.0.3
