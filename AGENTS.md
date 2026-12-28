@@ -365,5 +365,4 @@ Ghost looks for these exact names. Everything else uses `iris-*`.
 
 Most names and files differ, so merge updates locally and resolve conflicts by
 hand. GitHub's **Sync fork** button would discard our commits. Keep Kalotyp's
-copyright line in `LICENSE`, and the old `CHANGELOG.md` files, which are its
-history.
+copyright line in `LICENSE`.
