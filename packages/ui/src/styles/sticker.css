@@ -46,6 +46,7 @@
 }
 
 .iris-segments > .iris-sticker-set {
+  white-space: nowrap;
   padding: 0 10px;
 }
 
