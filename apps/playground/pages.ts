@@ -67,6 +67,11 @@ const PAGES: readonly Page[] = [
 /** Every page of the site, for the build. */
 export const FILES = ['index.html', ...PAGES.map(({ file }) => file)];
 
+/** The version the editor on the page has. */
+const { version } = JSON.parse(
+  readFileSync(resolve(repository, 'packages/editor/package.json'), 'utf8'),
+) as { version: string };
+
 const read = (...path: string[]): string => readFileSync(resolve(...path), 'utf8');
 
 /** `docs/index.html` is `docs/`. */
@@ -130,7 +135,8 @@ export function pages(): Plugin {
         const root = file.includes('/') ? '../' : './';
         return (page ? writeGuide(page, root) : html)
           .replace(/<!-- part: (\w+) -->/g, (_, name) => read(site, `parts/${name}.html`))
-          .replaceAll('{{root}}', root);
+          .replaceAll('{{root}}', root)
+          .replaceAll('{{version}}', version);
       },
     },
   };

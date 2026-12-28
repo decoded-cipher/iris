@@ -298,6 +298,13 @@
     font-size: 12px;
   }
 
+  #live-code p code {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--ink);
+    font: 11.5px / 1.65 var(--code);
+  }
+
   .live-panel pre {
     margin: 10px 0;
     padding: 12px;
