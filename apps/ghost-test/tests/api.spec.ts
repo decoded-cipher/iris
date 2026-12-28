@@ -251,7 +251,8 @@ for (const kind of ['a <dialog>', 'a dialog of its own'] as const) {
     expect(await asked()).toBe(1);
     await expect(full.getByRole('button', { name: 'Undo' })).toBeEnabled();
 
-    // The keys are the editor's again.
+    // The keys are the editor's again, a moment after the answer.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
     await page.keyboard.press('Control+z');
     await expect(full.getByRole('button', { name: 'Undo' })).toBeDisabled();
     await page.keyboard.press('Control+Shift+z');
