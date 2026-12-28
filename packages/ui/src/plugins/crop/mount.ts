@@ -258,7 +258,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   /** Slide the view until `to` fills the stage. */
   function moveFocus(to: Rect): void {
     const from = focus;
-    if (reducedMotion()) {
+    if (reducedMotion(stage.container)) {
       focus = to;
       schedulePaint();
       return;

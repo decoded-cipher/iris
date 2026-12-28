@@ -65,7 +65,7 @@ export function turnPicture(
 }
 
 function canAnimate(stage: HTMLElement): boolean {
-  return typeof stage.animate === 'function' && !reducedMotion();
+  return typeof stage.animate === 'function' && !reducedMotion(stage);
 }
 
 /** `origin` is the point of the stage that stays still; the canvas's own middle if left out. */

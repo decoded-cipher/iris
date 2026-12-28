@@ -146,3 +146,16 @@ test('the buttons for the controls can come before them', async ({ page }) => {
   await open(page, { layout: { controlTabs: 'above' } });
   expect(await order(page, 'y', parts)).toEqual([tabs, dial]);
 });
+
+test('animations can go against the setting of the system', async ({ page }) => {
+  const shape = page.getByRole('button', { name: 'Crop shape' });
+  const lasts = (): Promise<number> =>
+    shape.evaluate((button) => Number.parseFloat(getComputedStyle(button).transitionDuration));
+  await open(page, {});
+  expect(await lasts()).toBeLessThan(0.01);
+  await open(page, { animations: 'always' });
+  expect(await lasts()).toBeGreaterThan(0.05);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await open(page, { animations: 'never' });
+  expect(await lasts()).toBeLessThan(0.01);
+});

@@ -91,7 +91,7 @@ export function attachStripScroll(editor: HTMLElement): () => void {
       stretch.show(0);
       endSpring = undefined;
     };
-    if (reducedMotion()) {
+    if (reducedMotion(editor)) {
       endSpring();
       return;
     }
@@ -132,7 +132,7 @@ export function attachStripScroll(editor: HTMLElement): () => void {
       rollFrame = requestAnimationFrame(startRoll);
     }
     roll.goal = Math.max(0, Math.min(room, roll.goal + distance));
-    if (!reducedMotion()) return;
+    if (!reducedMotion(editor)) return;
     place(roll, roll.goal);
     stopRoll();
   }
@@ -236,7 +236,7 @@ export function attachStripScroll(editor: HTMLElement): () => void {
       return;
     }
     const isThrown = event.type === 'pointerup' && event.timeStamp - ended.time < REST_MS;
-    if (isThrown && !reducedMotion()) glide(ended);
+    if (isThrown && !reducedMotion(editor)) glide(ended);
   };
 
   /** Safari would drag the color of a color field away. */

@@ -137,9 +137,15 @@
   }
 }
 
+.iris-editor[data-animations="never"],
+.iris-editor[data-animations="never"] :not(.iris-strip) {
+  animation: none !important;
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .iris-editor,
-  .iris-editor :not(.iris-strip) {
+  .iris-editor:not([data-animations]),
+  .iris-editor:not([data-animations]) :not(.iris-strip) {
     animation: none !important;
     transition: none !important;
   }

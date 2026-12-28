@@ -20,6 +20,8 @@ export interface LayoutOptions {
 
 export interface ChoiceOptions {
   readonly layout?: LayoutOptions | undefined;
+  /** By default they follow the setting of the system. */
+  readonly animations?: 'auto' | 'always' | 'never' | undefined;
 }
 
 type Filled<T> = { readonly [K in keyof T]-?: Exclude<T[K], undefined> };
@@ -27,6 +29,7 @@ type Filled<T> = { readonly [K in keyof T]-?: Exclude<T[K], undefined> };
 /** The same, with nothing left out. */
 export interface Choices {
   readonly layout: Filled<LayoutOptions>;
+  readonly animations: 'auto' | 'always' | 'never';
 }
 
 export function readChoices(given: ChoiceOptions): Choices {
@@ -42,6 +45,7 @@ export function readChoices(given: ChoiceOptions): Choices {
       },
       given.layout,
     ),
+    animations: given.animations ?? 'auto',
   };
 }
 

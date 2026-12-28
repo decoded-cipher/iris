@@ -20,7 +20,7 @@ export function revealIn(
   if (!isWide && !isTall) return;
   const outer = strip.getBoundingClientRect();
   const inner = item.getBoundingClientRect();
-  const how = reducedMotion() ? 'auto' : behavior;
+  const how = reducedMotion(strip) ? 'auto' : behavior;
   if (scrollAxis(strip) === 'x') {
     const left = inner.left + inner.width / 2 - (outer.left + outer.width / 2);
     strip.scrollBy({ left, behavior: how });
@@ -32,6 +32,9 @@ export function revealIn(
   }
 }
 
-export function reducedMotion(): boolean {
+/** Whether the editor this is in should jump to where it would otherwise glide. */
+export function reducedMotion(element: Element): boolean {
+  const wanted = element.closest<HTMLElement>('.iris-editor')?.dataset.animations;
+  if (wanted) return wanted === 'never';
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

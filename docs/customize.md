@@ -75,6 +75,8 @@ openEditor({
 | `controls` | `bottom`, `top`: the controls of the open tool |
 | `controlTabs` | `below`, `above`: the buttons that choose what the controls are for |
 
+`animations` is `auto`, `always` or `never`. `auto` follows the system.
+
 ## Your own parts
 
 These options take the place of what the editor uses by itself:

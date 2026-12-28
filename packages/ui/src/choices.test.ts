@@ -5,10 +5,11 @@ import { createKit } from './kit.js';
 
 describe('readChoices', () => {
   it('fills in what the page left out, or gave as undefined', () => {
-    const { layout } = readChoices({
+    const { layout, animations } = readChoices({
       layout: { bar: 'bottom', controls: undefined },
     });
     expect(layout).toMatchObject({ bar: 'bottom', controls: 'bottom', toolColumn: 'left' });
+    expect(animations).toBe('auto');
   });
 
   it('puts the parts in the order they are seen in, which Tab goes by', () => {
