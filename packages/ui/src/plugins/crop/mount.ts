@@ -39,6 +39,7 @@ import type { Kit } from '../../kit.js';
 import { openBoundaryPopover } from './boundary-popover.js';
 import { buildCropDialPanel } from './dial-panel.js';
 import { createCropFocus } from './focus.js';
+import { createGlide } from './glide.js';
 import { bindCropInteractions } from './interaction.js';
 import { createCropMover } from './mover.js';
 import { openShapePopover } from './shape-popover.js';
@@ -124,6 +125,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   const toolbar = buildCropToolbar({
     kit,
     onRotateLeft: () => {
+      hold();
       const before = viewport.scale;
       const next = turnCropLeft(read());
       write(next, focus.placeFor(next.crop));
@@ -132,6 +134,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       commit();
     },
     onFlip: (axis) => {
+      hold();
       const next = mirrorCrop(read(), axis);
       write(next, focus.placeFor(next.crop));
       paint();
@@ -147,7 +150,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   let dialBase: { geometry: CropGeometry; focus: Rect } | undefined;
   const dialStart = (): { geometry: CropGeometry; focus: Rect } => {
     if (!dialBase) {
-      focus.hold();
+      hold();
       dialBase = { geometry: read(), focus: focus.now };
     }
     return dialBase;
@@ -296,12 +299,28 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
         focus.slideTo(focus.placeFor(crop));
       }
     },
-    // A drag that has begun since then records it all when it ends.
+    // A drag or a turn of a dial that has begun since then records it all when it ends.
     commit: () => {
-      if (!dragging) commit();
+      if (!dragging && !dialBase) commit();
     },
   });
   if (controller) controller.mover = mover;
+
+  const glide = createGlide({
+    element: stage.container,
+    moveBy: mover.panBy,
+    onEnd() {
+      // A drag that stopped it goes by what is on the stage.
+      paint();
+      focus.settle();
+      commit();
+    },
+  });
+  /** Stop what moves by itself. */
+  function hold(): void {
+    glide.stop();
+    focus.hold();
+  }
 
   paint();
 
@@ -338,9 +357,9 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       getViewport: () => viewport,
       movesFrame,
       onDragChange: (active) => {
-        dragging = active;
-        if (active) focus.hold();
+        if (active) hold();
         else focus.settle();
+        dragging = active;
         schedulePaint();
       },
       // Dragging the picture slides it under a still frame, so the view follows the crop.
@@ -348,14 +367,18 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
         const { x, y, width, height } = focus.now;
         if (!movesFrame) focus.set({ x: x + dx, y: y + dy, width, height });
       },
-      onCommit: commit,
+      onCommit(speed) {
+        // The glide does the rest when it ends.
+        if (speed && glide.start(speed)) focus.hold();
+        else commit();
+      },
     },
   );
 
   return {
     destroy() {
       destroyed = true;
-      focus.hold();
+      hold();
       popover?.close();
       interactions.destroy();
       mover.destroy();

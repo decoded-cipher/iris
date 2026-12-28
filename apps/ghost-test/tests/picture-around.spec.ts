@@ -135,6 +135,133 @@ test('a drag beside the crop moves the picture under a still frame', async ({ pa
   await expect.poll(() => redAt(page, middle)).toBe(before);
 });
 
+/** Drag the picture right by 100 px in 80 ms, and rest that long before letting go. */
+async function flick(page: Page, point: { x: number; y: number }, rest = 0): Promise<void> {
+  await page.evaluate(
+    async ({ x, y, wait }) => {
+      const target = document.elementFromPoint(x, y) as HTMLElement;
+      const send = (type: string, at: number): void => {
+        const init = { clientX: at, clientY: y, button: 0, pointerId: 1, isPrimary: true };
+        target.dispatchEvent(new PointerEvent(type, { ...init, bubbles: true, cancelable: true }));
+      };
+      const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+      send('pointerdown', x);
+      const start = performance.now();
+      for (let passed = 0; passed < 80; passed = performance.now() - start) {
+        send('pointermove', x + (100 * passed) / 80);
+        await pause(8);
+      }
+      send('pointermove', x + 100);
+      if (wait > 0) await pause(wait);
+      send('pointerup', x + 100);
+    },
+    { ...point, wait: rest },
+  );
+}
+
+test('the picture glides on after a flick, as one undo step', async ({ page }) => {
+  await open(page, true);
+  await cropIn(page);
+  const undo = page.locator('.iris-history-undo');
+  const [from, to] = [await corner(page, 'tl'), await corner(page, 'br')];
+  const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+  const before = await redAt(page, middle);
+
+  await flick(page, middle, 150);
+  await page.waitForTimeout(400);
+  const dragged = before - (await redAt(page, middle));
+  expect(dragged).toBeGreaterThan(5);
+  await undo.click();
+  await expect.poll(() => redAt(page, middle)).toBe(before);
+
+  await flick(page, middle);
+  await page.waitForTimeout(600);
+  // About as far again.
+  const glided = before - (await redAt(page, middle));
+  expect(glided).toBeGreaterThan(dragged * 1.5);
+  expect(glided).toBeLessThan(dragged * 2.6);
+  expect(await corner(page, 'tl')).toEqual(from);
+  expect(await corner(page, 'br')).toEqual(to);
+  await undo.click();
+  await expect.poll(() => redAt(page, middle)).toBe(before);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await flick(page, middle);
+  await page.waitForTimeout(400);
+  expect(Math.abs(before - (await redAt(page, middle)) - dragged)).toBeLessThan(2);
+});
+
+test('a drag takes over a glide where it is, and undo during one takes it all back', async ({
+  page,
+}) => {
+  await open(page, true);
+  await cropIn(page);
+  const undo = page.locator('.iris-history-undo');
+  const [from, to] = [await corner(page, 'tl'), await corner(page, 'br')];
+  const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+  const before = await redAt(page, middle);
+  await flick(page, middle);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => redAt(page, middle)).toBe(before);
+  await page.waitForTimeout(300);
+  expect(await redAt(page, middle)).toBe(before);
+
+  await flick(page, middle);
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.waitForTimeout(50);
+  const held = await redAt(page, middle);
+  await page.waitForTimeout(400);
+  expect(await redAt(page, middle)).toBe(held);
+  await page.mouse.up();
+  await undo.click();
+  await expect.poll(() => redAt(page, middle)).toBe(before);
+});
+
+test('a flick and what is done right after it are two undo steps', async ({ page }) => {
+  await open(page, true);
+  await cropIn(page);
+  const undo = page.locator('.iris-history-undo');
+  const [from, to] = [await corner(page, 'tl'), await corner(page, 'br')];
+  const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+  const before = await redAt(page, middle);
+  const slope = async (): Promise<number> =>
+    (await redAt(page, { x: middle.x + 60, y: middle.y })) -
+    (await redAt(page, { x: middle.x - 60, y: middle.y }));
+
+  await test.step('mirrored while it glides', async () => {
+    await flick(page, middle);
+    await page.getByRole('button', { name: 'Flip horizontal' }).click();
+    await page.waitForTimeout(700);
+    expect(await slope()).toBeLessThan(0);
+    await undo.click();
+    await expect.poll(slope).toBeGreaterThan(0);
+    expect(await redAt(page, middle)).toBeLessThan(before);
+    await undo.click();
+    await expect.poll(() => redAt(page, middle)).toBe(before);
+  });
+
+  await test.step('turned just after it stopped', async () => {
+    const angle = page.getByRole('slider', { name: 'Rotation' });
+    const box = await page.locator('.iris-dial').first().boundingBox();
+    if (!box) throw new Error('no dial');
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await flick(page, middle);
+    await page.waitForTimeout(450);
+    const moved = await redAt(page, middle);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 40, y, { steps: 3 });
+    await page.waitForTimeout(400);
+    await page.mouse.move(x - 80, y, { steps: 3 });
+    await page.mouse.up();
+    expect(Number(await angle.inputValue())).not.toBe(0);
+    await undo.click();
+    await expect(angle).toHaveValue('0');
+    await expect.poll(() => redAt(page, middle)).toBe(moved);
+  });
+});
+
 for (const tool of ['finetune', 'filter', 'annotate', 'sticker', 'fill', 'redact', 'frame']) {
   test(`${tool} shows a zoomed picture past its area, but nothing else`, async ({ page }) => {
     await open(page);

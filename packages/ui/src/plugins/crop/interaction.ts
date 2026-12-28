@@ -2,6 +2,7 @@ import {
   type CropState,
   cropBounds,
   type HandleDirection,
+  type Point,
   pointDisplayToImage,
   type Rect,
   resizeRectFromHandle,
@@ -10,6 +11,7 @@ import {
   type Viewport,
 } from 'iris-editor-core';
 import { attachPointerDrag, type DragHandlers } from '../../dom/pointer-drag.js';
+import { createSpeedMeter } from './glide.js';
 
 export interface CropInteractionElements {
   readonly stageElement: HTMLElement;
@@ -25,8 +27,11 @@ export interface CropInteractionContext {
   onDragChange?: (active: boolean) => void;
   /** The crop moved by this much, in image pixels, because the picture was dragged. */
   onTranslate?: (dx: number, dy: number) => void;
-  /** Called once on pointerup so editor history can snapshot. Optional for tests. */
-  onCommit?: () => void;
+  /**
+   * Called once on pointerup so editor history can snapshot. Optional for tests.
+   * `speed`: how fast the picture was moving, in display pixels per millisecond.
+   */
+  onCommit?: (speed?: Point) => void;
 }
 
 export interface CropInteractionHandle {
@@ -96,6 +101,7 @@ function attachTranslateGesture(
     const initial = store.get();
     const bounds = cropBounds(initial);
     const originStage = clientToStage(element, event.clientX, event.clientY);
+    const meter = createSpeedMeter(event.clientX, event.clientY);
     const moveTo = (rect: Rect): void => {
       const from = store.get().rect;
       ctx.onTranslate?.(rect.x - from.x, rect.y - from.y);
@@ -104,6 +110,7 @@ function attachTranslateGesture(
 
     return {
       onMove(point) {
+        meter.add(point.clientX, point.clientY);
         const here = clientToStage(element, point.clientX, point.clientY);
         // When the picture follows the pointer, the crop moves the other way.
         const way = (ctx.movesFrame ? 1 : -1) / viewport.scale;
@@ -111,7 +118,7 @@ function attachTranslateGesture(
         moveTo(translateClampedRect(initial.rect, dx, dy, bounds));
       },
       onCommit() {
-        ctx.onCommit?.();
+        ctx.onCommit?.(ctx.movesFrame ? undefined : meter.read());
       },
       onCancel() {
         moveTo(initial.rect);
@@ -127,8 +134,9 @@ function attachCropDrag(
   factory: (start: PointerEvent) => DragHandlers,
 ): () => void {
   return attachPointerDrag(element, (event) => {
-    const handlers = factory(event);
+    // First, as it can stop a movement that the drag then starts from.
     ctx.onDragChange?.(true);
+    const handlers = factory(event);
     return {
       onMove: handlers.onMove,
       onCommit() {
