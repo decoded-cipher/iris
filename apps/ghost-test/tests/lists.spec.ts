@@ -21,6 +21,8 @@ const tab = (page: Page, tool: string): Locator =>
 /** Everything about an open list that should be the same in all of them. */
 async function look(page: Page, button: Locator, box: string, row: string): Promise<object> {
   await button.click();
+  // The button's own bar may still be sliding in.
+  await expect(page.locator('[data-entering]')).toHaveCount(0);
   await page.waitForTimeout(250);
   const found = await page.evaluate(
     ([boxSelector, rowSelector]) => {
@@ -75,6 +77,27 @@ test('all lists share one look', async ({ page }) => {
   await page.locator('.iris-button-settings').click();
   await add('Format');
   for (const other of looks.slice(1)) expect(other).toEqual(shape);
+});
+
+test('a list opened while the tool bars slide in ends up in the same place', async ({ page }) => {
+  await open(page);
+  const gapOf = async (button: Locator, box: string): Promise<number> => {
+    // Unlike a click, this doesn't wait until the button stands still.
+    await button.dispatchEvent('click');
+    await page.waitForTimeout(600);
+    const list = await page.locator(box).boundingBox();
+    const anchor = await button.boundingBox();
+    await page.keyboard.press('Escape');
+    if (!list || !anchor) return Number.NaN;
+    const below = list.y - anchor.y - anchor.height;
+    return Math.round(Math.max(below, anchor.y - list.y - list.height));
+  };
+  const shape = page.getByRole('button', { name: 'Crop shape' });
+  await tab(page, 'annotate').click();
+  const width = page.getByRole('combobox', { name: 'Line width', exact: true });
+  expect(await gapOf(width, '.iris-dropdown-list')).toBe(13);
+  await tab(page, 'crop').click();
+  expect(await gapOf(shape, '.iris-shape-popover .iris-nested-surface')).toBe(13);
 });
 
 test('a long list uses the height there is', async ({ page }) => {

@@ -8,6 +8,7 @@ import { ownsKey } from './key-owner.js';
 import { onResize } from './on-resize.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
 import { POP_GAP, placeArrow } from './pop-arrow.js';
+import { settledRect } from './settled-rect.js';
 
 export interface DropdownItem<T extends string> {
   readonly value: T;
@@ -225,7 +226,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
 
 /** Under the button, or above it when there is more room, and always inside the editor. */
 function placeList(list: HTMLElement, button: HTMLElement, host: HTMLElement): void {
-  const anchor = button.getBoundingClientRect();
+  const anchor = settledRect(button, host);
   const bounds = host.getBoundingClientRect();
   const below = bounds.bottom - anchor.bottom - POP_GAP - EDGE;
   const above = anchor.top - bounds.top - POP_GAP - EDGE;

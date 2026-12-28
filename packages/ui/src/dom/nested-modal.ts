@@ -10,6 +10,7 @@ import { ownsKey } from './key-owner.js';
 import { onResize } from './on-resize.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
 import { POP_GAP, placeArrow } from './pop-arrow.js';
+import { settledRect } from './settled-rect.js';
 import { CONTROL_TEXT } from './text.js';
 
 export interface NestedModalOptions {
@@ -89,7 +90,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
     overlay.classList.add('iris-nested-overlay--popover');
     const { anchor, placement = 'below' } = options;
     stopResizeWatch = onResize(
-      () => positionAnchored(overlay, surface, anchor, placement),
+      () => positionAnchored(overlay, surface, settledRect(anchor, options.host), placement),
       options.host,
       surface,
     );
@@ -162,10 +163,9 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
 function positionAnchored(
   overlay: HTMLElement,
   surface: HTMLElement,
-  anchor: HTMLElement,
+  anchorRect: DOMRect,
   placement: 'above' | 'below',
 ): void {
-  const anchorRect = anchor.getBoundingClientRect();
   const hostRect = overlay.parentElement?.getBoundingClientRect() ?? {
     left: 0,
     top: 0,
