@@ -1,16 +1,12 @@
-/**
- * Crop plugin under viewport zoom: at 0.5× / 1× / 2× / 4×, a pointer drag
- * on a handle yields the image-space rect equal to (on-screen distance) / scale.
- */
+/** Crop and zoom: the view always fits the crop, and the wheel moves the picture inside it. */
 
 import {
   computeViewport,
   createStore,
   initialCropState,
-  pointImageToDisplay,
   ViewportController,
 } from 'iris-editor-core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountCropUtility } from './mount.js';
 
 // jsdom lacks ResizeObserver and pointer-capture; stub both.
@@ -79,7 +75,7 @@ function dispatchPointer(
   target.dispatchEvent(evt);
 }
 
-describe('crop plugin under viewport zoom', () => {
+describe('crop and zoom', () => {
   let stageHost: HTMLElement;
   let utilHost: HTMLElement;
 
@@ -95,79 +91,113 @@ describe('crop plugin under viewport zoom', () => {
     utilHost.remove();
   });
 
-  for (const zoom of [0.5, 1, 2, 4]) {
-    it(`dragging the picture at zoom ${zoom}× slides it under the crop by (drag CSS px) ÷ scale`, () => {
+  /** Crop open with the middle quarter of the picture chosen. */
+  function openCrop(controller: ViewportController, onCommit = () => {}) {
+    const store = createStore({
+      ...initialCropState({
+        imageSize: { width: SOURCE.width, height: SOURCE.height },
+        presets: [[undefined, 'Free'] as const],
+        filter: undefined,
+      }),
+      rect: {
+        x: SOURCE.width / 4,
+        y: SOURCE.height / 4,
+        width: SOURCE.width / 2,
+        height: SOURCE.height / 2,
+      },
+    });
+    const handle = mountCropUtility({
+      stageHost,
+      utilHost,
+      source: SOURCE as never,
+      presets: [[undefined, 'Free'] as const],
+      presetFilter: undefined,
+      store,
+      viewport: controller,
+      onCommit,
+    });
+    return { store, handle };
+  }
+
+  for (const zoom of [0.5, 1, 4]) {
+    it(`opens fitted to the crop when the other tools are zoomed to ${zoom}×`, () => {
       withStubbedBoundingRect(STAGE_BOUNDS.width, STAGE_BOUNDS.height, () => {
-        const controller = new ViewportController({ zoom, panX: 0, panY: 0 });
-        const initial = initialCropState({
-          imageSize: { width: SOURCE.width, height: SOURCE.height },
-          presets: [[undefined, 'Free'] as const],
-          filter: undefined,
-        });
-        // Shrink to the central quarter so translate has room without hitting the image-bounds clamp.
-        const store = createStore({
-          ...initial,
-          rect: {
-            x: SOURCE.width / 4,
-            y: SOURCE.height / 4,
-            width: SOURCE.width / 2,
-            height: SOURCE.height / 2,
-          },
-        });
-        const handle = mountCropUtility({
-          stageHost,
-          utilHost,
-          source: SOURCE as never,
-          presets: [[undefined, 'Free'] as const],
-          presetFilter: undefined,
-          store,
-          viewport: controller,
+        const controller = new ViewportController({ zoom, panX: 30, panY: 0 });
+        const { store, handle } = openCrop(controller);
+        const before = store.get().rect;
+        const fitted = computeViewport({ ...STAGE_BOUNDS, padding: STAGE_PADDING }, before);
+        expect(controller.shown).toMatchObject({
+          x: expect.closeTo(fitted.displayRect.x),
+          width: expect.closeTo(fitted.displayRect.width),
         });
 
-        const bodyHitArea = stageHost.querySelector<HTMLElement>('.iris-stage-body');
-        expect(bodyHitArea).toBeTruthy();
-        const target = bodyHitArea as HTMLElement;
-
-        // The view opens fitted to the crop. Dragging right shows more of the left side.
-        const initialRect = store.get().rect;
-        const v = controller.computeViewport(
-          { width: STAGE_BOUNDS.width, height: STAGE_BOUNDS.height, padding: STAGE_PADDING },
-          initialRect,
-        );
-        const visibleCenter = pointImageToDisplay(
-          { x: initialRect.width / 2, y: initialRect.height / 2 },
-          v,
-        );
-
-        dispatchPointer(target, 'pointerdown', visibleCenter.x, visibleCenter.y);
-        dispatchPointer(target, 'pointermove', visibleCenter.x + 100, visibleCenter.y);
-        dispatchPointer(target, 'pointerup', visibleCenter.x + 100, visibleCenter.y);
-
-        // pointerup drains the pendingPoint, so the rect is already settled here.
-        const after = store.get().rect;
-
-        const expectedDx = -100 / v.scale;
-        expect(after.x - initialRect.x).toBeCloseTo(expectedDx, 1);
-        expect(after.y - initialRect.y).toBeCloseTo(0, 5);
-
+        // The picture follows the pointer, so the crop moves the other way.
+        const target = stageHost.querySelector<HTMLElement>('.iris-stage-body') as HTMLElement;
+        dispatchPointer(target, 'pointerdown', 640, 400);
+        dispatchPointer(target, 'pointermove', 740, 400);
+        dispatchPointer(target, 'pointerup', 740, 400);
+        expect(store.get().rect.x - before.x).toBeCloseTo(-100 / fitted.scale, 1);
+        expect(store.get().rect.y).toBeCloseTo(before.y, 5);
         handle.destroy();
       });
     });
   }
 
-  it('the same on-screen drag produces 8× more image-space movement at zoom 0.5× than at zoom 4× — the visible benefit of zoom', () => {
+  it('stops at the largest crop of its shape, and opens it all on a new push', () => {
+    vi.useFakeTimers();
     withStubbedBoundingRect(STAGE_BOUNDS.width, STAGE_BOUNDS.height, () => {
-      const stage = {
-        width: STAGE_BOUNDS.width,
-        height: STAGE_BOUNDS.height,
-        padding: STAGE_PADDING,
+      const controller = new ViewportController();
+      const { store, handle } = openCrop(controller);
+      store.set({ rect: { x: 1000, y: 1000, width: 2000, height: 1000 } });
+      const middle = { x: STAGE_BOUNDS.width / 2, y: STAGE_BOUNDS.height / 2 };
+      const zoomOut = (steps: number) => {
+        for (let i = 0; i < steps; i++) {
+          controller.mover?.zoomAt(0.99, middle);
+          vi.advanceTimersByTime(16);
+        }
       };
-      const image = { width: SOURCE.width, height: SOURCE.height };
-      const v05 = computeViewport(stage, image, { zoom: 0.5, panX: 0, panY: 0 });
-      const v4 = computeViewport(stage, image, { zoom: 4, panX: 0, panY: 0 });
-      const dxAt05 = 100 / v05.scale;
-      const dxAt4 = 100 / v4.scale;
-      expect(dxAt05).toBeCloseTo(dxAt4 * 8);
+      const largest = {
+        x: expect.closeTo(0),
+        y: expect.closeTo(500),
+        width: expect.closeTo(4000),
+        height: expect.closeTo(2000),
+      };
+      // The long tail of one swipe on a trackpad.
+      zoomOut(200);
+      expect(store.get().rect).toEqual(largest);
+      vi.advanceTimersByTime(300);
+      zoomOut(5);
+      expect(store.get().rect).toEqual(largest);
+      zoomOut(10);
+      expect(store.get().rect).toEqual({ x: 0, y: 0, width: 4000, height: 3000 });
+      handle.destroy();
     });
+    vi.useRealTimers();
+  });
+
+  it('takes the wheel and pinches while it is open, and records them once', () => {
+    vi.useFakeTimers();
+    withStubbedBoundingRect(STAGE_BOUNDS.width, STAGE_BOUNDS.height, () => {
+      const controller = new ViewportController();
+      const onCommit = vi.fn();
+      const { store, handle } = openCrop(controller, onCommit);
+      const middle = { x: STAGE_BOUNDS.width / 2, y: STAGE_BOUNDS.height / 2 };
+      for (let i = 0; i < 4; i++) controller.mover?.zoomAt(2 ** 0.25, middle);
+      expect(store.get().rect.x).toBeCloseTo(1500);
+      expect(store.get().rect.width).toBeCloseTo(1000);
+      controller.mover?.panBy(10, 0);
+      expect(store.get().rect.x).toBeLessThan(1500);
+      expect(onCommit).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(300);
+      expect(onCommit).toHaveBeenCalledTimes(1);
+
+      controller.mover?.zoomAt(2, middle);
+      handle.destroy();
+      vi.advanceTimersByTime(300);
+      expect(onCommit).toHaveBeenCalledTimes(1);
+      expect(controller.mover).toBeNull();
+      expect(controller.getTransform().zoom).toBe(1);
+    });
+    vi.useRealTimers();
   });
 });

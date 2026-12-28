@@ -449,26 +449,81 @@ test('text fonts are fetched only once text is used', async ({ page }) => {
 test.describe('touch', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test('a pinch on the crop box zooms without moving the crop', async ({ page }) => {
+  type Finger = { x: number; y: number };
+
+  /** Two fingers on the page: each step says where they are. */
+  async function twoFingers(page: Page, steps: [Finger, Finger][]): Promise<void> {
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', fingers: Finger[]) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: fingers.map((finger, id) => ({ ...finger, id })),
+      });
+    const [first, ...rest] = steps;
+    if (!first) return;
+    await touch('touchStart', first.slice(0, 1));
+    await touch('touchStart', first);
+    for (const step of rest) await touch('touchMove', step);
+    await touch('touchEnd', []);
+  }
+
+  const cropFrame = (page: Page) => page.locator('.iris-stage-body').boundingBox();
+
+  test('a pinch on the crop box makes the picture larger inside it', async ({ page }) => {
     await open(page);
     const [x, y] = await at(page, [600, 400]);
-    const cdp = await page.context().newCDPSession(page);
-    const fingers = (gap: number) => [
-      { x: x - gap, y, id: 0 },
-      { x: x + gap, y, id: 1 },
+    const before = await cropFrame(page);
+    const apart = (gap: number): [Finger, Finger] => [
+      { x: x - gap, y },
+      { x: x + gap, y },
     ];
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: object[]) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: touchPoints as [] });
-    const picture = page.locator('.iris-stage-image');
-    const look = () => picture.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
-    const before = await look();
-    await touch('touchStart', fingers(20).slice(0, 1));
-    await touch('touchStart', fingers(20));
-    for (const gap of [40, 60, 90]) await touch('touchMove', fingers(gap));
-    await touch('touchEnd', []);
-    await expect.poll(look).not.toBe(before);
-    await expect(page.locator('.iris-history-undo')).toBeDisabled();
+    await twoFingers(page, [apart(40), apart(50), apart(60), apart(80)]);
+    const undo = page.locator('.iris-history-undo');
+    await expect(undo).toBeEnabled();
+    expect(await cropFrame(page)).toEqual({
+      x: expect.closeTo(before?.x ?? 0, 0),
+      y: expect.closeTo(before?.y ?? 0, 0),
+      width: expect.closeTo(before?.width ?? 0, 0),
+      height: expect.closeTo(before?.height ?? 0, 0),
+    });
+    // One step, however many moves it took.
+    await undo.click();
+    await expect(undo).toBeDisabled();
+    await page.locator('.iris-history-redo').click();
     const { width, height } = await save(page);
-    expect([width, height]).toEqual([1200, 800]);
+    expect(width).toBeGreaterThan(580);
+    expect(width).toBeLessThan(620);
+    expect(width / height).toBeCloseTo(1.5, 1);
+  });
+
+  test('two fingers moving together leave the size of the crop alone', async ({ page }) => {
+    await open(page);
+    const [x, y] = await at(page, [600, 300]);
+    const steps = Array.from({ length: 9 }, (_, i): [Finger, Finger] => [
+      { x: x - 40 + 6 * i, y },
+      { x: x + 40 + 6 * i, y },
+    ]);
+    await twoFingers(page, steps);
+    // Longer than it takes to record a step.
+    await page.waitForTimeout(400);
+    await expect(page.locator('.iris-history-undo')).toBeDisabled();
+
+    // As wide as the picture, so already the largest of its shape.
+    const box = await cropFrame(page);
+    if (!box) throw new Error('No crop');
+    const corner = page.locator('.iris-handle[data-direction="b"]');
+    const from = await corner.boundingBox();
+    if (!from) throw new Error('No handle');
+    const [cx, cy] = [from.x + from.width / 2, from.y + from.height / 2];
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx, cy - box.height * 0.4, { steps: 5 });
+    await page.mouse.up();
+    await twoFingers(page, steps);
+    await page.waitForTimeout(400);
+    const { width, height } = await save(page);
+    expect(width).toBe(1200);
+    expect(height).toBeGreaterThan(440);
+    expect(height).toBeLessThan(520);
   });
 });

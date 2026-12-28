@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { CropGeometry } from './geometry.js';
-import { cropScale, mirrorCrop, setCropScale, straightenCrop, turnCropLeft } from './geometry.js';
+import {
+  cropScale,
+  mirrorCrop,
+  openCrop,
+  setCropScale,
+  straightenCrop,
+  turnCropLeft,
+  zoomCrop,
+} from './geometry.js';
 import { applyPresetByIndex, initialCropState } from './state.js';
 
 const source = { width: 4000, height: 3000 };
@@ -94,5 +102,57 @@ describe('crop scale', () => {
     expect(next.x + next.width / 2).toBeCloseTo(2000);
     expect(next.y + next.height / 2).toBeCloseTo(1500);
     expect(next.width / next.height).toBeCloseTo(4 / 3);
+  });
+});
+
+describe('zoomCrop', () => {
+  const { crop } = withRect({ x: 1000, y: 750, width: 2000, height: 1500 });
+
+  it('keeps the point in its place in the frame, and the shape', () => {
+    // A quarter from the left and half way down.
+    const { rect } = zoomCrop(crop, 2, { x: 1500, y: 1500 });
+    expect(rect.width).toBeCloseTo(1000);
+    expect(rect.height).toBeCloseTo(750);
+    expect((1500 - rect.x) / rect.width).toBeCloseTo(0.25);
+    expect((1500 - rect.y) / rect.height).toBeCloseTo(0.5);
+  });
+
+  it('takes a point outside the frame to its nearest edge', () => {
+    expect(zoomCrop(crop, 2, { x: 0, y: 0 }).rect).toMatchObject({ x: 1000, y: 750 });
+  });
+
+  it('comes to the same place in one step or in many', () => {
+    let small = crop;
+    for (let i = 0; i < 10; i++) small = zoomCrop(small, 1.1, { x: 1500, y: 1500 });
+    const { rect } = zoomCrop(crop, 1.1 ** 10, { x: 1500, y: 1500 });
+    expect(small.rect.x).toBeCloseTo(rect.x);
+    expect(small.rect.width).toBeCloseTo(rect.width);
+  });
+
+  it('stays inside the picture on the way out', () => {
+    const corner = withRect({ x: 0, y: 0, width: 400, height: 300 }).crop;
+    const { rect } = zoomCrop(corner, 0.2, { x: 400, y: 300 });
+    expect(rect).toEqual({ x: 0, y: 0, width: 2000, height: 1500 });
+  });
+
+  it('goes no further in than the Scale dial', () => {
+    expect(cropScale(zoomCrop(crop, 1000, { x: 2000, y: 1500 }))).toBeCloseTo(100);
+  });
+
+  it('stops at the largest crop of its shape', () => {
+    const wide = withRect({ x: 1000, y: 1000, width: 2000, height: 1000 }).crop;
+    const largest = zoomCrop(wide, 0.1, { x: 2000, y: 1500 });
+    expect(largest.rect).toEqual({ x: 0, y: 500, width: 4000, height: 2000 });
+    expect(zoomCrop(largest, 0.9, { x: 0, y: 0 })).toBe(largest);
+    expect(openCrop(largest).rect).toEqual({ x: 0, y: 0, ...source });
+  });
+
+  it('keeps a chosen shape, and a crop that may reach outside', () => {
+    const fixed = applyPresetByIndex(crop, 1);
+    expect(openCrop(fixed)).toBe(fixed);
+    const room = { ...crop, aspectRatio: undefined, room: true };
+    const largest = zoomCrop(room, 0.001, { x: 2000, y: 1500 });
+    expect(largest.rect.width / largest.rect.height).toBeCloseTo(4 / 3);
+    expect(openCrop(largest)).toBe(largest);
   });
 });

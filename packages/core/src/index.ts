@@ -225,10 +225,12 @@ export {
   type CropGeometry,
   cropScale,
   mirrorCrop,
+  openCrop,
   scaleRect,
   setCropScale,
   straightenCrop,
   turnCropLeft,
+  zoomCrop,
 } from './plugins/crop/geometry.js';
 export {
   type CropPreset,

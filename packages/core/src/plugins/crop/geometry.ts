@@ -4,7 +4,7 @@
  * the rotated image's coordinates and has to follow every flip and turn.
  */
 
-import { clampRectInside, type Rect, type Size } from '../../geometry/rect.js';
+import { clampRectInside, type Point, type Rect, type Size } from '../../geometry/rect.js';
 import { type FlipState, toggleFlip } from '../flip/state.js';
 import { rotatedOutputSize } from '../rotate/output-size.js';
 import { type RotateState, rotateCounterClockwise, setFreeAngle } from '../rotate/state.js';
@@ -124,6 +124,34 @@ export function setCropScale(crop: CropState, percent: number): CropState {
       cropBounds(crop),
     ),
   };
+}
+
+/**
+ * Make the picture `factor` times as large inside the crop's frame. The point `at` of the
+ * picture keeps its place in the frame. Gives back the same crop when it can't go further.
+ */
+export function zoomCrop(crop: CropState, factor: number, at: Point): CropState {
+  if (!Number.isFinite(factor) || factor <= 0 || factor === 1) return crop;
+  const { rect } = crop;
+  const largest = largestSameShape(crop);
+  if (factor < 1 && rect.width > largest.width - 0.5) return crop;
+  const smallest = Math.min(rect.width, Math.max(1, largest.width * SMALLEST_SHARE));
+  const share = Math.min(largest.width, Math.max(smallest, rect.width / factor)) / rect.width;
+  const x = Math.min(rect.x + rect.width, Math.max(rect.x, at.x));
+  const y = Math.min(rect.y + rect.height, Math.max(rect.y, at.y));
+  const next = {
+    x: x - (x - rect.x) * share,
+    y: y - (y - rect.y) * share,
+    width: rect.width * share,
+    height: rect.height * share,
+  };
+  return { ...crop, rect: clampRectInside(next, cropBounds(crop)) };
+}
+
+/** The whole picture, for a crop that is free to change shape. */
+export function openCrop(crop: CropState): CropState {
+  if (crop.aspectRatio !== undefined || crop.room) return crop;
+  return { ...crop, rect: cropBounds(crop) };
 }
 
 function largestSameShape(crop: CropState): Rect {

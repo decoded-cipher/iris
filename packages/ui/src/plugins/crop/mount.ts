@@ -39,9 +39,17 @@ import { reducedMotion } from '../../dom/reveal.js';
 import { icon } from '../../icons.js';
 import { buildCropDialPanel } from './dial-panel.js';
 import { bindCropInteractions } from './interaction.js';
+import { createCropMover } from './mover.js';
 import { openShapePopover } from './shape-popover.js';
 import { buildCropToolbar } from './toolbar.js';
-import { focusedViewport, focusFor, isSameView, mixRects, paintTransformed } from './view.js';
+import {
+  focusedViewport,
+  focusFor,
+  followCrop,
+  isSameView,
+  mixRects,
+  paintTransformed,
+} from './view.js';
 
 export interface MountCropOptions {
   readonly stageHost: HTMLElement;
@@ -55,7 +63,7 @@ export interface MountCropOptions {
   /** Flip, rotate and fill stores. Without the first two the screen keeps its own. */
   readonly geometry?: UtilityContext['geometry'];
   readonly later?: LaterEdits | undefined;
-  /** Editor-level zoom + pan. Optional — falls back to fit-only viewports when absent. */
+  /** The view always fits the crop here; the wheel and pinches move the picture inside it. */
   readonly viewport?: ViewportController;
   readonly onCommit?: () => void;
 }
@@ -204,7 +212,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     const size = { width, height };
     const crop = store.get();
     const { rect, imageSize, round } = crop;
-    viewport = focusedViewport(size, focus, imageSize, controller);
+    viewport = focusedViewport(size, focus, imageSize);
     paintTransformed(
       stage.imageCanvas,
       size,
@@ -245,7 +253,6 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   /** Slide the view until `to` fills the stage. */
   function moveFocus(to: Rect): void {
     const from = focus;
-    controller?.resetPan();
     if (reducedMotion()) {
       focus = to;
       schedulePaint();
@@ -273,12 +280,33 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   }
   recenter.addEventListener('click', () => moveFocus(focusFor(store.get())));
 
+  const mover = createCropMover({
+    store,
+    getViewport() {
+      const { width, height } = stage.container.getBoundingClientRect();
+      if (dragging || width <= 0 || height <= 0) return undefined;
+      return focusedViewport({ width, height }, focus, store.get().imageSize);
+    },
+    change(crop) {
+      const { rect } = store.get();
+      const keepsShape =
+        Math.abs((crop.rect.width * rect.height) / (crop.rect.height * rect.width) - 1) < 1e-6;
+      const view = moving ? focusFor(store.get()) : focus;
+      write({ ...read(), crop }, keepsShape ? followCrop(view, rect, crop.rect) : focus);
+      if (!keepsShape) moveFocus(focusFor(crop));
+    },
+    // A drag that has begun since then records it all when it ends.
+    commit: () => {
+      if (!dragging) commit();
+    },
+  });
+  if (controller) controller.mover = mover;
+
   paint();
 
   const stopThemeWatch = onThemeChange(stageHost, schedulePaint);
   const resizeObserver = new ResizeObserver(paint);
   resizeObserver.observe(stage.container);
-  const unsubscribeViewport = controller?.subscribe(schedulePaint);
   const unsubscribeFlip = flip.subscribe(schedulePaint);
   const unsubscribeFill = fill?.subscribe(schedulePaint);
   const stopStickerWatch = later ? onStickerImageReady(schedulePaint) : undefined;
@@ -320,13 +348,14 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       destroyed = true;
       shapePopover?.close();
       interactions.destroy();
+      mover.destroy();
+      if (controller) controller.mover = null;
       stopThemeWatch();
       unsubscribe();
       unsubscribeFlip();
       unsubscribeFill?.();
       stopStickerWatch?.();
       unsubscribeRotate();
-      unsubscribeViewport?.();
       resizeObserver.disconnect();
       stage.container.remove();
       stage.imageCanvas.remove();

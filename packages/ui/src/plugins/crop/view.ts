@@ -10,7 +10,6 @@ import {
   type Size,
   type SourceImage,
   type Viewport,
-  type ViewportController,
 } from 'iris-editor-core';
 import {
   fadeOutside,
@@ -20,13 +19,8 @@ import {
 } from '../../canvas/preview-canvas.js';
 
 /** Viewport that fits `focus`, a part of the image, to the stage; the rest runs past the edges. */
-export function focusedViewport(
-  stage: Size,
-  focus: Rect,
-  imageSize: Size,
-  controller?: ViewportController,
-): Viewport {
-  const { scale, displayRect } = stageViewport(stage, focus, controller);
+export function focusedViewport(stage: Size, focus: Rect, imageSize: Size): Viewport {
+  const { scale, displayRect } = stageViewport(stage, focus);
   return {
     scale,
     displayRect: {
@@ -50,6 +44,17 @@ export function focusFor({ rect, room }: CropState): Rect {
     y: rect.y - margin,
     width: rect.width + 2 * margin,
     height: rect.height + 2 * margin,
+  };
+}
+
+/** The view that has the crop `to` where `focus` has `from`, a crop of the same shape. */
+export function followCrop(focus: Rect, from: Rect, to: Rect): Rect {
+  const share = to.width / from.width;
+  return {
+    x: to.x + (focus.x - from.x) * share,
+    y: to.y + (focus.y - from.y) * share,
+    width: focus.width * share,
+    height: focus.height * share,
   };
 }
 

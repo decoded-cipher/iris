@@ -6,9 +6,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 
 /**
  * Viewport-zoom E2E. Touch-emulated iPhone 13 against real Ghost.
- * Verifies pinch-to-zoom, two-finger pan, and that the bake at
- * non-1.0 zoom matches a naive crop (zoom is display-only). Unit-level
- * zoom math lives in packages/core and packages/ui tests.
+ * Verifies that a pinch and a two-finger pan move the picture inside the
+ * crop, and that the result saves. Unit-level zoom math lives in
+ * packages/core and packages/ui tests.
  */
 
 const FIXTURE = resolve(HERE, 'fixtures/feature.png');
@@ -63,13 +63,10 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
       steps: 16,
     });
 
-    // The editor doesn't expose UI for the current zoom; smoke-check
-    // via the overlay's bounding box (the visible change is the
-    // contract, not private state).
     const overlayBox = await page.locator('.iris-stage-overlay').boundingBox();
     expect(overlayBox).toBeTruthy();
 
-    // Two-finger parallel drag — shifts the image, keeps the zoom.
+    // Two-finger parallel drag: shifts the picture under the crop.
     await twoFingerPan(page, '.iris-stage', {
       anchor: { x: centerX, y: centerY },
       pointerSpread: 60,
@@ -77,8 +74,7 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
       steps: 12,
     });
 
-    // Drag the BR crop handle — at zoom > 1 the same on-screen
-    // distance covers fewer image pixels.
+    // Drag the BR crop handle.
     const handle = page.locator('.iris-handle[data-direction="br"]');
     const handleBox = await handle.boundingBox();
     if (!handleBox) throw new Error('br handle has no bounding box');
@@ -101,7 +97,7 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
     await expect(page.locator('.iris-editor')).toHaveCount(0);
   });
 
-  test('Mouse-wheel zoom on desktop (regression): wheel events on the stage drive the editor zoom', async ({
+  test('Mouse-wheel zoom on desktop (regression): the editor still works after a wheel event', async ({
     browser,
   }) => {
     // Re-create a desktop context inline (rather than a separate
@@ -122,10 +118,6 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
       await page.getByRole('button', { name: /edit/i }).click();
       await expect(page.locator('.iris-editor')).toBeVisible();
 
-      // Smoke test: page doesn't error and the editor remains
-      // responsive after a wheel event over the stage. The visible
-      // zoom change happens via the controller's transform, not via
-      // DOM size of the overlay or stage canvas.
       const stage = page.locator('.iris-stage');
       const stageBox = await stage.boundingBox();
       if (!stageBox) throw new Error('stage has no bounding box');
