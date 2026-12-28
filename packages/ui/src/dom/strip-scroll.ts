@@ -133,6 +133,11 @@ export function attachStripScroll(editor: HTMLElement): () => void {
     if (isThrown && !reducedMotion()) glide(ended);
   };
 
+  /** Safari would drag the color of a color field away. */
+  const onDragStart = (event: DragEvent): void => {
+    if (drag) event.preventDefault();
+  };
+
   const onClick = (event: MouseEvent): void => {
     if (!skipsClick) return;
     skipsClick = false;
@@ -156,6 +161,7 @@ export function attachStripScroll(editor: HTMLElement): () => void {
   editor.addEventListener('pointermove', onPointerMove);
   editor.addEventListener('pointerup', onPointerEnd);
   editor.addEventListener('pointercancel', onPointerEnd);
+  editor.addEventListener('dragstart', onDragStart);
   editor.addEventListener('click', onClick, true);
   editor.addEventListener('keydown', stopGlide, true);
   // Early, because the emoji picker keeps the wheel to itself.
@@ -166,6 +172,7 @@ export function attachStripScroll(editor: HTMLElement): () => void {
     editor.removeEventListener('pointermove', onPointerMove);
     editor.removeEventListener('pointerup', onPointerEnd);
     editor.removeEventListener('pointercancel', onPointerEnd);
+    editor.removeEventListener('dragstart', onDragStart);
     editor.removeEventListener('click', onClick, true);
     editor.removeEventListener('keydown', stopGlide, true);
     editor.removeEventListener('wheel', onWheel, true);
