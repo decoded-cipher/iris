@@ -1,13 +1,15 @@
 /** The tools that have a screen, and which of them to show. */
 
 import type { UtilityNavEntry } from 'iris-editor-ui';
-import type { ToolId } from './tools.js';
+import type { HiddenId, ToolId } from './tools.js';
 import type { EditorOptions } from './types.js';
 
-/** Tools with a screen of their own. Rotate and flip are edited on the Crop screen. */
-export type ScreenId = Exclude<ToolId, 'rotate' | 'flip'>;
+/** Tools with a screen of their own. */
+export type ScreenId = Exclude<ToolId, HiddenId>;
 
-export const SCREENS: readonly (UtilityNavEntry & { readonly id: ScreenId })[] = [
+export type Screen = UtilityNavEntry & { readonly id: ScreenId };
+
+const SCREENS: readonly Screen[] = [
   { id: 'crop', label: 'Crop', icon: 'crop' },
   { id: 'finetune', label: 'Finetune', icon: 'finetune' },
   { id: 'filter', label: 'Filter', icon: 'filter' },
@@ -19,13 +21,13 @@ export const SCREENS: readonly (UtilityNavEntry & { readonly id: ScreenId })[] =
   { id: 'resize', label: 'Resize', icon: 'resize' },
 ];
 
-/** The screens a host asks for by `tools`, in our order; all of them unless one is known. */
-export function readScreens({ tools }: EditorOptions): typeof SCREENS {
+/** The screens a page asks for by `tools`, in our order; all of them unless one is known. */
+export function readScreens({ tools }: EditorOptions): readonly Screen[] {
   const asked = Array.isArray(tools) ? SCREENS.filter(({ id }) => tools.includes(id)) : [];
   return asked.length > 0 ? asked : SCREENS;
 }
 
 /** The screen for an id, or the first for any other, which covers rotate and flip. */
-export function screenFor(id: string | undefined, screens: typeof SCREENS): ScreenId {
+export function screenFor(id: string | undefined, screens: readonly Screen[]): ScreenId {
   return screens.find((screen) => screen.id === id)?.id ?? screens[0]?.id ?? 'crop';
 }

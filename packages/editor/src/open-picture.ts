@@ -29,10 +29,17 @@ export function openPicture(
     /** From the page, so not checked yet. */
     readonly edits: unknown;
     readonly hasOwnFonts: boolean;
+    /** Gets what else is needed to show it, at the same time. */
+    prepare(): unknown;
   },
 ): Promise<OpenedPicture> {
   // A page's own `fetch` may take no notice of the signal.
-  return Promise.race([read(), whenAborted(options.signal)]);
+  return Promise.race([readAndPrepare(), whenAborted(options.signal)]);
+
+  async function readAndPrepare(): Promise<OpenedPicture> {
+    const [picture] = await Promise.all([read(), options.prepare()]);
+    return picture;
+  }
 
   async function read(): Promise<OpenedPicture> {
     const edits = options.edits == null ? undefined : readSavedEdits(options.edits);

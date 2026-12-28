@@ -77,6 +77,16 @@ describe('sticker mount', () => {
     utilHost.querySelector<HTMLButtonElement>(`.iris-sticker-set[data-set="${id}"]`)?.click();
   }
 
+  /** Its code only loads now. */
+  function openPicker(): Promise<HTMLElement> {
+    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-choose-emoji')?.click();
+    return vi.waitFor(() => {
+      const picker = stageHost.querySelector<HTMLElement>('[aria-label="Emoji picker"]');
+      if (!picker) throw new Error('no emoji picker');
+      return picker;
+    });
+  }
+
   function tile(label: string): HTMLButtonElement {
     const el = utilHost.querySelector<HTMLButtonElement>(
       `button[aria-label="Add ${label} sticker"]`,
@@ -120,12 +130,10 @@ describe('sticker mount', () => {
     expect(onCommit).toHaveBeenCalledTimes(2);
   });
 
-  it('opens the picker from the last emoji tile and places the pick centred, then closes it', () => {
+  it('opens the picker from the last emoji tile and places the pick centred, then closes it', async () => {
     const { store, onCommit } = mount();
-    const picker = stageHost.querySelector<HTMLElement>('[aria-label="Emoji picker"]');
-    expect(picker?.hidden).toBe(true);
-    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-choose-emoji')?.click();
-    expect(picker?.hidden).toBe(false);
+    const picker = await openPicker();
+    expect(picker.hidden).toBe(false);
 
     const cell = stageHost.querySelector<HTMLButtonElement>('.iris-sticker-emoji-cell');
     if (!cell) throw new Error('no emoji cell');
@@ -140,13 +148,34 @@ describe('sticker mount', () => {
     expect(shape.x + shape.size / 2).toBeCloseTo(800, 0);
     expect(shape.y + shape.size / 2).toBeCloseTo(450, 0);
     expect(onCommit).toHaveBeenCalledTimes(1);
-    expect(picker?.hidden).toBe(true);
+    expect(picker.hidden).toBe(true);
     // Focus comes back to the strip instead of vanishing with the picker.
     expect(document.activeElement?.classList.contains('iris-sticker-choose-emoji')).toBe(true);
 
     // The strip's tile reopens it for the next emoji.
     utilHost.querySelector<HTMLButtonElement>('.iris-sticker-choose-emoji')?.click();
-    expect(picker?.hidden).toBe(false);
+    expect(picker.hidden).toBe(false);
+  });
+
+  it('keeps the picker closed when another set is chosen while it loads', async () => {
+    const { store } = mount();
+    const more = utilHost.querySelector<HTMLButtonElement>('.iris-sticker-choose-emoji');
+    more?.click();
+    expect(more?.getAttribute('aria-busy')).toBe('true');
+    showSet('markers');
+    await vi.waitFor(() => expect(more?.getAttribute('aria-busy')).toBe('false'));
+    expect(stageHost.querySelector<HTMLElement>('[aria-label="Emoji picker"]')?.hidden).toBe(true);
+    expect(store.get().shapes).toEqual([]);
+  });
+
+  it('forgets the picker when the tool is closed while it loads', async () => {
+    const { onAnnounce } = mount();
+    const more = utilHost.querySelector<HTMLButtonElement>('.iris-sticker-choose-emoji');
+    more?.click();
+    destroy();
+    await vi.waitFor(() => expect(more?.getAttribute('aria-busy')).toBe('false'));
+    expect(stageHost.childElementCount).toBe(0);
+    expect(onAnnounce).not.toHaveBeenCalled();
   });
 
   it('places a quick emoji and a marker with one click each', () => {
@@ -176,13 +205,13 @@ describe('sticker mount', () => {
     expect(yours?.hidden).toBe(false);
   });
 
-  it('leaves the selected sticker alone while arrow keys move through the emoji grid', () => {
+  it('leaves the selected sticker alone while arrow keys move through the emoji grid', async () => {
     const { store } = mount();
     showSet('eu');
     tile('AI').click();
     const before = store.get().shapes[0];
     showSet('emoji');
-    utilHost.querySelector<HTMLButtonElement>('.iris-sticker-choose-emoji')?.click();
+    await openPicker();
     const cell = stageHost.querySelector<HTMLButtonElement>('.iris-sticker-emoji-cell');
     cell?.focus();
     cell?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));

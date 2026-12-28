@@ -54,6 +54,8 @@ export interface StickerPanel {
   /** Re-render the tiles (after an upload or removal). */
   refresh(): void;
   setBusy(busy: boolean): void;
+  /** While the emoji list is on its way. */
+  setEmojiBusy(busy: boolean): void;
   /** Show an upload problem under the tiles; `null` clears it. */
   setNotice(message: string | null): void;
   closePopovers(): void;
@@ -241,6 +243,7 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
       uploadButton.disabled = busy;
       uploadButton.setAttribute('aria-busy', String(busy));
     },
+    setEmojiBusy: (busy) => emojiButton.setAttribute('aria-busy', String(busy)),
     setNotice,
     closePopovers: () => variantPicker.close(),
     focusActiveSet: () => setButtons.get(activeSet)?.focus({ preventScroll: true }),

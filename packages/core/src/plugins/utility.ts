@@ -20,7 +20,6 @@ export type UtilityId =
   | 'redact'
   | 'annotate'
   | 'sticker'
-  | 'trim'
   | 'fill'
   | 'frame'
   | 'resize';
@@ -82,18 +81,27 @@ export interface UtilityContext {
   };
 }
 
-export interface UtilityPlugin<TState extends object> {
+/** Puts a tool on the screen, with its picture in `host`. */
+export type MountTool<TState extends object> = (
+  host: HTMLElement,
+  ctx: UtilityContext,
+  store: Store<TState>,
+) => UtilityHandle;
+
+/** What a tool does to the picture. It is needed without the tool's screen too, to save. */
+export interface EditPlugin<TState extends object> {
   readonly id: UtilityId;
   /** Synchronous default state for the plugin given the loaded image. */
   init(ctx: UtilityContext): TState;
-  /**
-   * Mount the plugin's interactive UI under `host`. The returned handle's
-   * `destroy()` is called when the editor closes.
-   */
-  mount(host: HTMLElement, ctx: UtilityContext, store: Store<TState>): UtilityHandle;
   /**
    * Apply this utility's transformation to the image and return the result.
    * The chain runner feeds this output as the next utility's input.
    */
   bake(state: TState, source: SourceImage): Promise<SourceImage>;
+}
+
+/** A tool with a screen. */
+export interface UtilityPlugin<TState extends object> extends EditPlugin<TState> {
+  /** Gets the code of the screen, which nobody downloads before they open the tool. */
+  load(): Promise<MountTool<TState>>;
 }

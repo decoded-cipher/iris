@@ -395,6 +395,15 @@
   cursor: default;
 }
 
+/* Its code is still loading. */
+.iris-util-nav-button[aria-busy="true"] {
+  cursor: progress;
+}
+
+.iris-util-nav-button[aria-busy="true"] > svg {
+  opacity: 0.4;
+}
+
 /* ----- Stage and panels ----- */
 
 .iris-main {

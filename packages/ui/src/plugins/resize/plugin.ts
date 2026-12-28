@@ -4,7 +4,6 @@ import {
   type ResizeState,
   type UtilityPlugin,
 } from 'iris-editor-core';
-import { mountResizeUtility } from './mount.js';
 
 export interface ResizePluginOptions {
   readonly panelHost: HTMLElement;
@@ -14,16 +13,17 @@ export function createResizePlugin(options: ResizePluginOptions): UtilityPlugin<
   return {
     id: 'resize',
     init: () => initialResizeState(),
-    mount(stageHost, ctx, store) {
-      const handle = mountResizeUtility({
-        stageHost,
-        utilHost: options.panelHost,
-        source: ctx.source,
-        store,
-        viewport: ctx.viewport,
-        onCommit: () => ctx.bus.emit('commit', { utility: 'resize' }),
-      });
-      return { destroy: () => handle.destroy() };
+    async load() {
+      const { mountResizeUtility } = await import('./mount.js');
+      return (stageHost, ctx, store) =>
+        mountResizeUtility({
+          stageHost,
+          utilHost: options.panelHost,
+          source: ctx.source,
+          store,
+          viewport: ctx.viewport,
+          onCommit: () => ctx.bus.emit('commit', { utility: 'resize' }),
+        });
     },
     bake: bakeResize,
   };

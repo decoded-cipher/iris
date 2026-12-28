@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 const aliasToSource = {
   'iris-editor-core': resolve(__dirname, '../core/src/index.ts'),
@@ -8,7 +8,28 @@ const aliasToSource = {
   'iris-editor-ui': resolve(__dirname, '../ui/src/index.ts'),
 };
 
+/**
+ * Ghost can only load the two files it was given, so nothing can be loaded later. As plain
+ * imports, the parts that other pages load later take less room than as parts of one file.
+ */
+const importAtOnce: Plugin = {
+  name: 'iris-import-at-once',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!id.includes('/packages/ui/src/')) return undefined;
+    const imports: string[] = [];
+    const changed = code.replace(/await import\(('[^']+')\)/g, (_, path) => {
+      imports.push(`import * as part${imports.length} from ${path};`);
+      return `part${imports.length - 1}`;
+    });
+    return imports.length > 0
+      ? { code: `${imports.join('\n')}\n${changed}`, map: null }
+      : undefined;
+  },
+};
+
 export default defineConfig({
+  plugins: [importAtOnce],
   resolve: {
     alias: aliasToSource,
   },

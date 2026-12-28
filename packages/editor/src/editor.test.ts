@@ -38,7 +38,7 @@ function trackCropGeometry(onMount: (ctx: UtilityContext) => void): UtilityPlugi
   });
   return {
     ...base,
-    mount: (_host, ctx) => {
+    load: async () => (_host, ctx) => {
       onMount(ctx);
       return { destroy: () => {} };
     },
@@ -247,7 +247,7 @@ describe('openEditor', () => {
         presets: opts.presets,
         imageSize: { width: 100, height: 100 },
       }),
-      mount: () => ({ destroy: () => {} }),
+      load: async () => () => ({ destroy: () => {} }),
       bake: async (_state: CropState, src: SourceImage) => src,
     }));
     const deps = makeStubDeps({ createCropPlugin });
@@ -331,7 +331,7 @@ describe('openEditor', () => {
     const deps = makeStubDeps({
       createRedactPlugin: () => ({
         ...base,
-        mount: redactMount,
+        load: async () => redactMount,
       }),
     });
     openEditor({ src: sourceFile }, deps);
@@ -373,7 +373,7 @@ describe('openEditor', () => {
       onMount: (ctx: UtilityContext, store: Store<T>) => void,
     ): UtilityPlugin<T> => ({
       ...plugin,
-      mount: (_host, ctx, store) => {
+      load: async () => (_host, ctx, store) => {
         onMount(ctx, store);
         return { destroy: () => {} };
       },
@@ -390,7 +390,10 @@ describe('openEditor', () => {
           track(base.createCropPlugin(options), (ctx) => {
             stores.flip = ctx.geometry?.flip;
           }),
-        createFlipPlugin: () => track(base.createFlipPlugin(), () => {}),
+        createFlipPlugin: () => ({
+          ...base.createFlipPlugin(),
+          bake: async (_state, source) => ({ ...source, mimeType: `${source.mimeType} flip` }),
+        }),
         createFramePlugin: () =>
           track(base.createFramePlugin(host), (_ctx, store) => {
             stores.frame = store;
@@ -433,7 +436,7 @@ describe('openEditor', () => {
     const track = (id: 'filter' | 'finetune'): UtilityPlugin<FinetuneState> => ({
       ...base,
       id,
-      mount: (_host, ctx, store) => {
+      load: async () => (_host, ctx, store) => {
         contexts[id] = ctx;
         stores[id] = store;
         return { destroy: () => {} };
@@ -463,14 +466,14 @@ describe('openEditor', () => {
       makeStubDeps({
         createAnnotatePlugin: (options) => ({
           ...base.createAnnotatePlugin(options),
-          mount: (_host, _ctx, store) => {
+          load: async () => (_host, _ctx, store) => {
             drawings = store;
             return { destroy: () => {} };
           },
         }),
         createCropPlugin: (options) => ({
           ...base.createCropPlugin(options),
-          mount: (_host, _ctx, store) => {
+          load: async () => (_host, _ctx, store) => {
             crop = store;
             return { destroy: () => {} };
           },
@@ -507,7 +510,7 @@ describe('openEditor', () => {
         createStickerPlugin: () => ({
           ...base,
           id: 'sticker',
-          mount: (_host, _ctx, shared) => {
+          load: async () => (_host, _ctx, shared) => {
             store = shared;
             return { destroy: () => {} };
           },
@@ -526,6 +529,7 @@ describe('openEditor', () => {
     await vi.waitFor(() => expect(store).toBeDefined());
     store?.set({ shapes: [STICKER] });
     navButton('resize')?.click();
+    await vi.waitFor(() => expect(bakes).toBe(1));
     navButton('crop')?.click();
     releaseBake();
     await vi.waitFor(() => expect(activeTab()).toBe('crop'));
@@ -624,7 +628,7 @@ describe('openEditor', () => {
       makeStubDeps({
         createCropPlugin: () => ({
           ...base,
-          mount: (_host, ctx) => {
+          load: async () => (_host, ctx) => {
             geometry = ctx.geometry;
             bus = ctx.bus;
             return { destroy: () => {} };

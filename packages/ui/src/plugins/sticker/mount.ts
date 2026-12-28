@@ -35,9 +35,12 @@ import { buildShapeToolbar } from '../annotate/shape-toolbar.js';
 import { buildAnnotateStage } from '../annotate/stage.js';
 import { onScreen, startBodyMoveGesture, type ToolGestureContext } from '../annotate/tools.js';
 import type { LibrarySticker } from './assets.js';
-import { buildEmojiPicker } from './emoji-picker.js';
+import type { EmojiPickerHandle } from './emoji-picker.js';
 import type { StickerLibrary } from './library.js';
 import { buildStickerPanel } from './panel.js';
+
+// Loaded with the screen, as it holds the artwork.
+export { createStickerLibrary } from './library.js';
 
 export interface MountStickerOptions {
   readonly stageHost: HTMLElement;
@@ -163,22 +166,44 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     addCentred((id) => createCenteredEmoji(char, { imageSize, id }), `${char} emoji`);
   }
 
-  // Emoji picker: an overlay on the stage. Picking places the emoji and closes
-  // the picker so the placed emoji is visible and its handles are reachable.
-  // Closing returns focus to the "More emoji" tile so it isn't lost with the
-  // hidden picker.
-  const emojiPicker = buildEmojiPicker({
-    host: stage.container,
-    onSelect: (char) => {
-      emojiPicker.hide();
-      placeEmoji(char);
-      panel.focusEmojiTile();
-    },
-    onClose: () => {
-      emojiPicker.hide();
-      panel.focusEmojiTile();
-    },
-  });
+  let emojiPicker: EmojiPickerHandle | undefined;
+
+  /** The full list is only loaded once somebody asks for it: it is larger than any tool. */
+  async function openEmojiPicker(): Promise<void> {
+    if (!emojiPicker) {
+      panel.setNotice(null);
+      panel.setEmojiBusy(true);
+      try {
+        const { buildEmojiPicker } = await import('./emoji-picker.js');
+        if (disposed) return;
+        emojiPicker ??= buildEmojiPicker({
+          host: stage.container,
+          onSelect: (char) => {
+            closeEmojiPicker();
+            placeEmoji(char);
+          },
+          onClose: closeEmojiPicker,
+        });
+      } catch {
+        if (disposed) return;
+        const problem = 'The emoji list couldn’t be loaded. Check the connection and try again.';
+        panel.setNotice(problem);
+        announce(problem);
+        return;
+      } finally {
+        panel.setEmojiBusy(false);
+      }
+      // Another set was chosen meanwhile.
+      if (library.set !== 'emoji') return;
+    }
+    emojiPicker.show();
+  }
+
+  function closeEmojiPicker(): void {
+    emojiPicker?.hide();
+    // Its focus would be lost with the hidden picker.
+    panel.focusEmojiTile();
+  }
 
   const panel = buildStickerPanel({
     initialSet: library.set,
@@ -186,7 +211,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     stickersFor: (set, variant) => library.stickersFor(set, variant),
     onPick: place,
     onPickEmoji: placeEmoji,
-    onChooseEmoji: () => emojiPicker.show(),
+    onChooseEmoji: () => void openEmojiPicker(),
     onUpload: (file) => {
       panel.setBusy(true);
       panel.setNotice(null);
@@ -209,7 +234,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     },
     onSetChange: (set) => {
       library.set = set;
-      emojiPicker.hide();
+      emojiPicker?.hide();
     },
     onVariantChange: (variant) => {
       library.variant = variant;
@@ -273,7 +298,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
       positionPopover.close();
       panel.closePopovers();
       coordInputs.destroy();
-      emojiPicker.destroy();
+      emojiPicker?.destroy();
       shapeToolbar.destroy();
       selectionLayer.destroy();
       spread.remove();

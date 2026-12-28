@@ -130,7 +130,7 @@ describe('an editor opened with edits', () => {
     };
     const editor = openEditor(
       { src: sourceFile, ...options },
-      { ...base, createCropPlugin: () => ({ ...crop, mount }) },
+      { ...base, createCropPlugin: () => ({ ...crop, load: async () => mount }) },
     );
     editors.push(editor);
     await new Promise((resolve) => {

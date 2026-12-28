@@ -4,6 +4,7 @@ import type {
   AnnotateState,
   CropPreset,
   CropState,
+  EditPlugin,
   FillState,
   FinetuneState,
   FlipState,
@@ -34,6 +35,7 @@ export function makeStubDeps(overrides: Partial<EditorDependencies> = {}): Edito
     width: 800,
     height: 600,
   };
+  const load = async () => () => ({ destroy: () => {} });
   const stubCrop: UtilityPlugin<CropState> = {
     id: 'crop',
     init: () => ({
@@ -45,31 +47,29 @@ export function makeStubDeps(overrides: Partial<EditorDependencies> = {}): Edito
       presets: [] as readonly CropPreset[],
       imageSize: { width: 800, height: 600 },
     }),
-    mount: () => ({ destroy: () => {} }),
+    load,
     bake: async (_state, source: SourceImage) => source,
   };
-  const stubRotate: UtilityPlugin<RotateState> = {
+  const stubRotate: EditPlugin<RotateState> = {
     id: 'rotate',
     init: () => ({ quarterTurns: 0, freeAngle: 0 }),
-    mount: () => ({ destroy: () => {} }),
     bake: async (_state, source: SourceImage) => source,
   };
-  const stubFlip: UtilityPlugin<FlipState> = {
+  const stubFlip: EditPlugin<FlipState> = {
     id: 'flip',
     init: () => ({ horizontal: false, vertical: false }),
-    mount: () => ({ destroy: () => {} }),
     bake: async (_state, source: SourceImage) => source,
   };
   const stubFinetune: UtilityPlugin<FinetuneState> = {
     id: 'finetune',
     init: initialFinetuneState,
-    mount: () => ({ destroy: () => {} }),
+    load,
     bake: async (_state, source: SourceImage) => source,
   };
   const stubFilter: UtilityPlugin<FinetuneState> = {
     id: 'filter',
     init: initialFinetuneState,
-    mount: () => ({ destroy: () => {} }),
+    load,
     bake: async (_state, source: SourceImage) => source,
   };
   const stubAnnotate: UtilityPlugin<AnnotateState> = {
@@ -82,7 +82,7 @@ export function makeStubDeps(overrides: Partial<EditorDependencies> = {}): Edito
       imageSize: { width: 800, height: 600 },
       nextShapeNumber: 1,
     }),
-    mount: () => ({ destroy: () => {} }),
+    load,
     bake: async (_state, source: SourceImage) => source,
   };
   const stubSticker: UtilityPlugin<AnnotateState> = {
@@ -92,7 +92,7 @@ export function makeStubDeps(overrides: Partial<EditorDependencies> = {}): Edito
   const stubResize: UtilityPlugin<ResizeState> = {
     id: 'resize',
     init: () => ({ scaleX: 1, scaleY: 1, lockAspect: true }),
-    mount: () => ({ destroy: () => {} }),
+    load,
     bake: async (_state, source: SourceImage) => source,
   };
   const stubRedact: UtilityPlugin<RedactState> = {
@@ -105,19 +105,19 @@ export function makeStubDeps(overrides: Partial<EditorDependencies> = {}): Edito
       currentColor: '#000000',
       imageSize: { width: 800, height: 600 },
     }),
-    mount: () => ({ destroy: () => {} }),
+    load,
     bake: async (_state, source: SourceImage) => source,
   };
   const stubFill: UtilityPlugin<FillState> = {
     id: 'fill',
     init: () => ({ color: null }),
-    mount: () => ({ destroy: () => {} }),
+    load,
     bake: async (_state, source: SourceImage) => source,
   };
   const stubFrame: UtilityPlugin<FrameState> = {
     id: 'frame',
     init: () => ({ presetId: 'none', color: '#000000' }),
-    mount: () => ({ destroy: () => {} }),
+    load,
     bake: async (_state, source: SourceImage) => source,
   };
   return {

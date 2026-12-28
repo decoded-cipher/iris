@@ -4,7 +4,6 @@ import {
   type FinetuneState,
   type UtilityPlugin,
 } from 'iris-editor-core';
-import { mountFilterUtility } from './mount.js';
 
 export interface FilterPluginOptions {
   readonly panelHost: HTMLElement;
@@ -15,18 +14,19 @@ export function createFilterPlugin(options: FilterPluginOptions): UtilityPlugin<
   return {
     id: 'filter',
     init: () => DEFAULT_FINETUNE_STATE,
-    mount(stageHost, ctx, store) {
-      const handle = mountFilterUtility({
-        stageHost,
-        utilHost: options.panelHost,
-        source: ctx.source,
-        store,
-        viewport: ctx.viewport,
-        later: ctx.later,
-        tones: ctx.tones,
-        onCommit: () => ctx.bus.emit('commit', { utility: 'filter' }),
-      });
-      return { destroy: () => handle.destroy() };
+    async load() {
+      const { mountFilterUtility } = await import('./mount.js');
+      return (stageHost, ctx, store) =>
+        mountFilterUtility({
+          stageHost,
+          utilHost: options.panelHost,
+          source: ctx.source,
+          store,
+          viewport: ctx.viewport,
+          later: ctx.later,
+          tones: ctx.tones,
+          onCommit: () => ctx.bus.emit('commit', { utility: 'filter' }),
+        });
     },
     bake: bakeFinetune,
   };

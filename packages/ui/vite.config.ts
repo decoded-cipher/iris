@@ -24,6 +24,11 @@ export default defineConfig(({ command }) => ({
     },
     rolldownOptions: {
       external: ['iris-editor-core'],
+      output: {
+        // The parts that are loaded later, named after their tool.
+        chunkFileNames: ({ name, facadeModuleId }) =>
+          `${facadeModuleId?.match(/plugins\/(\w+)\/mount/)?.[1] ?? name}.js`,
+      },
     },
   },
   test: {

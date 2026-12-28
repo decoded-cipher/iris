@@ -16,6 +16,8 @@ export function createPictureLoader(options: {
   readonly hasOwnFonts: boolean;
   /** Runs once everything asked for before is done. */
   queue(task: () => Promise<void>): Promise<void>;
+  /** Gets what else is needed to show a picture. */
+  prepare(): unknown;
   show(picture: OpenedPicture): Promise<void>;
   /** Not called for a load that was replaced or stopped. */
   onError(error: unknown): void;
@@ -29,8 +31,14 @@ export function createPictureLoader(options: {
     signal: AbortSignal,
   ): Promise<void> {
     try {
-      const { dependencies, fetch, hasOwnFonts } = options;
-      const picture = await openPicture(src, dependencies, { fetch, signal, edits, hasOwnFonts });
+      const { dependencies, fetch, hasOwnFonts, prepare } = options;
+      const picture = await openPicture(src, dependencies, {
+        fetch,
+        signal,
+        edits,
+        hasOwnFonts,
+        prepare,
+      });
       await options.queue(async () => {
         if (signal.aborted) throw signal.reason;
         await options.show(picture);

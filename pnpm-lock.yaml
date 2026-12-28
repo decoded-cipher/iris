@@ -32,9 +32,18 @@ importers:
       axe-core:
         specifier: 4.14.0
         version: 4.14.0
+      iris-editor:
+        specifier: workspace:*
+        version: link:../../packages/editor
+      iris-editor-ui:
+        specifier: workspace:*
+        version: link:../../packages/ui
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+      vite:
+        specifier: 8.4.6
+        version: 8.4.6(@types/node@26.6.4)
 
   apps/playground:
     dependencies:

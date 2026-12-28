@@ -1,14 +1,7 @@
 /** One open editor: loads pictures into its workspace, saves and closes. */
 
 import { EventBus, ViewportController } from 'iris-editor-core';
-import {
-  attachStageGestures,
-  buildUtilityNav,
-  installFocusTrap,
-  mountShell,
-  pauseKeys,
-  setActiveUtilityButton,
-} from 'iris-editor-ui';
+import { attachStageGestures, installFocusTrap, mountShell, pauseKeys } from 'iris-editor-ui';
 import { createCloseRequest } from './close-request.js';
 import { createPlugins, defaultDependencies, type EditorDependencies } from './dependencies.js';
 import { installKeyboardShortcuts } from './keyboard.js';
@@ -16,8 +9,8 @@ import type { OpenedPicture } from './open-picture.js';
 import { createPictureLoader } from './picture-loader.js';
 import { createPopUps } from './pop-ups.js';
 import { createPreferences } from './preferences.js';
-import { readScreens, screenFor } from './screens.js';
 import { createTaskQueue } from './task-queue.js';
+import { buildToolNav } from './tool-nav.js';
 import { buildHistoryControls, buildZoomControls } from './top-bar.js';
 import type {
   EditorEventPayloads,
@@ -68,15 +61,17 @@ export function openEditor(
     });
   };
 
-  const screens = readScreens(options);
-  const firstScreen = screenFor(options.tool, screens);
-  const nav = buildUtilityNav(
-    screens,
-    firstScreen,
-    (id) => act(() => workspace.switchTo(screenFor(id, screens))),
-    { panelId: shell.utilMain.id },
+  const plugins = createPlugins(
+    dependencies,
+    { ...options, storageScope },
+    { panel: shell.utilMain, toolbar: shell.utilToolbar },
   );
-  shell.navTools.appendChild(nav.container);
+  const nav = buildToolNav(shell, plugins, options, {
+    pick: (id) => act(() => workspace.switchTo(id)),
+    error(error) {
+      if (!destroyed) shell.warn(messageOf(error));
+    },
+  });
   const undo = (): void => act(() => workspace.stepHistory('undo'));
   const redo = (): void => act(() => workspace.stepHistory('redo'));
   const historyControls = buildHistoryControls({
@@ -91,7 +86,6 @@ export function openEditor(
   });
   shell.barStart.appendChild(historyControls.revertButton);
   shell.barCenter.append(historyControls.container, zoomControls.container);
-  shell.setTab(firstScreen);
   const status = document.createElement('div');
   status.className = 'iris-stage-status';
   status.setAttribute('role', 'status');
@@ -100,18 +94,12 @@ export function openEditor(
     shell,
     viewport,
     preferences,
-    plugins: createPlugins(
-      dependencies,
-      { ...options, storageScope },
-      { panel: shell.utilMain, toolbar: shell.utilToolbar },
-    ),
+    plugins,
+    screens: nav.screens,
     encode: dependencies.encodeSourceImage,
-    firstScreen,
-    screenOf: (tool) => screenFor(tool, screens),
-    onScreen(id) {
-      setActiveUtilityButton(nav, id, shell.utilMain);
-      shell.setTab(id);
-    },
+    firstScreen: nav.first,
+    screenOf: nav.screenOf,
+    onScreen: nav.show,
     onRefresh() {
       const { hasEdits, canUndo, canRedo } = workspace.state;
       historyControls.undoButton.disabled = !canUndo;
@@ -164,6 +152,7 @@ export function openEditor(
     fetch: options.fetch,
     hasOwnFonts: Array.isArray(options.fonts),
     queue,
+    prepare: () => nav.screens.get(nav.first),
     show: showPicture,
     onError: reportLoadError,
   });
@@ -207,7 +196,7 @@ export function openEditor(
 
   function setReady(isReady: boolean): void {
     shell.exportButton.disabled = !isReady;
-    for (const button of nav.buttons.values()) button.disabled = !isReady;
+    nav.setReady(isReady);
   }
 
   /** After the picture being loaded now. At once if there is none, to stay ahead of a later one. */

@@ -4,7 +4,6 @@ import {
   initialFinetuneState,
   type UtilityPlugin,
 } from 'iris-editor-core';
-import { mountFinetuneUtility } from './mount.js';
 
 export interface FinetunePluginOptions {
   readonly panelHost: HTMLElement;
@@ -14,18 +13,19 @@ export function createFinetunePlugin(options: FinetunePluginOptions): UtilityPlu
   return {
     id: 'finetune',
     init: () => initialFinetuneState(),
-    mount(stageHost, ctx, store) {
-      const handle = mountFinetuneUtility({
-        stageHost,
-        utilHost: options.panelHost,
-        source: ctx.source,
-        store,
-        viewport: ctx.viewport,
-        later: ctx.later,
-        tones: ctx.tones,
-        onCommit: () => ctx.bus.emit('commit', { utility: 'finetune' }),
-      });
-      return { destroy: () => handle.destroy() };
+    async load() {
+      const { mountFinetuneUtility } = await import('./mount.js');
+      return (stageHost, ctx, store) =>
+        mountFinetuneUtility({
+          stageHost,
+          utilHost: options.panelHost,
+          source: ctx.source,
+          store,
+          viewport: ctx.viewport,
+          later: ctx.later,
+          tones: ctx.tones,
+          onCommit: () => ctx.bus.emit('commit', { utility: 'finetune' }),
+        });
     },
     bake: bakeFinetune,
   };

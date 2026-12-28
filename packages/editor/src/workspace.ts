@@ -27,6 +27,7 @@ import {
   takeSnapshot,
 } from './session.js';
 import { contextFor } from './tool-context.js';
+import type { ToolScreens } from './tool-screens.js';
 import { createTools, hasEdits, type ToolPlugins, toolOf } from './tools.js';
 import type { ChangeEvent, ExportOptions } from './types.js';
 
@@ -40,6 +41,7 @@ export interface WorkspaceOptions {
   readonly shell: ShellHandle;
   readonly viewport: ViewportController;
   readonly plugins: ToolPlugins;
+  readonly screens: ToolScreens;
   readonly preferences: EditorPreferences;
   readonly encode: EditorDependencies['encodeSourceImage'];
   readonly firstScreen: ScreenId;
@@ -91,6 +93,9 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
    */
   async function openTool(id: ScreenId, restored = false): Promise<void> {
     if (!session) return;
+    const screen = options.screens.get(id);
+    const mount = screen instanceof Promise ? await screen : screen;
+    if (destroyed) return;
     // The open tool still works while the picture bakes, so take what is current at the end.
     let picture = pictureFor(session, id);
     while (picture instanceof Promise) {
@@ -106,7 +111,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     if (isNew) viewport.resetPan();
     const tool = toolOf(session.tools, id);
     const context = contextFor(session, id, picture, { bus, viewport });
-    active = { id, handle: tool.plugin.mount(shell.stage, context, tool.store) };
+    active = { id, handle: mount(shell.stage, context, tool.store) };
     if (isNew) shell.showEntrance();
     glidePicture(shell.stage, viewport, from);
     options.onRefresh();

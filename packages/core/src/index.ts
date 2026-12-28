@@ -392,7 +392,9 @@ export {
 } from './plugins/rotate/state.js';
 export type {
   EditorEvents,
+  EditPlugin,
   LaterEdits,
+  MountTool,
   SourceImage,
   UtilityContext,
   UtilityHandle,

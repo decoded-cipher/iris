@@ -96,7 +96,8 @@
   background: rgb(112, 112, 118);
 }
 
-.iris-sticker-upload:disabled {
+.iris-sticker-upload:disabled,
+.iris-sticker-tile[aria-busy="true"] {
   opacity: 0.5;
   cursor: progress;
 }

@@ -6,7 +6,6 @@ import {
   initialCropState,
   type UtilityPlugin,
 } from 'iris-editor-core';
-import { mountCropUtility } from './mount.js';
 
 const UTILITY_ID = 'crop';
 
@@ -31,21 +30,22 @@ export function createCropPlugin(options: CropPluginOptions): UtilityPlugin<Crop
         filter: options.presetFilter,
       });
     },
-    mount(stageHost, ctx, store) {
-      const handle = mountCropUtility({
-        stageHost,
-        utilHost: options.panelHost,
-        source: ctx.source,
-        ...(options.toolbarHost ? { toolbarHost: options.toolbarHost } : {}),
-        ...(ctx.geometry ? { geometry: ctx.geometry } : {}),
-        later: ctx.later,
-        presets: options.presets,
-        presetFilter: options.presetFilter,
-        store,
-        viewport: ctx.viewport,
-        onCommit: () => ctx.bus.emit('commit', { utility: UTILITY_ID }),
-      });
-      return { destroy: () => handle.destroy() };
+    async load() {
+      const { mountCropUtility } = await import('./mount.js');
+      return (stageHost, ctx, store) =>
+        mountCropUtility({
+          stageHost,
+          utilHost: options.panelHost,
+          source: ctx.source,
+          ...(options.toolbarHost ? { toolbarHost: options.toolbarHost } : {}),
+          ...(ctx.geometry ? { geometry: ctx.geometry } : {}),
+          later: ctx.later,
+          presets: options.presets,
+          presetFilter: options.presetFilter,
+          store,
+          viewport: ctx.viewport,
+          onCommit: () => ctx.bus.emit('commit', { utility: UTILITY_ID }),
+        });
     },
     async bake(state, source) {
       return bakeCrop(source, { rect: state.rect, round: state.round });

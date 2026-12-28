@@ -3,6 +3,7 @@ import {
   type CropPreset,
   type CropPresetFilter,
   type CropState,
+  type EditPlugin,
   type EncodeOptions,
   encodeSourceImage,
   type FillState,
@@ -55,8 +56,8 @@ export interface EditorDependencies {
       toolbarHost: HTMLElement;
     },
   ): UtilityPlugin<CropState>;
-  createRotatePlugin(): UtilityPlugin<RotateState>;
-  createFlipPlugin(): UtilityPlugin<FlipState>;
+  createRotatePlugin(): EditPlugin<RotateState>;
+  createFlipPlugin(): EditPlugin<FlipState>;
   createFinetunePlugin(options: PanelHost): UtilityPlugin<FinetuneState>;
   createFilterPlugin(options: PanelHost): UtilityPlugin<FinetuneState>;
   createAnnotatePlugin(

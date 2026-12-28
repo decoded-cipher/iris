@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const ghostBaseUrl = process.env.GHOST_BASE_URL ?? 'http://localhost:2368';
 const irisAssetsUrl = process.env.IRIS_ASSETS_URL ?? 'http://localhost:5174';
 const axeHostUrl = process.env.IRIS_AXE_HOST_URL ?? 'http://localhost:5175';
+const packageHostUrl = 'http://localhost:5176';
 
 export default defineConfig({
   testDir: './tests',
@@ -48,6 +49,13 @@ export default defineConfig({
       // panels without a real Ghost instance.
       command: 'node serve.mjs tests/fixtures/axe-host 5175',
       url: axeHostUrl,
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+    {
+      // A page that installs the packages and builds them in parts.
+      command: 'vite build -c package-host.config.mjs && node serve.mjs dist/package-host 5176',
+      url: packageHostUrl,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },

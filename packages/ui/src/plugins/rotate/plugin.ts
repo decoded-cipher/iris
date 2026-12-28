@@ -1,16 +1,15 @@
 import {
   bakeRotate,
+  type EditPlugin,
   initialRotateState,
   type RotateState,
-  type UtilityPlugin,
 } from 'iris-editor-core';
 
 /** State and bake only: turns and the straighten angle are edited on the Crop screen. */
-export function createRotatePlugin(): UtilityPlugin<RotateState> {
+export function createRotatePlugin(): EditPlugin<RotateState> {
   return {
     id: 'rotate',
     init: () => initialRotateState(),
-    mount: () => ({ destroy() {} }),
     bake: bakeRotate,
   };
 }

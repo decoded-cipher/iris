@@ -5,7 +5,6 @@ import {
   initialFrameState,
   type UtilityPlugin,
 } from 'iris-editor-core';
-import { mountFrameUtility } from './mount.js';
 
 export interface FramePluginOptions {
   /** Where the plugin's panel UI mounts. */
@@ -18,18 +17,19 @@ export function createFramePlugin(options: FramePluginOptions): UtilityPlugin<Fr
   return {
     id: 'frame',
     init: () => initialFrameState(),
-    mount(stageHost, ctx, store) {
-      const handle = mountFrameUtility({
-        stageHost,
-        utilHost: options.panelHost,
-        source: ctx.source,
-        store,
-        viewport: ctx.viewport,
-        later: ctx.later,
-        labels: options.labels,
-        onCommit: () => ctx.bus.emit('commit', { utility: 'frame' }),
-      });
-      return { destroy: () => handle.destroy() };
+    async load() {
+      const { mountFrameUtility } = await import('./mount.js');
+      return (stageHost, ctx, store) =>
+        mountFrameUtility({
+          stageHost,
+          utilHost: options.panelHost,
+          source: ctx.source,
+          store,
+          viewport: ctx.viewport,
+          later: ctx.later,
+          labels: options.labels,
+          onCommit: () => ctx.bus.emit('commit', { utility: 'frame' }),
+        });
     },
     bake: (state, source) => bakeFrame(state, source),
   };

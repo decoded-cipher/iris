@@ -42,7 +42,7 @@ function open(
       ...base,
       createCropPlugin: () => ({
         ...crop,
-        mount: (_host, ctx) => {
+        load: async () => (_host, ctx) => {
           rotate = ctx.geometry?.rotate;
           bus = ctx.bus;
           return { destroy: () => {} };

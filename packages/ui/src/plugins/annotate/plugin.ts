@@ -6,7 +6,6 @@ import {
   type UtilityPlugin,
 } from 'iris-editor-core';
 import { prepareTextFonts } from './fonts-loader.js';
-import { mountAnnotateUtility } from './mount.js';
 
 export interface AnnotatePluginOptions {
   /**
@@ -36,18 +35,19 @@ export function createAnnotatePlugin(options: AnnotatePluginOptions): UtilityPlu
         imageSize: { width: ctx.source.width, height: ctx.source.height },
         fontFamily: options.fonts?.[0]?.family,
       }),
-    mount(stageHost, ctx, store) {
-      const handle = mountAnnotateUtility({
-        stageHost,
-        utilHost: options.panelHost,
-        fonts: options.fonts,
-        source: ctx.source,
-        store,
-        viewport: ctx.viewport,
-        onCommit: (merge) => ctx.bus.emit('commit', { utility: 'annotate', merge }),
-        onAnnounce: (message) => ctx.bus.emit('announce', { message }),
-      });
-      return { destroy: () => handle.destroy() };
+    async load() {
+      const { mountAnnotateUtility } = await import('./mount.js');
+      return (stageHost, ctx, store) =>
+        mountAnnotateUtility({
+          stageHost,
+          utilHost: options.panelHost,
+          fonts: options.fonts,
+          source: ctx.source,
+          store,
+          viewport: ctx.viewport,
+          onCommit: (merge) => ctx.bus.emit('commit', { utility: 'annotate', merge }),
+          onAnnounce: (message) => ctx.bus.emit('announce', { message }),
+        });
     },
     async bake({ shapes }, source) {
       await prepareTextFonts(shapes, options.fonts !== undefined);

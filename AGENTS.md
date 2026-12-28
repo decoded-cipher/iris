@@ -71,6 +71,8 @@ iris/
 │   │       ├── saved-edits.ts # that state as data to keep, and back
 │   │       ├── tools.ts      # the tools, and the order edits apply in
 │   │       ├── screens.ts    # the tools that have a screen
+│   │       ├── tool-screens.ts # loads a screen's code when it is first needed
+│   │       ├── tool-nav.ts   # the tools' buttons
 │   │       └── pictures.ts   # what each tool shows as its picture, cached
 │   └── ghost/                # Ghost adapter — produces dist/iris.{js,css}
 │       └── src/
@@ -98,6 +100,19 @@ in (`pictures.ts` caches those), and paints the later ones on top live
 When the picture is turned, flipped, straightened or cropped, `placement/` moves
 drawings and redactions with it. Undo restores every tool's state, and opens the
 tool the step was made in. Looking around in a tool must record nothing.
+
+### Code that loads when it is needed
+
+Nobody should download a tool they don't open. So:
+
+- A tool's `plugin.ts` in `ui` holds what is needed without its screen (`init`, `bake`) and
+  gets the screen with `await import('./mount.js')`. Nothing else may import a `mount.ts`, or
+  its code lands in the first download again. The emoji list works the same way.
+- A download can be slow or fail. Neither holds up the queue: the old tool stays, and
+  picking the new one again tries again.
+- Ghost can only load two files, so `ghost/vite.config.ts` turns these imports into plain
+  ones. `pnpm size` fails if the bundle would load anything else.
+- `on-demand.spec.ts` checks what is downloaded, on a page built from the packages' `dist`.
 
 ### Saved edits
 

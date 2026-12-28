@@ -4,6 +4,7 @@ import {
   type AnnotateState,
   type CropState,
   createStore,
+  type EditPlugin,
   type FillState,
   type FinetuneState,
   type FlipState,
@@ -52,13 +53,18 @@ interface ToolRules<TState extends object> {
 }
 
 export interface Tool<TState extends object> extends ToolRules<TState> {
-  readonly plugin: UtilityPlugin<TState>;
+  readonly plugin: EditPlugin<TState>;
   readonly store: Store<TState>;
 }
 
 export type Tools = { readonly [K in ToolId]: Tool<ToolStates[K]> };
 
-export type ToolPlugins = { readonly [K in ToolId]: UtilityPlugin<ToolStates[K]> };
+/** Tools without a screen of their own: they are used on the Crop screen. */
+export type HiddenId = 'rotate' | 'flip';
+
+export type ToolPlugins = {
+  readonly [K in Exclude<ToolId, HiddenId>]: UtilityPlugin<ToolStates[K]>;
+} & { readonly [K in HiddenId]: EditPlugin<ToolStates[K]> };
 
 const isBlankText = (shape: Shape): boolean => shape.kind === 'text' && shape.text.trim() === '';
 
@@ -126,7 +132,7 @@ const RULES: { readonly [K in ToolId]: ToolRules<ToolStates[K]> } = {
 };
 
 export function createTools(plugins: ToolPlugins, ctx: UtilityContext): Tools {
-  const tool = <T extends object>(rules: ToolRules<T>, plugin: UtilityPlugin<T>): Tool<T> => ({
+  const tool = <T extends object>(rules: ToolRules<T>, plugin: EditPlugin<T>): Tool<T> => ({
     ...rules,
     plugin,
     store: createStore(plugin.init(ctx)),
