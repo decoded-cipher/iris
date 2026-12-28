@@ -4,13 +4,28 @@
 
 These use the page in `tests/fixtures/axe-host`. `test:axe` runs all of them except `crop-svg`.
 
-- `axe.spec.ts`: accessibility of every tool, on desktop and phone sizes
-- `keyboard-only.spec.ts`: a full edit and save with only a keyboard
-- `drawing-tools.spec.ts`: drawing, erasing, undo and flip, checked in the saved picture
-- `motion.spec.ts`: the picture glides between tools, and stays still under reduced motion
-- `crop-svg.spec.ts`: cropping an SVG
-- `redact.spec.ts`: redacted text can't be read in the saved picture
-- `editing.spec.ts`: edits stay editable, follow the picture and undo across tools
+Every tool:
+
+- `axe`: accessibility of every tool, on desktop and phone sizes
+- `keyboard-only`: a full edit and save with only a keyboard
+- `editing`: edits stay editable, follow the picture and undo across tools
+- `reopen`: edits kept as JSON make the same picture again
+- `threads`: slow work gives the same file in the background and in the page
+- `picture-around`, `motion`: what shows around the crop, and how the picture glides
+- `lists`, `strips`: the lists of choices, and the rows that scroll
+
+One tool:
+
+- `crop-outside`, `crop-wheel`, `crop-svg`: crops past the picture or round, the wheel, and an SVG
+- `drawing-tools`, `several`: drawing and erasing, and several drawings at once
+- `redact`: what is redacted can't be seen in the saved picture
+
+What a page can do:
+
+- `embed`, `element`, `react`: inside a page, as `<iris-editor>` and as `<IrisEditor>`
+- `api`, `options`, `choices`, `language`, `custom-tools`: calls, options, layout, words and own tools
+- `incoming`: dropped and pasted pictures
+- `on-demand`: which code is downloaded, and when
 
 ```bash
 pnpm build

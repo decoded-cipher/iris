@@ -237,7 +237,7 @@ Three settings in the database control the integration:
 | `pinturaJsUrl` | string | URL to the module's JS bundle |
 | `pinturaCssUrl` | string | URL to the module's CSS bundle |
 
-The admin's Settings → Integrations → Pintura modal lets the user upload files; Ghost stores them on the configured storage adapter and writes the resolved URLs back into the settings table. The URLs fo these files can also be stored in the `settings` table of the MySQL database for programmatic setups.
+The admin's Settings → Integrations → Pintura modal lets the user upload files; Ghost stores them on the configured storage adapter and writes the resolved URLs back into the settings table. The URLs of these files can also be stored in the `settings` table of the MySQL database for programmatic setups.
 
 The runtime config object (`this.config.pintura`) can override the JS and CSS URLs without touching the settings:
 

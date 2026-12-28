@@ -1,10 +1,9 @@
 # AGENTS.md
 
 Guidance for AI coding agents (and humans skimming for the rules) working in
-the Iris repository. This is the canonical instruction file; `CLAUDE.md`
-points here.
+the Iris repository.
 
-Iris is an image editor for any web page: a function, an element and a React
+Iris is a powerful, lightweight image editor for any web page: a function, an element and a React
 component. Ghost is one of its uses. It loads two files, `iris.js` and `iris.css`,
 through **Settings → Integrations → Pintura** ("Pintura" is Ghost's name for the
 setting), and they work on any page without a build step.
@@ -96,7 +95,8 @@ iris/
 │   ├── playground/           # the website: the editor to try, and the guides
 │   └── ghost-test/           # docker-compose Ghost + Playwright E2E
 └── docs/                     # the guides for people who use it
-    └── ghost-contract.md     # the spec, cited line-for-line from Ghost
+    ├── ghost-contract.md     # the spec, cited line-for-line from Ghost
+    └── images/               # pictures for the READMEs and for links to the website
 ```
 
 ### The session model: every edit stays editable
@@ -155,8 +155,8 @@ A page can change all of them, so none is fixed in the code:
 - An error the user should hear about is an `EditorError` with a code. Its words are in
   `ui/src/errors.ts`; its `message` is for developers.
 - Icons come from `kit.icon(…)`.
-- Colours come from the variables in `base.css`. The first block there is what the README
-  offers to pages. They are in `:where(…)`, so that a page's own rule always wins.
+- Colours come from the variables in `base.css`. The first block there is what
+  `docs/customize.md` offers to pages. They are in `:where(…)`, so that a page's own rule always wins.
 - A canvas can't read variables. Give the element the colour and read that.
 
 ### A page's own tools
@@ -313,9 +313,10 @@ CI checks lint, typecheck, test, build, bundle-size budget, and `test:axe`. It o
 runs when started by hand from the Actions tab, or as part of a release, so run them
 locally before a push.
 
-To release, set the version in the `package.json` of the root, `editor` and `ghost`, give it a dated part in `CHANGELOG.md`,
-push, and start **Release** from the Actions tab: first as a trial, which publishes nothing.
-npm trusts `release.yml` by its name, so renaming that file breaks publishing.
+To release, set the version in the `package.json` of the root, `editor` and `ghost` and in the
+README's jsDelivr addresses, give it a dated part in `CHANGELOG.md`, push, and start **Release**
+from the Actions tab: first as a trial, which publishes nothing. npm trusts
+`release.yml` by its name, so renaming that file breaks publishing.
 
 ### What "done" looks like
 
@@ -354,7 +355,9 @@ say why. Reading Ghost's source is fine and often needed. All code is our own,
 and the icons are [Lucide](https://lucide.dev)'s.
 
 The layout follows an arrangement seen in another editor's public demo and videos.
-Describe Iris on its own terms, without comparing it to a commercial editor.
+Describe Iris on its own terms, without comparing it to a commercial editor: powerful and
+lightweight, with facts that show it, such as its size, its nine tools and no dependencies.
+When the size changes, change it in the READMEs, on the website and in `docs/images`.
 
 ### Names that must stay
 
