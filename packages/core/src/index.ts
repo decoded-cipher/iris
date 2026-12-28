@@ -27,6 +27,7 @@ export {
 export {
   MAX_ZOOM,
   MIN_ZOOM,
+  type PictureMover,
   ViewportController,
   type ViewportControllerListener,
   type ViewportControllerSnapshot,

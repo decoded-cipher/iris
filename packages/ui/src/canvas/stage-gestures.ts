@@ -1,7 +1,8 @@
-import type { ViewportController } from 'iris-editor-core';
+import type { PictureMover, ViewportController } from 'iris-editor-core';
 
 /**
- * Editor-level wheel + multi-pointer (pinch / two-finger pan) handler driving a `ViewportController`.
+ * Editor-level wheel + multi-pointer (pinch / two-finger pan) handler driving a
+ * `ViewportController`, or the open tool's own `mover`.
  *
  * - Wheel: zoom anchored at the cursor (1.0015 per `deltaY` unit).
  * - Two pointers: pinch + pan applied together each frame (no pinch-vs-pan state machine —
@@ -46,6 +47,12 @@ export function attachStageGestures(
     return { x: rect.width / 2, y: rect.height / 2 };
   }
 
+  const view: PictureMover = {
+    zoomAt: (factor, anchor) => controller.zoomAt(factor, anchor, stageCenter()),
+    panBy: (dx, dy) => controller.panBy(dx, dy),
+  };
+  const mover = (): PictureMover => controller.mover ?? view;
+
   function snapshotMidpointAndDistance(): {
     midpoint: { x: number; y: number };
     distance: number;
@@ -78,13 +85,13 @@ export function attachStageGestures(
     // Pinch anchored at the midpoint so the gesture's center stays fixed.
     const zoomDelta = snap.distance / gesture.lastDistance;
     if (zoomDelta !== 1) {
-      controller.zoomAt(zoomDelta, snap.midpoint, stageCenter());
+      mover().zoomAt(zoomDelta, snap.midpoint);
     }
 
     const dx = snap.midpoint.x - gesture.lastMidpoint.x;
     const dy = snap.midpoint.y - gesture.lastMidpoint.y;
     if (dx !== 0 || dy !== 0) {
-      controller.panBy(dx, dy);
+      mover().panBy(dx, dy);
     }
 
     gesture.lastDistance = snap.distance;
@@ -133,11 +140,14 @@ export function attachStageGestures(
   }
 
   function onWheel(event: WheelEvent): void {
+    const isInPage = stage.closest('[data-iris-host="embedded"]') !== null;
+    // With Ctrl it would zoom the whole page.
+    if (controller.mover?.still && isInPage && !event.ctrlKey) return;
     // ctrlKey + wheel on macOS trackpads = pinch; we want our zoom for both that and plain wheel.
     const factor = WHEEL_ZOOM_PER_DELTA ** -event.deltaY;
     if (factor === 1) return;
     const anchor = clientToStage(event.clientX, event.clientY);
-    controller.zoomAt(factor, anchor, stageCenter());
+    mover().zoomAt(factor, anchor);
     event.preventDefault();
   }
 

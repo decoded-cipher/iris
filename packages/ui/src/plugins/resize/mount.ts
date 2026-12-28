@@ -10,6 +10,7 @@ import {
   setHeightPx,
   setLockAspect,
   setWidthPx,
+  type ViewportController,
 } from 'iris-editor-core';
 import {
   buildPreviewCanvas,
@@ -26,6 +27,7 @@ export interface MountResizeOptions {
   readonly utilHost: HTMLElement;
   readonly source: SourceImage;
   readonly store: Store<ResizeState>;
+  readonly viewport?: ViewportController;
   /** Called after every change that should be one undo step. */
   readonly onCommit?: () => void;
 }
@@ -35,13 +37,15 @@ export interface MountResizeHandle {
 }
 
 export function mountResizeUtility(options: MountResizeOptions): MountResizeHandle {
-  const { stageHost, utilHost, source, store } = options;
+  const { stageHost, utilHost, source, store, viewport } = options;
   const commit = options.onCommit ?? (() => {});
   const upstream = { width: source.width, height: source.height };
 
   const preview = buildPreviewCanvas();
   stageHost.appendChild(preview.container);
   spreadCanvas(preview.canvas, stageHost);
+  // The picture has one size here, and other tools must not come back zoomed.
+  if (viewport) viewport.mover = { zoomAt() {}, panBy() {}, still: true };
 
   function change(next: ResizeState): void {
     if (next === store.get()) return;
@@ -98,6 +102,7 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
 
   return {
     destroy() {
+      if (viewport) viewport.mover = null;
       unsubscribe();
       resizeObserver.disconnect();
       stopThemeWatch();

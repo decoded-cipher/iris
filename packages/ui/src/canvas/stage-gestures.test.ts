@@ -133,6 +133,44 @@ describe('attachStageGestures', () => {
     expect(t.panY).toBeCloseTo(0);
   });
 
+  it('gives the wheel and pinches to the open tool when it takes them', () => {
+    const calls: unknown[] = [];
+    controller.mover = {
+      zoomAt: (factor, anchor) => calls.push(['zoom', factor > 1, anchor]),
+      panBy: (dx, dy) => calls.push(['pan', dx, dy]),
+    };
+    dispatch(stage, 'wheel', { clientX: 300, clientY: 200, deltaY: -100 });
+    dispatch(stage, 'pointerdown', { clientX: 400, clientY: 400, pointerId: 1 });
+    dispatch(stage, 'pointerdown', { clientX: 600, clientY: 400, pointerId: 2 });
+    dispatch(stage, 'pointermove', { clientX: 700, clientY: 400, pointerId: 2 });
+    dispatch(stage, 'pointerup', { clientX: 700, clientY: 400, pointerId: 2 });
+    expect(calls).toEqual([
+      ['zoom', true, { x: 300, y: 200 }],
+      ['zoom', true, { x: 550, y: 400 }],
+      ['pan', 50, 0],
+    ]);
+    expect(controller.getTransform()).toEqual({ zoom: 1, panX: 0, panY: 0 });
+  });
+
+  it('leaves the wheel to the page around it when nothing would move', () => {
+    controller.mover = { zoomAt() {}, panBy() {}, still: true };
+    const wheel = (init: WheelEventInit = {}) => {
+      const event = new WheelEvent('wheel', {
+        deltaY: 100,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      stage.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(wheel()).toBe(true);
+    document.body.dataset.irisHost = 'embedded';
+    expect(wheel()).toBe(false);
+    expect(wheel({ ctrlKey: true })).toBe(true);
+    delete document.body.dataset.irisHost;
+  });
+
   it('cleanup removes the listeners; subsequent events are ignored', () => {
     cleanup();
     dispatch(stage, 'wheel', { clientX: 500, clientY: 400, deltaY: -100 });

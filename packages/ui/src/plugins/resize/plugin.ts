@@ -20,6 +20,7 @@ export function createResizePlugin(options: ResizePluginOptions): UtilityPlugin<
         utilHost: options.panelHost,
         source: ctx.source,
         store,
+        viewport: ctx.viewport,
         onCommit: () => ctx.bus.emit('commit', { utility: 'resize' }),
       });
       return { destroy: () => handle.destroy() };

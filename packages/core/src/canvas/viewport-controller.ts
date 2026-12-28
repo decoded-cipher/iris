@@ -15,12 +15,22 @@ export interface ViewportControllerSnapshot {
   readonly pinching: boolean;
 }
 
+/** What the wheel and pinches do on a tool that takes them, in stage CSS pixels. */
+export interface PictureMover {
+  zoomAt(factor: number, anchor: Point): void;
+  panBy(dx: number, dy: number): void;
+  /** Nothing moves, so an editor inside a page leaves the wheel to that page. */
+  readonly still?: boolean;
+}
+
 export type ViewportControllerListener = (snapshot: ViewportControllerSnapshot) => void;
 
 /** Editor-level zoom + pan state, shared with every plugin's `UtilityContext`. */
 export class ViewportController {
   /** Where the open tool last drew the picture, in stage CSS pixels. Tool changes animate from it. */
   shown: Rect | null = null;
+  /** Set by a tool that has no zoom of its own view, while it is open. */
+  mover: PictureMover | null = null;
   private current: ViewportTransform;
   private isPinching: boolean;
   private readonly listeners: Set<ViewportControllerListener>;
