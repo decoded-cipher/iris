@@ -69,6 +69,7 @@ iris/
 │   ├── editor/               # the editor for any page: core and ui put together
 │   │   └── src/
 │   │       ├── types.ts      # its options, events and instance
+│   │       ├── element.ts    # <iris-editor>
 │   │       ├── editor.ts     # opens, saves and closes an editor
 │   │       ├── look.ts       # the page's own words, icons and theme
 │   │       ├── workspace.ts  # the open picture: its tools, history and file

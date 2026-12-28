@@ -3,6 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 
 const aliasToSource = {
   'iris-editor-core': resolve(__dirname, '../core/src/index.ts'),
+  'iris-editor/element': resolve(__dirname, '../editor/src/element.ts'),
   'iris-editor/english': resolve(__dirname, '../editor/src/english.ts'),
   'iris-editor': resolve(__dirname, '../editor/src/index.ts'),
   'iris-editor-ui/styles.css': resolve(__dirname, '../ui/src/styles/index.css'),

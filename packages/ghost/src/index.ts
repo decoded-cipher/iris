@@ -1,4 +1,5 @@
 import 'iris-editor-ui/styles.css';
+import 'iris-editor/element';
 import './ghost.css';
 import { installGlobal } from './install-global.js';
 

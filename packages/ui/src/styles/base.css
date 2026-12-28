@@ -22,6 +22,10 @@
   min-height: 400px;
 }
 
+:where(iris-editor) {
+  display: block;
+}
+
 /* What a page may change. `:where` gives these no weight, so that a plain `.iris-editor { … }`
  * on the page wins wherever it stands. */
 :where(.iris-editor) {

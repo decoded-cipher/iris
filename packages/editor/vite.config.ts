@@ -19,12 +19,14 @@ export default defineConfig(({ command }) => ({
     lib: {
       entry: {
         index: resolve(__dirname, 'src/index.ts'),
+        element: resolve(__dirname, 'src/element.ts'),
         english: resolve(__dirname, 'src/english.ts'),
       },
       formats: ['es'],
     },
     rolldownOptions: {
       external: [/^iris-editor-(core|ui)/],
+      output: { chunkFileNames: '[name].js' },
     },
   },
   test: {
