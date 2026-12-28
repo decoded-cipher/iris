@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../..",
+    // The source, so that the types need no build. Not in tsconfig.json: Playwright follows
+    // the paths there, and the tests must load the build.
+    "paths": {
+      "iris-editor/english": ["../../packages/editor/src/english.ts"],
+      "iris-editor-core": ["../../packages/core/src/index.ts"],
+      "iris-editor-ui": ["../../packages/ui/src/index.ts"],
+      "iris-editor-ui/english": ["../../packages/ui/src/english.ts"]
+    }
+  }
+}
