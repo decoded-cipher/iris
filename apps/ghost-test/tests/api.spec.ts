@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { tabKey } from './tab-key.js';
 
 /** What a page can do with an editor from code, with the real tools and a real canvas. */
 
@@ -203,7 +204,10 @@ test('a picture that fails to open leaves the one there, and its edits', async (
 });
 
 for (const kind of ['a <dialog>', 'a dialog of its own'] as const) {
-  test(`the page can ask before closing with ${kind}, by keyboard`, async ({ page }) => {
+  test(`the page can ask before closing with ${kind}, by keyboard`, async ({
+    page,
+    browserName,
+  }) => {
     await open(page);
     await page.evaluate((isNative) => {
       const w = window as unknown as FixtureWindow & { asked: number };
@@ -243,7 +247,7 @@ for (const kind of ['a <dialog>', 'a dialog of its own'] as const) {
 
     await page.keyboard.press('Escape');
     await expect(page.locator('#stay')).toBeFocused();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(browserName));
     await expect(page.locator('#leave')).toBeFocused();
     await page.keyboard.press('Control+z');
     await page.keyboard.press('Escape');

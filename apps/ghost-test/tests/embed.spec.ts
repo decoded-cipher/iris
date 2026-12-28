@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { tabKey } from './tab-key.js';
 
 /** Editors inside a page of their own size, next to the page's other content. */
 
@@ -169,12 +170,14 @@ test('Delete and Escape reach only the editor in use', async ({ page }) => {
   await expect(field).toHaveValue('a');
 });
 
-test('Tab goes through an editor and out again', async ({ page }) => {
+test('Tab goes through an editor and out again', async ({ page, browserName }) => {
   const { wide } = await open(page);
   await wide.locator('.iris-button-export').focus();
   const isOutside = (): Promise<boolean> =>
     page.evaluate(() => document.activeElement?.id === 'after');
-  for (let i = 0; i < 60 && !(await isOutside()); i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 60 && !(await isOutside()); i++) {
+    await page.keyboard.press(tabKey(browserName));
+  }
   expect(await isOutside()).toBe(true);
 });
 

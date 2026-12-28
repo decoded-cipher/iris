@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { tabKey } from './tab-key.js';
 
 /** Edits made in one tool must survive, follow and stay editable while others are used. */
 
@@ -383,7 +384,10 @@ test.describe('acting while a big picture is being worked on', () => {
   });
 });
 
-test('Tab works on the page again after closing with Settings open', async ({ page }) => {
+test('Tab works on the page again after closing with Settings open', async ({
+  page,
+  browserName,
+}) => {
   await page.goto('/');
   await page.waitForFunction(() => 'openEditor' in window);
   const editor = await page.evaluateHandle(
@@ -393,7 +397,7 @@ test('Tab works on the page again after closing with Settings open', async ({ pa
   await page.getByRole('button', { name: 'Settings' }).click();
   await editor.evaluate((instance) => instance.destroy());
   await expect(page.locator('.iris-editor')).toHaveCount(0);
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tabKey(browserName));
   await expect(page.locator('#open')).toBeFocused();
 });
 
