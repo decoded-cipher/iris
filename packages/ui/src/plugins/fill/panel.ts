@@ -22,7 +22,7 @@ export function buildFillPanel({ color, isUseful, onChange }: FillPanelOptions):
   container.className = 'iris-fill-panel';
 
   const strip = document.createElement('div');
-  strip.className = 'iris-fill-strip';
+  strip.className = 'iris-fill-strip iris-strip';
   const choices = document.createElement('div');
   choices.className = 'iris-fill-choices';
   choices.setAttribute('role', 'radiogroup');

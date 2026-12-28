@@ -82,7 +82,7 @@
   .iris-fill-swatch,
   .iris-color-button,
   .iris-color-swatch
-):active:not(:disabled, [aria-disabled="true"]) {
+):active:not(:disabled, [aria-disabled="true"], [data-dragging] *) {
   transform: scale(0.95);
 }
 
@@ -117,14 +117,7 @@
 }
 
 @supports (animation-timeline: scroll(self inline)) {
-  .iris-crop-toolbar,
-  .iris-panel-controls,
-  .iris-annotate-toolbar,
-  .iris-finetune-choices,
-  .iris-fill-strip,
-  .iris-filter-strip,
-  .iris-frame-strip,
-  .iris-sticker-strip {
+  .iris-strip {
     -webkit-mask-image: linear-gradient(
       to right,
       transparent,
@@ -191,18 +184,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .iris-editor,
-  .iris-editor
-    :not(
-      .iris-util-nav,
-      .iris-crop-toolbar,
-      .iris-panel-controls,
-      .iris-annotate-toolbar,
-      .iris-finetune-choices,
-      .iris-fill-strip,
-      .iris-filter-strip,
-      .iris-frame-strip,
-      .iris-sticker-strip
-    ) {
+  .iris-editor :not(.iris-util-nav, .iris-strip) {
     animation: none !important;
     transition: none !important;
   }

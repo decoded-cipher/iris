@@ -2,6 +2,7 @@ import type { UtilityId } from 'iris-editor-core';
 import { buildShellDom, type ShellDom } from './dom/build-shell-dom.js';
 import { registerEditor } from './dom/key-owner.js';
 import { keepAboveKeyboard } from './dom/keyboard-space.js';
+import { attachStripScroll } from './dom/strip-scroll.js';
 import { icon } from './icons.js';
 
 const NOTICE_MS = 12_000;
@@ -55,6 +56,7 @@ export function mountShell(options: ShellOptions): ShellHandle {
   options.host.appendChild(dom.editor);
   options.host.dataset.irisHost = options.isEmbedded ? 'embedded' : 'page';
   const unregister = registerEditor(dom.editor, !options.isEmbedded);
+  const detachStripScroll = attachStripScroll(dom.editor);
   // On a page, the browser itself scrolls to the field in use.
   const stopKeyboardWatch = options.isEmbedded ? undefined : keepAboveKeyboard(dom.editor);
 
@@ -137,6 +139,7 @@ export function mountShell(options: ShellOptions): ShellHandle {
     setSaving,
     destroy() {
       unregister();
+      detachStripScroll();
       stopKeyboardWatch?.();
       clearTimeout(entranceTimer);
       clearTimeout(noticeTimer);

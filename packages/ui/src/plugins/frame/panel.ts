@@ -56,7 +56,7 @@ export function buildFramePanel(options: FramePanelOptions): FramePanel {
   container.className = 'iris-frame-panel';
 
   const controls = document.createElement('div');
-  controls.className = 'iris-panel-controls';
+  controls.className = 'iris-panel-controls iris-strip';
   const color = buildColorButton<string>({
     label: 'Frame color',
     value: initial.color,
@@ -82,7 +82,7 @@ export function buildFramePanel(options: FramePanelOptions): FramePanel {
   });
 
   const strip = document.createElement('div');
-  strip.className = 'iris-frame-strip';
+  strip.className = 'iris-frame-strip iris-strip';
   strip.setAttribute('role', 'radiogroup');
   strip.setAttribute('aria-label', 'Frames');
   const thumbs = FRAME_PRESETS.map(({ id, label }) => {

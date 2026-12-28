@@ -13,8 +13,6 @@
   width: 100%;
   /* Room for the ring around the chosen colour. */
   padding: 5px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .iris-fill-choices {

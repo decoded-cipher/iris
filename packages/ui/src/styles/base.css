@@ -53,6 +53,9 @@
   --iris-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
   --iris-control-height: 28px;
   --iris-text-size: 12px;
+  /* Of the tools and settings under the picture: eight tools and the start of the next,
+     which shows that there are more. */
+  --iris-row-width: min(100%, 692px);
   /* Rows that scroll sideways fade out at both ends. */
   --iris-fade-ends: linear-gradient(
     to right,
@@ -302,7 +305,8 @@
   max-height: 100%;
   /* The tiles fade out at the ends; the padding keeps the first and last clear of that. */
   padding-block: 16px;
-  overflow-y: auto;
+  overflow: hidden auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-mask-image: linear-gradient(transparent, #000 16px calc(100% - 16px), transparent);
   mask-image: linear-gradient(transparent, #000 16px calc(100% - 16px), transparent);
@@ -414,7 +418,19 @@
   outline-offset: -4px;
 }
 
-/* One line that scrolls sideways, so showing or hiding controls never resizes the image. */
+/* A row that scrolls sideways when it doesn't fit. A mouse can drag it (dom/strip-scroll.ts). */
+.iris-strip {
+  overflow: auto hidden;
+  /* At its end, a swipe must not take the browser back a page. */
+  overscroll-behavior-x: contain;
+  /* Keeps a button reached with Tab out of the fade. */
+  scroll-padding-inline: 32px;
+  scrollbar-width: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* One line, so showing or hiding controls never resizes the image. */
 .iris-panel-controls {
   display: flex;
   align-items: flex-end;
@@ -422,9 +438,8 @@
   gap: 16px;
   padding: 3px 16px;
   width: 100%;
+  max-width: var(--iris-row-width);
   min-height: 48px;
-  overflow-x: auto;
-  scrollbar-width: none;
   -webkit-mask-image: var(--iris-fade-ends);
   mask-image: var(--iris-fade-ends);
 }

@@ -98,7 +98,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   container.setAttribute('aria-label', 'Annotate');
 
   const toolbar = document.createElement('div');
-  toolbar.className = 'iris-annotate-toolbar';
+  toolbar.className = 'iris-annotate-toolbar iris-strip';
   toolbar.setAttribute('role', 'toolbar');
   toolbar.setAttribute('aria-label', 'Annotation tools');
   const toolButtons = new Map<AnnotateTool, HTMLButtonElement>();
@@ -117,7 +117,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   }
 
   const controls = document.createElement('div');
-  controls.className = 'iris-panel-controls';
+  controls.className = 'iris-panel-controls iris-strip';
   const fields = new Map<StyleField, HTMLElement>();
   const updates: Array<(style: StylePalette) => void> = [];
   const popovers: Array<{ close(): void }> = [];

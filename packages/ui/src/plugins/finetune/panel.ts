@@ -55,7 +55,7 @@ export function buildFinetunePanel(options: {
     onSelect: show,
   });
   const row = document.createElement('div');
-  row.className = 'iris-finetune-choices';
+  row.className = 'iris-finetune-choices iris-strip';
   row.appendChild(choices.container);
   container.appendChild(row);
 

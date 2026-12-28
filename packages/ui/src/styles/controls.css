@@ -7,6 +7,15 @@
   gap: 3px;
 }
 
+.iris-panel-controls .iris-field-label {
+  padding-inline: 8px;
+}
+
+/* As tall as the other controls, so the captions line up. */
+.iris-field > .iris-color-button {
+  margin-block: 1px;
+}
+
 .iris-field-label,
 .iris-crop-dims-label,
 .iris-annotate-coords-label,

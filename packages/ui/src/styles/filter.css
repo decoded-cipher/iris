@@ -9,8 +9,6 @@
   justify-content: safe center;
   gap: 16px;
   padding: 0 16px;
-  overflow: auto hidden;
-  scrollbar-width: none;
   -webkit-mask-image: var(--iris-fade-ends);
   mask-image: var(--iris-fade-ends);
 }

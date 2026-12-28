@@ -101,7 +101,7 @@ function buildFilterStrip(options: FilterStripOptions): FilterStrip {
   container.setAttribute('aria-label', 'Filter presets');
 
   const list = document.createElement('div');
-  list.className = 'iris-filter-strip';
+  list.className = 'iris-filter-strip iris-strip';
   container.appendChild(list);
 
   const buttons = new Map<FilterPresetId, HTMLButtonElement>();

@@ -251,24 +251,26 @@
   gap: 10px;
   align-items: center;
   width: 100%;
+  padding-top: 2px;
 }
 
 .iris-annotate-toolbar {
   display: flex;
   justify-content: safe center;
-  gap: 4px;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
+  gap: 8px;
+  max-width: var(--iris-row-width);
+  padding-inline: 16px;
+  -webkit-mask-image: var(--iris-fade-ends);
+  mask-image: var(--iris-fade-ends);
 }
 
 .iris-annotate-tool {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
+  gap: 4px;
+  height: 28px;
+  padding: 0 12px 0 8px;
   border: 0;
   border-radius: var(--iris-radius-full);
   background: transparent;

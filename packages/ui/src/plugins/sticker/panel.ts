@@ -115,7 +115,7 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   variantField.append(variantText, variantPicker.button);
 
   const strip = document.createElement('div');
-  strip.className = 'iris-sticker-strip';
+  strip.className = 'iris-sticker-strip iris-strip';
   strip.setAttribute('role', 'group');
 
   const fileInput = document.createElement('input');

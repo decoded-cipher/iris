@@ -11,7 +11,7 @@ export function buildCropToolbar(handlers: {
   onShape(): void;
 }): CropToolbar {
   const container = document.createElement('div');
-  container.className = 'iris-crop-toolbar';
+  container.className = 'iris-crop-toolbar iris-strip';
   container.setAttribute('role', 'group');
   container.setAttribute('aria-label', 'Crop actions');
 

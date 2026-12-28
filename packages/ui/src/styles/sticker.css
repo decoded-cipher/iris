@@ -4,7 +4,7 @@
 .iris-sticker-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   align-items: center;
   width: 100%;
   min-width: 0;
@@ -17,6 +17,10 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+.iris-sticker-header .iris-segments {
+  height: 28px;
 }
 
 .iris-sticker-variant {
@@ -34,10 +38,6 @@
   gap: 8px;
   max-width: 100%;
   padding: 4px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
 }
 
 /* Upload is marked by its outline, like the sets beside it. */

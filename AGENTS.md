@@ -103,6 +103,8 @@ With a `container` the editor is part of a page; without one it covers the scree
 
 - Sizes in the styles go by the editor's own space: `@container iris (...)`, never
   `@media` with a width or height.
+- A row that can be wider than its place gets the class `iris-strip`: it scrolls, fades
+  where there is more, and a mouse can drag it (`dom/strip-scroll.ts`).
 - A key listener on `document` asks `ownsKey` first. The page has fields of its own,
   and there can be more editors.
 - Pop-ups go inside `.iris-editor` and through `pushOverlay`, so each editor has its own.

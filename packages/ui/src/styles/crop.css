@@ -162,8 +162,6 @@
   display: flex;
   gap: 16px;
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .iris-crop-panel {

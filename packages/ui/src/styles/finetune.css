@@ -12,8 +12,6 @@
   justify-content: safe center;
   max-width: 100%;
   padding-inline: 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
   -webkit-mask-image: var(--iris-fade-ends);
   mask-image: var(--iris-fade-ends);
 }

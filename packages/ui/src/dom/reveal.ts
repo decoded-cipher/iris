@@ -1,3 +1,8 @@
+/** The way a strip scrolls: sideways, or up and down like the rail on a wide screen. */
+export function scrollAxis(strip: HTMLElement): 'x' | 'y' {
+  return getComputedStyle(strip).overflowY === 'hidden' ? 'x' : 'y';
+}
+
 /** Scroll a strip so `item` sits in its middle. Never scrolls the page, unlike `scrollIntoView`. */
 export function revealIn(
   strip: HTMLElement,
@@ -9,13 +14,14 @@ export function revealIn(
   if (!isWide && !isTall) return;
   const outer = strip.getBoundingClientRect();
   const inner = item.getBoundingClientRect();
-  const left = inner.left + inner.width / 2 - (outer.left + outer.width / 2);
-  const top = inner.top + inner.height / 2 - (outer.top + outer.height / 2);
-  strip.scrollBy({
-    left: isWide ? left : 0,
-    top: isTall ? top : 0,
-    behavior: reducedMotion() ? 'auto' : behavior,
-  });
+  const how = reducedMotion() ? 'auto' : behavior;
+  if (scrollAxis(strip) === 'x') {
+    const left = inner.left + inner.width / 2 - (outer.left + outer.width / 2);
+    strip.scrollBy({ left, behavior: how });
+  } else {
+    const top = inner.top + inner.height / 2 - (outer.top + outer.height / 2);
+    strip.scrollBy({ top, behavior: how });
+  }
 }
 
 export function reducedMotion(): boolean {

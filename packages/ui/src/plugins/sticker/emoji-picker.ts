@@ -94,7 +94,7 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
 
   // ----- Category tabs -----
   const tabs = document.createElement('div');
-  tabs.className = 'iris-sticker-emoji-tabs';
+  tabs.className = 'iris-sticker-emoji-tabs iris-strip';
   // Plain category-filter buttons (aria-pressed), not an ARIA tablist — there
   // are no tab panels and search can leave none active, so tab semantics would
   // mislead assistive tech.
