@@ -18,7 +18,7 @@ Named after the Greek goddess of the rainbow.
 - **Sticker**: emoji, numbered markers, AI-content labels, and your own images.
 - **Resize**: set the width, the height or both, up to 8000 pixels a side.
 
-Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 122 KB compressed, or less with a build step, where the code of a tool loads when it is first opened. It sends no usage data.
+Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 124 KB compressed, or less with a build step, where the code of a tool loads when it is first opened. It sends no usage data.
 
 ## Try it
 
@@ -33,7 +33,16 @@ pnpm dev         # the editor at http://localhost:5173
 
 ### Without a build step
 
-`pnpm build` makes two files that work on any page, `iris.js` and `iris.css`, in `packages/ghost/dist`.
+Two files work on any page. Make them with [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io):
+
+```bash
+git clone https://github.com/decoded-cipher/iris.git
+cd iris
+pnpm install
+pnpm build
+```
+
+They are `iris.js` and `iris.css`, in `packages/ghost/dist`. Put them beside your page:
 
 ```html
 <link rel="stylesheet" href="iris.css" />
@@ -50,10 +59,9 @@ pnpm dev         # the editor at http://localhost:5173
 
 ### With npm
 
-The packages aren't on npm yet. Until they are, make them yourself and install the files:
+The packages aren't on npm yet. Until they are, build Iris as above, pack them yourself and install the files:
 
 ```bash
-pnpm install && pnpm build
 pnpm --filter "./packages/*" exec pnpm pack --pack-destination /tmp/iris
 ```
 
@@ -92,6 +100,7 @@ import 'iris-editor/styles.css';
 - [Options, methods and events](docs/api.md), and saving edits to change them later
 - [Your own look, language and tools](docs/customize.md)
 - [Ghost](docs/ghost.md)
+- [What has changed](CHANGELOG.md)
 
 ## Development
 
@@ -109,7 +118,7 @@ pnpm check:packages   # looks at what each package would contain
 | `packages/ui` | The interface |
 | `packages/editor` | The editor itself, for any page: the two above put together |
 | `packages/ghost` | Connects it to Ghost and builds the two files |
-| `apps/playground` | Page for trying the editor |
+| `apps/playground` | The website: a page for trying the editor, and the guides |
 | `apps/ghost-test` | Browser tests |
 | `docs` | The guides, and what Ghost expects from an image editor |
 
