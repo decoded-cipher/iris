@@ -1,10 +1,10 @@
 {
   "name": "iris-editor",
   "version": "0.1.0",
-  "description": "An image editor for any web page: crop, filters, drawing, redaction and more. As a function, an HTML element or a React component.",
+  "description": "The powerful, lightweight image editor for the web: crop, filters, drawing, text, redaction and more, with no dependencies. As a function, an HTML element or a React component.",
   "license": "MIT",
   "author": "Arjun Krishna",
-  "homepage": "https://github.com/decoded-cipher/iris#readme",
+  "homepage": "https://decoded-cipher.github.io/iris/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/decoded-cipher/iris.git",
@@ -13,8 +13,14 @@
   "keywords": [
     "image-editor",
     "photo-editor",
+    "lightweight",
+    "image",
     "crop",
+    "cropper",
+    "filters",
     "annotate",
+    "redact",
+    "stickers",
     "canvas",
     "web-component",
     "custom-element",

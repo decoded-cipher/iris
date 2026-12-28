@@ -1,10 +1,10 @@
 {
   "name": "iris-editor-ghost",
   "version": "0.1.0",
-  "description": "The Iris image editor for Ghost, in the two files that Ghost loads.",
+  "description": "Iris, the powerful, lightweight image editor, in the two files that Ghost loads.",
   "license": "MIT",
   "author": "Arjun Krishna",
-  "homepage": "https://github.com/decoded-cipher/iris#readme",
+  "homepage": "https://decoded-cipher.github.io/iris/docs/ghost.html",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/decoded-cipher/iris.git",
