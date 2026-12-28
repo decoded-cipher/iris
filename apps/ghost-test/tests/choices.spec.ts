@@ -337,6 +337,15 @@ test('moved drawings stick to the middle of the picture, with a line', async ({ 
   expect(moved?.y).toBeCloseTo(placed?.y ?? 0, 0);
 });
 
+test('Select and the button for own stickers can be left out', async ({ page }) => {
+  await open(page, { tool: 'annotate', hide: ['select', 'upload'] });
+  await expect(page.locator('.iris-annotate-tool').first()).toBeVisible();
+  await expect(page.locator('.iris-annotate-tool[data-tool="select"]')).toHaveCount(0);
+  await page.locator('.iris-util-nav-button[data-utility-id="sticker"]').click();
+  await expect(page.locator('.iris-sticker-tile').first()).toBeVisible();
+  await expect(page.locator('.iris-sticker-upload')).toHaveCount(0);
+});
+
 test('animations can go against the setting of the system', async ({ page }) => {
   const shape = page.getByRole('button', { name: 'Crop shape' });
   const lasts = (): Promise<number> =>

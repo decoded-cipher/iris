@@ -138,7 +138,8 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
   uploadButton.className = 'iris-action iris-sticker-upload';
   setIconText(uploadButton, kit.icon('picture'), text.upload);
   uploadButton.addEventListener('click', () => fileInput.click());
-  header.append(uploadButton, setGroup, variantField);
+  if (!kit.hides('upload')) header.append(uploadButton);
+  header.append(setGroup, variantField);
 
   const emojiTiles = QUICK_EMOJI.map(([char, name]) => {
     const button = tile(fillIn(text.addEmoji, { name: text[name] }), () =>

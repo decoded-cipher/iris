@@ -17,9 +17,20 @@ export const textGroup = <T extends Words>(id: string, english: T): TextGroup<T>
   english: Object.freeze(english),
 });
 
-/** What a page can leave out. `rotation` and `scale` are the dials of Crop. */
+/**
+ * What a page can leave out. `rotation` and `scale` are the dials of Crop, `select` is a tool
+ * of Annotate, and `upload` is the button in Sticker.
+ */
 export type EditorPart =
-  'topBar' | 'toolList' | 'cropShape' | 'cropHandles' | 'flipVertical' | 'rotation' | 'scale';
+  | 'topBar'
+  | 'toolList'
+  | 'cropShape'
+  | 'cropHandles'
+  | 'flipVertical'
+  | 'rotation'
+  | 'scale'
+  | 'select'
+  | 'upload';
 
 export interface KitOptions extends ChoiceOptions {
   /** By the group's id, then the word's. Anything left out stays English. */

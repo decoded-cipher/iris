@@ -56,6 +56,8 @@ openEditor({ src: 'photo.jpg', hide: ['cropShape', 'flipVertical', 'scale'] });
 | `cropShape`, `flipVertical` | These buttons above the picture in Crop |
 | `cropHandles` | The corners and edges to drag in Crop. The picture can still be moved and zoomed under the frame |
 | `rotation`, `scale` | These dials under the picture in Crop |
+| `select` | The Select tool in Annotate. Drawings can still be selected with the other tools |
+| `upload` | The button in Sticker that adds a picture of the user's own |
 
 ## Where things go
 

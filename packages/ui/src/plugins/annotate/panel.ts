@@ -103,6 +103,7 @@ export function buildAnnotatePanel(options: AnnotatePanelOptions): AnnotatePanel
   const toolButtons = new Map<AnnotateTool, HTMLButtonElement>();
   for (const { id, hint } of TOOLS) {
     if (id === 'view' && !kit.choices.annotate.viewTool) continue;
+    if (id === 'select' && kit.hides('select')) continue;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'iris-annotate-tool';
