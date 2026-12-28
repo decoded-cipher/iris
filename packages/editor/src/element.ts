@@ -149,11 +149,15 @@ export class IrisEditorElement extends BaseElement {
 
   #readAttributes(): ElementOptions {
     const read = (name: string): string | undefined => this.getAttribute(name) || undefined;
+    const readList = (name: string): string[] | undefined =>
+      read(name)
+        ?.split(/[\s,]+/)
+        .filter(Boolean);
     return {
       tool: read('tool'),
-      tools: read('tools')
-        ?.split(/[\s,]+/)
-        .filter(Boolean),
+      tools: readList('tools'),
+      // Names that aren't known hide nothing.
+      hide: readList('hide') as EditorOptions['hide'],
       theme: read('theme') as EditorOptions['theme'],
       storageScope: read('storage-scope'),
     };

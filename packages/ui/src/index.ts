@@ -31,7 +31,7 @@ export {
   type KeyboardShortcut,
   type KeyboardShortcutContext,
 } from './keyboard-shortcuts.js';
-export { createKit, fillIn, type Kit, type KitOptions } from './kit.js';
+export { createKit, type EditorPart, fillIn, type Kit, type KitOptions } from './kit.js';
 export { prepareTextFonts } from './plugins/annotate/fonts-loader.js';
 export type { AnnotatePluginOptions } from './plugins/annotate/plugin.js';
 export { createAnnotatePlugin } from './plugins/annotate/plugin.js';

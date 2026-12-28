@@ -87,6 +87,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   const fill = options.geometry?.fill;
 
   const stage = buildStageElements(kit);
+  stage.handlesLayer.hidden = kit.hides('cropHandles');
   const recenter = document.createElement('button');
   recenter.type = 'button';
   recenter.className = 'iris-recenter';

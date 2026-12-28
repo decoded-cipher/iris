@@ -98,9 +98,11 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
 
   const navTools = document.createElement('div');
   navTools.className = 'iris-nav-tools';
+  navTools.hidden = kit.hides('toolList');
 
   const topBar = document.createElement('div');
   topBar.className = 'iris-top-bar';
+  topBar.hidden = kit.hides('topBar');
   const barStart = document.createElement('div');
   barStart.className = 'iris-bar-start';
   const barCenter = document.createElement('div');

@@ -41,6 +41,22 @@ Colours, corners and the font are set in your own styles:
 
 `.iris-editor[data-theme="light"]` sets them for the light theme only, and `"dark"` for the dark one.
 
+## Fewer controls
+
+`tools` says which tools there are, and `hide` leaves out parts of the rest:
+
+```js
+openEditor({ src: 'photo.jpg', hide: ['cropShape', 'flipVertical', 'scale'] });
+```
+
+| Part | What goes |
+|---|---|
+| `topBar` | Undo, zoom, Settings and the Done button. The keyboard still undoes; save with [`export()`](api.md#methods) from a button of your own |
+| `toolList` | The list of tools. The editor stays on the first one, or on `tool` |
+| `cropShape`, `flipVertical` | These buttons above the picture in Crop |
+| `cropHandles` | The corners and edges to drag in Crop. The picture can still be moved and zoomed under the frame |
+| `rotation`, `scale` | These dials under the picture in Crop |
+
 ## Your own parts
 
 These options take the place of what the editor uses by itself:

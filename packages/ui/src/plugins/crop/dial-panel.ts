@@ -4,14 +4,15 @@ import { buildDial } from '../../dom/build-dial.js';
 import type { Kit } from '../../kit.js';
 import { CROP_TEXT } from './text.js';
 
-type Mode = 'rotation' | 'scale';
+const MODES = ['rotation', 'scale'] as const;
+type Mode = (typeof MODES)[number];
 
 export interface CropDialPanel {
   readonly container: HTMLDivElement;
   sync(values: { angle: number; scale: number }): void;
 }
 
-/** Rotation and Scale dials, one shown at a time. */
+/** Rotation and Scale dials, one shown at a time. The page can leave out either, or both. */
 export function buildCropDialPanel(options: {
   kit: Kit;
   angle: number;
@@ -20,7 +21,8 @@ export function buildCropDialPanel(options: {
   onScale(percent: number): void;
   onCommit(): void;
 }): CropDialPanel {
-  const text = options.kit.text(CROP_TEXT);
+  const { kit } = options;
+  const text = kit.text(CROP_TEXT);
   const container = document.createElement('div');
   container.className = 'iris-crop-panel';
 
@@ -29,7 +31,7 @@ export function buildCropDialPanel(options: {
     min: FREE_ANGLE_MIN,
     max: FREE_ANGLE_MAX,
     step: FREE_ANGLE_STEP,
-    tick: 3,
+    tick: FREE_ANGLE_MAX / 20,
     value: options.angle,
     format: (value) => `${Math.round(value * 10) / 10}°`,
     onInput: options.onAngle,
@@ -40,29 +42,30 @@ export function buildCropDialPanel(options: {
     min: 0,
     max: 100,
     step: 1,
-    tick: 2,
+    tick: 2.5,
     value: Math.round(options.scale),
     format: (value) => `${Math.round(value)}%`,
     onInput: options.onScale,
     onCommit: options.onCommit,
   });
 
-  function show(mode: Mode): void {
-    rotation.container.hidden = mode !== 'rotation';
-    scale.container.hidden = mode !== 'scale';
-    choices.setActive(mode);
+  const dials = { rotation: rotation.container, scale: scale.container };
+  const modes = MODES.filter((mode) => !kit.hides(mode));
+  container.append(...modes.map((mode) => dials[mode]));
+  if (modes.length > 1) {
+    const show = (active: Mode): void => {
+      for (const mode of modes) dials[mode].hidden = mode !== active;
+      choices.setActive(active);
+    };
+    const choices = buildChoiceRow<Mode>({
+      label: text.dial,
+      choices: modes.map((id) => ({ id, label: text[id] })),
+      active: 'rotation',
+      onSelect: show,
+    });
+    show('rotation');
+    container.append(choices.container);
   }
-  const choices = buildChoiceRow<Mode>({
-    label: text.dial,
-    choices: [
-      { id: 'rotation', label: text.rotation },
-      { id: 'scale', label: text.scale },
-    ],
-    active: 'rotation',
-    onSelect: show,
-  });
-  show('rotation');
-  container.append(rotation.container, scale.container, choices.container);
 
   return {
     container,

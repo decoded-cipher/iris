@@ -5,6 +5,7 @@ import { expect, type Page, test } from '@playwright/test';
 test.use({ baseURL: 'http://localhost:5175' });
 
 interface Editor {
+  readonly canUndo: boolean;
   export(): Promise<File>;
   getEdits(): Promise<Record<string, unknown>>;
   destroy(): void;
@@ -17,14 +18,19 @@ async function open(page: Page, options: object = {}): Promise<void> {
   await reopen(page, options);
 }
 
-async function reopen(page: Page, options: object): Promise<void> {
+async function reopen(page: Page, options: object, hasTools = true): Promise<void> {
   await page.evaluate((given) => {
     const known = window as unknown as FixtureWindow;
     known.editor?.destroy();
     known.editor = known.openEditor(given);
   }, options);
-  await expect(page.locator('.iris-util-nav-button').first()).toBeEnabled();
+  const tool = page.locator('.iris-util-nav-button').first();
+  await expect(tool).toBeEnabled();
+  await expect(tool).toBeVisible({ visible: hasTools });
 }
+
+const canUndo = (page: Page): Promise<boolean> =>
+  page.evaluate(() => (window as unknown as FixtureWindow).editor.canUndo);
 
 const colorOf = (page: Page, selector: string): Promise<string> =>
   page.locator(selector).evaluate((element) => getComputedStyle(element).backgroundColor);
@@ -117,4 +123,42 @@ test('the order of the buttons changes nothing in the picture', async ({ page })
   expect(await page.evaluate(() => (window as unknown as FixtureWindow).editor.getEdits())).toEqual(
     edits,
   );
+});
+
+test('a page can leave out parts of the editor', async ({ page }) => {
+  const stage = page.locator('.iris-stage');
+  const height = async (): Promise<number> => (await stage.boundingBox())?.height ?? 0;
+  const dial = page.locator('.iris-dial');
+  const choices = page.getByRole('radiogroup', { name: 'Dial' });
+  await open(page);
+  await expect(dial.filter({ visible: true })).toHaveCount(1);
+  await expect(choices).toBeVisible();
+  const whole = await height();
+
+  await reopen(page, { hide: ['scale', 'cropShape', 'flipVertical', 'cropHandles'] });
+  await expect(page.getByRole('slider', { name: 'Rotation' })).toHaveCount(1);
+  await expect(page.getByRole('slider', { name: 'Scale' })).toHaveCount(0);
+  await expect(choices).toHaveCount(0);
+  await expect(page.locator('.iris-crop-toolbar button')).toHaveText([
+    'Rotate left',
+    'Flip horizontal',
+  ]);
+  await expect(page.locator('.iris-handle').first()).toBeHidden();
+  const oneDial = await height();
+  expect(oneDial).toBeGreaterThan(whole);
+
+  await reopen(page, { hide: ['rotation', 'scale'] });
+  await expect(dial).toHaveCount(0);
+  await expect.poll(height).toBeGreaterThan(oneDial);
+
+  await reopen(page, { hide: ['topBar', 'toolList'] }, false);
+  await expect(page.getByRole('button', { name: 'Rotate left' })).toBeVisible();
+  await expect(page.locator('.iris-button-export')).toBeHidden();
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect.poll(async () => (await stage.boundingBox())?.x).toBe(0);
+  // The keys still work.
+  await page.getByRole('button', { name: 'Rotate left' }).click();
+  await expect.poll(() => canUndo(page)).toBe(true);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => canUndo(page)).toBe(false);
 });

@@ -7,7 +7,7 @@ import type {
   OutputMimeChoice,
   SavedEdits,
 } from 'iris-editor-core';
-import type { CustomTool, EditorText, IconName, KeyValueStorage } from 'iris-editor-ui';
+import type { CustomTool, EditorPart, EditorText, IconName, KeyValueStorage } from 'iris-editor-ui';
 
 /** An address, or a file. */
 export type PictureSource = string | Blob | File;
@@ -36,6 +36,11 @@ export interface EditorOptions extends LoadOptions {
    * Their buttons come last. If `tools` is given too, it needs their ids, and says where they go.
    */
   customTools?: readonly CustomTool[] | undefined;
+  /**
+   * Parts to leave out; none by default. Without `topBar` the page needs a Save button of its
+   * own, which calls `export()`. Undo and redo still work from the keyboard.
+   */
+  hide?: readonly EditorPart[] | undefined;
   /** The tool to open first; the first of `tools` by default. */
   tool?: string | undefined;
   /**

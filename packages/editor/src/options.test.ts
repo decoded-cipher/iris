@@ -63,6 +63,25 @@ describe('tool', () => {
   });
 });
 
+describe('hide', () => {
+  const isShown = ({ element }: EditorInstance, selector: string) =>
+    element.querySelector<HTMLElement>(selector)?.hidden === false;
+
+  it('leaves out the bar and the list of tools, and nothing by itself', () => {
+    const plain = open();
+    expect([isShown(plain, '.iris-top-bar'), isShown(plain, '.iris-nav-tools')]).toEqual([
+      true,
+      true,
+    ]);
+    const bare = open({ hide: ['topBar', 'toolList'], tool: 'filter' });
+    expect([isShown(bare, '.iris-top-bar'), isShown(bare, '.iris-nav-tools')]).toEqual([
+      false,
+      false,
+    ]);
+    expect(firstOpen(bare)).toBe('filter');
+  });
+});
+
 describe('text and icons', () => {
   it('uses the words given, each editor its own', () => {
     const one = open({ text: { editor: { save: 'Fertig' }, tools: { crop: 'Zuschneiden' } } });

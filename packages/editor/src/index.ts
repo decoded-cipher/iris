@@ -1,6 +1,7 @@
 export type { FontChoice, OutputMimeChoice, SavedEdits } from 'iris-editor-core';
 export type {
   CustomTool,
+  EditorPart,
   EditorText,
   IconName,
   KeyValueStorage,

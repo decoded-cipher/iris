@@ -187,6 +187,15 @@
   width: 100%;
 }
 
+/* Without one of the dials, or both, the picture gets their room. */
+.iris-util-main:has(> .iris-crop-panel) {
+  min-height: 0;
+}
+
+.iris-util-main:has(> .iris-crop-panel:empty) {
+  display: none;
+}
+
 .iris-shape-popover .iris-nested-surface {
   min-width: 100px;
   box-shadow: var(--iris-list-shadow);

@@ -35,6 +35,14 @@ describe('createKit', () => {
   });
 });
 
+describe('hides', () => {
+  it('knows what the page leaves out', () => {
+    const kit = createKit({ hide: ['scale'] });
+    expect([kit.hides('scale'), kit.hides('rotation')]).toEqual([true, false]);
+    expect(createKit().hides('scale')).toBe(false);
+  });
+});
+
 describe('fillIn', () => {
   it('puts values in their places', () => {
     expect(fillIn('{a} of {b}', { a: 1, b: '$&' })).toBe('1 of $&');

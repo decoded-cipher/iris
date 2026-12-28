@@ -36,8 +36,10 @@ export function buildCropToolbar(options: {
   container.append(
     action('rotateLeft', text.rotateLeft, options.onRotateLeft),
     action('flipHorizontal', text.flipHorizontal, () => options.onFlip('horizontal')),
-    action('flipVertical', text.flipVertical, () => options.onFlip('vertical')),
-    shapeButton,
   );
+  if (!kit.hides('flipVertical')) {
+    container.append(action('flipVertical', text.flipVertical, () => options.onFlip('vertical')));
+  }
+  if (!kit.hides('cropShape')) container.append(shapeButton);
   return { container, shapeButton };
 }

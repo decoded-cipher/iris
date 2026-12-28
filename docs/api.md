@@ -19,6 +19,7 @@ Only `src` is needed.
 | `edits` | Edits made on this picture before: [saving edits](#saving-edits-to-change-them-later) |
 | `tools` | The tools to show, in this order: `crop`, `filter`, `finetune`, `redact`, `annotate`, `frame`, `fill`, `sticker`, `resize` |
 | `tool` | The tool to open first |
+| `hide` | [Parts to leave out](customize.md#fewer-controls), such as `['cropShape', 'scale']` |
 | `cropPresets` | The shapes Crop offers, such as `[[undefined, 'Free'], [16 / 9, 'Wide']]` |
 | `cropPresetFilter` | `'landscape'` or `'portrait'`, to offer only those |
 | `output` | How pictures are saved: `format`, `quality`, `stripMetadata`, `maxWidth`, `maxHeight` |

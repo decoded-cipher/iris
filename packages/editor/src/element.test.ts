@@ -38,13 +38,14 @@ beforeEach(async () => {
 describe('<iris-editor>', () => {
   it('opens inside itself, by its attributes', async () => {
     document.body.innerHTML =
-      '<iris-editor src="a.jpg" tool="filter" tools="crop, filter" theme="auto" storage-scope="me"></iris-editor>';
+      '<iris-editor src="a.jpg" tool="filter" tools="crop, filter" hide="scale toolList" theme="auto" storage-scope="me"></iris-editor>';
     await settled();
     expect(opened).toHaveLength(1);
     expect(opened[0]?.options).toMatchObject({
       src: 'a.jpg',
       tool: 'filter',
       tools: ['crop', 'filter'],
+      hide: ['scale', 'toolList'],
       theme: 'auto',
       storageScope: 'me',
       container: document.querySelector('iris-editor'),

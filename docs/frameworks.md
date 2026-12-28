@@ -21,7 +21,7 @@ All of them need the styles once: `import 'iris-editor/styles.css'`. The code of
 | Attribute | |
 |---|---|
 | `src` | The picture's address. A new one opens that picture, and drops the edits without asking |
-| `tools`, `tool`, `theme`, `storage-scope` | As in the [options](api.md#options). They are read once, when the editor opens |
+| `tools`, `tool`, `hide`, `theme`, `storage-scope` | As in the [options](api.md#options). They are read once, when the editor opens |
 
 From code it also has these properties:
 
