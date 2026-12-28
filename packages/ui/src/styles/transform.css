@@ -21,7 +21,7 @@
   width: 84px;
   height: 31px;
   padding-right: 8px;
-  border: 1px solid rgba(var(--color-foreground), 0.84);
+  border: 1px solid color-mix(in srgb, var(--iris-foreground) 84%, transparent);
   border-radius: 6px;
   color: var(--iris-text);
   font-size: var(--iris-text-size);
@@ -34,7 +34,7 @@
 }
 
 .iris-resize-field:has(:placeholder-shown) {
-  color: rgba(var(--color-foreground), 0.55);
+  color: color-mix(in srgb, var(--iris-foreground) 55%, transparent);
 }
 
 [data-theme="light"] .iris-resize-field:has(:placeholder-shown) {

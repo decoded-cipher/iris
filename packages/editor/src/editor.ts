@@ -6,6 +6,7 @@ import { createCloseRequest } from './close-request.js';
 import { readCustomTools } from './custom-tools.js';
 import { createPlugins, defaultDependencies, type EditorDependencies } from './dependencies.js';
 import { installKeyboardShortcuts } from './keyboard.js';
+import { applyTheme } from './look.js';
 import type { OpenedPicture } from './open-picture.js';
 import { createPictureLoader } from './picture-loader.js';
 import { createPopUps } from './pop-ups.js';
@@ -48,7 +49,6 @@ export function openEditor(
     onSettingsClick: () => popUps.toggleSettings(),
   });
 
-  shell.editor.dataset.theme = options.theme === 'light' ? 'light' : 'dark';
   const popUps = createPopUps(shell, preferences);
 
   const queue = createTaskQueue();
@@ -148,6 +148,7 @@ export function openEditor(
   });
 
   const unsubscribers = [
+    applyTheme(shell.editor, options.theme),
     installKeyboardShortcuts({
       editor: shell.editor,
       onUndo: undo,

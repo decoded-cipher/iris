@@ -9,8 +9,6 @@ import {
   type ViewportController,
 } from 'iris-editor-core';
 
-const DEFAULT_SHADE = 'rgba(33, 34, 36, 0.85)';
-
 /** Space around the picture; room for the crop's corner dots. */
 export function stagePadding(_stage: Size): number {
   return 12;
@@ -104,8 +102,8 @@ export function fadeOutside(
   ctx.save();
   // Only over what is drawn: a tilted picture reaches past its own bounds.
   ctx.globalCompositeOperation = 'source-atop';
-  ctx.fillStyle =
-    getComputedStyle(ctx.canvas).getPropertyValue('--iris-crop-shade').trim() || DEFAULT_SHADE;
+  // The stylesheet gives the canvas the shade as its colour, as a canvas can't read variables.
+  ctx.fillStyle = getComputedStyle(ctx.canvas).color;
   ctx.beginPath();
   ctx.rect(
     -around.left,

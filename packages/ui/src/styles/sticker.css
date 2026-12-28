@@ -120,7 +120,7 @@
   padding: 0;
   border: 1px solid var(--iris-border);
   border-radius: var(--iris-radius-full);
-  background: rgb(var(--color-background));
+  background: var(--iris-background);
   color: var(--iris-text);
   cursor: pointer;
 }

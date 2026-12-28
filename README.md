@@ -145,6 +145,37 @@ window.iris.openEditor({ src: 'photo.jpg', customTools: [caption] });
 - Edits can come from anywhere. `read(saved)` lets the tool check its state first.
 - These tools draw over all other edits, and only Resize comes after them. They can't change the pixels under them, and get no presses on the picture.
 
+### Your own look
+
+```js
+window.iris.openEditor({
+  src: 'photo.jpg',
+  theme: 'auto', // follows the system; or 'dark' or 'light'
+});
+```
+
+Colours, corners and the font are set in your own styles:
+
+```css
+.iris-editor {
+  --iris-accent: #3b82f6;
+  --iris-on-accent: white;
+}
+```
+
+| Variable | What it's for |
+|---|---|
+| `--iris-background` | The editor |
+| `--iris-foreground` | Text, icons and outlines |
+| `--iris-raised` | Lists, menus and dialogs |
+| `--iris-accent` | The Done button, and the chosen filter or frame |
+| `--iris-on-accent` | The text on the Done button |
+| `--iris-radius` | The corners of fields, lists and pop-ups |
+| `--iris-outer-radius` | The corners of the editor itself |
+| `--iris-font` | The font of the editor, not of texts on the picture |
+
+`.iris-editor[data-theme="light"]` sets them for the light theme only, and `"dark"` for the dark one.
+
 ### Your own parts
 
 These options take the place of what the editor uses by itself:

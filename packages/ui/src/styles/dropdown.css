@@ -21,7 +21,7 @@
 
 .iris-editor .iris-dropdown[aria-expanded="true"] {
   background: var(--iris-active);
-  color: rgb(var(--color-foreground));
+  color: var(--iris-foreground);
 }
 
 @media (hover: hover) {
@@ -53,7 +53,7 @@
   overscroll-behavior: contain;
   border: 1px solid var(--iris-raised-border);
   border-radius: var(--iris-box-radius);
-  background: rgb(var(--iris-raised));
+  background: var(--iris-raised);
   color: var(--iris-text);
   box-shadow: var(--iris-list-shadow);
   scrollbar-width: thin;
@@ -116,7 +116,7 @@
 .iris-dropdown-item[aria-selected="true"],
 .iris-shape-popover .iris-preset-button[aria-checked="true"] {
   background: var(--iris-picked);
-  color: rgb(var(--color-foreground));
+  color: var(--iris-foreground);
 }
 
 /* Where the arrow keys are; a mouse shows that by itself. */

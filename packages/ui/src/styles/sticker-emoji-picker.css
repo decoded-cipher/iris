@@ -16,7 +16,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px;
-  background: rgb(var(--color-background));
+  background: var(--iris-background);
   border: 1px solid var(--iris-border);
   border-radius: var(--iris-radius-lg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
@@ -61,7 +61,7 @@
 
 @media (hover: hover) {
   .iris-sticker-emoji-close:hover {
-    color: rgb(var(--color-foreground));
+    color: var(--iris-foreground);
     background: var(--iris-soft);
   }
 }
@@ -93,7 +93,7 @@
   padding: 0 10px 0 30px;
   border: 1px solid var(--iris-border);
   border-radius: var(--iris-radius);
-  background: rgb(var(--color-background));
+  background: var(--iris-background);
   color: var(--iris-text);
   font: inherit;
   font-size: var(--iris-text-size);
@@ -101,7 +101,7 @@
 
 .iris-sticker-emoji-search-input:focus-visible {
   outline: none;
-  border-color: rgb(var(--color-foreground));
+  border-color: var(--iris-foreground);
   box-shadow: var(--iris-focus-shadow);
 }
 

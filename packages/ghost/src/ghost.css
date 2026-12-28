@@ -1,3 +1,11 @@
+/* Ghost sets these, the colours as three numbers. The rest is for a page that isn't Ghost's. */
+.pintura-editor {
+  --iris-background: rgb(var(--color-background, 33, 34, 36));
+  --iris-foreground: rgb(var(--color-foreground, 255, 255, 255));
+  --iris-outer-radius: var(--editor-modal-border-radius, 0px);
+  --iris-font: var(--font-family, system-ui, sans-serif);
+}
+
 /* Ghost's own stylesheet lays this class out with !important rules. */
 .PinturaModal {
   position: relative !important;

@@ -70,7 +70,7 @@
   border: 0;
   border-radius: 11px;
   appearance: none;
-  background: rgba(var(--color-foreground), 0.26);
+  background: color-mix(in srgb, var(--iris-foreground) 26%, transparent);
   cursor: pointer;
   transition: var(--iris-transition);
 }
@@ -81,16 +81,16 @@
   inset: 3px auto 3px 3px;
   width: 16px;
   border-radius: 50%;
-  background: rgb(var(--color-foreground));
+  background: var(--iris-foreground);
   transition: transform 0.18s var(--iris-ease);
 }
 
 .iris-toggle input[type="checkbox"]:checked {
-  background: rgb(var(--color-foreground));
+  background: var(--iris-foreground);
 }
 
 .iris-toggle input[type="checkbox"]:checked::after {
-  background: rgb(var(--iris-raised));
+  background: var(--iris-raised);
   transform: translateX(14px);
 }
 
@@ -123,19 +123,19 @@
 @media (hover: hover) {
   .iris-settings-reset:hover {
     background: var(--iris-soft);
-    color: rgb(var(--color-foreground));
+    color: var(--iris-foreground);
   }
 }
 
 .iris-settings-done {
-  background: rgb(var(--color-foreground));
-  color: rgb(var(--color-background));
+  background: var(--iris-foreground);
+  color: var(--iris-background);
   font-weight: 600;
 }
 
 @media (hover: hover) {
   .iris-settings-done:hover {
-    background: rgba(var(--color-foreground), 0.88);
+    background: color-mix(in srgb, var(--iris-foreground) 88%, transparent);
   }
 }
 
@@ -164,6 +164,6 @@
     bottom: -16px;
     margin: 0 -16px -16px;
     padding: 8px 16px;
-    background: rgb(var(--iris-raised));
+    background: var(--iris-raised);
   }
 }

@@ -53,14 +53,14 @@
   height: 2px;
   margin: -1px 0 0 -1px;
   border-radius: 50%;
-  background: rgba(var(--color-foreground), 0.6);
+  background: color-mix(in srgb, var(--iris-foreground) 60%, transparent);
 }
 
 .iris-dial-dot[data-major] {
   width: 4px;
   height: 4px;
   margin: -2px 0 0 -2px;
-  background: rgb(var(--color-foreground));
+  background: var(--iris-foreground);
 }
 
 /* Marks the middle. */
@@ -70,7 +70,7 @@
   top: calc(var(--iris-dial-line) - 21px);
   left: 50%;
   height: 11px;
-  border-left: 1px solid rgba(var(--color-foreground), 0.28);
+  border-left: 1px solid color-mix(in srgb, var(--iris-foreground) 28%, transparent);
 }
 
 .iris-dial-readout {

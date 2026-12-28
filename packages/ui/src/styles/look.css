@@ -1,13 +1,13 @@
 /* The look a host can ask for: light instead of dark. */
 
-.iris-editor[data-theme="light"] {
-  --color-background: 255, 255, 255;
-  --color-foreground: 17, 17, 17;
-  --iris-raised: 255, 255, 255;
-  --iris-muted: rgba(var(--color-foreground), 0.8);
-  --iris-active: rgba(var(--color-foreground), 0.16);
+:where(.iris-editor[data-theme="light"]) {
+  --iris-background: rgb(255, 255, 255);
+  --iris-foreground: rgb(17, 17, 17);
+  --iris-raised: rgb(255, 255, 255);
+  --iris-muted: color-mix(in srgb, var(--iris-foreground) 80%, transparent);
+  --iris-active: color-mix(in srgb, var(--iris-foreground) 16%, transparent);
   --iris-caption: var(--iris-muted);
-  --iris-soft: rgba(var(--color-foreground), 0.06);
+  --iris-soft: color-mix(in srgb, var(--iris-foreground) 6%, transparent);
   --iris-shadow: 0 16px 48px rgba(20, 18, 16, 0.18), 0 2px 8px rgba(20, 18, 16, 0.1);
   --iris-list-shadow: 0 2px 10px rgba(20, 18, 16, 0.18);
   color-scheme: light;

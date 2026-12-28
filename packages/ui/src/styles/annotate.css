@@ -291,7 +291,7 @@
 .iris-annotate-tool[aria-pressed="true"] {
   border-color: var(--iris-active);
   background: var(--iris-active);
-  color: rgb(var(--color-foreground));
+  color: var(--iris-foreground);
 }
 
 .iris-annotate-ends {

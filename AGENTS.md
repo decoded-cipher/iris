@@ -67,6 +67,7 @@ iris/
 │   │   └── src/
 │   │       ├── types.ts      # its options, events and instance
 │   │       ├── editor.ts     # opens, saves and closes an editor
+│   │       ├── look.ts       # the page's own theme
 │   │       ├── workspace.ts  # the open picture: its tools, history and file
 │   │       ├── session.ts    # every tool's state for one picture
 │   │       ├── saved-edits.ts # that state as data to keep, and back
@@ -115,6 +116,14 @@ Nobody should download a tool they don't open. So:
 - Ghost can only load two files, so `ghost/vite.config.ts` turns these imports into plain
   ones. `pnpm size` fails if the bundle would load anything else.
 - `on-demand.spec.ts` checks what is downloaded, on a page built from the packages' `dist`.
+
+### Colours
+
+A page can change them, so none is fixed in the code:
+
+- Colours come from the variables in `base.css`. The first block there is what the README
+  offers to pages. They are in `:where(…)`, so that a page's own rule always wins.
+- A canvas can't read variables. Give the element the colour and read that.
 
 ### A page's own tools
 

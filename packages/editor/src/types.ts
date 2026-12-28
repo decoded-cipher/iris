@@ -47,8 +47,8 @@ export interface EditorOptions extends LoadOptions {
   frameLabels?: Partial<Record<FramePresetId, string>> | undefined;
   /** The Save button's text. */
   saveLabel?: string | undefined;
-  /** Dark by default. */
-  theme?: 'dark' | 'light' | undefined;
+  /** Dark by default. `auto` follows the system. */
+  theme?: 'dark' | 'light' | 'auto' | undefined;
   /**
    * Preferences and saved stickers are kept in the browser under this name.
    * Editors with the same name share them. The page's origin by default.
