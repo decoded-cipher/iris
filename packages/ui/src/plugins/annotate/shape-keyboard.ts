@@ -13,9 +13,12 @@ import {
   selectShape,
   translateShape,
 } from 'iris-editor-core';
+import { ownsKey } from '../../dom/key-owner.js';
 import { selectedShapeOf } from './selection.js';
 
 export interface ShapeKeyboardOptions {
+  /** The tool's stage: only keys meant for its editor count. */
+  readonly stage: HTMLElement;
   readonly store: Store<AnnotateState>;
   /** Record a history step after a delete or nudge. */
   readonly commit: (merge?: string) => void;
@@ -25,8 +28,9 @@ export interface ShapeKeyboardOptions {
 
 /** Install the handler on `document`; returns the detach function. */
 export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
-  const { store, commit, announce } = options;
+  const { stage, store, commit, announce } = options;
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (!ownsKey(stage, event)) return;
     // `event.target` is an EventTarget; keydown on `document` always comes
     // from an Element (or the document itself, which isEditableTarget rejects).
     const target = event.target instanceof Element ? event.target : null;

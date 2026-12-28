@@ -145,7 +145,7 @@
 }
 
 @supports (animation-timeline: scroll(self inline)) {
-  @media (max-width: 768px) and (min-height: 501px) {
+  @container iris ((max-width: 768px) and (min-height: 501px)) or (max-width: 500px) {
     .iris-util-nav {
       -webkit-mask-image: linear-gradient(
         to right,
@@ -169,7 +169,7 @@
 
 /* The rail scrolls up and down when the editor is short. */
 @supports (animation-timeline: scroll(self block)) {
-  @media (min-width: 769px) and (min-height: 501px) {
+  @container iris (min-width: 769px) and (min-height: 501px) {
     .iris-util-nav {
       -webkit-mask-image: linear-gradient(
         transparent,

@@ -35,6 +35,7 @@ export {
   type InstallFocusTrapOptions,
   installFocusTrap,
 } from './dom/focus-trap.js';
+export { ownsKey } from './dom/key-owner.js';
 export {
   type NestedModalHandle,
   type NestedModalOptions,

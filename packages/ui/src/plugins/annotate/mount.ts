@@ -139,7 +139,8 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     announce,
     onPosition: (anchor) => positionPopover.open(anchor, true),
     onEditText: (shape) => text.open(shape),
-    moveFocusOut: () => panel.toolButtons.get(store.get().activeTool)?.focus(),
+    moveFocusOut: () =>
+      panel.toolButtons.get(store.get().activeTool)?.focus({ preventScroll: true }),
   });
 
   const removeHitDrag = attachPointerDrag(
@@ -280,7 +281,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   });
 
   // After the path tool's own handler, so Esc and Enter finish an open path first.
-  const detachKeyboard = attachShapeKeyboard({ store, commit, announce });
+  const detachKeyboard = attachShapeKeyboard({ stage: stage.container, store, commit, announce });
   const stopStickerWatch = onStickerImageReady(paintShapes);
 
   return {

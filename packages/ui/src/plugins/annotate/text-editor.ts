@@ -112,7 +112,8 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (editor.contains(target)) return;
-    if (target.closest('.iris-annotate-panel, .iris-nested-overlay, .iris-text-format')) return;
+    const tools = target.closest('.iris-annotate-panel, .iris-nested-overlay, .iris-text-format');
+    if (tools && tools.closest('.iris-editor') === editor.closest('.iris-editor')) return;
     options.onCommit(event);
   };
 
@@ -158,7 +159,7 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
       // Defer focus so the layout pass settles first. Without this, Safari
       // occasionally focuses but doesn't place the caret.
       requestAnimationFrame(() => {
-        editor.focus();
+        editor.focus({ preventScroll: true });
         const end = editor.value.length;
         editor.setSelectionRange(selectAll ? 0 : end, end);
       });

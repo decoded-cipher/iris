@@ -219,7 +219,9 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
       // The strip re-rendered without this tile: focus the tile that took its
       // place (or the new last one), or the upload button once the library is empty.
       const remaining = removeButtons();
-      (remaining[Math.min(index, remaining.length - 1)] ?? uploadButton).focus();
+      (remaining[Math.min(index, remaining.length - 1)] ?? uploadButton).focus({
+        preventScroll: true,
+      });
     });
     wrapper.append(stickerTile(sticker), remove);
     return wrapper;
@@ -239,9 +241,9 @@ export function buildStickerPanel(options: StickerPanelOptions): StickerPanel {
       uploadButton.setAttribute('aria-busy', String(busy));
     },
     setNotice,
-    focusActiveSet: () => setButtons.get(activeSet)?.focus(),
+    focusActiveSet: () => setButtons.get(activeSet)?.focus({ preventScroll: true }),
     focusEmojiTile() {
-      if (emojiButton.isConnected) emojiButton.focus();
+      if (emojiButton.isConnected) emojiButton.focus({ preventScroll: true });
     },
   };
 }

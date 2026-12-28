@@ -96,6 +96,19 @@ When the picture is turned, flipped, straightened or cropped, `placement/` moves
 drawings and redactions with it. Undo restores every tool's state, and opens the
 tool the step was made in. Looking around in a tool must record nothing.
 
+### On a page or over it
+
+With a `container` the editor is part of a page; without one it covers the screen. So:
+
+- Sizes in the styles go by the editor's own space: `@container iris (...)`, never
+  `@media` with a width or height.
+- A key listener on `document` asks `ownsKey` first. The page has fields of its own,
+  and there can be more editors.
+- Pop-ups go inside `.iris-editor` and through `pushOverlay`, so each editor has its own.
+- Focus given by a script passes `preventScroll`, or the page jumps.
+- Only the full-screen editor takes the focus, keeps Tab inside, and closes on Escape
+  or after Save.
+
 ### The split between `core`, `ui`, `editor` and `ghost`
 
 `editor` puts `core` and `ui` together and knows nothing about any one site or CMS.

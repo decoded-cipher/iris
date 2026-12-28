@@ -67,7 +67,7 @@ export function buildNumberButton(options: NumberButtonOptions): NumberButton {
         popover = undefined;
       },
     });
-    slider.input.focus();
+    slider.input.focus({ preventScroll: true });
   });
   return {
     button,

@@ -97,8 +97,8 @@
   }
 }
 
-/* Narrow screens: the rail becomes a strip along the bottom. */
-@media (max-width: 768px) and (min-height: 501px) {
+/* Narrow: the rail becomes a strip along the bottom, also when it is short. */
+@container iris ((max-width: 768px) and (min-height: 501px)) or (max-width: 500px) {
   .iris-root {
     grid-template: "bar" auto "main" minmax(0, 1fr) "rail" auto / minmax(0, 1fr);
   }
@@ -169,7 +169,7 @@
   }
 
   .iris-nav-tools {
-    padding: 4px 0 calc(12px + env(safe-area-inset-bottom));
+    padding: 4px 0 calc(12px + var(--iris-safe-bottom));
   }
 
   .iris-util-nav {
@@ -203,7 +203,7 @@
 }
 
 /* Phones on their side: give the height back to the image. */
-@media (max-height: 500px) {
+@container iris (min-width: 501px) and (max-height: 500px) {
   .iris-top-bar {
     padding: 6px 12px 2px;
   }
@@ -269,14 +269,14 @@
   }
 }
 
-@media (max-height: 500px) {
+@container iris (min-width: 501px) and (max-height: 500px) {
   .iris-shape-popover .iris-nested-body {
     padding-block: 8px 10px;
   }
 }
 
 /* The on-screen keyboard is open: leave the room to the picture and the field in use. */
-@media (max-width: 768px), (max-height: 500px) {
+@container iris (max-width: 768px) or (max-height: 500px) {
   .is-typing :is(.iris-nav-tools, .iris-util-toolbar) {
     display: none;
   }
@@ -286,7 +286,7 @@
   }
 }
 
-@media (max-height: 500px) {
+@container iris (max-height: 500px) {
   /* Typing on the picture needs the picture; typing in a pop-up needs only its fields. */
   .is-typing .iris-top-bar,
   .is-typing:has(.iris-annotate-text-editor:focus) .iris-util-main,

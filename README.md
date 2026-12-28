@@ -38,6 +38,31 @@ You need a self-hosted Ghost, [Node.js](https://nodejs.org) and [pnpm](https://p
 
 To load the files from an address instead, set `pintura__js` and `pintura__css` in Ghost's environment and restart Ghost.
 
+## In your own page
+
+The same two files work on any page.
+
+```html
+<link rel="stylesheet" href="iris.css" />
+<div id="editor" style="height: 600px"></div>
+
+<script type="module">
+  import './iris.js';
+
+  const editor = window.iris.openEditor({
+    src: 'photo.jpg',
+    container: document.getElementById('editor'),
+  });
+  editor.on('process', ({ dest }) => {
+    // `dest` is the edited picture, as a File.
+  });
+</script>
+```
+
+The editor fills the container and arranges itself for that size, so give the container a height. It needs at least 320 × 400 pixels, and more is comfortable. A page can hold several editors. Each one stays open after Save, until you call `editor.destroy()`.
+
+Leave `container` out and the editor covers the whole screen until it is saved or closed. The other options are listed in [`types.ts`](packages/editor/src/types.ts).
+
 ## Fonts and stickers
 
 - Text fonts load from [fonts.bunny.net](https://fonts.bunny.net) once you use the Text tool. If it can't be reached, Iris uses the system font. With a content security policy, allow it in `style-src` and `font-src`.

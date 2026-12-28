@@ -146,7 +146,7 @@
 }
 
 /* Phones on their side: wide enough for one line each, with Done always in reach. */
-@media (max-height: 500px) {
+@container iris (min-width: 501px) and (max-height: 500px) {
   .iris-settings-popover .iris-nested-surface {
     width: 400px;
   }

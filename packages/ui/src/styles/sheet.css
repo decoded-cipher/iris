@@ -1,6 +1,6 @@
 /* On phones, Settings slides up from the bottom instead of floating. */
 
-@media (max-width: 768px) and (min-height: 501px) {
+@container iris ((max-width: 768px) and (min-height: 501px)) or (max-width: 500px) {
   .iris-settings-popover {
     background: rgba(0, 0, 0, 0.6);
     animation: iris-fade-in 0.2s ease-out;
@@ -15,7 +15,7 @@
     margin-inline: auto;
     border-width: 1px 0 0;
     border-radius: 20px 20px 0 0;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--iris-safe-bottom);
     animation: iris-sheet-in 0.32s var(--iris-ease);
   }
 
@@ -77,5 +77,16 @@
   .iris-settings-reset {
     background: var(--iris-soft);
     color: rgb(var(--color-foreground));
+  }
+}
+
+/* A short box: Done stays in reach while the rest scrolls. */
+@container iris (max-width: 500px) and (max-height: 500px) {
+  .iris-settings-footer {
+    position: sticky;
+    bottom: -20px;
+    margin: 0 -20px -20px;
+    padding: 12px 20px;
+    background: rgb(var(--iris-raised));
   }
 }

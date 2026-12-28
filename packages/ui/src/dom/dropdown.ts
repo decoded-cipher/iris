@@ -4,6 +4,8 @@
  */
 
 import { icon } from '../icons.js';
+import { ownsKey } from './key-owner.js';
+import { onResize } from './on-resize.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
 import { placeArrow } from './pop-arrow.js';
 
@@ -118,7 +120,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
     });
     overlay.appendChild(list);
     host.appendChild(overlay);
-    pushOverlay(overlay);
+    pushOverlay(overlay, () => close());
 
     let active = -1;
     function highlight(index: number, scroll = true): void {
@@ -164,7 +166,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
         close();
         return;
       }
-      if (!isTopOverlay(overlay)) return;
+      if (!isTopOverlay(overlay) || !ownsKey(overlay, event)) return;
       event.stopImmediatePropagation();
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       event.preventDefault();
@@ -177,12 +179,11 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
       else if (event.key.length === 1) jumpTo(event.key.toLowerCase(), event.timeStamp);
     }
 
-    const place = (): void => placeList(list, button, host);
     function close(): void {
       menu = undefined;
       removeOverlay(overlay);
       document.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('resize', place);
+      stopResizeWatch();
       overlay.remove();
       button.setAttribute('aria-expanded', 'false');
       button.removeAttribute('aria-controls');
@@ -195,11 +196,10 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
       if (event.target === overlay) close();
     });
     document.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('resize', place);
     button.setAttribute('aria-expanded', 'true');
     button.setAttribute('aria-controls', list.id);
     menu = { close };
-    place();
+    const stopResizeWatch = onResize(() => placeList(list, button, host), host);
     highlight(items.findIndex((item) => item.value === value));
   }
 

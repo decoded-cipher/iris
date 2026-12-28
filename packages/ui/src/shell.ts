@@ -1,5 +1,6 @@
 import type { UtilityId } from 'iris-editor-core';
 import { buildShellDom, type ShellDom } from './dom/build-shell-dom.js';
+import { registerEditor } from './dom/key-owner.js';
 import { keepAboveKeyboard } from './dom/keyboard-space.js';
 import { icon } from './icons.js';
 
@@ -8,6 +9,8 @@ const NOTICE_MS = 12_000;
 export interface ShellOptions {
   host: HTMLElement;
   exportLabel: string;
+  /** The host is a place on the page, instead of the whole screen. */
+  isEmbedded?: boolean;
   onExportClick: () => void;
   onCloseClick: () => void;
   onSettingsClick: () => void;
@@ -40,7 +43,7 @@ export interface ShellHandle {
 }
 
 export function mountShell(options: ShellOptions): ShellHandle {
-  const dom: ShellDom = buildShellDom({ exportLabel: options.exportLabel });
+  const dom: ShellDom = buildShellDom(options);
 
   const onExport = () => options.onExportClick();
   const onClose = () => options.onCloseClick();
@@ -50,7 +53,10 @@ export function mountShell(options: ShellOptions): ShellHandle {
   dom.settingsButton.addEventListener('click', onSettings);
 
   options.host.appendChild(dom.editor);
-  const stopKeyboardWatch = keepAboveKeyboard(dom.editor);
+  options.host.dataset.irisHost = options.isEmbedded ? 'embedded' : 'page';
+  const unregister = registerEditor(dom.editor, !options.isEmbedded);
+  // On a page, the browser itself scrolls to the field in use.
+  const stopKeyboardWatch = options.isEmbedded ? undefined : keepAboveKeyboard(dom.editor);
 
   // NVDA/JAWS suppress identical-text updates in live regions; flip a trailing space to force re-announce.
   let announceFlip = false;
@@ -130,7 +136,8 @@ export function mountShell(options: ShellOptions): ShellHandle {
     warn,
     setSaving,
     destroy() {
-      stopKeyboardWatch();
+      unregister();
+      stopKeyboardWatch?.();
       clearTimeout(entranceTimer);
       clearTimeout(noticeTimer);
       dom.exportButton.removeEventListener('click', onExport);

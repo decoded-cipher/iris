@@ -70,10 +70,11 @@ export function openEditor(
   let cheatsheet: CheatsheetHandle | undefined;
 
   const host = document.createElement('div');
-  host.dataset.irisHost = '';
-  document.body.appendChild(host);
+  const isEmbedded = Boolean(options.container);
+  (options.container ?? document.body).appendChild(host);
   const shell = mountShell({
     host,
+    isEmbedded,
     exportLabel: options.saveLabel || 'Done',
     onExportClick: startSaving,
     onCloseClick: () => requestClose('button'),
@@ -123,8 +124,10 @@ export function openEditor(
   shell.stage.appendChild(status);
 
   // Focus goes to the dialog itself: on a button it would look like a hover.
-  const focusTrap = installFocusTrap({ host: shell.editor, initialFocus: shell.editor });
-  shell.announce('Image editor opened. Use Tab to navigate.');
+  const focusTrap = isEmbedded
+    ? undefined
+    : installFocusTrap({ host: shell.editor, initialFocus: shell.editor });
+  if (!isEmbedded) shell.announce('Image editor opened. Use Tab to navigate.');
 
   const unsubscribers = [
     // Closing a tool can finish an open text box; `closeTool` records that itself.
@@ -133,9 +136,10 @@ export function openEditor(
     }),
     toolBus.on('announce', ({ message }) => shell.announce(message)),
     installKeyboardShortcuts({
+      editor: shell.editor,
       onUndo: () => run(() => stepHistory('undo')),
       onRedo: () => run(() => stepHistory('redo')),
-      onEscape: () => requestClose('escape'),
+      onEscape: isEmbedded ? undefined : () => requestClose('escape'),
       onCheatsheet: toggleCheatsheet,
     }),
     attachStageGestures(shell.stage, viewport),
@@ -310,7 +314,7 @@ export function openEditor(
       // Before closing, while the live region still exists.
       shell.announce('Image saved.');
       // `willClose` can refuse Close and Escape, not Save.
-      close();
+      if (!isEmbedded) close();
     } catch (error) {
       if (destroyed) return;
       const message = messageOf(error);
@@ -391,7 +395,7 @@ export function openEditor(
     viewport.clear();
     session?.pictures.clear();
     // While the button that opened the editor can still take focus back.
-    focusTrap.release();
+    focusTrap?.release();
     shell.destroy();
     host.remove();
     // The only signal a host gets when the editor closes itself after Save.

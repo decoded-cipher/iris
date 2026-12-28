@@ -264,7 +264,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
     if (selectionChanged || shapesChanged) coordInputs.updateForShape(selectedShapeOf(next));
   });
 
-  const detachKeyboard = attachShapeKeyboard({ store, commit, announce });
+  const detachKeyboard = attachShapeKeyboard({ stage: stage.container, store, commit, announce });
   const stopStickerWatch = onStickerImageReady(paintShapes);
 
   return {

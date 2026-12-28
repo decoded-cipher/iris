@@ -7,7 +7,7 @@ export interface ShellDom {
   readonly main: HTMLElement;
   readonly stage: HTMLElement;
   readonly navTools: HTMLElement;
-  /** Left end of the top bar, after Close. */
+  /** Left end of the top bar, after Close if there is one. */
   readonly barStart: HTMLElement;
   readonly barCenter: HTMLElement;
   /** Row above the image for the open tool's actions. Hidden while empty. */
@@ -23,6 +23,8 @@ export interface ShellDom {
 
 export interface BuildShellDomOptions {
   exportLabel: string;
+  /** Part of a page, not a window over it. */
+  isEmbedded?: boolean;
 }
 
 // Monotonic id prefix so multiple editor instances on one page get distinct namespaces for aria-controls/labelledby.
@@ -41,8 +43,8 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   const editor = document.createElement('div');
   editor.className = 'iris-editor';
   editor.id = editorId;
-  editor.setAttribute('role', 'dialog');
-  editor.setAttribute('aria-modal', 'true');
+  editor.setAttribute('role', options.isEmbedded ? 'region' : 'dialog');
+  if (!options.isEmbedded) editor.setAttribute('aria-modal', 'true');
   editor.setAttribute('aria-labelledby', titleId);
   // tabindex=-1 so the focus trap lands initial focus on the dialog root, not the close button.
   editor.tabIndex = -1;
@@ -117,7 +119,7 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   exportButton.innerHTML = icon('check');
   exportButton.appendChild(exportLabel);
 
-  barStart.appendChild(closeButton);
+  if (!options.isEmbedded) barStart.appendChild(closeButton);
   barEnd.append(settingsButton, exportButton);
   topBar.append(barStart, barCenter, barEnd);
 

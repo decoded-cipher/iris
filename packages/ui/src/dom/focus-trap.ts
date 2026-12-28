@@ -6,6 +6,7 @@
  * returns to the element that was active before the trap installed (usually the trigger).
  */
 import { focusableIn, wrapTab } from './focusable.js';
+import { ownsKey } from './key-owner.js';
 
 export interface InstallFocusTrapOptions {
   readonly host: HTMLElement;
@@ -32,7 +33,9 @@ export function installFocusTrap(options: InstallFocusTrapOptions): FocusTrapHan
     requestAnimationFrame(() => seedTarget.focus());
   }
 
-  const onKeyDown = (event: KeyboardEvent): void => wrapTab(event, host);
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (ownsKey(host, event)) wrapTab(event, host);
+  };
   document.addEventListener('keydown', onKeyDown, true);
 
   return {

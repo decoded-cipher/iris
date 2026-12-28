@@ -12,6 +12,7 @@ import {
   type Point,
   replaceShape,
 } from 'iris-editor-core';
+import { ownsKey } from '../../dom/key-owner.js';
 import type { DragHandlers } from '../../dom/pointer-drag.js';
 import { constrainAxisOrDiagonal, type ToolGestureContext } from './tools.js';
 
@@ -168,6 +169,7 @@ export function buildPathTool(options: PathToolOptions): PathTool {
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    if (!ownsKey(hitArea, event)) return;
     if (!first && !draftPathOf(store.get())) return;
     if (
       event.target instanceof Element &&

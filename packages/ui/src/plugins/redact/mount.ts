@@ -25,6 +25,7 @@ import {
   type ViewportController,
 } from 'iris-editor-core';
 import { stageViewport } from '../../canvas/preview-canvas.js';
+import { ownsKey } from '../../dom/key-owner.js';
 import { keyboardOnly } from '../../dom/keyboard-only.js';
 import { attachPointerDrag, clientToElement } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
@@ -103,7 +104,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
     onDuplicate: duplicateSelected,
     onDelete: deleteSelected,
     onPosition: (anchor) => positionPopover.open(anchor, true),
-    moveFocusOut: () => insertButton.focus(),
+    moveFocusOut: () => insertButton.focus({ preventScroll: true }),
   });
   const removeHitDrag = attachPointerDrag(stage.hitArea, buildRedactPress(context));
 
@@ -198,6 +199,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
 
   // ----- Keyboard handlers -----
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (!ownsKey(stage.container, event)) return;
     const target = event.target as Element | null;
     if (isEditableTarget(target) || target?.closest('[data-iris-own-keys]')) return;
     const state = store.get();

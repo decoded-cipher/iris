@@ -1,0 +1,51 @@
+/** Which editor a key press is for, when the page holds more than one, or fields of its own. */
+
+interface OpenEditor {
+  readonly element: HTMLElement;
+  readonly isFullPage: boolean;
+}
+
+const editors: OpenEditor[] = [];
+/** The editor pressed or focused last, unless something else on the page was since. */
+let inUse: HTMLElement | undefined;
+
+function noteUse(event: Event): void {
+  const target = event.target;
+  inUse =
+    target instanceof Node
+      ? editors.find(({ element }) => element.contains(target))?.element
+      : undefined;
+}
+
+/** Take part in sharing the keys. Returns how to stop. */
+export function registerEditor(element: HTMLElement, isFullPage: boolean): () => void {
+  if (editors.length === 0) {
+    document.addEventListener('pointerdown', noteUse, true);
+    document.addEventListener('focusin', noteUse, true);
+  }
+  const editor = { element, isFullPage };
+  editors.push(editor);
+  return () => {
+    const index = editors.indexOf(editor);
+    if (index === -1) return;
+    editors.splice(index, 1);
+    if (inUse === element) inUse = undefined;
+    if (editors.length > 0) return;
+    document.removeEventListener('pointerdown', noteUse, true);
+    document.removeEventListener('focusin', noteUse, true);
+  };
+}
+
+/** Whether a key press is for the editor that `part` is in. */
+export function ownsKey(part: Element, event: KeyboardEvent): boolean {
+  const own = editors.find(({ element }) => element.contains(part));
+  if (!own) return true;
+  // It covers everything else, the other editors included.
+  const onTop = editors.filter(({ isFullPage }) => isFullPage).at(-1);
+  if (onTop) return own === onTop;
+  const target = event.target;
+  if (target instanceof Node && own.element.contains(target)) return true;
+  // Pressing the picture, or removing the focused button, leaves the focus on the page itself.
+  const isOnPage = target === document.body || target === document.documentElement;
+  return isOnPage && inUse === own.element;
+}

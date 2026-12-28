@@ -25,7 +25,7 @@ export function buildPositionPopover(fields: HTMLElement): PositionPopover {
       });
       if (!focusField) return;
       const first = fields.querySelector('input');
-      first?.focus();
+      first?.focus({ preventScroll: true });
       first?.select();
     },
     close: () => handle?.close(),

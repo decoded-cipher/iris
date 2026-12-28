@@ -272,8 +272,8 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
       // grid, so focus the active category instead.
       requestAnimationFrame(() => {
         const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-        if (coarse) (tabButtons[activeGroupIndex] ?? searchInput).focus();
-        else searchInput.focus();
+        if (coarse) (tabButtons[activeGroupIndex] ?? searchInput).focus({ preventScroll: true });
+        else searchInput.focus({ preventScroll: true });
       });
     },
     hide(): void {

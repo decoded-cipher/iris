@@ -1,11 +1,18 @@
+import { ownsKey } from 'iris-editor-ui';
+
 export function installKeyboardShortcuts(handlers: {
+  /** Only keys meant for this editor count. */
+  editor: HTMLElement;
   onUndo: () => void;
   onRedo: () => void;
-  onEscape: () => void;
+  /** Left out, Escape is the page's. */
+  onEscape?: (() => void) | undefined;
   onCheatsheet: () => void;
 }): () => void {
   const handler = (event: KeyboardEvent): void => {
+    if (!ownsKey(handlers.editor, event)) return;
     if (event.key === 'Escape') {
+      if (!handlers.onEscape) return;
       // Inline editors stop propagation when they want Esc for themselves;
       // if the event reaches us, it's available for the close action.
       event.preventDefault();

@@ -121,8 +121,7 @@ export function openShapePopover(options: {
     more.hidden = true;
     row.container.hidden = true;
     sides.hidden = true;
-    window.dispatchEvent(new Event('resize'));
-    extras.querySelector('input')?.focus();
+    extras.querySelector('input')?.focus({ preventScroll: true });
   });
   body.append(sides, row.container, more, extras);
 

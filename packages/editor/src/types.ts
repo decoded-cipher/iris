@@ -5,6 +5,11 @@ import type { CropPreset, CropPresetFilter, FramePresetId } from 'iris-editor-co
 export interface EditorOptions {
   /** The picture: an address, or a file. */
   src: string | Blob | File;
+  /**
+   * An element to put the editor in, which it fills; the whole screen by default.
+   * It has no Close button there, and stays open after Save. Give the element a height.
+   */
+  container?: HTMLElement | undefined;
   /** The tools to show, by id; all of them by default. */
   tools?: readonly string[] | undefined;
   /** The tool to open first. */
@@ -26,14 +31,14 @@ export interface EditorOptions {
    * Editors with the same name share them. The page's origin by default.
    */
   storageScope?: string | undefined;
-  /** Asked when the user closes the editor, but not after Save. Returning false keeps it open. */
+  /** Asked when the user closes a full-screen editor, but not after Save. Returning false keeps it open. */
   willClose?: (() => boolean) | undefined;
 }
 
 export type EditorEventName = 'process' | 'loaderror' | 'destroy';
 
 export interface ProcessEvent {
-  /** The edited image. */
+  /** The edited image. In a `container` the editor stays open, so each Save sends one. */
   dest: File;
 }
 

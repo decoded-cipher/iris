@@ -5,6 +5,8 @@
  */
 
 import { wrapTab } from './focusable.js';
+import { ownsKey } from './key-owner.js';
+import { onResize } from './on-resize.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
 import { placeArrow } from './pop-arrow.js';
 
@@ -81,29 +83,25 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   overlay.appendChild(surface);
   options.host.appendChild(overlay);
 
+  let stopResizeWatch: (() => void) | undefined;
   if (options.anchor) {
     overlay.classList.add('iris-nested-overlay--popover');
     const { anchor, placement = 'below' } = options;
-    const reposition = (): void => positionAnchored(overlay, surface, anchor, placement);
-    reposition();
-    window.addEventListener('resize', reposition);
-    // The on-screen keyboard changes only this one.
-    window.visualViewport?.addEventListener('resize', reposition);
-    overlay.dataset.resizeListenerAttached = '1';
-    overlay.addEventListener('iris-nested-cleanup', () => {
-      window.removeEventListener('resize', reposition);
-      window.visualViewport?.removeEventListener('resize', reposition);
-    });
+    stopResizeWatch = onResize(
+      () => positionAnchored(overlay, surface, anchor, placement),
+      options.host,
+      surface,
+    );
   } else {
     overlay.classList.add('iris-nested-overlay--modal');
   }
 
   requestAnimationFrame(() => {
-    if (!surface.contains(document.activeElement)) surface.focus();
+    if (!surface.contains(document.activeElement)) surface.focus({ preventScroll: true });
   });
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (!isTopOverlay(overlay)) return;
+    if (!isTopOverlay(overlay) || !ownsKey(overlay, event)) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -117,32 +115,36 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
   };
 
   document.addEventListener('keydown', onKeyDown, true);
-  pushOverlay(overlay);
+  // The page keeps the focus the press gives it.
+  pushOverlay(overlay, () => leave(false));
 
   const onClickOutside = (event: MouseEvent): void => {
     const target = event.target as Node | null;
     if (!target) return;
     if (surface.contains(target)) return;
+    leave(true);
+  };
+  function leave(restoreFocus: boolean): void {
     // Removing a focused field skips its `change`, which would drop a typed value.
     const active = document.activeElement;
     if (active instanceof HTMLElement && surface.contains(active)) active.blur();
-    requestClose();
-  };
+    requestClose(restoreFocus);
+  }
   // Listen on overlay (dimming layer) not document, so other editor clicks pass through normally.
   overlay.addEventListener('mousedown', onClickOutside);
 
   let closing = false;
-  function requestClose(): void {
+  function requestClose(restoreFocus = true): void {
     if (closing) return;
     closing = true;
     removeOverlay(overlay);
     document.removeEventListener('keydown', onKeyDown, true);
     overlay.removeEventListener('mousedown', onClickOutside);
-    overlay.dispatchEvent(new Event('iris-nested-cleanup'));
+    stopResizeWatch?.();
     overlay.remove();
-    if (previouslyFocused?.isConnected) {
+    if (restoreFocus && previouslyFocused?.isConnected) {
       try {
-        previouslyFocused.focus();
+        previouslyFocused.focus({ preventScroll: true });
       } catch {
         /* trigger may have been removed; ignore */
       }
@@ -152,7 +154,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
 
   return {
     element: overlay,
-    close: requestClose,
+    close: () => requestClose(),
   };
 }
 

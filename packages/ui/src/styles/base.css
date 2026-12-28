@@ -2,6 +2,26 @@
  *
  * Dark unless the page asks for light (look.css). */
 
+/* What the layout goes by is the space the editor has, not the size of the window. */
+[data-iris-host] {
+  container: iris / size;
+}
+
+[data-iris-host="page"] {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+}
+
+[data-iris-host="embedded"] {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  /* For a container without a height. */
+  min-height: 400px;
+}
+
 .iris-editor {
   /* A site may override these four. */
   --color-background: 33, 34, 36;
@@ -47,9 +67,10 @@
   --iris-focus-halo: rgb(var(--color-background));
   --iris-focus-shadow: 0 0 0 2px var(--iris-focus-halo), 0 0 0 4px var(--iris-focus-ring);
 
-  position: fixed;
+  --iris-safe-bottom: 0px;
+
+  position: absolute;
   inset: 0;
-  z-index: 2147483646;
   display: flex;
   background: rgb(var(--color-background));
   font-family: var(--font-family);
@@ -58,6 +79,17 @@
   -moz-osx-font-smoothing: grayscale;
   font-size: 14px;
   line-height: 1.5;
+}
+
+[data-iris-host="page"] .iris-editor {
+  --iris-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* A page can round it with `--editor-modal-border-radius`. */
+[data-iris-host="embedded"] .iris-editor {
+  overflow: clip;
+  border-radius: var(--editor-modal-border-radius);
+  background: none;
 }
 
 .iris-editor,
@@ -83,7 +115,7 @@
   overflow: hidden;
 }
 
-@media (max-width: 768px) {
+@container iris (max-width: 768px) {
   .iris-editor {
     --color-background: 6, 7, 9;
   }
@@ -277,7 +309,7 @@
 }
 
 /* Halfway down the window. The space below makes up for the top bar, and goes first when short. */
-@media (min-width: 769px) and (min-height: 501px) {
+@container iris (min-width: 769px) and (min-height: 501px) {
   .iris-nav-tools {
     display: flex;
     flex-direction: column;
