@@ -130,8 +130,8 @@ test.describe('with a mouse', () => {
     await tab(editor, 'annotate').click();
     const row = editor.getByRole('toolbar');
     await tool(editor, 'Text').hover();
-    await page.mouse.wheel(0, 60);
-    await expect.poll(() => left(row)).toBe(60);
+    await page.mouse.wheel(0, 20);
+    await expect.poll(() => left(row)).toBe(50);
     for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 200);
     await page.waitForTimeout(200);
     expect(await page.evaluate(() => scrollY)).toBe(0);

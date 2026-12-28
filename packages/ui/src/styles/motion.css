@@ -137,54 +137,9 @@
   }
 }
 
-@supports (animation-timeline: scroll(self inline)) {
-  @container iris ((max-width: 768px) and (min-height: 501px)) or (max-width: 500px) {
-    .iris-util-nav {
-      -webkit-mask-image: linear-gradient(
-        to right,
-        transparent,
-        #000 var(--iris-fade-start),
-        #000 calc(100% - var(--iris-fade-end)),
-        transparent
-      );
-      mask-image: linear-gradient(
-        to right,
-        transparent,
-        #000 var(--iris-fade-start),
-        #000 calc(100% - var(--iris-fade-end)),
-        transparent
-      );
-      animation: iris-edge-fade linear;
-      animation-timeline: scroll(self inline);
-    }
-  }
-}
-
-/* The rail scrolls up and down when the editor is short. */
-@supports (animation-timeline: scroll(self block)) {
-  @container iris (min-width: 769px) and (min-height: 501px) {
-    .iris-util-nav {
-      -webkit-mask-image: linear-gradient(
-        transparent,
-        #000 var(--iris-fade-start),
-        #000 calc(100% - var(--iris-fade-end)),
-        transparent
-      );
-      mask-image: linear-gradient(
-        transparent,
-        #000 var(--iris-fade-start),
-        #000 calc(100% - var(--iris-fade-end)),
-        transparent
-      );
-      animation: iris-edge-fade linear;
-      animation-timeline: scroll(self block);
-    }
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .iris-editor,
-  .iris-editor :not(.iris-util-nav, .iris-strip) {
+  .iris-editor :not(.iris-strip) {
     animation: none !important;
     transition: none !important;
   }

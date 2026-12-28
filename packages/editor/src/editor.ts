@@ -281,6 +281,7 @@ export function openEditor(
     workspace.destroy();
     for (const unsubscribe of unsubscribers) unsubscribe();
     zoomControls.destroy();
+    nav.destroy();
     viewport.clear();
     // While the button that opened the editor can still take focus back.
     focusTrap?.release();

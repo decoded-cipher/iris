@@ -64,14 +64,36 @@ describe('attachStripScroll', () => {
     expect(onClick).toHaveBeenCalledTimes(2);
   });
 
-  it('turns back at once after being dragged past its end', () => {
+  it('gives when dragged past its end, follows at once on the way back, and closes up', async () => {
     const { strip, button } = addStrip();
+    const gap = (): number => Number.parseFloat(strip.style.paddingRight) || 0;
     point(button, 'pointerdown', 600);
     point(button, 'pointermove', 590);
     point(button, 'pointermove', 100);
     expect(strip.scrollLeft).toBe(200);
+    const widest = gap();
+    expect(widest).toBeGreaterThan(20);
     point(button, 'pointermove', 130);
-    expect(strip.scrollLeft).toBe(170);
+    expect(gap()).toBeLessThan(widest);
+    expect(gap()).toBeGreaterThan(0);
+    point(button, 'pointerup', 130);
+    await vi.waitFor(() => expect(gap()).toBe(0));
+    expect(strip.scrollLeft).toBe(200);
+  });
+
+  it('glides to where the wheel sends it, and keeps the page still at its end', async () => {
+    const { strip, button } = addStrip();
+    const turn = (deltaY: number): WheelEvent => {
+      const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY });
+      button.dispatchEvent(event);
+      return event;
+    };
+    turn(20);
+    expect(strip.scrollLeft).toBe(0);
+    await vi.waitFor(() => expect(strip.scrollLeft).toBe(50));
+    turn(500);
+    await vi.waitFor(() => expect(strip.scrollLeft).toBe(200));
+    expect(turn(20).defaultPrevented).toBe(true);
   });
 
   it('leaves fingers to the browser', () => {

@@ -327,13 +327,20 @@
   flex-direction: column;
   gap: 8px;
   max-height: 100%;
-  /* The tiles fade out at the ends; the padding keeps the first and last clear of that. */
-  padding-block: 16px;
   overflow: hidden auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(transparent, #000 16px calc(100% - 16px), transparent);
-  mask-image: linear-gradient(transparent, #000 16px calc(100% - 16px), transparent);
+  /* The ends fade while there is more past them (dom/strip-ends.ts). */
+  --iris-fade-to: bottom;
+  --iris-fade: linear-gradient(
+    to var(--iris-fade-to),
+    transparent,
+    #000 var(--iris-fade-start),
+    #000 calc(100% - var(--iris-fade-end)),
+    transparent
+  );
+  -webkit-mask-image: var(--iris-fade);
+  mask-image: var(--iris-fade);
 }
 
 /* Halfway down the window. The space below makes up for the top bar, and goes first when short. */
@@ -346,6 +353,8 @@
   .iris-nav-tools::after {
     content: "";
     flex: 0 9999 28px;
+  /* Keeps a tool reached with Tab out of the fade. */
+  scroll-padding: 32px;
   }
 
   .iris-util-nav {

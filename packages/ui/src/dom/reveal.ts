@@ -3,7 +3,13 @@ export function scrollAxis(strip: HTMLElement): 'x' | 'y' {
   return getComputedStyle(strip).overflowY === 'hidden' ? 'x' : 'y';
 }
 
-/** Scroll a strip so `item` sits in its middle. Never scrolls the page, unlike `scrollIntoView`. */
+/** Kept clear at the ends, which fade while there is more. */
+const EDGE_PX = 32;
+
+/**
+ * Scroll a strip so `item` sits in its middle. In the rail, which shows most tools at once, no
+ * further than needed. Never scrolls the page, unlike `scrollIntoView`.
+ */
 export function revealIn(
   strip: HTMLElement,
   item: HTMLElement,
@@ -19,8 +25,10 @@ export function revealIn(
     const left = inner.left + inner.width / 2 - (outer.left + outer.width / 2);
     strip.scrollBy({ left, behavior: how });
   } else {
-    const top = inner.top + inner.height / 2 - (outer.top + outer.height / 2);
-    strip.scrollBy({ top, behavior: how });
+    const above = inner.top - EDGE_PX - outer.top;
+    const below = inner.bottom + EDGE_PX - outer.bottom;
+    const top = above < 0 ? above : Math.max(0, below);
+    if (top !== 0) strip.scrollBy({ top, behavior: how });
   }
 }
 

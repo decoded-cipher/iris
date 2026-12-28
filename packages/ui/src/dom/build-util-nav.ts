@@ -3,6 +3,7 @@ import type { IconName } from '../icons.js';
 import type { Kit } from '../kit.js';
 import { EDITOR_TEXT } from '../text.js';
 import { revealIn } from './reveal.js';
+import { fadeEnds } from './strip-ends.js';
 
 export interface UtilityNavEntry {
   readonly id: UtilityId;
@@ -14,6 +15,7 @@ export interface UtilityNavEntry {
 export interface UtilityNavElements {
   readonly container: HTMLDivElement;
   readonly buttons: ReadonlyMap<UtilityId, HTMLButtonElement>;
+  destroy(): void;
 }
 
 export interface BuildUtilityNavOptions {
@@ -81,7 +83,7 @@ export function buildUtilityNav(
     buttons.get(nextId)?.focus();
   });
 
-  return { container, buttons };
+  return { container, buttons, destroy: fadeEnds(container) };
 }
 
 /** Update active tab state and scroll the newly-active tab into view (no-op on non-overflowing desktop strips). */

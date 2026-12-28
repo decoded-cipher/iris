@@ -19,6 +19,7 @@ export interface ToolNav {
   /** Mark a screen as the open one. */
   show(id: ScreenId): void;
   setReady(isReady: boolean): void;
+  destroy(): void;
 }
 
 export function buildToolNav(
@@ -58,6 +59,7 @@ export function buildToolNav(
     setReady(isReady) {
       for (const button of nav.buttons.values()) button.disabled = !isReady;
     },
+    destroy: nav.destroy,
   };
 }
 
