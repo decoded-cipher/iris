@@ -10,111 +10,58 @@
  *    on top — a draft shape during a drag, a marquee, etc. Called
  *    per frame during a gesture.
  *
- * All three reuse the same DPR-aware canvas-sizing helper to keep the
- * pixel grids consistent. Shapes are rendered through `paintShape`
- * from the core `bake.ts` module so the live preview is byte-equal to
- * the bake output (per shape).
+ * Shapes are rendered through `paintShape` from the core `bake.ts`
+ * module so the live preview is byte-equal to the bake output (per
+ * shape).
  */
 
-import { paintShape, type Shape, type SourceImage, type Viewport } from 'iris-editor-core';
-
-/**
- * Resize the canvas's backing store to the stage CSS pixels × DPR
- * and return its 2D context already scaled into CSS-pixel space.
- * Returns `null` if the context is unavailable (jsdom path).
- */
-function prepareCanvas(
-  canvas: HTMLCanvasElement,
-  stageWidth: number,
-  stageHeight: number,
-): CanvasRenderingContext2D | null {
-  const dpr = Math.max(1, window.devicePixelRatio || 1);
-  const targetW = Math.max(1, Math.round(stageWidth * dpr));
-  const targetH = Math.max(1, Math.round(stageHeight * dpr));
-  if (canvas.width !== targetW) canvas.width = targetW;
-  if (canvas.height !== targetH) canvas.height = targetH;
-  canvas.style.width = `${stageWidth}px`;
-  canvas.style.height = `${stageHeight}px`;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, stageWidth, stageHeight);
-  return ctx;
-}
+import { paintShape, type Rect, type Shape, type SourceImage } from 'iris-editor-core';
+import { paintSpread, type StageView } from '../../canvas/picture-spread.js';
 
 export function paintImageLayer(
   canvas: HTMLCanvasElement,
   source: SourceImage,
-  stageWidth: number,
-  stageHeight: number,
-  viewport: Viewport,
+  view: StageView,
 ): void {
-  const ctx = prepareCanvas(canvas, stageWidth, stageHeight);
-  if (!ctx) return;
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(
-    source.bitmap,
-    viewport.displayRect.x,
-    viewport.displayRect.y,
-    viewport.displayRect.width,
-    viewport.displayRect.height,
-  );
+  const { x, y, width, height } = view.viewport.displayRect;
+  paintSpread(canvas, view, (ctx) => ctx.drawImage(source.bitmap, x, y, width, height));
 }
 
-/**
- * Paint a list of shapes by setting up an image-space coordinate
- * frame and calling the shared `paintShape` for each. The image-space
- * frame is established by translating to the displayRect's origin and
- * scaling by the viewport scale; the shapes' image-space coordinates
- * then land at the right display pixels for free.
- */
+/** Paint a list of shapes, which are in image space. */
 export function paintShapesLayer(
   canvas: HTMLCanvasElement,
   source: SourceImage,
   shapes: ReadonlyArray<Shape>,
-  stageWidth: number,
-  stageHeight: number,
-  viewport: Viewport,
+  view: StageView,
 ): void {
-  const ctx = prepareCanvas(canvas, stageWidth, stageHeight);
-  if (!ctx) return;
-  if (shapes.length === 0) return;
-  ctx.save();
-  ctx.translate(viewport.displayRect.x, viewport.displayRect.y);
-  ctx.scale(viewport.scale, viewport.scale);
-  if (shapes.some(({ kind }) => kind === 'highlight')) {
-    // Highlights blend with what is under them on the same canvas.
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
-  }
-  for (const shape of shapes) {
-    paintShape(ctx, shape);
-  }
-  ctx.restore();
+  paintSpread(canvas, view, (ctx) => {
+    if (shapes.length === 0) return;
+    toImageSpace(ctx, view);
+    if (shapes.some(({ kind }) => kind === 'highlight')) {
+      // Highlights blend with what is under them on the same canvas.
+      ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
+    }
+    for (const shape of shapes) paintShape(ctx, shape);
+  });
 }
 
-/**
- * Paint a single in-progress shape on the live canvas. Same
- * coordinate setup as the shapes layer; passing `null` clears the
- * canvas without drawing — useful when a gesture ends.
- */
+/** Paint a single in-progress shape on the live canvas; `null` clears it when a gesture ends. */
 export function paintLiveLayer(
   canvas: HTMLCanvasElement,
   shape: Shape | null,
-  stageWidth: number,
-  stageHeight: number,
-  viewport: Viewport,
+  view: StageView,
 ): void {
-  const ctx = prepareCanvas(canvas, stageWidth, stageHeight);
-  if (!ctx) return;
-  canvas.style.mixBlendMode = shape?.kind === 'highlight' ? 'multiply' : '';
-  if (shape === null) return;
-  ctx.save();
+  paintSpread(canvas, view, (ctx) => {
+    canvas.style.mixBlendMode = shape?.kind === 'highlight' ? 'multiply' : '';
+    if (shape === null) return;
+    toImageSpace(ctx, view);
+    paintShape(ctx, shape);
+  });
+}
+
+function toImageSpace(ctx: CanvasRenderingContext2D, { viewport }: StageView): void {
   ctx.translate(viewport.displayRect.x, viewport.displayRect.y);
   ctx.scale(viewport.scale, viewport.scale);
-  paintShape(ctx, shape);
-  ctx.restore();
 }
 
 /**
@@ -125,39 +72,23 @@ export function paintLiveLayer(
  */
 export function paintMarqueeLayer(
   canvas: HTMLCanvasElement,
-  marqueeImage: { x: number; y: number; width: number; height: number } | null,
-  stageWidth: number,
-  stageHeight: number,
-  viewport: Viewport,
+  marquee: Rect | null,
+  view: StageView,
 ): void {
-  const ctx = prepareCanvas(canvas, stageWidth, stageHeight);
-  if (!ctx) return;
-  if (!marqueeImage) return;
-  // Translate to display space (no scale — drawing in display pixels
-  // so the dash pattern stays a constant visual width regardless of
-  // the upstream image's pixel density).
-  const dx = viewport.displayRect.x + marqueeImage.x * viewport.scale;
-  const dy = viewport.displayRect.y + marqueeImage.y * viewport.scale;
-  let dw = marqueeImage.width * viewport.scale;
-  let dh = marqueeImage.height * viewport.scale;
-  // Negative-extent drag: flip the box for rendering so we always
-  // pass non-negative dimensions to fillRect/strokeRect.
-  let drawX = dx;
-  let drawY = dy;
-  if (dw < 0) {
-    drawX = dx + dw;
-    dw = -dw;
-  }
-  if (dh < 0) {
-    drawY = dy + dh;
-    dh = -dh;
-  }
-  ctx.save();
-  ctx.fillStyle = 'rgba(99, 102, 241, 0.12)';
-  ctx.fillRect(drawX, drawY, dw, dh);
-  ctx.strokeStyle = 'rgba(99, 102, 241, 0.95)';
-  ctx.lineWidth = 1;
-  ctx.setLineDash([4, 3]);
-  ctx.strokeRect(drawX + 0.5, drawY + 0.5, dw - 1, dh - 1);
-  ctx.restore();
+  paintSpread(canvas, view, (ctx) => {
+    if (!marquee) return;
+    // In display pixels, so the dashes look the same on any photo.
+    const { displayRect, scale } = view.viewport;
+    const width = Math.abs(marquee.width) * scale;
+    const height = Math.abs(marquee.height) * scale;
+    // A drag to the left or up has a negative size.
+    const x = displayRect.x + (marquee.x + Math.min(0, marquee.width)) * scale;
+    const y = displayRect.y + (marquee.y + Math.min(0, marquee.height)) * scale;
+    ctx.fillStyle = 'rgba(99, 102, 241, 0.12)';
+    ctx.fillRect(x, y, width, height);
+    ctx.strokeStyle = 'rgba(99, 102, 241, 0.95)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
+  });
 }

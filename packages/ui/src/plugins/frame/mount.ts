@@ -8,15 +8,16 @@ import {
   type LaterEdits,
   onStickerImageReady,
   paintFrame,
+  type Size,
   type SourceImage,
   type Store,
   setFrameColor,
   setFramePreset,
   setFrameSetting,
-  type Viewport,
   type ViewportController,
 } from 'iris-editor-core';
-import { stageViewport } from '../../canvas/preview-canvas.js';
+import { paintSpread, type StageView, spreadPicture } from '../../canvas/picture-spread.js';
+import { buildPreviewCanvas } from '../../canvas/preview-canvas.js';
 import { buildFramePanel } from './panel.js';
 
 export interface MountFrameOptions {
@@ -39,13 +40,9 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
   const { stageHost, utilHost, source, store, viewport: controller, later } = options;
   const commit = options.onCommit ?? (() => {});
 
-  const previewContainer = document.createElement('div');
-  previewContainer.className = 'iris-stage-container iris-frame-preview-container';
-  const previewCanvas = document.createElement('canvas');
-  previewCanvas.className = 'iris-stage-image iris-frame-preview-canvas';
-  previewCanvas.setAttribute('aria-hidden', 'true');
-  previewContainer.appendChild(previewCanvas);
-  stageHost.appendChild(previewContainer);
+  const preview = buildPreviewCanvas();
+  stageHost.appendChild(preview.container);
+  const spread = spreadPicture(stageHost, preview.container, [preview.canvas], controller);
 
   const panel = buildFramePanel({
     initial: store.get(),
@@ -67,36 +64,20 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
   utilHost.appendChild(panel.container);
   panel.revealActive();
 
-  let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
-
-  function recomputeViewport(): void {
-    const rect = previewContainer.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    // Fit the frame too: Polaroid is larger than the picture.
+  function repaint(): void {
     const state = store.get();
+    // Fit the frame too: Polaroid is larger than the picture.
     const out = frameOutputSize(state.presetId, source.width, source.height);
-    viewport = stageViewport(rect, out, controller);
+    const view = spread.measure(out);
+    if (view) paintSpread(preview.canvas, view, (ctx) => paintFramed(ctx, state, out, view));
   }
 
-  function repaint(): void {
-    const rect = previewContainer.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const dpr = Math.max(1, window.devicePixelRatio || 1);
-    const targetW = Math.max(1, Math.round(rect.width * dpr));
-    const targetH = Math.max(1, Math.round(rect.height * dpr));
-    if (previewCanvas.width !== targetW) previewCanvas.width = targetW;
-    if (previewCanvas.height !== targetH) previewCanvas.height = targetH;
-    previewCanvas.style.width = `${rect.width}px`;
-    previewCanvas.style.height = `${rect.height}px`;
-    const ctx = previewCanvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, rect.width, rect.height);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-
-    const state = store.get();
-    const out = frameOutputSize(state.presetId, source.width, source.height);
+  function paintFramed(
+    ctx: CanvasRenderingContext2D,
+    state: FrameState,
+    out: Size,
+    { viewport }: StageView,
+  ): void {
     // Whole pixels, or the picture shows through at the frame's outer edge.
     const { displayRect } = viewport;
     const dx = Math.round(displayRect.x);
@@ -105,7 +86,6 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
     const dh = Math.round(displayRect.height);
 
     const inset = frameInsets(state.presetId, source.width, source.height);
-    ctx.save();
     ctx.translate(dx, dy);
     ctx.scale(dw / out.width, dh / out.height);
     ctx.save();
@@ -114,17 +94,12 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
     paintFrame(ctx, state, source.width, source.height);
     ctx.restore();
     later?.paint(ctx);
-    ctx.restore();
   }
 
-  recomputeViewport();
   repaint();
 
-  const resizeObserver = new ResizeObserver(() => {
-    recomputeViewport();
-    repaint();
-  });
-  resizeObserver.observe(previewContainer);
+  const resizeObserver = new ResizeObserver(repaint);
+  resizeObserver.observe(preview.container);
 
   let scheduled = false;
   let destroyed = false;
@@ -133,9 +108,7 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
-      if (destroyed) return;
-      recomputeViewport();
-      repaint();
+      if (!destroyed) repaint();
     });
   }
   const unsubscribeViewport = controller?.subscribe(schedule);
@@ -153,7 +126,8 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
       stopStickerWatch?.();
       unsubscribeViewport?.();
       resizeObserver.disconnect();
-      previewContainer.remove();
+      spread.remove();
+      preview.container.remove();
       panel.destroy();
     },
   };

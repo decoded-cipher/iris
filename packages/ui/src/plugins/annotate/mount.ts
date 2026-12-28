@@ -22,7 +22,7 @@ import {
   type Viewport,
   type ViewportController,
 } from 'iris-editor-core';
-import { stageViewport } from '../../canvas/preview-canvas.js';
+import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
 import { attachPointerDrag, clientToElement } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
 import { buildCoordInputs } from './coord-inputs.js';
@@ -66,30 +66,30 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
 
   const stage = buildAnnotateStage();
   stageHost.appendChild(stage.container);
+  const { imageCanvas, shapesCanvas, liveCanvas } = stage;
+  const canvases = [imageCanvas, shapesCanvas, liveCanvas];
+  const spread = spreadPicture(stageHost, stage.container, canvases, controller);
 
   let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
+  let view: StageView | undefined;
 
   function recomputeViewport(): void {
-    const rect = stage.container.getBoundingClientRect();
-    viewport = stageViewport(rect, { width: source.width, height: source.height }, controller);
+    view = spread.measure(source);
+    if (view) viewport = view.viewport;
   }
 
-  /** Run a painter with the stage's size, once it has one. */
-  function paint(painter: (width: number, height: number) => void): void {
-    const { width, height } = stage.container.getBoundingClientRect();
-    if (width > 0 && height > 0) painter(width, height);
+  function paintShapes(): void {
+    if (view) paintShapesLayer(shapesCanvas, source, store.get().shapes, view);
   }
-  const paintShapes = (): void =>
-    paint((width, height) =>
-      paintShapesLayer(stage.shapesCanvas, source, store.get().shapes, width, height, viewport),
-    );
-  const setLiveShape = (shape: Shape | null): void =>
-    paint((width, height) => paintLiveLayer(stage.liveCanvas, shape, width, height, viewport));
-  const setMarquee = (marquee: Rect | null): void =>
-    paint((width, height) => paintMarqueeLayer(stage.liveCanvas, marquee, width, height, viewport));
+  function setLiveShape(shape: Shape | null): void {
+    if (view) paintLiveLayer(liveCanvas, shape, view);
+  }
+  function setMarquee(marquee: Rect | null): void {
+    if (view) paintMarqueeLayer(liveCanvas, marquee, view);
+  }
 
   function paintAll(): void {
-    paint((width, height) => paintImageLayer(stage.imageCanvas, source, width, height, viewport));
+    if (view) paintImageLayer(imageCanvas, source, view);
     paintShapes();
     updateSelection(store.get());
     // Opening a text can resize the stage, and the field has to move with the picture.
@@ -304,6 +304,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       pathTool.destroy();
       shapeToolbar.destroy();
       selectionLayer.destroy();
+      spread.remove();
       stage.container.remove();
       panel.container.remove();
     },

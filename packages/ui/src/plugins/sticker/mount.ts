@@ -24,7 +24,7 @@ import {
   type Viewport,
   type ViewportController,
 } from 'iris-editor-core';
-import { stageViewport } from '../../canvas/preview-canvas.js';
+import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
 import { attachPointerDrag, clientToElement, pickReach } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
 import { buildCoordInputs } from '../annotate/coord-inputs.js';
@@ -65,31 +65,24 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   // The canvas only selects and moves here; reuse annotate's select cursor.
   stage.container.dataset.tool = 'select';
   stageHost.appendChild(stage.container);
+  const { imageCanvas, shapesCanvas } = stage;
+  const canvases = [imageCanvas, shapesCanvas];
+  const spread = spreadPicture(stageHost, stage.container, canvases, controller);
 
   let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
+  let view: StageView | undefined;
 
   function recomputeViewport(): void {
-    const rect = stage.container.getBoundingClientRect();
-    viewport = stageViewport(rect, imageSize, controller);
+    view = spread.measure(imageSize);
+    if (view) viewport = view.viewport;
   }
 
   function paintShapes(): void {
-    const rect = stage.container.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    paintShapesLayer(
-      stage.shapesCanvas,
-      source,
-      store.get().shapes,
-      rect.width,
-      rect.height,
-      viewport,
-    );
+    if (view) paintShapesLayer(shapesCanvas, source, store.get().shapes, view);
   }
 
   function paintAll(): void {
-    const rect = stage.container.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    paintImageLayer(stage.imageCanvas, source, rect.width, rect.height, viewport);
+    if (view) paintImageLayer(imageCanvas, source, view);
     paintShapes();
     updateSelection(store.get());
   }
@@ -283,6 +276,7 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
       emojiPicker.destroy();
       shapeToolbar.destroy();
       selectionLayer.destroy();
+      spread.remove();
       stage.container.remove();
       panel.container.remove();
     },

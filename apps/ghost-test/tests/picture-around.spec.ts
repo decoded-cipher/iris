@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-/** Crop and Resize: the rest of the picture runs on, faint, behind the controls. */
+/** What of the picture is outside the crop or the stage runs on, faint, behind the controls. */
 
 test.use({ baseURL: 'http://localhost:5175', viewport: { width: 1280, height: 800 } });
 
@@ -135,12 +135,35 @@ test('a drag beside the crop moves the picture under a still frame', async ({ pa
   await expect.poll(() => redAt(page, middle)).toBe(before);
 });
 
-test('other tools have a plain background', async ({ page }) => {
-  await open(page);
-  await cropIn(page);
-  await tab(page, 'filter').click();
-  await expect(page.locator('.iris-stage-wide')).toHaveCount(0);
-});
+for (const tool of ['finetune', 'filter', 'annotate', 'sticker', 'fill', 'redact', 'frame']) {
+  test(`${tool} shows a zoomed picture past its area, but nothing else`, async ({ page }) => {
+    await open(page);
+    await tab(page, tool).click();
+    // Nothing is being drawn, so that canvas is not in use.
+    const canvases = page.locator('canvas.iris-stage-wide:not(.iris-annotate-live)');
+    const shade = page.locator('.iris-stage-shade');
+    const areas = () =>
+      canvases.evaluateAll((all) => all.map((one) => Math.round(one.clientWidth)));
+    const stage = await page.locator('.iris-stage').evaluate((one) => one.clientWidth);
+    await expect(shade).toHaveCSS('opacity', '0');
+    expect(new Set(await areas())).toEqual(new Set([stage]));
+
+    const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+    for (let i = 0; i < 4; i++) await zoomIn.click();
+    await expect(shade).toHaveCSS('opacity', '1');
+    expect(new Set(await areas())).toEqual(new Set([1280]));
+    expect((await behind(tab(page, tool))).alpha).toBe(255);
+    // Everything on top still answers.
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    const next = tool === 'fill' ? 'filter' : 'fill';
+    await tab(page, next).click();
+    await expect(shade).toHaveCount(1);
+    await expect(canvases).toHaveCount(1);
+  });
+}
 
 test('turning a crop keeps its middle still', async ({ page }) => {
   await open(page);

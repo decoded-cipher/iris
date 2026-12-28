@@ -124,7 +124,7 @@ export function paintTransformed(
       else ctx.rect(kept.x, kept.y, kept.width, kept.height);
     });
   };
-  paintPreview(canvas, stage.width, stage.height, draw, around);
+  paintPreview(canvas, { stage, around }, draw);
 }
 
 function addEllipse(ctx: CanvasRenderingContext2D, { x, y, width, height }: Rect): void {

@@ -1,12 +1,11 @@
 /**
  * Build the layered DOM for the annotation plugin's stage. Three
- * canvases (image, committed shapes, live in-progress) plus three DOM
- * layers (a hit-area for pointer input, a handles layer for selection
- * resize handles, and a text-edit overlay) — / Phase 3
- * brief on stacked canvases.
+ * canvases (image, committed shapes, live in-progress), which the tool
+ * puts behind the whole editor, plus three DOM layers (a hit-area for
+ * pointer input, a handles layer for selection resize handles, and a
+ * text-edit overlay).
  *
- * The element ordering follows the z-stack: image at the bottom,
- * shapes and live canvases above it, then the pointer hit-area, then
+ * The element ordering follows the z-stack: the pointer hit-area, then
  * the handles layer (so handles can intercept pointerdowns before the
  * hit-area sees them), then the text overlay on top.
  *
@@ -55,9 +54,6 @@ export function buildAnnotateStage(): AnnotateStageElements {
   const textOverlay = document.createElement('div');
   textOverlay.className = 'iris-annotate-text-overlay';
 
-  container.appendChild(imageCanvas);
-  container.appendChild(shapesCanvas);
-  container.appendChild(liveCanvas);
   container.appendChild(hitArea);
   container.appendChild(handlesLayer);
   container.appendChild(textOverlay);

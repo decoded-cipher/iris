@@ -69,12 +69,3 @@
   outline: 2px solid var(--iris-focus-ring);
   outline-offset: 2px;
 }
-
-.iris-frame-preview-container {
-  position: absolute;
-  inset: 0;
-}
-
-.iris-frame-preview-canvas {
-  position: absolute;
-}

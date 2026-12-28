@@ -9,12 +9,8 @@ import {
   type Store,
   type ViewportController,
 } from 'iris-editor-core';
-import {
-  buildPreviewCanvas,
-  paintLater,
-  paintPreview,
-  previewViewportFor,
-} from '../../canvas/preview-canvas.js';
+import { paintSpread, spreadPicture } from '../../canvas/picture-spread.js';
+import { buildPreviewCanvas, paintLater } from '../../canvas/preview-canvas.js';
 import { buildFillPanel } from './panel.js';
 
 export interface MountFillOptions {
@@ -31,6 +27,7 @@ export function mountFillUtility(options: MountFillOptions): { destroy(): void }
   const { stageHost, utilHost, source, store, viewport: controller, later, onCommit } = options;
   const preview = buildPreviewCanvas();
   stageHost.appendChild(preview.container);
+  const spread = spreadPicture(stageHost, preview.container, [preview.canvas], controller);
 
   const panel = buildFillPanel({
     color: store.get().color,
@@ -44,17 +41,17 @@ export function mountFillUtility(options: MountFillOptions): { destroy(): void }
   panel.revealActive();
 
   function repaint(): void {
-    const v = previewViewportFor(preview.container, source, controller, later?.margins);
-    if (!v) return;
-    paintPreview(preview.canvas, v.stageWidth, v.stageHeight, (ctx) => {
-      const { x, y, width, height } = v.viewport.displayRect;
+    const view = spread.measure(source, later?.margins);
+    if (!view) return;
+    paintSpread(preview.canvas, view, (ctx) => {
+      const { x, y, width, height } = view.viewport.displayRect;
       const { color } = store.get();
       if (color) {
         ctx.fillStyle = color;
         ctx.fillRect(x, y, width, height);
       }
       ctx.drawImage(source.bitmap, x, y, width, height);
-      paintLater(ctx, later, v.viewport);
+      paintLater(ctx, later, view.viewport);
     });
   }
 
@@ -86,6 +83,7 @@ export function mountFillUtility(options: MountFillOptions): { destroy(): void }
       unsubscribeViewport?.();
       stopStickerWatch?.();
       resizeObserver.disconnect();
+      spread.remove();
       preview.container.remove();
       panel.container.remove();
     },

@@ -24,7 +24,6 @@ export function buildRedactStage(): RedactStageElements {
   handlesLayer.setAttribute('role', 'group');
   handlesLayer.setAttribute('aria-label', 'Selected area');
 
-  container.appendChild(imageCanvas);
   container.appendChild(hitArea);
   container.appendChild(handlesLayer);
 

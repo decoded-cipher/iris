@@ -7,12 +7,8 @@ import {
   type SourceImage,
   type ViewportController,
 } from 'iris-editor-core';
-import {
-  buildPreviewCanvas,
-  paintLater,
-  paintPreview,
-  previewViewportFor,
-} from '../../canvas/preview-canvas.js';
+import { paintSpread, spreadPicture } from '../../canvas/picture-spread.js';
+import { buildPreviewCanvas, paintLater } from '../../canvas/preview-canvas.js';
 import { buildFinetunePreviewPipeline } from './preview.js';
 
 /** Longest side, in device pixels, that is adjusted live; zooming in must not grow it. */
@@ -37,14 +33,15 @@ export function mountToneStage(options: ToneStageOptions): ToneStage {
   const { stageHost, source, viewport: controller, later, states } = options;
   const preview = buildPreviewCanvas();
   stageHost.appendChild(preview.container);
+  const spread = spreadPicture(stageHost, preview.container, [preview.canvas], controller);
 
   const pipeline = buildFinetunePreviewPipeline(source.bitmap);
   let size = { width: 0, height: 0 };
 
   function repaint(): void {
-    const v = previewViewportFor(preview.container, source, controller, later?.margins);
-    if (!v) return;
-    const { displayRect } = v.viewport;
+    const view = spread.measure(source, later?.margins);
+    if (!view) return;
+    const { displayRect } = view.viewport;
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     const cap = Math.min(1, MAX_SIDE / (Math.max(displayRect.width, displayRect.height) * dpr));
     const width = Math.max(1, Math.round(displayRect.width * dpr * cap));
@@ -58,10 +55,10 @@ export function mountToneStage(options: ToneStageOptions): ToneStage {
     const picture = pipeline.render(states());
     if (!picture) return;
     later?.redact?.(picture.ctx, picture.canvas, size.width / source.width);
-    paintPreview(preview.canvas, v.stageWidth, v.stageHeight, (ctx) => {
+    paintSpread(preview.canvas, view, (ctx) => {
       const { x, y } = displayRect;
       ctx.drawImage(picture.canvas, x, y, displayRect.width, displayRect.height);
-      paintLater(ctx, later, v.viewport);
+      paintLater(ctx, later, view.viewport);
     });
   }
 
@@ -89,6 +86,7 @@ export function mountToneStage(options: ToneStageOptions): ToneStage {
       unsubscribeViewport?.();
       stopStickerWatch?.();
       resizeObserver.disconnect();
+      spread.remove();
       preview.container.remove();
     },
   };

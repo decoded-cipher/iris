@@ -75,7 +75,7 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
       ctx.drawImage(source.bitmap, x, y, width, height);
       fadeOutside(ctx, stage, around, () => ctx.rect(0, 0, stage.width, stage.height));
     };
-    paintPreview(preview.canvas, stage.width, stage.height, draw, around);
+    paintPreview(preview.canvas, { stage, around }, draw);
   }
 
   function show(): void {

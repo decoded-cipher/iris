@@ -31,8 +31,18 @@
 }
 
 /* A picture that runs on past the stage, behind the controls. */
-.iris-stage-wide {
+.iris-stage-wide,
+.iris-stage-shade {
   z-index: -1;
+}
+
+/* Everything but the stage, in the background's own colour, so only a picture shows it. */
+.iris-stage-shade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  box-shadow: 0 0 0 200vmax var(--iris-crop-shade);
+  pointer-events: none;
 }
 
 .iris-stage-overlay {

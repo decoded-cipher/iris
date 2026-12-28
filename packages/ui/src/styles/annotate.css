@@ -1,12 +1,13 @@
 /* The Annotate screen.
  *
- * Layered stage:
- *   image canvas (z 0) — source bitmap, repainted on stage size
+ * Behind the whole editor, as a zoomed picture runs on under the controls:
+ *   image canvas — source bitmap, repainted on stage size
  *     change only.
- *   shapes canvas (z 1) — committed shapes, repainted on shape-list
+ *   shapes canvas — committed shapes, repainted on shape-list
  *     change.
- *   live canvas (z 2) — in-progress draft, repainted per frame
+ *   live canvas — in-progress draft, repainted per frame
  *     during a gesture.
+ * On the stage:
  *   hit area (z 3) — pointer surface for tool gestures and shape
  *     picks. Catches everything not on a handle.
  *   handles layer (z 4) — selection-resize buttons. Each handle has
@@ -37,13 +38,6 @@
   height: 100%;
   pointer-events: none;
   display: block;
-}
-
-.iris-annotate-shapes {
-  z-index: 1;
-}
-.iris-annotate-live {
-  z-index: 2;
 }
 
 .iris-annotate-hit {

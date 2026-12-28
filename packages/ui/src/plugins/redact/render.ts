@@ -11,50 +11,24 @@ import {
   type SourceImage,
   type Viewport,
 } from 'iris-editor-core';
+import { paintSpread, type StageView } from '../../canvas/picture-spread.js';
 import { paintLater } from '../../canvas/preview-canvas.js';
-
-/**
- * Resize the canvas's backing store to stage CSS pixels × DPR and
- * return its 2D context already scaled into CSS-pixel space. Returns
- * `null` if the context is unavailable (jsdom path).
- */
-function prepareCanvas(
-  canvas: HTMLCanvasElement,
-  stageWidth: number,
-  stageHeight: number,
-): CanvasRenderingContext2D | null {
-  const dpr = Math.max(1, window.devicePixelRatio || 1);
-  const targetW = Math.max(1, Math.round(stageWidth * dpr));
-  const targetH = Math.max(1, Math.round(stageHeight * dpr));
-  if (canvas.width !== targetW) canvas.width = targetW;
-  if (canvas.height !== targetH) canvas.height = targetH;
-  canvas.style.width = `${stageWidth}px`;
-  canvas.style.height = `${stageHeight}px`;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, stageWidth, stageHeight);
-  return ctx;
-}
 
 /** The picture as it will be saved: redacted, then with whatever later tools add. */
 export function paintRedactImageLayer(
   canvas: HTMLCanvasElement,
   source: SourceImage,
   regions: ReadonlyArray<RedactRegion>,
-  stageWidth: number,
-  stageHeight: number,
-  viewport: Viewport,
+  view: StageView,
   later?: LaterEdits,
 ): void {
-  const ctx = prepareCanvas(canvas, stageWidth, stageHeight);
-  if (!ctx) return;
+  const { viewport } = view;
   const { x, y, width, height } = viewport.displayRect;
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(source.bitmap, x, y, width, height);
-  paintRegions(ctx, source, regions, viewport);
-  paintLater(ctx, later, viewport);
+  paintSpread(canvas, view, (ctx) => {
+    ctx.drawImage(source.bitmap, x, y, width, height);
+    paintRegions(ctx, source, regions, viewport);
+    paintLater(ctx, later, viewport);
+  });
 }
 
 /** Longest side of the working copy; zooming in must not grow it. */

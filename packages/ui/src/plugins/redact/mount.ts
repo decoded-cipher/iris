@@ -24,7 +24,7 @@ import {
   type Viewport,
   type ViewportController,
 } from 'iris-editor-core';
-import { stageViewport } from '../../canvas/preview-canvas.js';
+import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
 import { ownsKey } from '../../dom/key-owner.js';
 import { keyboardOnly } from '../../dom/keyboard-only.js';
 import { attachPointerDrag, clientToElement } from '../../dom/pointer-drag.js';
@@ -61,20 +61,18 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
 
   const stage = buildRedactStage();
   stageHost.appendChild(stage.container);
+  const spread = spreadPicture(stageHost, stage.container, [stage.imageCanvas], controller);
 
   let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
+  let view: StageView | undefined;
 
   function recomputeViewport(): void {
-    const rect = stage.container.getBoundingClientRect();
-    const imageSize = { width: source.width, height: source.height };
-    viewport = stageViewport(rect, imageSize, controller, later?.margins);
+    view = spread.measure(source, later?.margins);
+    if (view) viewport = view.viewport;
   }
 
   function paintImage(): void {
-    const { width, height } = stage.container.getBoundingClientRect();
-    if (width <= 0 || height <= 0) return;
-    const { regions } = store.get();
-    paintRedactImageLayer(stage.imageCanvas, source, regions, width, height, viewport, later);
+    if (view) paintRedactImageLayer(stage.imageCanvas, source, store.get().regions, view, later);
   }
 
   function updateSelection(): void {
@@ -263,6 +261,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
       positionPopover.close();
       coordInputs.destroy();
       selection.destroy();
+      spread.remove();
       stage.container.remove();
       panel.remove();
     },

@@ -75,19 +75,6 @@ export function buildPreviewCanvas(): PreviewCanvas {
   return { container, canvas };
 }
 
-/** Compute the letterboxed viewport for a preview. Returns `undefined` if the container has no laid-out size yet. */
-export function previewViewportFor(
-  container: HTMLElement,
-  intrinsic: { width: number; height: number },
-  controller?: ViewportController,
-  margins?: Insets,
-): { viewport: Viewport; stageWidth: number; stageHeight: number } | undefined {
-  const rect = container.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return undefined;
-  const viewport = stageViewport(rect, intrinsic, controller, margins);
-  return { viewport, stageWidth: rect.width, stageHeight: rect.height };
-}
-
 /** Let the picture run on under the controls: `canvas` goes behind the whole editor. */
 export function spreadCanvas(canvas: HTMLCanvasElement, stageHost: HTMLElement): void {
   canvas.classList.add('iris-stage-wide');
@@ -131,20 +118,24 @@ export function fadeOutside(
   ctx.restore();
 }
 
+/** What a canvas covers: the stage, and the space around it that it reaches into. */
+export interface CanvasArea {
+  readonly stage: Size;
+  readonly around: Insets;
+}
+
 /**
  * Paint into a preview canvas. The callback receives a DPR-scaled context positioned at
- * (0,0) in stage CSS pixels; `around` is what the canvas covers besides the stage.
+ * (0,0) in stage CSS pixels.
  */
 export function paintPreview(
   canvas: HTMLCanvasElement,
-  stageWidth: number,
-  stageHeight: number,
+  { stage, around }: CanvasArea,
   draw: (ctx: CanvasRenderingContext2D) => void,
-  around: Insets = NO_INSETS,
 ): void {
   const dpr = Math.max(1, window.devicePixelRatio || 1);
-  const width = stageWidth + around.left + around.right;
-  const height = stageHeight + around.top + around.bottom;
+  const width = stage.width + around.left + around.right;
+  const height = stage.height + around.top + around.bottom;
   const targetW = Math.max(1, Math.round(width * dpr));
   const targetH = Math.max(1, Math.round(height * dpr));
   if (canvas.width !== targetW) canvas.width = targetW;
