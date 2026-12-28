@@ -38,7 +38,8 @@
   --iris-border-strong: rgba(var(--color-foreground), 0.36);
   --iris-muted: rgba(var(--color-foreground), 0.7);
   --iris-tile: rgba(var(--color-foreground), 0.1);
-  --iris-crop-shade: rgba(0, 0, 0, 0.72);
+  /* Leaves a hint of what is outside the crop. */
+  --iris-crop-shade: rgba(var(--color-background), 0.85);
   --iris-soft: rgba(var(--color-foreground), 0.08);
   --iris-track: rgba(var(--color-foreground), 0.1);
   --iris-active: rgba(var(--color-foreground), 0.18);

@@ -2,6 +2,7 @@ import {
   type CropState,
   effectiveAngleDeg,
   type FlipState,
+  type Insets,
   type LaterEdits,
   type Rect,
   type RotateState,
@@ -11,7 +12,12 @@ import {
   type Viewport,
   type ViewportController,
 } from 'iris-editor-core';
-import { paintLater, paintPreview, stageViewport } from '../../canvas/preview-canvas.js';
+import {
+  fadeOutside,
+  paintLater,
+  paintPreview,
+  stageViewport,
+} from '../../canvas/preview-canvas.js';
 
 /** Viewport that fits `focus`, a part of the image, to the stage; the rest runs past the edges. */
 export function focusedViewport(
@@ -68,15 +74,14 @@ export function mixRects(a: Rect, b: Rect, t: number): Rect {
   };
 }
 
-const DEFAULT_SHADE = 'rgba(0, 0, 0, 0.72)';
-
 /**
- * Draw the flipped, rotated image under the crop, dimmed outside it. Nothing is baked, so
- * dragging stays cheap.
+ * Draw the flipped, rotated image under the crop, faint outside it, there and in the space
+ * `around` the stage. Nothing is baked, so dragging stays cheap.
  */
 export function paintTransformed(
   canvas: HTMLCanvasElement,
   stage: Size,
+  around: Insets,
   source: SourceImage,
   { rect, round }: CropState,
   viewport: Viewport,
@@ -86,7 +91,7 @@ export function paintTransformed(
   later?: LaterEdits,
 ): void {
   const { displayRect, scale } = viewport;
-  paintPreview(canvas, stage.width, stage.height, (ctx) => {
+  const draw = (ctx: CanvasRenderingContext2D): void => {
     ctx.save();
     ctx.translate(displayRect.x + displayRect.width / 2, displayRect.y + displayRect.height / 2);
     ctx.rotate((effectiveAngleDeg(rotate) * Math.PI) / 180);
@@ -108,18 +113,13 @@ export function paintTransformed(
       }
     }
     paintLater(ctx, later, viewport);
-    // Only over what is drawn: a tilted picture reaches past its own bounds.
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle =
-      getComputedStyle(canvas).getPropertyValue('--iris-crop-shade').trim() || DEFAULT_SHADE;
-    ctx.beginPath();
-    ctx.rect(0, 0, stage.width, stage.height);
-    // A fill colour already hides the corners of a round crop.
-    if (round && !fill) addEllipse(ctx, kept);
-    else ctx.rect(kept.x, kept.y, kept.width, kept.height);
-    ctx.fill('evenodd');
-    ctx.globalCompositeOperation = 'source-over';
-  });
+    fadeOutside(ctx, stage, around, () => {
+      // A fill colour already hides the corners of a round crop.
+      if (round && !fill) addEllipse(ctx, kept);
+      else ctx.rect(kept.x, kept.y, kept.width, kept.height);
+    });
+  };
+  paintPreview(canvas, stage.width, stage.height, draw, around);
 }
 
 function addEllipse(ctx: CanvasRenderingContext2D, { x, y, width, height }: Rect): void {

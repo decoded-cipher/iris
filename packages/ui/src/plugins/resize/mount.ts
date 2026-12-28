@@ -11,7 +11,14 @@ import {
   setLockAspect,
   setWidthPx,
 } from 'iris-editor-core';
-import { buildPreviewCanvas, paintPreview } from '../../canvas/preview-canvas.js';
+import {
+  buildPreviewCanvas,
+  fadeOutside,
+  paintPreview,
+  spaceAround,
+  spreadCanvas,
+} from '../../canvas/preview-canvas.js';
+import { onThemeChange } from '../../dom/on-theme-change.js';
 import { buildResizePanel } from './panel.js';
 
 export interface MountResizeOptions {
@@ -34,12 +41,7 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
 
   const preview = buildPreviewCanvas();
   stageHost.appendChild(preview.container);
-  // The rest of the picture, faint behind the controls.
-  const page = stageHost.closest<HTMLElement>('.iris-modal');
-  const around = document.createElement('canvas');
-  around.className = 'iris-resize-around';
-  around.setAttribute('aria-hidden', 'true');
-  page?.prepend(around);
+  spreadCanvas(preview.canvas, stageHost);
 
   function change(next: ResizeState): void {
     if (next === store.get()) return;
@@ -60,23 +62,16 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
 
   function paint(): void {
     const stage = preview.container.getBoundingClientRect();
-    const { width: stageWidth, height: stageHeight } = stage;
-    if (stageWidth <= 0 || stageHeight <= 0) return;
+    if (stage.width <= 0 || stage.height <= 0) return;
     const { width, height } = resolveOutputSize(store.get(), upstream);
-    const x = Math.round((stageWidth - width) / 2);
-    const y = Math.round((stageHeight - height) / 2);
-    paintPreview(preview.canvas, stageWidth, stageHeight, (ctx) => {
+    const x = Math.round((stage.width - width) / 2);
+    const y = Math.round((stage.height - height) / 2);
+    const around = spaceAround(stageHost);
+    const draw = (ctx: CanvasRenderingContext2D): void => {
       ctx.drawImage(source.bitmap, x, y, width, height);
-    });
-    if (!page) return;
-    const bounds = page.getBoundingClientRect();
-    paintPreview(around, bounds.width, bounds.height, (ctx) => {
-      const left = stage.left - bounds.left;
-      const top = stage.top - bounds.top;
-      ctx.drawImage(source.bitmap, left + x, top + y, width, height);
-      // Not behind the stage, where it would show through a see-through picture.
-      ctx.clearRect(left, top, stageWidth, stageHeight);
-    });
+      fadeOutside(ctx, stage, around, () => ctx.rect(0, 0, stage.width, stage.height));
+    };
+    paintPreview(preview.canvas, stage.width, stage.height, draw, around);
   }
 
   function show(): void {
@@ -95,6 +90,7 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
   paint();
   const resizeObserver = new ResizeObserver(paint);
   resizeObserver.observe(preview.container);
+  const stopThemeWatch = onThemeChange(stageHost, paint);
   const unsubscribe = store.subscribe(() => {
     show();
     paint();
@@ -104,8 +100,9 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
     destroy() {
       unsubscribe();
       resizeObserver.disconnect();
+      stopThemeWatch();
       preview.container.remove();
-      around.remove();
+      preview.canvas.remove();
       panel.container.remove();
     },
   };

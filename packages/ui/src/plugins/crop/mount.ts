@@ -30,9 +30,11 @@ import {
 } from 'iris-editor-core';
 import { turnPicture } from '../../canvas/motion.js';
 import { positionHandles } from '../../canvas/position-handles.js';
+import { spaceAround, spreadCanvas } from '../../canvas/preview-canvas.js';
 import { renderOverlayCanvas } from '../../canvas/render-overlay.js';
 import { buildStageElements } from '../../dom/build-stage.js';
 import type { NestedModalHandle } from '../../dom/nested-modal.js';
+import { onThemeChange } from '../../dom/on-theme-change.js';
 import { reducedMotion } from '../../dom/reveal.js';
 import { icon } from '../../icons.js';
 import { buildCropDialPanel } from './dial-panel.js';
@@ -84,6 +86,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   recenter.hidden = true;
   stage.container.appendChild(recenter);
   stageHost.appendChild(stage.container);
+  spreadCanvas(stage.imageCanvas, stageHost);
 
   // The part of the image fitted to the stage. Dragging a handle leaves it, so the
   // picture holds still; the recentre button moves it back onto the crop.
@@ -111,18 +114,14 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       const next = turnCropLeft(read());
       write(next, focusFor(next.crop));
       paint();
-      turnPicture(
-        stage.container,
-        controller,
-        `rotate(90deg) scale(${before / viewport.scale || 1})`,
-      );
+      turnPicture(stageHost, controller, `rotate(90deg) scale(${before / viewport.scale || 1})`);
       commit();
     },
     onFlip: (axis) => {
       const next = mirrorCrop(read(), axis);
       write(next, focusFor(next.crop));
       paint();
-      turnPicture(stage.container, controller, axis === 'horizontal' ? 'scaleX(-1)' : 'scaleY(-1)');
+      turnPicture(stageHost, controller, axis === 'horizontal' ? 'scaleX(-1)' : 'scaleY(-1)');
       commit();
     },
     onShape: () => toggleShapePopover(),
@@ -209,6 +208,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     paintTransformed(
       stage.imageCanvas,
       size,
+      spaceAround(stageHost),
       source,
       crop,
       viewport,
@@ -275,10 +275,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
 
   paint();
 
-  // The shade outside the crop is painted in the theme's colour.
-  const themeObserver = new MutationObserver(schedulePaint);
-  const editor = stageHost.closest('.iris-editor');
-  if (editor) themeObserver.observe(editor, { attributeFilter: ['data-theme'] });
+  const stopThemeWatch = onThemeChange(stageHost, schedulePaint);
   const resizeObserver = new ResizeObserver(paint);
   resizeObserver.observe(stage.container);
   const unsubscribeViewport = controller?.subscribe(schedulePaint);
@@ -323,7 +320,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       destroyed = true;
       shapePopover?.close();
       interactions.destroy();
-      themeObserver.disconnect();
+      stopThemeWatch();
       unsubscribe();
       unsubscribeFlip();
       unsubscribeFill?.();
@@ -332,6 +329,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       unsubscribeViewport?.();
       resizeObserver.disconnect();
       stage.container.remove();
+      stage.imageCanvas.remove();
       toolbar.container.remove();
       panel.container.remove();
     },

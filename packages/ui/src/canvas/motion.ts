@@ -1,6 +1,6 @@
 /** Movement of the picture itself: gliding between tools, turning and mirroring. */
 
-import type { Rect, ViewportController } from 'iris-editor-core';
+import type { Point, Rect, ViewportController } from 'iris-editor-core';
 import { reducedMotion } from '../dom/reveal.js';
 
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
@@ -36,6 +36,7 @@ export function glidePicture(
     const x = to.x - page.left;
     const y = to.y - page.top;
     let start: Keyframe = { opacity: 0, transform: 'scale(0.985)' };
+    let origin: Point | undefined;
     if (from && Math.abs((from.width * to.height) / (from.height * to.width) - 1) < 0.02) {
       const scale = from.width / to.width;
       const dx = from.x - page.left - x * scale;
@@ -43,9 +44,10 @@ export function glidePicture(
       if (Math.abs(from.x - to.x) + Math.abs(from.y - to.y) < 1 && Math.abs(scale - 1) < 0.002) {
         return;
       }
-      start = { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, transformOrigin: '0 0' };
+      start = { transform: `translate(${dx}px, ${dy}px) scale(${scale})` };
+      origin = { x: 0, y: 0 };
     }
-    run(stage, start, GLIDE_MS);
+    run(stage, start, GLIDE_MS, origin);
   });
   observer.observe(stage);
 }
@@ -58,26 +60,35 @@ export function turnPicture(
 ): void {
   if (!canAnimate(stage)) return;
   const shown = controller?.shown;
-  const transformOrigin = shown
-    ? `${shown.x + shown.width / 2}px ${shown.y + shown.height / 2}px`
-    : 'center';
-  run(stage, { transform: before, transformOrigin }, TURN_MS);
+  const origin = shown && { x: shown.x + shown.width / 2, y: shown.y + shown.height / 2 };
+  run(stage, { transform: before }, TURN_MS, origin);
 }
 
 function canAnimate(stage: HTMLElement): boolean {
   return typeof stage.animate === 'function' && !reducedMotion();
 }
 
-function run(stage: HTMLElement, start: Keyframe, duration: number): void {
-  const end: Keyframe = { opacity: 1, transform: 'none' };
-  if (start.transformOrigin) end.transformOrigin = start.transformOrigin;
-  for (const canvas of stage.querySelectorAll('canvas')) {
+/** `origin` is the point of the stage that stays still; the canvas's own middle if left out. */
+function run(stage: HTMLElement, start: Keyframe, duration: number, origin?: Point | null): void {
+  for (const canvas of stage.querySelectorAll<HTMLCanvasElement>(
+    'canvas:not(.iris-stage-overlay)',
+  )) {
     for (const running of canvas.getAnimations()) running.cancel();
-    canvas.animate([start, end], { duration, easing: EASE });
+    // A canvas that covers more than the stage starts before it.
+    const transformOrigin = origin
+      ? `${origin.x - canvas.offsetLeft}px ${origin.y - canvas.offsetTop}px`
+      : 'center';
+    canvas.animate(
+      [
+        { ...start, transformOrigin },
+        { opacity: 1, transform: 'none', transformOrigin },
+      ],
+      { duration, easing: EASE },
+    );
   }
-  // Handles would point at the wrong place until the picture arrives.
+  // The crop's frame and the handles would be in the wrong place until the picture arrives.
   for (const layer of stage.querySelectorAll(
-    '.iris-handles, .iris-annotate-handles, .iris-redact-handles',
+    '.iris-stage-overlay, .iris-handles, .iris-annotate-handles, .iris-redact-handles',
   )) {
     layer.animate({ opacity: [0, 0, 1] }, { duration: duration + 120, easing: 'ease-out' });
   }
