@@ -7,7 +7,7 @@ points here.
 Iris is an image editor for any web page: a function, an element and a React
 component. Ghost is one of its uses. It loads two files, `iris.js` and `iris.css`,
 through **Settings → Integrations → Pintura** ("Pintura" is Ghost's name for the
-setting), and they work on any page without a build step. Only an alpha is out.
+setting), and they work on any page without a build step.
 
 ## Setup & build
 

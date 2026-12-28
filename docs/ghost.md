@@ -1,14 +1,8 @@
 # Iris in Ghost
 
-Iris opens from Ghost's **Edit image** button, and saves the edited picture back into your post. You need a self-hosted Ghost, [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io).
+Iris opens from Ghost's **Edit image** button, and saves the edited picture back into your post. You need a self-hosted Ghost.
 
-1. Build the two files. They land in `packages/ghost/dist`.
-
-   ```bash
-   pnpm install
-   pnpm build
-   ```
-
+1. Download `iris.js` and `iris.css` from the [latest release](https://github.com/decoded-cipher/iris/releases/latest).
 2. In Ghost admin, open **Settings → Integrations → Pintura** and turn it on.
 3. Upload `iris.js` as the script and `iris.css` as the styles.
 

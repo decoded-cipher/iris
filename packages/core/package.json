@@ -1,6 +1,6 @@
 {
   "name": "iris-editor-core",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0",
   "description": "The engine of the Iris image editor, without an interface.",
   "license": "MIT",
   "author": "Arjun Krishna",

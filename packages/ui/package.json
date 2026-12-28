@@ -1,6 +1,6 @@
 {
   "name": "iris-editor-ui",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0",
   "description": "The interface of the Iris image editor.",
   "license": "MIT",
   "author": "Arjun Krishna",

@@ -2,9 +2,11 @@
 
 Versions below 1.0 can change names and options.
 
-## Next version
+## 0.1.0
 
-Not released yet. It is what you get when you build Iris yourself today.
+29 December 2026
+
+The first version for any web page.
 
 **On any page**
 

@@ -4,7 +4,7 @@ A light image editor for any web page. Use it as a function, as an HTML element 
 
 Named after the Greek goddess of the rainbow.
 
-> Iris is still being built. What's out is an early test version (`0.1.0-alpha.1`), so expect changes.
+> Versions below 1.0 can change names and options. [What has changed](CHANGELOG.md) says how.
 
 ## What it does
 
@@ -20,29 +20,11 @@ Named after the Greek goddess of the rainbow.
 
 Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 128 KB compressed, or less with a build step, where the code of a tool loads when it is first opened. It sends no usage data.
 
-## Try it
-
-You need [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io).
-
-```bash
-pnpm install
-pnpm dev         # the editor at http://localhost:5173
-```
-
 ## Add it to your page
 
 ### Without a build step
 
-Two files work on any page. Make them with [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io):
-
-```bash
-git clone https://github.com/decoded-cipher/iris.git
-cd iris
-pnpm install
-pnpm build
-```
-
-They are `iris.js` and `iris.css`, in `packages/ghost/dist`. Put them beside your page:
+Two files work on any page. Download `iris.js` and `iris.css` from the [latest release](https://github.com/decoded-cipher/iris/releases/latest) and put them beside your page:
 
 ```html
 <link rel="stylesheet" href="iris.css" />
@@ -59,15 +41,8 @@ They are `iris.js` and `iris.css`, in `packages/ghost/dist`. Put them beside you
 
 ### With npm
 
-The packages aren't on npm yet. Until they are, build Iris as above, pack them yourself and install the files:
-
 ```bash
-pnpm --filter "./packages/*" exec pnpm pack --pack-destination /tmp/iris
-```
-
-```bash
-# in your project
-npm install /tmp/iris/iris-editor-core-*.tgz /tmp/iris/iris-editor-ui-*.tgz /tmp/iris/iris-editor-0*.tgz
+npm install iris-editor
 ```
 
 ```js
@@ -104,7 +79,12 @@ import 'iris-editor/styles.css';
 
 ## Development
 
+You need [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io).
+
 ```bash
+pnpm install
+pnpm dev              # the editor at http://localhost:5173
+pnpm build
 pnpm test
 pnpm typecheck
 pnpm lint
