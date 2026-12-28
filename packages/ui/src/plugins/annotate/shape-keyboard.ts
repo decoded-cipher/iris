@@ -1,22 +1,22 @@
 /**
- * Document-level keyboard handling for a selected shape: Esc deselects,
- * Delete/Backspace removes, Cmd/Ctrl+D duplicates, arrow keys nudge (Shift = 10px). Shared by the
- * Annotate and Sticker tabs, which edit the same shape store.
+ * Document-level keyboard handling for the selected shapes: Cmd/Ctrl+A selects all of them, Esc
+ * none, Delete/Backspace removes, Cmd/Ctrl+D duplicates, arrow keys nudge (Shift = 10px). Shared
+ * by the Annotate and Sticker tabs, which edit the same shape store.
  */
 
 import {
   type AnnotateState,
-  deleteShape,
-  duplicateShape,
-  replaceShape,
+  deleteShapes,
+  duplicateShapes,
+  replaceShapes,
   type Store,
-  selectShape,
+  selectedShapesOf,
+  selectShapes,
   translateShape,
 } from 'iris-editor-core';
 import { ownsKey } from '../../dom/key-owner.js';
 import { SELECTION_TEXT } from '../../dom/text.js';
-import type { Kit } from '../../kit.js';
-import { selectedShapeOf } from './selection.js';
+import { fillIn, type Kit } from '../../kit.js';
 
 export interface ShapeKeyboardOptions {
   readonly kit: Kit;
@@ -43,33 +43,47 @@ export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
     // arrows, Esc closes it) opt out of the canvas shortcuts.
     if (target?.closest('[data-iris-own-keys]')) return;
     const state = store.get();
+    const ids = state.selectedIds;
+    const hasSelection = ids.length > 0;
+    const isCommand = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey;
     if (event.key === 'Escape') {
       // With a selection, Esc deselects and stops the editor-level
       // Esc-to-close handler from firing on top. Without one it falls through.
-      if (state.selectedId !== null) {
+      if (hasSelection) {
         event.preventDefault();
         event.stopPropagation();
-        store.update((current) => selectShape(current, null));
+        store.update((current) => selectShapes(current, []));
         // Focus doesn't move, so a screen reader user needs a cue.
         announce(text.cleared);
       }
       return;
     }
     if (event.key === 'Delete' || event.key === 'Backspace') {
-      if (state.selectedId === null) return;
+      if (!hasSelection) return;
       event.preventDefault();
-      const id = state.selectedId;
-      store.update((current) => deleteShape(current, id));
+      store.update((current) => deleteShapes(current, ids));
       commit();
       return;
     }
-    if (event.key.toLowerCase() === 'd' && (event.ctrlKey || event.metaKey)) {
-      const id = state.selectedId;
-      if (id === null || event.shiftKey || event.altKey) return;
+    if (event.key.toLowerCase() === 'a' && isCommand) {
+      // Always, or the browser would select the words around the picture.
       event.preventDefault();
-      store.update((current) => duplicateShape(current, id));
+      if (state.shapes.length === 0 || state.draftPathId) return;
+      store.update((current) =>
+        selectShapes(
+          current,
+          current.shapes.map(({ id }) => id),
+        ),
+      );
+      announce(fillIn(text.selected, { count: state.shapes.length }));
+      return;
+    }
+    if (event.key.toLowerCase() === 'd' && isCommand) {
+      if (!hasSelection) return;
+      event.preventDefault();
+      store.update((current) => duplicateShapes(current, ids));
       commit();
-      announce(text.copied);
+      announce(ids.length > 1 ? fillIn(text.copiedSeveral, { count: ids.length }) : text.copied);
       return;
     }
     if (
@@ -78,8 +92,7 @@ export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
       event.key === 'ArrowLeft' ||
       event.key === 'ArrowRight'
     ) {
-      const selected = selectedShapeOf(state);
-      if (!selected) return;
+      if (!hasSelection) return;
       // Leave Ctrl/Alt/Meta + Arrow to the OS and browser.
       if (event.ctrlKey || event.altKey || event.metaKey) return;
       // There the arrows move between tools.
@@ -88,9 +101,9 @@ export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
       const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
       const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
       event.preventDefault();
-      const moved = translateShape(selected, dx, dy);
-      store.update((current) => replaceShape(current, moved));
-      commit(`nudge ${selected.id}`);
+      const moved = selectedShapesOf(state).map((shape) => translateShape(shape, dx, dy));
+      store.update((current) => replaceShapes(current, moved));
+      commit(`nudge ${ids.join()}`);
     }
   };
   // Capture phase so the tab sees Esc / Delete before the editor's

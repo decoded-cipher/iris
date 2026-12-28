@@ -11,6 +11,8 @@ import {
   type PathShape,
   type Point,
   replaceShape,
+  selectedShapeOf,
+  selectShapes,
 } from 'iris-editor-core';
 import { ownsKey } from '../../dom/key-owner.js';
 import type { DragHandlers } from '../../dom/pointer-drag.js';
@@ -40,9 +42,8 @@ export interface PathTool {
 /** The path still taking points, or `null`. */
 export function draftPathOf(state: AnnotateState): PathShape | null {
   if (state.activeTool !== 'path' || !state.draftPathId) return null;
-  if (state.selectedId !== state.draftPathId) return null;
-  const shape = state.shapes.find((candidate) => candidate.id === state.draftPathId);
-  return shape?.kind === 'path' ? shape : null;
+  const shape = selectedShapeOf(state);
+  return shape?.kind === 'path' && shape.id === state.draftPathId ? shape : null;
 }
 
 export function buildPathTool(options: PathToolOptions): PathTool {
@@ -125,7 +126,7 @@ export function buildPathTool(options: PathToolOptions): PathTool {
     if (!anchor) {
       anchor = origin;
       first = origin;
-      store.update((current) => ({ ...current, selectedId: null }));
+      store.update((current) => selectShapes(current, []));
     }
     const from = anchor;
     let point = origin;

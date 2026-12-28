@@ -1,31 +1,48 @@
 /** Duplicating, reordering and erasing shapes already on the canvas. */
 
 import type { Point } from '../../geometry/rect.js';
-import { boundingBoxOf } from './geometry.js';
 import { hitTest } from './hit-test.js';
-import { type AnnotateState, addShape, findShape, mintShapeId, translateShape } from './state.js';
+import { type AnnotateState, mintShapeId, type Shape, translateShape } from './state.js';
+import { boundsOf } from './transform.js';
 
-/** Add a copy of the shape beside it, on top and selected. */
-export function duplicateShape(state: AnnotateState, id: string): AnnotateState {
-  const shape = findShape(state, id);
-  if (!shape) return state;
+/** Add copies beside the shapes, all moved alike, on top and selected. */
+export function duplicateShapes(state: AnnotateState, ids: ReadonlyArray<string>): AnnotateState {
+  const originals = state.shapes.filter(({ id }) => ids.includes(id));
+  if (originals.length === 0) return state;
   const { width, height } = state.imageSize;
   const step = Math.max(12, Math.round(Math.min(width, height) * 0.03));
-  const box = boundingBoxOf(shape);
+  const box = boundsOf(originals);
   // Step back towards the middle when the copy would leave the picture.
   const dx = box.x + box.width + step > width ? -step : step;
   const dy = box.y + box.height + step > height ? -step : step;
-  const minted = mintShapeId(state);
+  let { nextShapeNumber } = state;
+  const copies = originals.map((shape): Shape => {
+    const minted = mintShapeId({ ...state, nextShapeNumber });
+    nextShapeNumber = minted.nextShapeNumber;
+    return { ...translateShape(shape, dx, dy), id: minted.id };
+  });
   return {
-    ...addShape(state, { ...translateShape(shape, dx, dy), id: minted.id }),
-    nextShapeNumber: minted.nextShapeNumber,
+    ...state,
+    shapes: [...state.shapes, ...copies],
+    selectedIds: copies.map(({ id }) => id),
+    nextShapeNumber,
   };
 }
 
-export function bringShapeToFront(state: AnnotateState, id: string): AnnotateState {
-  const shape = findShape(state, id);
-  if (!shape || state.shapes.at(-1) === shape) return state;
-  return { ...state, shapes: [...state.shapes.filter((other) => other !== shape), shape] };
+/** Whether nothing else covers these shapes: they are the last ones. */
+export function areInFront({ shapes }: AnnotateState, ids: ReadonlyArray<string>): boolean {
+  return shapes.slice(-ids.length).every(({ id }) => ids.includes(id));
+}
+
+/** Put shapes over all others, in the order they were in. */
+export function bringShapesToFront(
+  state: AnnotateState,
+  ids: ReadonlyArray<string>,
+): AnnotateState {
+  if (areInFront(state, ids)) return state;
+  const isMoved = ({ id }: Shape): boolean => ids.includes(id);
+  const others = state.shapes.filter((shape) => !isMoved(shape));
+  return { ...state, shapes: [...others, ...state.shapes.filter(isMoved)] };
 }
 
 /**
@@ -49,8 +66,6 @@ export function eraseShapesAlong(
     return true;
   });
   if (shapes.length === state.shapes.length) return state;
-  const selectedId = shapes.some((shape) => shape.id === state.selectedId)
-    ? state.selectedId
-    : null;
-  return { ...state, shapes, selectedId };
+  const selectedIds = state.selectedIds.filter((id) => shapes.some((shape) => shape.id === id));
+  return { ...state, shapes, selectedIds };
 }

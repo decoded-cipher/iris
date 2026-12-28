@@ -13,10 +13,13 @@ import {
   pointDisplayToImage,
   type Rect,
   replaceShape,
+  replaceShapes,
   type Shape,
   type SourceImage,
   type Store,
   type StylePalette,
+  selectedShapeOf,
+  selectedShapesOf,
   setActiveTool,
   setStyle,
   type Viewport,
@@ -34,7 +37,7 @@ import { buildAnnotatePanel } from './panel.js';
 import { buildPathTool, draftPathOf } from './path-tool.js';
 import { buildPress } from './press.js';
 import { paintImageLayer, paintLiveLayer, paintMarqueeLayer, paintShapesLayer } from './render.js';
-import { buildSelectionLayer, selectedShapeOf } from './selection.js';
+import { buildSelectionLayer } from './selection.js';
 import { attachShapeKeyboard } from './shape-keyboard.js';
 import { buildShapeToolbar } from './shape-toolbar.js';
 import { buildAnnotateStage } from './stage.js';
@@ -105,9 +108,8 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   function updateSelection(state: AnnotateState): void {
     // Handles would sit in the way of writing, and of the next point of an open path.
     const busy = text.editingId !== null || draftPathOf(state) !== null;
-    const shape = busy ? null : selectedShapeOf(state);
-    selectionLayer.update(shape, viewport);
-    shapeToolbar.update(shape, viewport);
+    const shapes = busy ? [] : selectedShapesOf(state);
+    shapeToolbar.update(shapes, selectionLayer.update(shapes, viewport));
   }
 
   function toImageSpace(point: { clientX: number; clientY: number }): Point {
@@ -123,7 +125,9 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     getScale: () => viewport.scale,
   };
 
-  const selectionLayer = buildSelectionLayer(kit, stage.handlesLayer, toolContext);
+  const selectionLayer = buildSelectionLayer(kit, stage.handlesLayer, toolContext, () =>
+    updateSelection(store.get()),
+  );
   const pathTool = buildPathTool({
     ctx: toolContext,
     hitArea: stage.hitArea,
@@ -188,22 +192,27 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
     if (viaKeyboard) positionPopover.open(shapeToolbar.positionButton, true);
   }
 
-  /** Change the selected drawing, and what the next one starts with. */
+  /** Change the selected drawings, and what the next one starts with. */
   function applyStyle(change: Partial<StylePalette>, done: boolean): void {
     store.update((current) => {
-      const selected = selectedShapeOf(current);
+      const selected = selectedShapesOf(current);
       const { arrowStart, arrowEnd, ...rest } = change;
       // Ends given to one line are not meant for the next arrow.
-      const next = setStyle(current, selected && current.activeTool !== 'arrow' ? rest : change);
-      return selected ? replaceShape(next, restyleShape(selected, change)) : next;
+      const isForNext = selected.length === 0 || current.activeTool === 'arrow';
+      return replaceShapes(
+        setStyle(current, isForNext ? change : rest),
+        selected.map((shape) => restyleShape(shape, change)),
+      );
     });
     text.sync();
     if (done) commit();
   }
 
   function syncPanel(state: AnnotateState): void {
-    const selected = selectedShapeOf(state);
-    const style = selected ? styleOfShape(selected, state.currentStyle) : state.currentStyle;
+    const selected = selectedShapesOf(state);
+    // Of several, the topmost one's.
+    const top = selected.at(-1);
+    const style = top ? styleOfShape(top, state.currentStyle) : state.currentStyle;
     panel.show(fieldsFor(state.activeTool, selected), style);
     syncCursor(state);
   }
@@ -284,9 +293,9 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
 
   const unsubscribe = store.subscribe((next, previous) => {
     const shapesChanged = next.shapes !== previous.shapes;
-    const selectionChanged = next.selectedId !== previous.selectedId;
+    const selectionChanged = next.selectedIds !== previous.selectedIds;
     if (shapesChanged) paintShapes();
-    if (selectionChanged && next.selectedId === null) positionPopover.close();
+    if (selectionChanged && !selectedShapeOf(next)) positionPopover.close();
     if (next.activeTool !== previous.activeTool) {
       loadFontsFor(next);
       panel.setActiveTool(next.activeTool);

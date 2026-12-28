@@ -96,8 +96,9 @@ export {
   samePlacement,
 } from './placement/placement.js';
 export {
-  bringShapeToFront,
-  duplicateShape,
+  areInFront,
+  bringShapesToFront,
+  duplicateShapes,
   eraseShapesAlong,
 } from './plugins/annotate/arrange.js';
 export {
@@ -128,6 +129,7 @@ export {
   hitTest,
   PICK_TOLERANCE,
   pickShape,
+  touchesRect,
 } from './plugins/annotate/hit-test.js';
 export {
   centerOf,
@@ -160,7 +162,7 @@ export {
   DEFAULT_STROKE_WIDTH,
   defaultEmojiSize,
   defaultStylePalette,
-  deleteShape,
+  deleteShapes,
   drawingUnit,
   type EllipseShape,
   EMOJI_MAX_SIZE,
@@ -168,15 +170,16 @@ export {
   type EmojiShape,
   FREEHAND_DEFAULT_STROKE,
   type FreehandShape,
-  findShape,
   HIGHLIGHT_ALPHA,
   HIGHLIGHT_DEFAULT_STROKE,
   type HighlightShape,
   initialAnnotateState,
   isKeyboardPlaceableKind,
+  isLine,
   KEYBOARD_PLACEABLE_KINDS,
   type KeyboardPlaceableKind,
   type KeyboardPlaceableShape,
+  type LineShape,
   mintShapeId,
   normaliseRectExtent,
   normalizeAngle,
@@ -184,16 +187,20 @@ export {
   type PathShape,
   type RectShape,
   replaceShape,
+  replaceShapes,
   type Shape,
   type ShapeKind,
   STICKER_MIN_SIZE,
   type StickerAsset,
   type StickerShape,
   type StylePalette,
-  selectShape,
+  selectedShapeOf,
+  selectedShapesOf,
+  selectShapes,
   setActiveTool,
   setStyle,
   TEXT_DEFAULT_SHARE,
+  TEXT_MIN_SIZE,
   type TextAlign,
   type TextFontStyle,
   type TextFontWeight,
@@ -201,6 +208,7 @@ export {
   type TextShadow,
   type TextShape,
   textLookOf,
+  toggleShape,
   translateShape,
 } from './plugins/annotate/state.js';
 export {
@@ -218,6 +226,7 @@ export {
   type TextLayout,
   textLines,
 } from './plugins/annotate/text-layout.js';
+export { boundsOf, reachOf, scaleShapes, turnShape } from './plugins/annotate/transform.js';
 export {
   type AspectAnchor,
   applyAspectRatio,

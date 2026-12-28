@@ -107,7 +107,7 @@ describe('sticker mount', () => {
     expect(state.shapes).toHaveLength(1);
     const shape = state.shapes[0] as StickerShape;
     expect(shape.kind).toBe('sticker');
-    expect(state.selectedId).toBe(shape.id);
+    expect(state.selectedIds).toEqual([shape.id]);
     expect(shape.src).toBe(euLabelStickers('black', STICKER_TEXT.english)[1]?.src);
     expect(shape.x + shape.width / 2).toBeCloseTo(800, 0);
     expect(shape.y + shape.height / 2).toBeCloseTo(450, 0);
@@ -149,7 +149,7 @@ describe('sticker mount', () => {
     const shape = state.shapes[0] as EmojiShape;
     expect(shape.kind).toBe('emoji');
     expect(shape.emoji).toBe(cell.dataset.char);
-    expect(state.selectedId).toBe(shape.id);
+    expect(state.selectedIds).toEqual([shape.id]);
     expect(shape.x + shape.size / 2).toBeCloseTo(800, 0);
     expect(shape.y + shape.size / 2).toBeCloseTo(450, 0);
     expect(onCommit).toHaveBeenCalledTimes(1);

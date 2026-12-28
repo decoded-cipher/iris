@@ -105,8 +105,8 @@ in (`pictures.ts` caches those), and paints the later ones on top live
 
 When the picture is turned, flipped, straightened or cropped, `placement/` moves
 drawings and redactions with it, as if they were painted on it. Undo restores every
-tool's state, and opens the tool the step was made in. Looking around in a tool must
-record nothing.
+tool's state, and opens the tool the step was made in. Looking around in a tool, and
+choosing what is selected, must record nothing.
 
 ### Code that loads when it is needed
 
@@ -130,6 +130,13 @@ Anything that goes through every pixel of a photo freezes the page, so:
 - A page's security rules can forbid threads. Then the caller does the same job itself, in
   parts with pauses. The file must come out the same; `threads.spec.ts` checks that.
 - The threads' code is text inside the bundle, as Ghost can't load a third file.
+
+### Selected drawings
+
+Any number can be selected (`selectedIds`). What needs just one asks `selectedShapeOf`;
+everything else works on `selectedShapesOf` and is one step to undo. Lines and strokes have
+no angle: turning them moves their points, so a new kind of drawing needs either points or a
+`rotation` (`transform.ts`).
 
 ### Words, icons and colours
 
@@ -239,7 +246,8 @@ Ghost's list but never invoked on images, so it isn't implemented):
   exposure, temperature, gamma, clarity, vignette.
 - **Filter** — thirteen presets of finetune values, kept apart from Finetune's own.
 - **Annotate** — text / rect / ellipse / line / arrow / path / freehand /
-  highlight / eraser, with selection, drag and nudge.
+  highlight / eraser. One or several can be selected, then dragged, nudged, turned,
+  scaled, copied and reordered.
 - **Sticker** — stickers on the annotate store: the EU AI-content labels
   (4 colourways), emoji from a searchable picker (OS emoji font, `emoji`
   shapes), and custom uploads stored in LocalStorage, scoped like the
@@ -276,7 +284,7 @@ and the `?` keyboard cheatsheet.
 Non-negotiable for the published bundle:
 
 - Bundle size: < 300 KB gzipped for `iris.js + iris.css` combined
-  (currently ~119 KB).
+  (currently ~122 KB).
 - 60fps for all transformations on a 4000×3000 image, mid-range 2020-era Android.
 - Test coverage: > 85% on the core engine, > 70% overall.
 - E2E passes inside a real Ghost (`apps/ghost-test`), chromium + mobile-chromium.

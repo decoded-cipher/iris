@@ -1,6 +1,6 @@
-import type { Point } from '../../geometry/rect.js';
-import { boundingBoxOf } from './geometry.js';
-import { centerOf, rotateAbout, rotationOf } from './rotate.js';
+import type { Point, Rect } from '../../geometry/rect.js';
+import { boundingBoxOf, boxAround } from './geometry.js';
+import { centerOf, rotateAbout, rotatedCorners, rotationOf } from './rotate.js';
 import { assertNever, type Shape } from './state.js';
 
 /** Picking margin added to every stroked-shape hit-test, in image-space pixels. */
@@ -85,6 +85,65 @@ export function hitTest(shape: Shape, pressed: Point, pickTolerance = PICK_TOLER
     default:
       return assertNever(shape);
   }
+}
+
+/** Whether an upright rectangle touches a shape. A box counts as a whole, filled or not. */
+export function touchesRect(shape: Shape, rect: Rect): boolean {
+  switch (shape.kind) {
+    case 'arrow':
+      return lineTouches(
+        [
+          { x: shape.x1, y: shape.y1 },
+          { x: shape.x2, y: shape.y2 },
+        ],
+        expandRect(rect, shape.strokeWidth / 2),
+      );
+    case 'path':
+    case 'freehand':
+    case 'highlight':
+      return lineTouches(shape.points, expandRect(rect, shape.strokeWidth / 2));
+    default: {
+      const box = boundingBoxOf(shape);
+      const rotation = rotationOf(shape);
+      // They are apart if there is a gap along the sides of either one.
+      const seen = rotatedCorners(rect, 0).map((point) =>
+        rotateAbout(point, centerOf(box), -rotation),
+      );
+      return (
+        overlap(boxAround(rotatedCorners(box, rotation)), rect) && overlap(box, boxAround(seen))
+      );
+    }
+  }
+}
+
+function overlap(a: Rect, b: Rect): boolean {
+  return (
+    a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height
+  );
+}
+
+function lineTouches(points: ReadonlyArray<Point>, rect: Rect): boolean {
+  return points.some((point, index) => segmentTouches(points[index - 1] ?? point, point, rect));
+}
+
+/** Whether any of the way from `a` to `b` is inside, by what is left of it between each two sides. */
+function segmentTouches(a: Point, b: Point, rect: Rect): boolean {
+  let from = 0;
+  let to = 1;
+  const sides = [
+    { start: a.x, length: b.x - a.x, low: rect.x, high: rect.x + rect.width },
+    { start: a.y, length: b.y - a.y, low: rect.y, high: rect.y + rect.height },
+  ];
+  for (const { start, length, low, high } of sides) {
+    if (length === 0) {
+      if (start < low || start > high) return false;
+      continue;
+    }
+    const [one, other] = [(low - start) / length, (high - start) / length];
+    from = Math.max(from, Math.min(one, other));
+    to = Math.min(to, Math.max(one, other));
+  }
+  return from <= to;
 }
 
 function pointInRect(

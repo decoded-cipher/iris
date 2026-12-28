@@ -56,8 +56,14 @@ const FIELDS: Record<AnnotateTool | 'emoji' | 'sticker', ReadonlyArray<StyleFiel
   sticker: [],
 };
 
-export function fieldsFor(tool: AnnotateTool, selected: Shape | null): ReadonlyArray<StyleField> {
-  return FIELDS[selected?.kind ?? tool];
+/** Those of the tool, or the ones that all selected drawings have. */
+export function fieldsFor(
+  tool: AnnotateTool,
+  selected: ReadonlyArray<Shape>,
+): ReadonlyArray<StyleField> {
+  const [first, ...others] = selected.map(({ kind }) => FIELDS[kind]);
+  if (!first) return FIELDS[tool];
+  return first.filter((field) => others.every((fields) => fields.includes(field)));
 }
 
 const SIZE_NAMES = [

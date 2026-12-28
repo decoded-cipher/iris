@@ -1,4 +1,4 @@
-import type { Rect } from '../../geometry/rect.js';
+import type { Point, Rect } from '../../geometry/rect.js';
 import { assertNever, normalizeTextShape, type Shape } from './state.js';
 import { layoutTextLines, measureTextLine } from './text-layout.js';
 
@@ -32,24 +32,28 @@ export function boundingBoxOf(shape: Shape): Rect {
     }
     case 'path':
     case 'freehand':
-    case 'highlight': {
-      const head = shape.points[0];
-      if (!head) return { x: 0, y: 0, width: 0, height: 0 };
-      let minX = head.x;
-      let minY = head.y;
-      let maxX = head.x;
-      let maxY = head.y;
-      for (const p of shape.points) {
-        if (p.x < minX) minX = p.x;
-        if (p.x > maxX) maxX = p.x;
-        if (p.y < minY) minY = p.y;
-        if (p.y > maxY) maxY = p.y;
-      }
-      return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
-    }
+    case 'highlight':
+      return boxAround(shape.points);
     default:
       return assertNever(shape);
   }
+}
+
+/** The smallest upright box that holds every point. */
+export function boxAround(points: ReadonlyArray<Point>): Rect {
+  const head = points[0];
+  if (!head) return { x: 0, y: 0, width: 0, height: 0 };
+  let minX = head.x;
+  let minY = head.y;
+  let maxX = head.x;
+  let maxY = head.y;
+  for (const p of points) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
 /**

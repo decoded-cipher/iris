@@ -8,6 +8,7 @@
 
 import {
   boundingBoxOf,
+  boundsOf,
   EMOJI_MAX_SIZE,
   EMOJI_MIN_SIZE,
   type EmojiShape,
@@ -17,6 +18,8 @@ import {
   type Shape,
   STICKER_MIN_SIZE,
   type StickerShape,
+  scaleShapes,
+  TEXT_MIN_SIZE,
   type TextShape,
   type Point as Vec,
 } from 'iris-editor-core';
@@ -47,6 +50,16 @@ function cornerDrag(box: Rect, rotation: number, direction: Corner, image: Vec):
     local: { x: pointerLocal.x - anchorLocal.x, y: pointerLocal.y - anchorLocal.y },
     anchorWorld: rotateAbout(anchorLocal, center, rotation),
   };
+}
+
+/**
+ * How large the box is to become along its diagonal, as a multiple. Following the diagonal
+ * keeps the dragged corner by the pointer for any drag, so a narrow strip never overshoots.
+ */
+function alongDiagonal(drag: CornerDrag, { width, height }: Rect): number {
+  const across = drag.dragSignX * drag.local.x;
+  const down = drag.dragSignY * drag.local.y;
+  return (across * width + down * height) / (width ** 2 + height ** 2);
 }
 
 /**
@@ -89,12 +102,7 @@ export function resizeEmojiFromCorner(
   return { ...shape, x: origin.x, y: origin.y, size };
 }
 
-/**
- * Aspect-locked corner resize for a sticker. The anchor-to-pointer vector is
- * projected onto the box diagonal, so the dragged corner tracks the pointer
- * for any drag direction and a narrow strip never overshoots. The opposite
- * corner stays fixed on screen.
- */
+/** Aspect-locked corner resize for a sticker. The opposite corner stays fixed on screen. */
 export function resizeStickerFromCorner(
   shape: StickerShape,
   direction: Corner,
@@ -102,11 +110,8 @@ export function resizeStickerFromCorner(
 ): StickerShape {
   const box = { x: shape.x, y: shape.y, width: shape.width, height: shape.height };
   const drag = cornerDrag(box, shape.rotation, direction, image);
-  const diagX = drag.dragSignX * shape.width;
-  const diagY = drag.dragSignY * shape.height;
-  const projected = (drag.local.x * diagX + drag.local.y * diagY) / (diagX * diagX + diagY * diagY);
   const minScale = STICKER_MIN_SIZE / Math.min(shape.width, shape.height);
-  const scale = Math.max(minScale, projected);
+  const scale = Math.max(minScale, alongDiagonal(drag, box));
   // Unrounded on purpose: rounding each step would drift the aspect ratio.
   const width = shape.width * scale;
   const height = shape.height * scale;
@@ -139,15 +144,13 @@ export function resizeTextFromCorner(shape: TextShape, direction: Corner, image:
   const rotation = shape.rotation ?? 0;
   const box = boundingBoxOf(shape);
   const drag = cornerDrag(box, rotation, direction, image);
-  const across = drag.dragSignX * drag.local.x;
-  const down = drag.dragSignY * drag.local.y;
-  let next: TextShape;
-  if (shape.wrapWidth !== undefined) {
-    next = { ...shape, wrapWidth: Math.max(shape.fontSize, across) };
-  } else {
-    const scale = (across * box.width + down * box.height) / (box.width ** 2 + box.height ** 2);
-    next = { ...shape, fontSize: Math.max(4, Math.round(shape.fontSize * scale)) };
-  }
+  const next: TextShape =
+    shape.wrapWidth === undefined
+      ? {
+          ...shape,
+          fontSize: Math.max(TEXT_MIN_SIZE, Math.round(shape.fontSize * alongDiagonal(drag, box))),
+        }
+      : { ...shape, wrapWidth: Math.max(shape.fontSize, drag.dragSignX * drag.local.x) };
   const { width, height } = boundingBoxOf(next);
   return { ...next, ...anchoredOrigin(drag, width, height, rotation) };
 }
@@ -168,6 +171,18 @@ export function resizeFromCorner(shape: Shape, direction: Corner, image: Vec, un
     default:
       return shape;
   }
+}
+
+/** Scale shapes together, line widths included, away from the corner opposite the dragged one. */
+export function scaleFromCorner(
+  shapes: ReadonlyArray<Shape>,
+  direction: Corner,
+  image: Vec,
+  unit = 1,
+): ReadonlyArray<Shape> {
+  const box = boundsOf(shapes);
+  const drag = cornerDrag(box, 0, direction, image);
+  return scaleShapes(shapes, alongDiagonal(drag, box), drag.anchorWorld, unit);
 }
 
 /** Keep the text's width as it is now, or let it follow the letters again. */

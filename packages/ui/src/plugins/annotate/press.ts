@@ -1,6 +1,6 @@
 /**
- * What a press on the picture does. Any tool can pick a drawing with a click and move the
- * selected one; a drag anywhere else draws.
+ * What a press on the picture does. Any tool can pick drawings with a click and move the
+ * selected ones; a drag anywhere else draws.
  */
 
 import {
@@ -9,25 +9,23 @@ import {
   mintShapeId,
   type Point,
   pickShape,
-  replaceShape,
   type Shape,
-  selectShape,
+  selectShapes,
   TEXT_LINE_HEIGHT,
   type TextShape,
   textLookOf,
-  translateShape,
+  toggleShape,
 } from 'iris-editor-core';
 import { type DragHandlers, pickReach } from '../../dom/pointer-drag.js';
 import { startEraseGesture } from './eraser.js';
 import { draftPathOf, type PathTool } from './path-tool.js';
-import { selectedShapeOf } from './selection.js';
+import { isAdding, startPicking } from './pick.js';
 import type { TextSession } from './text-session.js';
 import {
   boxShape,
   CLICK_SLOP,
   onScreen,
   startArrowGesture,
-  startBodyMoveGesture,
   startBoxGesture,
   startFreehandGesture,
   type ToolGestureContext,
@@ -85,18 +83,6 @@ export function buildPress(options: PressOptions): (event: PointerEvent) => Drag
     }
   }
 
-  function startMove(event: PointerEvent, shape: Shape, onClick?: () => void): DragHandlers {
-    return startBodyMoveGesture(
-      ctx,
-      event,
-      shape.id,
-      shape,
-      translateShape,
-      (next) => store.update((current) => replaceShape(current, next)),
-      onClick,
-    );
-  }
-
   function startDrawing(event: PointerEvent, state: AnnotateState): DragHandlers {
     switch (state.activeTool) {
       case 'rect':
@@ -121,37 +107,33 @@ export function buildPress(options: PressOptions): (event: PointerEvent) => Drag
     }
     if (draftPathOf(state)) return pathTool.start(event);
 
-    const point = ctx.toImageSpace(event);
-    const reach = onScreen(ctx, pickReach(event));
-    const selected = selectedShapeOf(state);
-    if (selected && pickShape([selected], point, reach)) {
-      return startMove(event, selected, () => {
-        if (selected.kind === 'text') text.open(selected);
-      });
-    }
-    const under = pickShape(state.shapes, point, reach);
-    if (state.activeTool === 'select') {
-      if (!under) return options.startMarquee(event);
-      store.update((current) => selectShape(current, under.id));
-      return startMove(event, under);
-    }
+    const picking = startPicking(ctx, event, {
+      takesAny: state.activeTool === 'select' || state.activeTool === 'path',
+      onClickAgain: (shape) => {
+        if (shape.kind === 'text') text.open(shape);
+      },
+    });
+    if (picking) return picking;
+    if (state.activeTool === 'select') return options.startMarquee(event);
 
-    if (state.activeTool === 'path') {
-      if (selected || under) {
-        store.update((current) => selectShape(current, under?.id ?? null));
-        return under ? startMove(event, under) : null;
-      }
-      return pathTool.start(event);
-    }
-    if (selected) store.update((current) => selectShape(current, null));
+    const adds = isAdding(event);
+    const hadSelection = state.selectedIds.length > 0;
+    const deselect = (): void => store.update((current) => selectShapes(current, []));
+    if (hadSelection && !adds) deselect();
+    if (state.activeTool === 'path') return hadSelection ? null : pathTool.start(event);
+
+    const point = ctx.toImageSpace(event);
+    const under = pickShape(state.shapes, point, onScreen(ctx, pickReach(event)));
     const drawing = startDrawing(event, state);
     let dragged = false;
     return {
       onMove(move) {
         const here = ctx.toImageSpace(move);
         const distance = Math.hypot(here.x - point.x, here.y - point.y);
-        dragged ||= distance >= onScreen(ctx, CLICK_SLOP);
-        if (dragged) drawing.onMove(move);
+        if (!dragged && distance < onScreen(ctx, CLICK_SLOP)) return;
+        if (!dragged && adds) deselect();
+        dragged = true;
+        drawing.onMove(move);
       },
       onCommit() {
         if (dragged) {
@@ -160,15 +142,18 @@ export function buildPress(options: PressOptions): (event: PointerEvent) => Drag
         }
         if (
           !under &&
-          !selected &&
+          !hadSelection &&
           (state.activeTool === 'freehand' || state.activeTool === 'highlight')
         ) {
           drawing.onCommit();
           return;
         }
         drawing.onCancel();
-        if (under) store.update((current) => selectShape(current, under.id));
-        else if (!selected) placeDefault(point);
+        if (under) {
+          store.update((current) =>
+            adds ? toggleShape(current, under.id) : selectShapes(current, [under.id]),
+          );
+        } else if (!hadSelection) placeDefault(point);
       },
       onCancel: () => drawing.onCancel(),
     };

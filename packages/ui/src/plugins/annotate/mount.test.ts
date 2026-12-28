@@ -7,7 +7,7 @@ import {
   type EmojiShape,
   initialAnnotateState,
   type SourceImage,
-  selectShape,
+  selectShapes,
 } from 'iris-editor-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createKit } from '../../kit.js';
@@ -85,7 +85,7 @@ describe('annotate mount — position and size', () => {
 
     store.update(() => before);
     expect(size.value).toBe('160');
-    store.update((current) => selectShape(current, null));
+    store.update((current) => selectShapes(current, []));
     expect(document.querySelector('.iris-position-popover')).toBeNull();
     handle.destroy();
   });

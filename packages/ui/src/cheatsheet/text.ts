@@ -12,6 +12,7 @@ export const SHORTCUT_TEXT = textGroup('shortcuts', {
   enter: 'Enter',
   del: 'Delete',
   arrows: 'Arrow keys',
+  click: 'click',
   whileDrawing: 'while drawing',
   whileRotating: 'while rotating',
   // What they do.
@@ -21,6 +22,8 @@ export const SHORTCUT_TEXT = textGroup('shortcuts', {
   redo: 'Redo',
   next: 'Go to the next control',
   previous: 'Go to the previous control',
+  selectDrawings: 'Select more than one drawing',
+  selectAllDrawings: 'Select all drawings',
   deleteDrawing: 'Delete the drawing',
   copyDrawing: 'Copy the drawing',
   finishPath: 'Finish the path being drawn',

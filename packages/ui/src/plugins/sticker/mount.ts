@@ -1,7 +1,7 @@
 /**
  * Sticker tab. Edits the annotate store (stickers and emoji are annotate
  * shapes), reusing the annotate stage, selection handles, coordinate inputs
- * and keyboard handling. The canvas only selects and moves; placing happens
+ * and keyboard handling. The canvas works like annotate's Select tool; placing happens
  * from the library panel or the emoji picker.
  */
 
@@ -14,29 +14,30 @@ import {
   mintShapeId,
   onStickerImageReady,
   type Point,
-  pickShape,
   pointDisplayToImage,
   replaceShape,
   type Shape,
   type SourceImage,
   type Store,
-  selectShape,
-  translateShape,
+  selectedShapeOf,
+  selectedShapesOf,
   type Viewport,
   type ViewportController,
 } from 'iris-editor-core';
 import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
-import { attachPointerDrag, clientToElement, pickReach } from '../../dom/pointer-drag.js';
+import { attachPointerDrag, clientToElement } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
 import { SELECTION_TEXT } from '../../dom/text.js';
 import { fillIn, type Kit } from '../../kit.js';
 import { buildCoordInputs } from '../annotate/coord-inputs.js';
-import { paintImageLayer, paintShapesLayer } from '../annotate/render.js';
-import { buildSelectionLayer, selectedShapeOf } from '../annotate/selection.js';
+import { startMarqueeGesture } from '../annotate/marquee.js';
+import { startPicking } from '../annotate/pick.js';
+import { paintImageLayer, paintMarqueeLayer, paintShapesLayer } from '../annotate/render.js';
+import { buildSelectionLayer } from '../annotate/selection.js';
 import { attachShapeKeyboard } from '../annotate/shape-keyboard.js';
 import { buildShapeToolbar } from '../annotate/shape-toolbar.js';
 import { buildAnnotateStage } from '../annotate/stage.js';
-import { onScreen, startBodyMoveGesture, type ToolGestureContext } from '../annotate/tools.js';
+import type { ToolGestureContext } from '../annotate/tools.js';
 import type { LibrarySticker } from './assets.js';
 import type { EmojiPickerHandle } from './emoji-picker.js';
 import type { StickerLibrary } from './library.js';
@@ -72,11 +73,11 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   const imageSize = { width: source.width, height: source.height };
 
   const stage = buildAnnotateStage(kit);
-  // The canvas only selects and moves here; reuse annotate's select cursor.
+  // For its cursor.
   stage.container.dataset.tool = 'select';
   stageHost.appendChild(stage.container);
-  const { imageCanvas, shapesCanvas } = stage;
-  const canvases = [imageCanvas, shapesCanvas];
+  const { imageCanvas, shapesCanvas, liveCanvas } = stage;
+  const canvases = [imageCanvas, shapesCanvas, liveCanvas];
   const spread = spreadPicture(stageHost, stage.container, canvases, controller);
 
   let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };
@@ -107,13 +108,15 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   const toolContext: ToolGestureContext = {
     store,
     toImageSpace,
-    // No drawing tools on this tab, so nothing paints to the live layer.
+    // Nothing is drawn on this tab.
     setLiveShape: () => {},
     commit,
     getScale: () => viewport.scale,
   };
 
-  const selectionLayer = buildSelectionLayer(kit, stage.handlesLayer, toolContext);
+  const selectionLayer = buildSelectionLayer(kit, stage.handlesLayer, toolContext, () =>
+    updateSelection(store.get()),
+  );
   const shapeToolbar = buildShapeToolbar({
     kit,
     stage: stage.container,
@@ -125,25 +128,18 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   });
 
   function updateSelection(state: AnnotateState): void {
-    const shape = selectedShapeOf(state);
-    selectionLayer.update(shape, viewport);
-    shapeToolbar.update(shape, viewport);
+    const shapes = selectedShapesOf(state);
+    shapeToolbar.update(shapes, selectionLayer.update(shapes, viewport));
   }
 
-  const removeHitDrag = attachPointerDrag(stage.hitArea, (event) => {
-    const reach = onScreen(toolContext, pickReach(event));
-    const picked = pickShape(store.get().shapes, toImageSpace(event), reach);
-    if (!picked) {
-      if (store.get().selectedId !== null) store.update((current) => selectShape(current, null));
-      return null;
-    }
-    if (store.get().selectedId !== picked.id) {
-      store.update((current) => selectShape(current, picked.id));
-    }
-    return startBodyMoveGesture(toolContext, event, picked.id, picked, translateShape, (next) =>
-      store.update((current) => replaceShape(current, next)),
-    );
-  });
+  const removeHitDrag = attachPointerDrag(
+    stage.hitArea,
+    (event) =>
+      startPicking(toolContext, event, { takesAny: true }) ??
+      startMarqueeGesture(toolContext, event, (marquee) => {
+        if (view) paintMarqueeLayer(liveCanvas, marquee, view);
+      }),
+  );
 
   const coordInputs = buildCoordInputs({
     kit,
@@ -280,17 +276,17 @@ export function mountStickerUtility(options: MountStickerOptions): MountStickerH
   });
 
   let lastShapes = store.get().shapes;
-  let lastSelected = store.get().selectedId;
+  let lastSelected = store.get().selectedIds;
   const unsubscribe = store.subscribe((next) => {
     const shapesChanged = next.shapes !== lastShapes;
-    const selectionChanged = next.selectedId !== lastSelected;
+    const selectionChanged = next.selectedIds !== lastSelected;
     if (shapesChanged) {
       lastShapes = next.shapes;
       paintShapes();
     }
     if (selectionChanged) {
-      lastSelected = next.selectedId;
-      if (next.selectedId === null) positionPopover.close();
+      lastSelected = next.selectedIds;
+      if (!selectedShapeOf(next)) positionPopover.close();
     }
     updateSelection(next);
     if (selectionChanged || shapesChanged) coordInputs.updateForShape(selectedShapeOf(next));

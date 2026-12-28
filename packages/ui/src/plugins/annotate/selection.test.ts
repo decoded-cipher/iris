@@ -224,13 +224,14 @@ describe('selection handles follow the shape rotation', () => {
     const host = document.createElement('div');
     const viewport = { displayRect: { x: 10, y: 20, width: 500, height: 500 }, scale: 0.5 };
     const store = createStore(initialAnnotateState({ imageSize: { width: 1000, height: 1000 } }));
-    const layer = buildSelectionLayer(createKit(), host, {
+    const ctx = {
       store,
-      toImageSpace: (p) => ({ x: p.clientX, y: p.clientY }),
+      toImageSpace: (p: { clientX: number; clientY: number }) => ({ x: p.clientX, y: p.clientY }),
       setLiveShape: () => {},
       commit: () => {},
-    });
-    layer.update(wide, viewport);
+    };
+    const layer = buildSelectionLayer(createKit(), host, ctx, () => {});
+    layer.update([wide], viewport);
     const br = host.querySelector<HTMLElement>('[data-direction="br"]');
     // Centre (300, 140); br offset (200, 40) rotated 90° CW is (-40, 200), so image (260, 340).
     expect(br?.style.left).toBe(`${10 + 260 * 0.5}px`);

@@ -192,6 +192,13 @@ export type Shape =
   | EmojiShape
   | StickerShape;
 
+/** Shapes made of points. They carry their angle in them; the others have a `rotation`. */
+export type LineShape = ArrowShape | PathShape | FreehandShape | HighlightShape;
+
+export function isLine(shape: Shape): shape is LineShape {
+  return 'points' in shape || shape.kind === 'arrow';
+}
+
 export interface StylePalette {
   /** Lines, arrows and drawn strokes. */
   readonly color: string;
@@ -225,7 +232,8 @@ export interface StylePalette {
 
 export interface AnnotateState {
   readonly shapes: ReadonlyArray<Shape>;
-  readonly selectedId: string | null;
+  /** In no particular order. Looking around, not an edit: never saved, never undone on its own. */
+  readonly selectedIds: ReadonlyArray<string>;
   readonly activeTool: AnnotateTool;
   /** Path still taking points; kept here so undo can step back into it. */
   readonly draftPathId?: string | null;
@@ -253,6 +261,8 @@ export const TEXT_LINE_HEIGHT = 1.2;
 /** Default font key for new text shapes; resolves to the system stack. */
 export const DEFAULT_FONT_KEY = 'system';
 
+/** Smallest font size in image-space pixels that dragging a corner gives. */
+export const TEXT_MIN_SIZE = 4;
 /** Smallest emoji sticker edge in image-space pixels (floor for handle resize). */
 export const EMOJI_MIN_SIZE = 8;
 /**
@@ -422,7 +432,7 @@ export function initialAnnotateState(input: InitialAnnotateStateInput): Annotate
   const style = defaultStylePalette(unit, fontSize);
   return {
     shapes: [],
-    selectedId: null,
+    selectedIds: [],
     activeTool: 'freehand',
     currentStyle: { ...style, fontFamily: input.fontFamily ?? style.fontFamily },
     unit,
@@ -445,46 +455,67 @@ export function mintShapeId(state: AnnotateState): {
 export function setActiveTool(state: AnnotateState, tool: AnnotateTool): AnnotateState {
   if (state.activeTool === tool) return state;
   // Switching to a drawing tool deselects so the next drag starts a new shape.
-  return { ...state, activeTool: tool, selectedId: tool === 'select' ? state.selectedId : null };
+  return { ...state, activeTool: tool, selectedIds: tool === 'select' ? state.selectedIds : [] };
 }
 
 export function setStyle(state: AnnotateState, partial: Partial<StylePalette>): AnnotateState {
   return { ...state, currentStyle: { ...state.currentStyle, ...partial } };
 }
 
-export function selectShape(state: AnnotateState, id: string | null): AnnotateState {
-  if (state.selectedId === id) return state;
-  return { ...state, selectedId: id };
+/** Select these shapes and no others. */
+export function selectShapes(state: AnnotateState, ids: ReadonlyArray<string>): AnnotateState {
+  const { selectedIds } = state;
+  if (ids.length === selectedIds.length && ids.every((id) => selectedIds.includes(id))) {
+    return state;
+  }
+  return { ...state, selectedIds: [...new Set(ids)] };
 }
 
+/** Add a shape to the selection, or take it out. */
+export function toggleShape(state: AnnotateState, id: string): AnnotateState {
+  const others = state.selectedIds.filter((other) => other !== id);
+  return selectShapes(
+    state,
+    others.length < state.selectedIds.length ? others : [...state.selectedIds, id],
+  );
+}
+
+/** The selected shapes, from the back to the front. */
+export function selectedShapesOf({ shapes, selectedIds }: AnnotateState): ReadonlyArray<Shape> {
+  if (selectedIds.length === 0) return [];
+  return shapes.filter(({ id }) => selectedIds.includes(id));
+}
+
+/** The selected shape when there is exactly one. */
+export function selectedShapeOf(state: AnnotateState): Shape | null {
+  const [shape, ...others] = selectedShapesOf(state);
+  return shape && others.length === 0 ? shape : null;
+}
+
+/** Add a shape on top and select it. */
 export function addShape(state: AnnotateState, shape: Shape): AnnotateState {
-  return { ...state, shapes: [...state.shapes, shape], selectedId: shape.id };
+  return { ...state, shapes: [...state.shapes, shape], selectedIds: [shape.id] };
 }
 
 export function replaceShape(state: AnnotateState, shape: Shape): AnnotateState {
-  let changed = false;
-  const next = state.shapes.map((existing) => {
-    if (existing.id !== shape.id) return existing;
-    changed = true;
-    return shape;
-  });
-  if (!changed) return state;
-  return { ...state, shapes: next };
+  return replaceShapes(state, [shape]);
 }
 
-export function deleteShape(state: AnnotateState, id: string): AnnotateState {
-  const next = state.shapes.filter((shape) => shape.id !== id);
-  if (next.length === state.shapes.length) return state;
+/** Put changed shapes in the place of the ones with the same ids. */
+export function replaceShapes(state: AnnotateState, changed: ReadonlyArray<Shape>): AnnotateState {
+  const byId = new Map(changed.map((shape) => [shape.id, shape]));
+  if (!state.shapes.some(({ id }) => byId.has(id))) return state;
+  return { ...state, shapes: state.shapes.map((shape) => byId.get(shape.id) ?? shape) };
+}
+
+export function deleteShapes(state: AnnotateState, ids: ReadonlyArray<string>): AnnotateState {
+  const kept = state.shapes.filter(({ id }) => !ids.includes(id));
+  if (kept.length === state.shapes.length) return state;
   return {
     ...state,
-    shapes: next,
-    selectedId: state.selectedId === id ? null : state.selectedId,
+    shapes: kept,
+    selectedIds: state.selectedIds.filter((id) => !ids.includes(id)),
   };
-}
-
-export function findShape(state: AnnotateState, id: string | null): Shape | undefined {
-  if (id === null) return undefined;
-  return state.shapes.find((shape) => shape.id === id);
 }
 
 /** Normalise a rect extent so `width`/`height` are non-negative after a sign-flip drag. */

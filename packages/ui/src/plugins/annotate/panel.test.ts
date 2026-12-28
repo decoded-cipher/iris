@@ -19,7 +19,7 @@ function build(initialTool: AnnotateTool = 'select') {
     onInsertAtCenter: () => events.insert.push(true),
   });
   document.body.append(panel.container);
-  panel.show(fieldsFor(initialTool, null), STYLE);
+  panel.show(fieldsFor(initialTool, []), STYLE);
   return { panel, events, onStyle };
 }
 
@@ -45,14 +45,14 @@ describe('annotate panel — controls', () => {
   it('shows only what the tool can use', () => {
     const { panel } = build('freehand');
     expect(shownCaptions(panel.container)).toEqual(['line color', 'line width']);
-    panel.show(fieldsFor('rect', null), STYLE);
+    panel.show(fieldsFor('rect', []), STYLE);
     expect(shownCaptions(panel.container)).toEqual([
       'fill color',
       'line color',
       'line width',
       'corner radius',
     ]);
-    panel.show(fieldsFor('eraser', null), STYLE);
+    panel.show(fieldsFor('eraser', []), STYLE);
     expect(shownCaptions(panel.container)).toEqual([]);
   });
 
@@ -61,7 +61,7 @@ describe('annotate panel — controls', () => {
     button('Line width').click();
     document.querySelector<HTMLElement>('.iris-dropdown-item[data-value="35"]')?.click();
     expect(onStyle).toHaveBeenLastCalledWith({ strokeWidth: 70 }, true);
-    panel.show(fieldsFor('text', null), STYLE);
+    panel.show(fieldsFor('text', []), STYLE);
     button('Font size').click();
     document.querySelector<HTMLElement>('.iris-dropdown-item[data-value="8"]')?.click();
     expect(onStyle).toHaveBeenLastCalledWith({ fontSize: 80 }, true);

@@ -85,22 +85,29 @@ export function visibleShapes({ shapes }: AnnotateState): readonly Shape[] {
   return shapes.some(isBlankText) ? shapes.filter((shape) => !isBlankText(shape)) : shapes;
 }
 
+/** What is selected now if it is still there; else, or while a path is open, what was then. */
+function selectionAfter(now: AnnotateState, then: AnnotateState): AnnotateState['selectedIds'] {
+  if (then.draftPathId) return then.selectedIds;
+  const left = now.selectedIds.filter((id) => then.shapes.some((shape) => shape.id === id));
+  return left.length > 0 ? left : then.selectedIds;
+}
+
 const drawing: ToolRules<AnnotateState> = {
   isUntouched: (state) => visibleShapes(state).length === 0,
   editsOf: (state) => [visibleShapes(state), state.draftPathId ?? null],
-  restore: (now, { shapes, selectedId, draftPathId, imageSize }) => ({
+  restore: (now, then) => ({
     ...now,
-    shapes,
-    selectedId,
-    draftPathId: draftPathId ?? null,
-    imageSize,
-    activeTool: draftPathId ? 'path' : now.activeTool,
+    shapes: then.shapes,
+    selectedIds: selectionAfter(now, then),
+    draftPathId: then.draftPathId ?? null,
+    imageSize: then.imageSize,
+    activeTool: then.draftPathId ? 'path' : now.activeTool,
   }),
   // The selection, an open path and an empty text box.
   tidy: (state) => ({
     ...state,
     shapes: visibleShapes(state),
-    selectedId: null,
+    selectedIds: [],
     draftPathId: null,
   }),
 };

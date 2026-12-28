@@ -487,7 +487,7 @@ describe('openEditor', () => {
       }),
     );
     await vi.waitFor(() => expect(drawings).toBeDefined());
-    drawings?.set({ shapes: [STICKER], selectedId: STICKER.id });
+    drawings?.set({ shapes: [STICKER], selectedIds: [STICKER.id] });
     navButton('crop')?.click();
     await vi.waitFor(() => expect(crop).toBeDefined());
     crop?.set({ rect: { x: 50, y: 20, width: 400, height: 300 } });
@@ -495,7 +495,7 @@ describe('openEditor', () => {
     await vi.waitFor(() => expect(activeTab()).toBe('annotate'));
     expect(drawings?.get()).toMatchObject({
       shapes: [{ id: STICKER.id, x: STICKER.x - 50, y: STICKER.y - 20 }],
-      selectedId: null,
+      selectedIds: [],
       imageSize: { width: 400, height: 300 },
     });
 

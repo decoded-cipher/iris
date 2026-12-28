@@ -1,9 +1,8 @@
 /**
  * Drawing-tool gesture factories. Each function builds the
  * pointer-drag handlers for one tool (rect, ellipse, arrow, freehand,
- * highlight, plus body-move for the select tool). Text and select
- * dispatch are handled in `mount.ts` because they don't fit the
- * "drag-to-create" shape these factories codify.
+ * highlight, plus moving what is selected). What a press starts is
+ * decided in `press.ts`.
  *
  * Each gesture:
  *   1. Mints a fresh shape id and creates an in-progress shape.
@@ -31,10 +30,12 @@ import {
   normaliseRectExtent,
   type Point,
   type RectShape,
+  replaceShapes,
   type Shape,
   type Store,
   type StylePalette,
-  selectShape,
+  selectedShapesOf,
+  translateShape,
 } from 'iris-editor-core';
 import type { DragHandlers } from '../../dom/pointer-drag.js';
 
@@ -274,7 +275,7 @@ export function startFreehandGesture(
       // Not selected: the next stroke often starts on top of this one.
       ctx.store.update((current) => ({
         ...addShape(current, shape),
-        selectedId: null,
+        selectedIds: [],
         nextShapeNumber,
       }));
       ctx.commit();
@@ -285,41 +286,29 @@ export function startFreehandGesture(
   };
 }
 
-/**
- * Body-drag (move) gesture used by the select tool when the user
- * presses on an already-selected shape and drags. Translates the
- * shape by the per-frame delta; commits on pointerup. The caller
- * supplies the `translate` and `replace` closures so this stays
- * decoupled from the store-write specifics.
- */
-export function startBodyMoveGesture(
+/** Drag everything that is selected. */
+export function startMoveGesture(
   ctx: ToolGestureContext,
   origin: PointerEvent,
-  shapeId: string,
-  initialShape: Shape,
-  translate: (shape: Shape, dx: number, dy: number) => Shape,
-  replace: (shape: Shape) => void,
   /** The press ended without a drag. */
   onClick?: () => void,
 ): DragHandlers {
-  const startImage = ctx.toImageSpace(origin);
-  ctx.store.update((current) => selectShape(current, shapeId));
+  const start = ctx.toImageSpace(origin);
+  const initial = selectedShapesOf(ctx.store.get());
+  const put = (shapes: ReadonlyArray<Shape>): void =>
+    ctx.store.update((current) => replaceShapes(current, shapes));
   let dragged = false;
   return {
     onMove(point) {
       const here = ctx.toImageSpace(point);
-      const distance = Math.hypot(here.x - startImage.x, here.y - startImage.y);
-      dragged ||= distance >= onScreen(ctx, CLICK_SLOP);
-      if (!dragged) return;
-      const moved = translate(initialShape, here.x - startImage.x, here.y - startImage.y);
-      replace(moved);
+      const [dx, dy] = [here.x - start.x, here.y - start.y];
+      dragged ||= Math.hypot(dx, dy) >= onScreen(ctx, CLICK_SLOP);
+      if (dragged) put(initial.map((shape) => translateShape(shape, dx, dy)));
     },
     onCommit() {
       if (dragged) ctx.commit();
       else onClick?.();
     },
-    onCancel() {
-      replace(initialShape);
-    },
+    onCancel: () => put(initial),
   };
 }

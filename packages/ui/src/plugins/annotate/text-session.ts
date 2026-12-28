@@ -2,11 +2,12 @@
 
 import {
   type AnnotateState,
-  deleteShape,
+  deleteShapes,
   replaceShape,
   reviseText,
   type Store,
   type StylePalette,
+  selectShapes,
   type TextShape,
   type Viewport,
 } from 'iris-editor-core';
@@ -59,9 +60,9 @@ export function buildTextSession(options: TextSessionOptions): TextSession {
     bar.container.hidden = true;
     // A blank text has nothing to show or select.
     if (shape && shape.text.trim() === '') {
-      store.update((current) => deleteShape(current, shape.id));
+      store.update((current) => deleteShapes(current, [shape.id]));
     } else if (press) {
-      store.update((current) => ({ ...current, selectedId: null }));
+      store.update((current) => selectShapes(current, []));
     }
     options.commit();
     options.onChange();
@@ -132,7 +133,7 @@ export function buildTextSession(options: TextSessionOptions): TextSession {
     editor.restyle(shape, viewport);
     for (const { button, isOn } of toggles)
       button.setAttribute('aria-pressed', String(isOn(shape)));
-    bar.place(boundsOnScreen(shape, viewport));
+    bar.place(boundsOnScreen([shape], viewport));
   }
 
   return {

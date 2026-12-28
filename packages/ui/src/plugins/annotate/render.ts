@@ -96,9 +96,10 @@ export function paintMarqueeLayer(
     // A drag to the left or up has a negative size.
     const x = displayRect.x + (marquee.x + Math.min(0, marquee.width)) * scale;
     const y = displayRect.y + (marquee.y + Math.min(0, marquee.height)) * scale;
-    ctx.fillStyle = 'rgba(99, 102, 241, 0.12)';
+    // The blue of the handles.
+    ctx.fillStyle = 'rgba(15, 147, 232, 0.16)';
     ctx.fillRect(x, y, width, height);
-    ctx.strokeStyle = 'rgba(99, 102, 241, 0.95)';
+    ctx.strokeStyle = 'rgb(15, 147, 232)';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 3]);
     ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);

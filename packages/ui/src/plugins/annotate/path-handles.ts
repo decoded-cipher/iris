@@ -1,6 +1,12 @@
 /** One draggable handle per point of a selected path. */
 
-import { type PathShape, type Point, replaceShape, type Viewport } from 'iris-editor-core';
+import {
+  type PathShape,
+  type Point,
+  replaceShape,
+  selectedShapeOf,
+  type Viewport,
+} from 'iris-editor-core';
 import { attachPointerDrag, type DragHandlers } from '../../dom/pointer-drag.js';
 import { SELECTION_TEXT } from '../../dom/text.js';
 import { fillIn, type Kit } from '../../kit.js';
@@ -19,8 +25,7 @@ export function buildPathHandles(
   const handles: Array<{ button: HTMLButtonElement; detach: () => void }> = [];
 
   function startPointDrag(index: number): DragHandlers | null {
-    const { shapes, selectedId } = ctx.store.get();
-    const initial = shapes.find((shape) => shape.id === selectedId);
+    const initial = selectedShapeOf(ctx.store.get());
     if (initial?.kind !== 'path') return null;
     const grabbed = initial.points[index];
     if (!grabbed) return null;

@@ -153,7 +153,7 @@ describe('path tool', () => {
     press([100, 10]);
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(store.get().draftPathId).toBeNull();
-    expect(store.get().selectedId).toBe(store.get().shapes[0]?.id);
+    expect(store.get().selectedIds).toEqual([store.get().shapes[0]?.id]);
   });
 
   it('leaves an open popover its own keys', () => {
@@ -181,10 +181,10 @@ describe('pressing with a drawing tool', () => {
     use('rect');
     press([50, 60]);
     expect(store.get().shapes).toMatchObject([RECT]);
-    expect(store.get().selectedId).toBe(store.get().shapes[0]?.id);
+    expect(store.get().selectedIds).toEqual([store.get().shapes[0]?.id]);
     press([300, 250]);
     expect(store.get().shapes).toHaveLength(1);
-    expect(store.get().selectedId).toBeNull();
+    expect(store.get().selectedIds).toEqual([]);
     press([300, 250]);
     expect(store.get().shapes).toHaveLength(2);
     expect(commit).toHaveBeenCalledTimes(2);
@@ -197,7 +197,7 @@ describe('pressing with a drawing tool', () => {
     use('ellipse');
     press([90, 80]);
     expect(store.get()).toMatchObject({ shapes: [RECT], activeTool: 'ellipse' });
-    expect(store.get().selectedId).toBe(store.get().shapes[0]?.id);
+    expect(store.get().selectedIds).toEqual([store.get().shapes[0]?.id]);
     press([300, 250]);
     press([90, 80], [200, 200]);
     expect(store.get().shapes).toMatchObject([RECT, { kind: 'ellipse', width: 110, height: 120 }]);
@@ -217,7 +217,7 @@ describe('pressing with a drawing tool', () => {
     expect(field?.value).toBe('Text');
     press([300, 250]);
     expect(store.get().shapes).toHaveLength(1);
-    expect(store.get().selectedId).toBeNull();
+    expect(store.get().selectedIds).toEqual([]);
   });
 });
 
@@ -251,7 +251,7 @@ describe('shape toolbar', () => {
     button('duplicate')?.click();
     expect(store.get().shapes).toHaveLength(2);
     expect(button('bringToFront')?.getAttribute('aria-disabled')).toBe('true');
-    store.update((current) => ({ ...current, selectedId: 'line' }));
+    store.update((current) => ({ ...current, selectedIds: ['line'] }));
     button('bringToFront')?.click();
     expect(store.get().shapes.at(-1)?.id).toBe('line');
     button('delete')?.focus();

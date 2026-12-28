@@ -1,21 +1,22 @@
-/** The bar by the selected shape: mirror, order, copy, delete, and the ways to edit a text. */
+/** The bar by the selected shapes: mirror, order, copy, delete, and the ways to edit a text. */
 
 import {
   type AnnotateState,
-  bringShapeToFront,
-  deleteShape,
-  duplicateShape,
+  areInFront,
+  bringShapesToFront,
+  deleteShapes,
+  duplicateShapes,
   replaceShape,
   type Shape,
   type Store,
+  selectedShapeOf,
   type TextShape,
-  type Viewport,
 } from 'iris-editor-core';
 import { buildFloatBar } from '../../dom/float-bar.js';
 import { keyboardOnly } from '../../dom/keyboard-only.js';
 import { SELECTION_TEXT } from '../../dom/text.js';
-import type { Kit } from '../../kit.js';
-import { boundsOnScreen, selectedShapeOf } from './selection.js';
+import { fillIn, type Kit } from '../../kit.js';
+import type { ScreenBounds } from './selection.js';
 import { toggleFixedWidth } from './uniform-resize.js';
 
 export interface ShapeToolbarOptions {
@@ -35,7 +36,8 @@ export interface ShapeToolbarOptions {
 
 export interface ShapeToolbar {
   readonly positionButton: HTMLButtonElement;
-  update(shape: Shape | null, viewport: Viewport): void;
+  /** Show it for the selected shapes, by where they are on screen, or hide it for `null`. */
+  update(shapes: ReadonlyArray<Shape>, bounds: ScreenBounds | null): void;
   destroy(): void;
 }
 
@@ -44,6 +46,8 @@ export function buildShapeToolbar(options: ShapeToolbarOptions): ShapeToolbar {
   const text = kit.text(SELECTION_TEXT);
   const bar = buildFloatBar(kit, stage, text.shape);
 
+  const selectedIds = (): ReadonlyArray<string> => store.get().selectedIds;
+  /** For what only one shape can do. */
   const withSelected = (run: (shape: Shape) => void) => (): void => {
     const shape = selectedShapeOf(store.get());
     if (shape) run(shape);
@@ -62,41 +66,27 @@ export function buildShapeToolbar(options: ShapeToolbarOptions): ShapeToolbar {
       if (mirrors(shape)) change({ ...shape, flipX: !shape.flipX });
     }),
   );
-  const front = bar.addButton(
-    main,
-    'bringToFront',
-    text.bringToFront,
-    withSelected(({ id }) => {
-      if (store.get().shapes.at(-1)?.id === id) return;
-      store.update((current) => bringShapeToFront(current, id));
-      commit();
-      announce(text.broughtToFront);
-    }),
-  );
-  bar.addButton(
-    main,
-    'duplicate',
-    text.duplicate,
-    withSelected(({ id }) => {
-      store.update((current) => duplicateShape(current, id));
-      commit();
-      announce(text.copied);
-    }),
-  );
+  const front = bar.addButton(main, 'bringToFront', text.bringToFront, () => {
+    if (areInFront(store.get(), selectedIds())) return;
+    store.update((current) => bringShapesToFront(current, selectedIds()));
+    commit();
+    announce(text.broughtToFront);
+  });
+  bar.addButton(main, 'duplicate', text.duplicate, () => {
+    const { length: count } = selectedIds();
+    store.update((current) => duplicateShapes(current, selectedIds()));
+    commit();
+    announce(count > 1 ? fillIn(text.copiedSeveral, { count }) : text.copied);
+  });
   const position = keyboardOnly(
     bar.addButton(main, 'position', text.position, () => options.onPosition(position)),
   );
   position.setAttribute('aria-haspopup', 'dialog');
-  bar.addButton(
-    main,
-    'delete',
-    text.delete,
-    withSelected(({ id }) => {
-      store.update((current) => deleteShape(current, id));
-      commit();
-      announce(text.deleted);
-    }),
-  );
+  bar.addButton(main, 'delete', text.delete, () => {
+    store.update((current) => deleteShapes(current, selectedIds()));
+    commit();
+    announce(text.deleted);
+  });
 
   const widthGroup = bar.addGroup();
   const fixed = bar.addButton(
@@ -123,22 +113,22 @@ export function buildShapeToolbar(options: ShapeToolbarOptions): ShapeToolbar {
 
   return {
     positionButton: position,
-    update(shape, viewport) {
+    update(shapes, bounds) {
       const { container } = bar;
-      if (!shape && container.contains(document.activeElement)) options.moveFocusOut();
-      container.hidden = shape === null;
-      if (!shape) return;
-      flip.hidden = !mirrors(shape);
-      widthGroup.hidden = shape.kind !== 'text';
-      editGroup.hidden = shape.kind !== 'text' || onEditText === undefined;
-      fixed.setAttribute(
-        'aria-pressed',
-        String(shape.kind === 'text' && shape.wrapWidth !== undefined),
-      );
-      position.hidden = !hasFields(shape);
+      if (!bounds && container.contains(document.activeElement)) options.moveFocusOut();
+      container.hidden = bounds === null;
+      if (!bounds) return;
+      const shape = shapes.length === 1 ? shapes[0] : undefined;
+      const { wrapWidth } = shape?.kind === 'text' ? shape : {};
+      flip.hidden = !shape || !mirrors(shape);
+      widthGroup.hidden = shape?.kind !== 'text';
+      editGroup.hidden = shape?.kind !== 'text' || onEditText === undefined;
+      fixed.setAttribute('aria-pressed', String(wrapWidth !== undefined));
+      position.hidden = !shape || !hasFields(shape);
       // Not `disabled`: that would drop keyboard focus once it's pressed.
-      front.setAttribute('aria-disabled', String(store.get().shapes.at(-1)?.id === shape.id));
-      bar.place(boundsOnScreen(shape, viewport));
+      front.setAttribute('aria-disabled', String(areInFront(store.get(), selectedIds())));
+      container.setAttribute('aria-label', shape ? text.shape : text.shapes);
+      bar.place(bounds);
     },
     destroy: () => bar.container.remove(),
   };

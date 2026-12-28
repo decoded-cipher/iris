@@ -12,13 +12,13 @@ Named after the Greek goddess of the rainbow. Built on [Kalotyp](https://github.
 - **Filter**: thirteen ready-made looks.
 - **Finetune**: brightness, contrast, saturation, exposure, temperature, gamma, clarity and vignette.
 - **Redact**: hide parts of a picture with pixels, blur or a solid block, at any angle.
-- **Annotate**: freehand, highlighter, eraser, paths, lines, arrows, rectangles, ellipses and text.
+- **Annotate**: freehand, highlighter, eraser, paths, lines, arrows, rectangles, ellipses and text. Move, turn and resize one, or several at once.
 - **Frame**: nine borders in any colour, with their own size, offset and corners.
 - **Fill**: a colour behind the see-through parts of a picture.
 - **Sticker**: emoji, numbered markers, AI-content labels, and your own images.
 - **Resize**: set the width, the height or both, up to 8000 pixels a side.
 
-Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 119 KB compressed and sends no usage data.
+Every edit stays changeable until you save. It also has undo, redo and revert, works with only a keyboard, fits phones, and can save as a different format or quality. It's about 122 KB compressed and sends no usage data.
 
 ## Install
 

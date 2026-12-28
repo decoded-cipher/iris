@@ -1,15 +1,20 @@
-/** What a selected drawing shows: its outline and handles, or just its end points for lines. */
+/** What selected drawings show: an outline and handles, or just the end points for a line. */
 
 import {
-  type AnnotateState,
   type ArrowShape,
   boundingBoxOf,
+  boundsOf,
   centerOf,
+  isLine,
+  type LineShape,
   normalizeAngle,
   type Point,
-  replaceShape,
+  type Rect,
+  replaceShapes,
   rotationOf,
   type Shape,
+  selectedShapesOf,
+  turnShape,
   type Viewport,
 } from 'iris-editor-core';
 import {
@@ -25,11 +30,13 @@ import { SELECTION_TEXT } from '../../dom/text.js';
 import type { Kit } from '../../kit.js';
 import { buildPathHandles } from './path-handles.js';
 import type { ToolGestureContext } from './tools.js';
-import { resizeFromCorner } from './uniform-resize.js';
+import { resizeFromCorner, scaleFromCorner } from './uniform-resize.js';
+
+export type ScreenBounds = ReturnType<typeof selectionBounds>;
 
 export interface SelectionLayer {
-  /** Update the rendered handles to reflect the selected shape (or clear). */
-  update(shape: Shape | null, viewport: Viewport): void;
+  /** Show what is selected. Gives where that is on screen with its handles, or null for nothing. */
+  update(shapes: ReadonlyArray<Shape>, viewport: Viewport): ScreenBounds | null;
   destroy(): void;
 }
 
@@ -37,33 +44,71 @@ export function buildSelectionLayer(
   kit: Kit,
   host: HTMLElement,
   ctx: ToolGestureContext,
+  /** The outline changed without the drawings: call `update` again. */
+  redraw: () => void,
 ): SelectionLayer {
-  /** Run a drag on the selected shape as it was when the drag began. */
+  /** While drawings without an angle of their own turn: their box as it was, and how far it is. */
+  let turning: { readonly box: Rect; readonly rotation: number } | null = null;
+
+  /** Run a drag on the selected shapes as they were when the drag began. */
   function edit(
-    change: (initial: Shape, image: Point, shiftKey: boolean) => Shape,
+    change: (
+      initial: ReadonlyArray<Shape>,
+      image: Point,
+      shiftKey: boolean,
+    ) => ReadonlyArray<Shape>,
   ): DragHandlers | null {
-    const initial = selectedShapeOf(ctx.store.get());
-    if (!initial) return null;
+    const initial = selectedShapesOf(ctx.store.get());
+    if (initial.length === 0) return null;
     let moved = false;
+    function settle(): void {
+      if (!turning) return;
+      turning = null;
+      redraw();
+    }
     return {
       onMove(point) {
         moved = true;
         const next = change(initial, ctx.toImageSpace(point), point.shiftKey);
-        ctx.store.update((current) => replaceShape(current, next));
+        ctx.store.update((current) => replaceShapes(current, next));
       },
       onCommit() {
+        settle();
         if (moved) ctx.commit();
       },
-      onCancel: () => ctx.store.update((current) => replaceShape(current, initial)),
+      onCancel() {
+        ctx.store.update((current) => replaceShapes(current, initial));
+        settle();
+      },
     };
+  }
+
+  function startTurn(): DragHandlers | null {
+    const selected = selectedShapesOf(ctx.store.get());
+    const own = onlyBoxOf(selected);
+    const box = own ? boundingBoxOf(own) : boundsOf(selected);
+    const middle = centerOf(box);
+    return edit((initial, image, shiftKey) => {
+      const step = shiftKey ? 15 : 1;
+      const rotation = normalizeAngle(Math.round(rotationToward(middle, image) / step) * step);
+      if (own) return [{ ...own, rotation }];
+      turning = { box, rotation };
+      return initial.map((shape) => turnShape(shape, rotation, middle));
+    });
   }
 
   const box = buildBoxHandles({
     kit,
     host,
     onCorner: (corner) =>
-      edit((shape, image) => resizeFromCorner(shape, corner, image, ctx.store.get().unit)),
-    onRotate: () => edit(turnToward),
+      edit((shapes, image) => {
+        const { unit } = ctx.store.get();
+        const own = onlyBoxOf(shapes);
+        return own
+          ? [resizeFromCorner(own, corner, image, unit)]
+          : scaleFromCorner(shapes, corner, image, unit);
+      }),
+    onRotate: startTurn,
   });
   const text = kit.text(SELECTION_TEXT);
   const ends = (['start', 'end'] as const).map((end) => {
@@ -76,15 +121,18 @@ export function buildSelectionLayer(
     handle.style.display = 'none';
     host.append(handle);
     const detach = attachPointerDrag(handle, () =>
-      edit((shape, image) => moveEnd(shape, end, image)),
+      edit((shapes, image) => shapes.map((shape) => moveEnd(shape, end, image))),
     );
     return { end, handle, detach };
   });
   const pathHandles = buildPathHandles(kit, host, ctx);
 
   return {
-    update(shape, viewport) {
-      box.update(shape ? selectedBoxOf(shape) : null, viewport);
+    update(shapes, viewport) {
+      const shape = shapes.length === 1 ? shapes[0] : undefined;
+      const still = selectedBoxOf(shapes);
+      const outlined = still && { ...still, ...turning };
+      box.update(shapes.length > 0 ? outlined : null, viewport);
       pathHandles.update(shape?.kind === 'path' ? shape : null, viewport);
       for (const { end, handle } of ends) {
         const line = shape?.kind === 'arrow' ? shape : null;
@@ -94,6 +142,7 @@ export function buildSelectionLayer(
         handle.style.left = `${viewport.displayRect.x + at.x * viewport.scale}px`;
         handle.style.top = `${viewport.displayRect.y + at.y * viewport.scale}px`;
       }
+      return shapes.length > 0 ? boundsOnScreen(shapes, viewport, outlined) : null;
     },
     destroy() {
       box.destroy();
@@ -108,57 +157,42 @@ export function buildSelectionLayer(
 
 const ONE_CORNER: ReadonlyArray<Corner> = ['br'];
 
-/** The box to outline, or `null` for lines and paths, which only show their points. */
-function selectedBoxOf(shape: Shape): SelectedBox | null {
-  const box = boundingBoxOf(shape);
-  const rotation = rotationOf(shape);
-  switch (shape.kind) {
-    case 'arrow':
-    case 'path':
-      return null;
-    case 'freehand':
-    case 'highlight':
-      return { box, rotation, pad: shape.strokeWidth / 2, corners: [], turns: false };
-    case 'text':
-      // Its size follows the letters, so one corner to scale them is enough.
-      return {
-        box,
-        rotation,
-        corners: shape.wrapWidth === undefined ? ONE_CORNER : CORNERS,
-        turns: true,
-      };
-    default:
-      return { box, rotation, corners: CORNERS, turns: true };
+/** The shape when it is alone and has an angle and a size of its own. */
+function onlyBoxOf(shapes: ReadonlyArray<Shape>): Exclude<Shape, LineShape> | null {
+  const [shape] = shapes;
+  return shape && shapes.length === 1 && !isLine(shape) ? shape : null;
+}
+
+/** The box to outline, or `null` for one line, which only shows its ends. */
+function selectedBoxOf(shapes: ReadonlyArray<Shape>): SelectedBox | null {
+  const own = onlyBoxOf(shapes);
+  if (own) {
+    // The size of a text follows its letters, so one corner to scale them is enough.
+    const isFree = own.kind === 'text' && own.wrapWidth === undefined;
+    return {
+      box: boundingBoxOf(own),
+      rotation: rotationOf(own),
+      corners: isFree ? ONE_CORNER : CORNERS,
+      turns: true,
+    };
   }
+  const [shape] = shapes;
+  if (shapes.length === 1 && shape?.kind === 'arrow') return null;
+  // The points of a path would be in the way of the corners.
+  const corners = shapes.length === 1 && shape?.kind === 'path' ? [] : CORNERS;
+  return { box: boundsOf(shapes), rotation: 0, corners, turns: true };
 }
 
-/** On-screen bounds of a drawing with its handles. */
+/** On-screen bounds of drawings with their handles. */
 export function boundsOnScreen(
-  shape: Shape,
+  shapes: ReadonlyArray<Shape>,
   viewport: Viewport,
-): ReturnType<typeof selectionBounds> {
-  const selected = selectedBoxOf(shape) ?? {
-    box: boundingBoxOf(shape),
-    rotation: 0,
-    pad: 'strokeWidth' in shape ? shape.strokeWidth / 2 : 0,
-    corners: [],
-    turns: false,
-  };
-  return selectionBounds(selected, viewport);
-}
-
-/** Turn about the middle; Shift stops at every 15 degrees. */
-function turnToward(shape: Shape, pointer: Point, shiftKey: boolean): Shape {
-  if (
-    shape.kind === 'arrow' ||
-    shape.kind === 'path' ||
-    shape.kind === 'freehand' ||
-    shape.kind === 'highlight'
-  )
-    return shape;
-  const angle = rotationToward(centerOf(boundingBoxOf(shape)), pointer);
-  const step = shiftKey ? 15 : 1;
-  return { ...shape, rotation: normalizeAngle(Math.round(angle / step) * step) };
+  outlined = selectedBoxOf(shapes),
+): ScreenBounds {
+  return selectionBounds(
+    outlined ?? { box: boundsOf(shapes), rotation: 0, corners: [], turns: false },
+    viewport,
+  );
 }
 
 function endOf(line: ArrowShape, end: 'start' | 'end'): Point {
@@ -168,9 +202,4 @@ function endOf(line: ArrowShape, end: 'start' | 'end'): Point {
 function moveEnd(shape: Shape, end: 'start' | 'end', { x, y }: Point): Shape {
   if (shape.kind !== 'arrow') return shape;
   return end === 'start' ? { ...shape, x1: x, y1: y } : { ...shape, x2: x, y2: y };
-}
-
-export function selectedShapeOf(state: AnnotateState): Shape | null {
-  if (state.selectedId === null) return null;
-  return state.shapes.find((shape) => shape.id === state.selectedId) ?? null;
 }

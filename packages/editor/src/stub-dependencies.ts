@@ -76,7 +76,7 @@ export function makeStubDeps(overrides: Partial<EditorDependencies> = {}): Edito
     id: 'annotate',
     init: () => ({
       shapes: [],
-      selectedId: null,
+      selectedIds: [],
       activeTool: 'select',
       currentStyle: defaultStylePalette(1, 32),
       imageSize: { width: 800, height: 600 },

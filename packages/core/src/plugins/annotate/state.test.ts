@@ -6,12 +6,11 @@ import {
   createCenteredShape,
   defaultEmojiSize,
   defaultStylePalette,
-  deleteShape,
+  deleteShapes,
   type EllipseShape,
   EMOJI_MAX_SIZE,
   EMOJI_MIN_SIZE,
   type EmojiShape,
-  findShape,
   initialAnnotateState,
   isKeyboardPlaceableKind,
   KEYBOARD_PLACEABLE_KINDS,
@@ -21,10 +20,13 @@ import {
   type RectShape,
   replaceShape,
   type Shape,
-  selectShape,
+  selectedShapeOf,
+  selectedShapesOf,
+  selectShapes,
   setActiveTool,
   setStyle,
   type TextShape,
+  toggleShape,
   translateShape,
 } from './state.js';
 
@@ -59,7 +61,7 @@ describe('annotate state', () => {
   it('initialises with empty shapes, no selection, Sharpie ready, default palette', () => {
     const state = initialAnnotateState(baseInit);
     expect(state.shapes).toEqual([]);
-    expect(state.selectedId).toBeNull();
+    expect(state.selectedIds).toEqual([]);
     expect(state.activeTool).toBe('freehand');
     expect(state.currentStyle).toEqual(defaultStylePalette(1, state.currentStyle.fontSize));
     expect(state.imageSize).toEqual(baseInit.imageSize);
@@ -78,25 +80,25 @@ describe('annotate state', () => {
     const state = initialAnnotateState(baseInit);
     const next = addShape(state, makeRect('s_1'));
     expect(next.shapes).toHaveLength(1);
-    expect(next.selectedId).toBe('s_1');
+    expect(next.selectedIds).toEqual(['s_1']);
   });
 
-  it('deleteShape clears the selection if the deleted shape was selected', () => {
+  it('deleteShapes clears the selection if the deleted shape was selected', () => {
     let state = initialAnnotateState(baseInit);
     state = addShape(state, makeRect('s_1'));
-    state = deleteShape(state, 's_1');
+    state = deleteShapes(state, ['s_1']);
     expect(state.shapes).toEqual([]);
-    expect(state.selectedId).toBeNull();
+    expect(state.selectedIds).toEqual([]);
   });
 
-  it('deleteShape leaves selection alone if a different shape is deleted', () => {
+  it('deleteShapes leaves selection alone if a different shape is deleted', () => {
     let state = initialAnnotateState(baseInit);
     state = addShape(state, makeRect('s_1'));
     state = addShape(state, makeRect('s_2'));
-    state = selectShape(state, 's_2');
-    state = deleteShape(state, 's_1');
+    state = selectShapes(state, ['s_2']);
+    state = deleteShapes(state, ['s_1']);
     expect(state.shapes.map((s) => s.id)).toEqual(['s_2']);
-    expect(state.selectedId).toBe('s_2');
+    expect(state.selectedIds).toEqual(['s_2']);
   });
 
   it('replaceShape leaves order intact and skips when id is unknown', () => {
@@ -111,12 +113,21 @@ describe('annotate state', () => {
     expect(unchanged).toBe(state);
   });
 
-  it('findShape returns undefined for null and unknown ids', () => {
+  it('selects several shapes, and tells them from one', () => {
     let state = initialAnnotateState(baseInit);
-    state = addShape(state, makeRect('s_1'));
-    expect(findShape(state, null)).toBeUndefined();
-    expect(findShape(state, 's_99')).toBeUndefined();
-    expect(findShape(state, 's_1')?.id).toBe('s_1');
+    for (const id of ['s_1', 's_2', 's_3']) state = addShape(state, makeRect(id));
+    expect(selectedShapeOf(state)?.id).toBe('s_3');
+    state = toggleShape(state, 's_1');
+    expect(selectedShapesOf(state).map(({ id }) => id)).toEqual(['s_1', 's_3']);
+    expect(selectedShapeOf(state)).toBeNull();
+    // The same ones in another order are no change.
+    expect(selectShapes(state, ['s_1', 's_3'])).toBe(state);
+    expect(deleteShapes(state, ['s_1', 's_2'])).toMatchObject({
+      shapes: [{ id: 's_3' }],
+      selectedIds: ['s_3'],
+    });
+    state = toggleShape(state, 's_3');
+    expect(selectedShapeOf(state)?.id).toBe('s_1');
   });
 
   it('setActiveTool deselects when switching to a drawing tool', () => {
@@ -124,14 +135,14 @@ describe('annotate state', () => {
     state = addShape(state, makeRect('s_1'));
     state = setActiveTool(state, 'rect');
     expect(state.activeTool).toBe('rect');
-    expect(state.selectedId).toBeNull();
+    expect(state.selectedIds).toEqual([]);
   });
 
   it('setActiveTool keeps selection when switching to select', () => {
     let state = initialAnnotateState(baseInit);
     state = addShape(state, makeRect('s_1'));
     state = setActiveTool(state, 'select');
-    expect(state.selectedId).toBe('s_1');
+    expect(state.selectedIds).toEqual(['s_1']);
   });
 
   it('setStyle merges into currentStyle', () => {

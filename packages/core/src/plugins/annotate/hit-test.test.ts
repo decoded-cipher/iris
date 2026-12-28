@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hitTest, pickShape } from './hit-test.js';
+import { hitTest, pickShape, touchesRect } from './hit-test.js';
 import type {
   ArrowShape,
   EllipseShape,
@@ -34,6 +34,60 @@ const outlineRect: RectShape = {
   strokeWidth: 2,
   fillColor: null,
 };
+
+describe('touchesRect', () => {
+  const at = (x: number, y: number, size = 10) => ({ x, y, width: size, height: size });
+
+  it('takes any part of a box, filled or not', () => {
+    expect(touchesRect(outlineRect, at(130, 120))).toBe(true);
+    expect(touchesRect(outlineRect, at(95, 95))).toBe(true);
+    expect(touchesRect(outlineRect, at(80, 80))).toBe(false);
+  });
+
+  it('goes by where a turned box is, not by the box around it', () => {
+    const turned = { ...filledRect, width: 100, height: 100, rotation: 45 };
+    expect(touchesRect(turned, at(100, 100))).toBe(false);
+    expect(touchesRect(turned, at(145, 82))).toBe(true);
+    // Around all of it.
+    expect(touchesRect(turned, at(0, 0, 400))).toBe(true);
+  });
+
+  it('goes by the line itself, and how thick it is', () => {
+    const line: ArrowShape = {
+      id: 'a',
+      kind: 'arrow',
+      x1: 0,
+      y1: 0,
+      x2: 200,
+      y2: 200,
+      color: '#000',
+      strokeWidth: 2,
+    };
+    expect(touchesRect(line, at(150, 20))).toBe(false);
+    expect(touchesRect(line, at(95, 95))).toBe(true);
+    const level = { ...line, y2: 0 };
+    expect(touchesRect(level, at(50, 5))).toBe(false);
+    expect(touchesRect({ ...level, strokeWidth: 12 }, at(50, 5))).toBe(true);
+  });
+
+  it('follows every part of a drawn stroke', () => {
+    const points = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+    ];
+    const stroke: FreehandShape = {
+      id: 'f',
+      kind: 'freehand',
+      points,
+      color: '#000',
+      strokeWidth: 2,
+    };
+    expect(touchesRect(stroke, at(95, 50))).toBe(true);
+    expect(touchesRect(stroke, at(20, 50))).toBe(false);
+    expect(touchesRect({ ...stroke, points: points.slice(0, 1) }, at(-5, -5))).toBe(true);
+  });
+});
 
 describe('hitTest — rect', () => {
   it('filled rect is also picked on its outline and just beside it', () => {

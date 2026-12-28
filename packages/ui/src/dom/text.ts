@@ -38,6 +38,7 @@ export const COLOR_NAMES = textGroup('colors', {
 /** What is selected on the picture, and what can be done with it. */
 export const SELECTION_TEXT = textGroup('selection', {
   shape: 'Selected shape',
+  shapes: 'Selected shapes',
   shapeHandles: 'Selected annotation',
   shapePosition: 'Selected annotation position',
   hiddenArea: 'Hidden area',
@@ -51,6 +52,8 @@ export const SELECTION_TEXT = textGroup('selection', {
   fixedWidth: 'Fixed width',
   editText: 'Edit text',
   copied: 'Copy added and selected.',
+  copiedSeveral: '{count} copies added and selected.',
+  selected: 'Selected: {count}.',
   deleted: 'Deleted.',
   broughtToFront: 'Brought to front.',
   cleared: 'Selection cleared.',

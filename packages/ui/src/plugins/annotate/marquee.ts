@@ -1,20 +1,16 @@
-import {
-  boundingBoxOf,
-  normaliseRectExtent,
-  type Rect,
-  type Shape,
-  selectShape,
-} from 'iris-editor-core';
+import { normaliseRectExtent, type Rect, selectShapes, touchesRect } from 'iris-editor-core';
 import type { DragHandlers } from '../../dom/pointer-drag.js';
+import { isAdding } from './pick.js';
 import { CLICK_SLOP, onScreen, type ToolGestureContext } from './tools.js';
 
-/** Drag a frame over the picture to select the topmost drawing it touches; a click deselects. */
+/** Drag a frame over the picture to select the drawings it touches; a click deselects. */
 export function startMarqueeGesture(
   ctx: ToolGestureContext,
   event: PointerEvent,
   show: (marquee: Rect | null) => void,
 ): DragHandlers {
   const start = ctx.toImageSpace(event);
+  const adds = isAdding(event);
   let end = start;
   const marquee = (): Rect =>
     normaliseRectExtent({
@@ -31,21 +27,13 @@ export function startMarqueeGesture(
     onCommit() {
       show(null);
       const clicked = Math.hypot(end.x - start.x, end.y - start.y) < onScreen(ctx, CLICK_SLOP);
-      const hit = clicked ? undefined : topmostTouching(ctx.store.get().shapes, marquee());
-      ctx.store.update((current) => selectShape(current, hit?.id ?? null));
+      const frame = marquee();
+      ctx.store.update((current) => {
+        const kept = adds ? current.selectedIds : [];
+        const touched = clicked ? [] : current.shapes.filter((shape) => touchesRect(shape, frame));
+        return selectShapes(current, [...kept, ...touched.map(({ id }) => id)]);
+      });
     },
     onCancel: () => show(null),
   };
-}
-
-function topmostTouching(shapes: ReadonlyArray<Shape>, marquee: Rect): Shape | undefined {
-  return [...shapes].reverse().find((shape) => {
-    const box = boundingBoxOf(shape);
-    return (
-      box.x <= marquee.x + marquee.width &&
-      box.x + box.width >= marquee.x &&
-      box.y <= marquee.y + marquee.height &&
-      box.y + box.height >= marquee.y
-    );
-  });
 }

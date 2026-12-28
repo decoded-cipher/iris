@@ -11,7 +11,7 @@ export type KeyboardShortcutContext = 'editor' | 'annotate' | 'sticker' | 'redac
 
 export interface KeyboardShortcut {
   /** Pressed together: words of `SHORTCUT_TEXT`, or the character on the key. */
-  readonly keys: ReadonlyArray<Word | '?' | 'Z' | 'Y' | 'D'>;
+  readonly keys: ReadonlyArray<Word | '?' | 'Z' | 'Y' | 'A' | 'D'>;
   readonly action: Word;
   readonly context: KeyboardShortcutContext;
 }
@@ -54,6 +54,16 @@ export const KEYBOARD_SHORTCUTS: ReadonlyArray<KeyboardShortcut> = [
   },
 
   {
+    keys: ['shift', 'click'],
+    action: 'selectDrawings',
+    context: 'annotate',
+  },
+  {
+    keys: ['ctrl', 'A'],
+    action: 'selectAllDrawings',
+    context: 'annotate',
+  },
+  {
     keys: ['del'],
     action: 'deleteDrawing',
     context: 'annotate',
@@ -84,6 +94,16 @@ export const KEYBOARD_SHORTCUTS: ReadonlyArray<KeyboardShortcut> = [
     context: 'annotate',
   },
 
+  {
+    keys: ['shift', 'click'],
+    action: 'selectDrawings',
+    context: 'sticker',
+  },
+  {
+    keys: ['ctrl', 'A'],
+    action: 'selectAllDrawings',
+    context: 'sticker',
+  },
   {
     keys: ['del'],
     action: 'deleteSticker',
