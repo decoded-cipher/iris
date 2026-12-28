@@ -287,7 +287,8 @@ export function defaultEmojiSize(imageSize: {
 
 /** Wrap an angle in degrees into the [0, 360) range. */
 export function normalizeAngle(degrees: number): number {
-  return ((degrees % 360) + 360) % 360;
+  // One in range stays exact; the sum below rounds.
+  return degrees > 0 && degrees < 360 ? degrees : ((degrees % 360) + 360) % 360;
 }
 
 /** Place `emoji` centred on the image at `defaultEmojiSize`. */

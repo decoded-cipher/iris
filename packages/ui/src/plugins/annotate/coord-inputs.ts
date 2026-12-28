@@ -1,20 +1,12 @@
 /**
- * Per-shape coordinate-input rows for the keyboard placement path
- *. The inputs are the keyboard-only equivalent
- * of dragging selection handles: a user types image-space pixel
- * coordinates, the shape's geometry updates on `change` (blur or
- * Enter), and the live canvas + selection handles re-paint via the
- * existing store subscription path.
+ * Number fields for the selected shape: the keyboard's way to do what dragging the shape and
+ * its handles does. A value applies on `change` (blur or Enter).
  *
- * Each shape kind exposes a different shape of fields:
- *
- *   - rect / ellipse → Left, Top, Width, Height (matches crop's
- *     dimension-input pattern from Phase 6.2; same semantics).
- *   - arrow → Start X, Start Y, End X, End Y (the two endpoints).
- *   - text → X, Y (anchor only; size is driven by the font-size
- *     control, and the inline editor handles the text content).
- *   - emoji → X, Y, Size, Angle (the square sticker box; Size and Angle are the
- *     keyboard equivalents of dragging a corner / the rotate handle).
+ *   - rect / ellipse → Left, Top, Width, Height, Angle
+ *   - arrow → Start X, Start Y, End X, End Y
+ *   - text → X, Y, Angle (the panel sets its size)
+ *   - emoji → X, Y, Size, Angle
+ *   - sticker → X, Y, Width, Angle
  *
  * One row instance is reused across selections; it rebuilds its
  * fields when the selected shape's kind changes. The mount layer
@@ -30,6 +22,7 @@ import {
   type EmojiShape,
   normalizeAngle,
   type RectShape,
+  rotationOf,
   type Shape,
   STICKER_MIN_SIZE,
   type StickerShape,
@@ -62,6 +55,7 @@ export type ShapeCoordEdit =
       readonly y: number;
       readonly width: number;
       readonly height: number;
+      readonly rotation: number;
     }
   | {
       readonly kind: 'arrow';
@@ -70,7 +64,12 @@ export type ShapeCoordEdit =
       readonly x2: number;
       readonly y2: number;
     }
-  | { readonly kind: 'text'; readonly x: number; readonly y: number }
+  | {
+      readonly kind: 'text';
+      readonly x: number;
+      readonly y: number;
+      readonly rotation: number;
+    }
   | {
       readonly kind: 'emoji';
       readonly x: number;
@@ -103,11 +102,14 @@ interface FieldSpec {
   readonly max?: number;
 }
 
+const ANGLE: FieldSpec = { id: 'rotation', name: 'angle' };
+
 const RECT_FIELDS: ReadonlyArray<FieldSpec> = [
   { id: 'x', name: 'left' },
   { id: 'y', name: 'top' },
   { id: 'width', name: 'width', min: 1 },
   { id: 'height', name: 'height', min: 1 },
+  ANGLE,
 ];
 
 const ARROW_FIELDS: ReadonlyArray<FieldSpec> = [
@@ -120,6 +122,7 @@ const ARROW_FIELDS: ReadonlyArray<FieldSpec> = [
 const TEXT_FIELDS: ReadonlyArray<FieldSpec> = [
   { id: 'x', name: 'x' },
   { id: 'y', name: 'y' },
+  ANGLE,
 ];
 
 const EMOJI_FIELDS: ReadonlyArray<FieldSpec> = [
@@ -127,7 +130,7 @@ const EMOJI_FIELDS: ReadonlyArray<FieldSpec> = [
   { id: 'y', name: 'y' },
   // Keep the control's floor + ceiling in sync with the clamp in `applyCoordEdit`.
   { id: 'size', name: 'size', min: EMOJI_MIN_SIZE, max: EMOJI_MAX_SIZE },
-  { id: 'rotation', name: 'angle' },
+  ANGLE,
 ];
 
 /** Height follows width so the artwork never distorts; there's no Height field. */
@@ -135,7 +138,7 @@ const STICKER_FIELDS: ReadonlyArray<FieldSpec> = [
   { id: 'x', name: 'x' },
   { id: 'y', name: 'y' },
   { id: 'width', name: 'width', min: STICKER_MIN_SIZE },
-  { id: 'rotation', name: 'angle' },
+  ANGLE,
 ];
 
 /**
@@ -214,6 +217,7 @@ export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle
         setVal('y', shape.y);
         setVal('width', shape.width);
         setVal('height', shape.height);
+        setVal('rotation', rotationOf(shape));
         return;
       }
       case 'arrow': {
@@ -226,6 +230,7 @@ export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle
       case 'text': {
         setVal('x', shape.x);
         setVal('y', shape.y);
+        setVal('rotation', rotationOf(shape));
         return;
       }
       case 'emoji': {
@@ -283,48 +288,50 @@ export function buildCoordInputs(options: CoordInputsOptions): CoordInputsHandle
   }
 
   function readCurrentEdit(shape: Shape): ShapeCoordEdit | null {
-    const num = (id: string): number => {
-      const el = inputs.get(id);
-      if (!el) return Number.NaN;
-      return el.valueAsNumber;
+    // Fields show rounded values. One that wasn't changed must not round what the shape has.
+    const read = (id: string, now: number): number => {
+      const typed = Math.round(inputs.get(id)?.valueAsNumber ?? Number.NaN);
+      return typed === Math.round(now) ? now : typed;
     };
     switch (shape.kind) {
       case 'rect':
       case 'ellipse': {
-        const x = Math.round(num('x'));
-        const y = Math.round(num('y'));
-        const width = Math.round(num('width'));
-        const height = Math.round(num('height'));
-        if (![x, y, width, height].every(Number.isFinite)) return null;
-        return { kind: shape.kind, x, y, width, height };
+        const x = read('x', shape.x);
+        const y = read('y', shape.y);
+        const width = read('width', shape.width);
+        const height = read('height', shape.height);
+        const rotation = read('rotation', rotationOf(shape));
+        if (![x, y, width, height, rotation].every(Number.isFinite)) return null;
+        return { kind: shape.kind, x, y, width, height, rotation };
       }
       case 'arrow': {
-        const x1 = Math.round(num('x1'));
-        const y1 = Math.round(num('y1'));
-        const x2 = Math.round(num('x2'));
-        const y2 = Math.round(num('y2'));
+        const x1 = read('x1', shape.x1);
+        const y1 = read('y1', shape.y1);
+        const x2 = read('x2', shape.x2);
+        const y2 = read('y2', shape.y2);
         if (![x1, y1, x2, y2].every(Number.isFinite)) return null;
         return { kind: 'arrow', x1, y1, x2, y2 };
       }
       case 'text': {
-        const x = Math.round(num('x'));
-        const y = Math.round(num('y'));
-        if (![x, y].every(Number.isFinite)) return null;
-        return { kind: 'text', x, y };
+        const x = read('x', shape.x);
+        const y = read('y', shape.y);
+        const rotation = read('rotation', rotationOf(shape));
+        if (![x, y, rotation].every(Number.isFinite)) return null;
+        return { kind: 'text', x, y, rotation };
       }
       case 'emoji': {
-        const x = Math.round(num('x'));
-        const y = Math.round(num('y'));
-        const size = Math.round(num('size'));
-        const rotation = Math.round(num('rotation'));
+        const x = read('x', shape.x);
+        const y = read('y', shape.y);
+        const size = read('size', shape.size);
+        const rotation = read('rotation', shape.rotation);
         if (![x, y, size, rotation].every(Number.isFinite)) return null;
         return { kind: 'emoji', x, y, size, rotation };
       }
       case 'sticker': {
-        const x = Math.round(num('x'));
-        const y = Math.round(num('y'));
-        const width = Math.round(num('width'));
-        const rotation = Math.round(num('rotation'));
+        const x = read('x', shape.x);
+        const y = read('y', shape.y);
+        const width = read('width', shape.width);
+        const rotation = read('rotation', shape.rotation);
         if (![x, y, width, rotation].every(Number.isFinite)) return null;
         return { kind: 'sticker', x, y, width, rotation };
       }
@@ -397,7 +404,7 @@ export function applyCoordEdit(shape: Shape, edit: ShapeCoordEdit, unit = 1): Sh
     case 'rect': {
       if (edit.kind !== 'rect') return shape;
       const next: RectShape = {
-        ...shape,
+        ...turned(shape, edit.rotation),
         x: edit.x,
         y: edit.y,
         width: Math.max(1, edit.width),
@@ -408,7 +415,7 @@ export function applyCoordEdit(shape: Shape, edit: ShapeCoordEdit, unit = 1): Sh
     case 'ellipse': {
       if (edit.kind !== 'ellipse') return shape;
       const next: EllipseShape = {
-        ...shape,
+        ...turned(shape, edit.rotation),
         x: edit.x,
         y: edit.y,
         width: Math.max(1, edit.width),
@@ -423,7 +430,7 @@ export function applyCoordEdit(shape: Shape, edit: ShapeCoordEdit, unit = 1): Sh
     }
     case 'text': {
       if (edit.kind !== 'text') return shape;
-      const next: TextShape = { ...shape, x: edit.x, y: edit.y };
+      const next: TextShape = { ...turned(shape, edit.rotation), x: edit.x, y: edit.y };
       return next;
     }
     case 'emoji': {
@@ -444,10 +451,7 @@ export function applyCoordEdit(shape: Shape, edit: ShapeCoordEdit, unit = 1): Sh
       // height stays unrounded so the ratio survives any number of edits; the
       // fields display rounded values.
       const minWidth = Math.max(STICKER_MIN_SIZE, (STICKER_MIN_SIZE * shape.width) / shape.height);
-      // The field shows the rounded width; an edit to another field re-reads it,
-      // which must not nudge the stored width.
-      const typed = edit.width === Math.round(shape.width) ? shape.width : edit.width;
-      const width = Math.max(minWidth, typed);
+      const width = Math.max(minWidth, edit.width);
       const height = (width * shape.height) / shape.width;
       const next: StickerShape = {
         ...shape,
@@ -462,6 +466,12 @@ export function applyCoordEdit(shape: Shape, edit: ShapeCoordEdit, unit = 1): Sh
     default:
       return shape;
   }
+}
+
+/** An upright shape that stays upright gets no angle, so it still counts as unchanged. */
+function turned<T extends RectShape | EllipseShape | TextShape>(shape: T, degrees: number): T {
+  const rotation = normalizeAngle(degrees);
+  return rotation === rotationOf(shape) ? shape : { ...shape, rotation };
 }
 
 /**

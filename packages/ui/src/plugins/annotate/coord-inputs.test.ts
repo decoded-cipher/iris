@@ -76,6 +76,14 @@ const EMOJI: EmojiShape = {
   rotation: 0,
 };
 
+const BOX_LABELS = [
+  'Left (pixels)',
+  'Top (pixels)',
+  'Width (pixels)',
+  'Height (pixels)',
+  'Angle (degrees)',
+];
+
 describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
   afterEach(() => {
     document.body.replaceChildren();
@@ -90,10 +98,10 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
   });
 
   it.each([
-    ['rect', RECT, ['Left (pixels)', 'Top (pixels)', 'Width (pixels)', 'Height (pixels)']],
-    ['ellipse', ELLIPSE, ['Left (pixels)', 'Top (pixels)', 'Width (pixels)', 'Height (pixels)']],
+    ['rect', RECT, BOX_LABELS],
+    ['ellipse', ELLIPSE, BOX_LABELS],
     ['arrow', ARROW, ['Start X (pixels)', 'Start Y (pixels)', 'End X (pixels)', 'End Y (pixels)']],
-    ['text', TEXT, ['X (pixels)', 'Y (pixels)']],
+    ['text', TEXT, ['X (pixels)', 'Y (pixels)', 'Angle (degrees)']],
     ['emoji', EMOJI, ['X (pixels)', 'Y (pixels)', 'Size (pixels)', 'Angle (degrees)']],
   ] as const)('renders the right field set and labels for %s', (_kind, shape, expectedLabels) => {
     const handle = buildCoordInputs({ kit: createKit(), onShapeChanged: () => {} });
@@ -177,9 +185,9 @@ describe('coord-inputs row (Phase 6.3 keyboard placement)', () => {
     const handle = buildCoordInputs({ kit: createKit(), onShapeChanged: () => {} });
     document.body.appendChild(handle.container);
     handle.updateForShape(RECT);
-    expect(handle.container.querySelectorAll('.iris-annotate-coords-input').length).toBe(4);
+    expect(handle.container.querySelectorAll('.iris-annotate-coords-input').length).toBe(5);
     handle.updateForShape(TEXT);
-    expect(handle.container.querySelectorAll('.iris-annotate-coords-input').length).toBe(2);
+    expect(handle.container.querySelectorAll('.iris-annotate-coords-input').length).toBe(3);
   });
 });
 
@@ -336,9 +344,42 @@ describe('coord-inputs Enter key', () => {
   });
 });
 
+describe('angle', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  it('turns boxes and text, and leaves what was not typed as exact as it was', () => {
+    for (const shape of [RECT, ELLIPSE, TEXT]) {
+      const exact = { ...shape, x: 10.4, rotation: 12.6 };
+      const seen: Shape[] = [];
+      const handle = buildCoordInputs({
+        kit: createKit(),
+        onShapeChanged: (next) => seen.push(next),
+      });
+      document.body.replaceChildren(handle.container);
+      handle.updateForShape(exact);
+      const angle = fieldOf(handle.container, 'rotation');
+      expect(angle.value).toBe('13');
+      const y = fieldOf(handle.container, 'y');
+      y.value = '7';
+      y.dispatchEvent(new Event('change'));
+      expect(seen).toEqual([{ ...exact, y: 7 }]);
+      angle.value = '-90';
+      angle.dispatchEvent(new Event('change'));
+      expect(seen[1]).toEqual({ ...exact, y: 7, rotation: 270 });
+    }
+  });
+
+  it('adds none to an upright shape', () => {
+    const upright = { kind: 'rect', x: 1, y: 2, width: 3, height: 4, rotation: 360 } as const;
+    expect(applyCoordEdit(RECT, upright)).not.toHaveProperty('rotation');
+  });
+});
+
 describe('applyCoordEdit', () => {
   it('applies the edit to the matching shape kind', () => {
-    expect(applyCoordEdit(RECT, { kind: 'rect', x: 1, y: 2, width: 3, height: 4 })).toMatchObject({
+    expect(
+      applyCoordEdit(RECT, { kind: 'rect', x: 1, y: 2, width: 3, height: 4, rotation: 0 }),
+    ).toMatchObject({
       kind: 'rect',
       x: 1,
       y: 2,
