@@ -47,6 +47,7 @@
   },
   "dependencies": {
     "inovus-iris-core": "workspace:*",
+    "inovus-iris-editor": "workspace:*",
     "inovus-iris-ui": "workspace:*"
   },
   "devDependencies": {

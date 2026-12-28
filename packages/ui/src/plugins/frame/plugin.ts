@@ -10,13 +10,7 @@ import { mountFrameUtility } from './mount.js';
 export interface FramePluginOptions {
   /** Where the plugin's panel UI mounts. */
   readonly panelHost: HTMLElement;
-  /**
-   * Optional locale labels for the six presets. The Ghost adapter
-   * passes Ghost's resolved `frameOptions[i][1](locale)` strings here
-   * so the strip uses the user's localised labels; the playground
-   * passes nothing and the strip falls back to the defaults from the
-   * core preset list.
-   */
+  /** Names to show instead of the presets' own, by id. */
   readonly labels?: Partial<Record<FramePresetId, string>> | undefined;
 }
 

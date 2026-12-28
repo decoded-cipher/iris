@@ -47,7 +47,7 @@ test.describe('Ghost integration — annotate', () => {
     expect(originalUpload.status()).toBe(201);
 
     await page.getByRole('button', { name: /edit/i }).click();
-    await expect(page.locator('.pintura-editor')).toBeVisible();
+    await expect(page.locator('.iris-editor')).toBeVisible();
 
     await page.locator('.iris-util-nav-button[data-utility-id="annotate"]').click();
     await expect(page.locator('.iris-annotate-panel')).toBeVisible();
@@ -80,7 +80,7 @@ test.describe('Ghost integration — annotate', () => {
       page.locator('.iris-button-export').click(),
     ]);
 
-    await expect(page.locator('.pintura-editor')).toHaveCount(0);
+    await expect(page.locator('.iris-editor')).toHaveCount(0);
 
     const responseJson = (await editedUpload.json()) as { images: Array<{ url: string }> };
     const uploadedUrl = responseJson.images[0]?.url;

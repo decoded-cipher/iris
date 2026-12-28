@@ -5,7 +5,7 @@ import { expect, type Page, test } from '@playwright/test';
  * axe-core accessibility gate. Runs against the modal chrome and every
  * plugin panel via the standalone axe-host page (no Ghost needed) and
  * fails CI on any violation. Chromium-only — axe checks DOM/ARIA, not
- * engine rendering. Scoped to `.pintura-editor` and WCAG 2.1 AA only.
+ * engine rendering. Scoped to `.iris-editor` and WCAG 2.1 AA only.
  */
 
 const AXE_BUILDER_OPTIONS = {
@@ -24,14 +24,14 @@ async function openEditor(page: Page): Promise<void> {
     () => typeof (window as unknown as { openEditor?: unknown }).openEditor === 'function',
   );
   await page.evaluate(() => (window as unknown as { openEditor: () => void }).openEditor());
-  await expect(page.locator('.pintura-editor')).toBeVisible();
+  await expect(page.locator('.iris-editor')).toBeVisible();
   // Wait until nav buttons are enabled (image loaded).
   await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).not.toBeDisabled();
 }
 
 async function runAxe(page: Page, label: string): Promise<void> {
   const results = await new AxeBuilder({ page })
-    .include('.pintura-editor')
+    .include('.iris-editor')
     .withTags([...AXE_BUILDER_OPTIONS.wcagTags])
     .analyze();
   if (results.violations.length > 0) {

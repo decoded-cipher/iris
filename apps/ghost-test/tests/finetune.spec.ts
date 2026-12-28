@@ -48,7 +48,7 @@ test.describe('Ghost integration — finetune', () => {
     expect(sourceUrl).toBeTruthy();
 
     await page.getByRole('button', { name: /edit/i }).click();
-    await expect(page.locator('.pintura-editor')).toBeVisible();
+    await expect(page.locator('.iris-editor')).toBeVisible();
 
     await page.locator('.iris-util-nav-button[data-utility-id="finetune"]').click();
     await expect(page.locator('.iris-finetune-panel')).toBeVisible();
@@ -78,7 +78,7 @@ test.describe('Ghost integration — finetune', () => {
       page.locator('.iris-button-export').click(),
     ]);
 
-    await expect(page.locator('.pintura-editor')).toHaveCount(0);
+    await expect(page.locator('.iris-editor')).toHaveCount(0);
 
     const uploadedUrl = ((await editedUpload.json()) as { images: Array<{ url: string }> })
       .images[0]?.url;

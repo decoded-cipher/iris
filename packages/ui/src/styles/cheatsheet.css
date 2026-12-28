@@ -61,7 +61,7 @@
   font-weight: 500;
   line-height: 1.4;
   text-align: center;
-  /* Ghost gives every kbd a shadow. */
+  /* Some sites give every kbd a shadow. */
   box-shadow: none;
 }
 

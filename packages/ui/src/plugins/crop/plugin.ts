@@ -11,9 +11,9 @@ import { mountCropUtility } from './mount.js';
 const UTILITY_ID = 'crop';
 
 export interface CropPluginOptions {
-  /** The 12 presets Ghost passes (or any caller-supplied subset). */
+  /** The shapes to offer. */
   readonly presets: readonly CropPreset[];
-  /** Orientation filter (Ghost always passes 'landscape'). */
+  /** Offer only wide or only tall shapes. */
   readonly presetFilter: CropPresetFilter | undefined;
   /** Panel host (closed-over); stage host is the `mount()` argument. */
   readonly panelHost: HTMLElement;

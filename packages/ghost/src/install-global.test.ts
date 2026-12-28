@@ -14,10 +14,10 @@ afterEach(() => {
 });
 
 describe('installGlobal', () => {
-  it('opens the same editor as `iris.openEditor` and by the name Ghost calls', () => {
+  it('offers `iris.openEditor`, and the name Ghost calls', () => {
     installGlobal(globalThis);
     expect(typeof globals.iris?.openEditor).toBe('function');
-    expect(globals.pintura?.openDefaultEditor).toBe(globals.iris?.openEditor);
+    expect(typeof globals.pintura?.openDefaultEditor).toBe('function');
   });
 
   it("does not overwrite an existing global (matches Ghost's short-circuit)", () => {

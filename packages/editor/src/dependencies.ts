@@ -30,13 +30,11 @@ import {
   createResizePlugin,
   createRotatePlugin,
   createStickerPlugin,
-  getSiteScope,
 } from 'inovus-iris-ui';
-import type { EditorOptions } from './contract.js';
 import { DEFAULT_CROP_PRESETS } from './default-presets.js';
-import { readFrameLabels } from './options.js';
 import { sourceToFile } from './source-image.js';
 import type { ToolPlugins } from './tools.js';
+import type { EditorOptions } from './types.js';
 
 interface PanelHost {
   readonly panelHost: HTMLElement;
@@ -59,7 +57,7 @@ export interface EditorDependencies {
   createFinetunePlugin(options: PanelHost): UtilityPlugin<FinetuneState>;
   createFilterPlugin(options: PanelHost): UtilityPlugin<FinetuneState>;
   createAnnotatePlugin(options: PanelHost): UtilityPlugin<AnnotateState>;
-  createStickerPlugin(options: PanelHost & { siteScope: string }): UtilityPlugin<AnnotateState>;
+  createStickerPlugin(options: PanelHost & { storageScope: string }): UtilityPlugin<AnnotateState>;
   createRedactPlugin(options: PanelHost): UtilityPlugin<RedactState>;
   createFillPlugin(options: PanelHost): UtilityPlugin<FillState>;
   createResizePlugin(options: PanelHost): UtilityPlugin<ResizeState>;
@@ -87,14 +85,14 @@ export const defaultDependencies: EditorDependencies = {
 
 export function createPlugins(
   dependencies: EditorDependencies,
-  options: EditorOptions,
+  options: EditorOptions & { readonly storageScope: string },
   hosts: { readonly panel: HTMLElement; readonly toolbar: HTMLElement },
 ): ToolPlugins {
   const panelHost = hosts.panel;
   return {
     crop: dependencies.createCropPlugin({
-      presets: options.cropSelectPresetOptions ?? DEFAULT_CROP_PRESETS,
-      presetFilter: options.cropSelectPresetFilter,
+      presets: options.cropPresets ?? DEFAULT_CROP_PRESETS,
+      presetFilter: options.cropPresetFilter,
       panelHost,
       toolbarHost: hosts.toolbar,
     }),
@@ -104,11 +102,11 @@ export function createPlugins(
     finetune: dependencies.createFinetunePlugin({ panelHost }),
     redact: dependencies.createRedactPlugin({ panelHost }),
     fill: dependencies.createFillPlugin({ panelHost }),
-    frame: dependencies.createFramePlugin({ panelHost, labels: readFrameLabels(options) }),
+    frame: dependencies.createFramePlugin({ panelHost, labels: options.frameLabels }),
     annotate: dependencies.createAnnotatePlugin({ panelHost }),
     sticker: dependencies.createStickerPlugin({
       panelHost,
-      siteScope: getSiteScope(options.src),
+      storageScope: options.storageScope,
     }),
     resize: dependencies.createResizePlugin({ panelHost }),
   };

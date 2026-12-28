@@ -9,35 +9,14 @@
  * do.
  */
 
-export type EditorEventName = 'process' | 'loaderror' | 'destroy';
-
-export interface ProcessEvent {
-  /** The edited image. Ghost reads `result.dest` and nothing else. */
-  dest: File;
-}
-
-export interface LoadErrorEvent {
-  message: string;
-  cause?: unknown;
-}
-
-/** The editor has torn itself down. Carries no data (see Teardown in the contract doc). */
-export type DestroyEvent = Record<string, never>;
-
-export type EditorEventPayloads = {
-  process: ProcessEvent;
-  loaderror: LoadErrorEvent;
-  destroy: DestroyEvent;
-};
+import type { CropPreset, CropPresetFilter, FramePresetId } from 'inovus-iris-core';
 
 export type LocaleCallback = (locale: Record<string, string>) => string;
-export type FrameStyle = 'solidSharp' | 'solidRound' | 'lineSingle' | 'hook' | 'polaroid';
+export type FrameStyle = Exclude<FramePresetId, 'none'>;
 export type FrameOption = readonly [FrameStyle | undefined, LocaleCallback];
-export type CropPreset = readonly [number | undefined, string];
-export type CropPresetFilter = 'landscape' | 'portrait';
 
-export interface EditorOptions {
-  /** Source image. Always a URL string when called from Ghost. */
+export interface GhostOptions {
+  /** Always a URL string when called from Ghost. */
   src: string | Blob | File;
   enableTransparencyGrid?: boolean;
   util?: string;
@@ -48,36 +27,8 @@ export interface EditorOptions {
   locale?: Partial<Record<string, string>>;
   /** Synchronous veto for close requests. Returning false keeps the editor open. */
   willClose?: () => boolean;
-  /** Iris only. The tools to show, by id; all of them by default. */
-  tools?: readonly string[];
-  /** Iris only. Dark unless a host asks for light. */
-  theme?: 'dark' | 'light';
-  /** Iris only. Glass lets the picture glow behind the controls. Settings can override it. */
-  background?: 'solid' | 'glass';
   /** Set by Koenig + admin-x-settings, not by the Ember admin. */
   previewPad?: boolean;
   /** Permit unknown keys; we don't crash on extras. */
   [key: string]: unknown;
-}
-
-export interface EditorInstance {
-  on<K extends EditorEventName>(
-    event: K,
-    listener: (payload: EditorEventPayloads[K]) => void,
-  ): void;
-  off<K extends EditorEventName>(
-    event: K,
-    listener: (payload: EditorEventPayloads[K]) => void,
-  ): void;
-  /**
-   * Tear the editor down and remove it from the DOM, emitting `destroy`.
-   * Ghost's React admin calls this when its host component unmounts and when
-   * the editor is disabled while open (see Teardown in the contract doc).
-   * Unlike the close button it is
-   * not vetoable — `willClose` guards user dismissal, and refusing a host's
-   * teardown would leak the modal into the next route. Idempotent: a call
-   * after the editor already closed itself (Save, or the close button) is a
-   * no-op.
-   */
-  destroy(): void;
 }

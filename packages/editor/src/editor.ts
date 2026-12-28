@@ -1,4 +1,4 @@
-/** The editor Ghost opens: loads the picture, moves between tools, saves and closes. */
+/** One open editor: loads the picture, moves between tools, saves and closes. */
 
 import {
   type EditorEvents,
@@ -15,7 +15,6 @@ import {
   buildBackdrop,
   buildUtilityNav,
   type CheatsheetHandle,
-  getSiteScope,
   glidePicture,
   installFocusTrap,
   mountShell,
@@ -25,14 +24,13 @@ import {
   type SettingsHandle,
   setActiveUtilityButton,
 } from 'inovus-iris-ui';
-import type { EditorEventPayloads, EditorInstance, EditorOptions } from './contract.js';
 import { createCropPicture } from './crop-picture.js';
 import { createPlugins, defaultDependencies, type EditorDependencies } from './dependencies.js';
 import { installKeyboardShortcuts } from './keyboard.js';
 import { laterEdits } from './later-edits.js';
-import { readExportLabel, readScreens, type ScreenId, screenFor } from './options.js';
 import { createPictures, type Pictures, type Stage } from './pictures.js';
 import { createPreferences } from './preferences.js';
+import { readScreens, type ScreenId, screenFor } from './screens.js';
 import {
   createSession,
   currentPlacements,
@@ -46,20 +44,22 @@ import {
 import { createTaskQueue } from './task-queue.js';
 import { createTools, hasEdits, type Tool } from './tools.js';
 import { buildHistoryControls, buildZoomControls } from './top-bar.js';
+import type { EditorEventPayloads, EditorInstance, EditorOptions } from './types.js';
 
 interface Opened extends Session {
   readonly pictures: Pictures;
   readonly cropPicture: () => SourceImage;
 }
 
-export function openDefaultEditor(
+export function openEditor(
   options: EditorOptions,
   dependencies: EditorDependencies = defaultDependencies,
 ): EditorInstance {
   const bus = new EventBus<EditorEventPayloads>();
   const toolBus = new EventBus<EditorEvents>();
   const viewport = new ViewportController();
-  const preferences = createPreferences(getSiteScope(options.src));
+  const storageScope = options.storageScope ?? window.location.origin;
+  const preferences = createPreferences(storageScope);
 
   let session: Opened | undefined;
   let active: { readonly id: ScreenId; readonly handle: UtilityHandle } | undefined;
@@ -74,7 +74,7 @@ export function openDefaultEditor(
   document.body.appendChild(host);
   const shell = mountShell({
     host,
-    exportLabel: readExportLabel(options),
+    exportLabel: options.saveLabel || 'Save and close',
     onExportClick: startSaving,
     onCloseClick: () => requestClose('button'),
     onSettingsClick: toggleSettings,
@@ -93,7 +93,7 @@ export function openDefaultEditor(
     });
 
   const screens = readScreens(options);
-  const firstScreen = screenFor(options.util, screens);
+  const firstScreen = screenFor(options.tool, screens);
   const nav = buildUtilityNav(
     screens,
     firstScreen,
@@ -158,10 +158,14 @@ export function openDefaultEditor(
     }
     const source = { bitmap: element, width, height, mimeType: file.type || 'image/png' };
     shell.modal.prepend(buildBackdrop(element, width, height));
-    const plugins = createPlugins(dependencies, options, {
-      panel: shell.utilMain,
-      toolbar: shell.utilToolbar,
-    });
+    const plugins = createPlugins(
+      dependencies,
+      { ...options, storageScope },
+      {
+        panel: shell.utilMain,
+        toolbar: shell.utilToolbar,
+      },
+    );
     const tools = createTools(plugins, { source, bus: toolBus, viewport });
     preferences.rememberDrawingStyle(tools.annotate.store);
     const opened = createSession(source, file, tools);
@@ -305,7 +309,7 @@ export function openDefaultEditor(
       bus.emit('process', { dest: file });
       // Before closing, while the live region still exists.
       shell.announce('Image saved.');
-      // `willClose` can refuse Close and Escape, not Save (docs/ghost-contract.md, Dismissal).
+      // `willClose` can refuse Close and Escape, not Save.
       close();
     } catch (error) {
       if (destroyed) return;
@@ -326,8 +330,8 @@ export function openDefaultEditor(
       if (!session || !hasEdits(session.tools)) return true;
       return window.confirm('Close without saving your changes?');
     };
-    // Ghost refuses Escape without a word, so ask it first. After a click on
-    // Close it always agrees, and may tidy up on its side, so ask the user first.
+    // A page may refuse Escape without a word, so ask it first. After a click on
+    // Close it may tidy up on its side, so ask the user first.
     const agreed = by === 'escape' ? isAllowed() && isConfirmed() : isConfirmed() && isAllowed();
     if (agreed) close();
   }
@@ -397,6 +401,7 @@ export function openDefaultEditor(
   }
 
   return {
+    element: shell.editor,
     on: (event, listener) => {
       bus.on(event, listener);
     },

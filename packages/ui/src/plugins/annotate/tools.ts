@@ -49,8 +49,6 @@ import type { DragHandlers } from '../../dom/pointer-drag.js';
  *  - `constrainStroke`: freehand/highlight strokes lock to whichever
  *    axis the cursor moved further along, so a quick shift-drag
  *    draws a straight horizontal or vertical line.
- *
- * Industry convention across Figma / Sketch / Photoshop / Pintura.
  */
 function constrainSquare(start: Point, end: Point): Point {
   const dx = end.x - start.x;

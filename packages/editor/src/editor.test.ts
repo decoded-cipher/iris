@@ -21,7 +21,7 @@ import type {
 } from 'inovus-iris-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditorDependencies } from './dependencies.js';
-import { openDefaultEditor } from './editor.js';
+import { openEditor } from './editor.js';
 
 const sourceFile = new File([new Uint8Array([137, 80, 78, 71])], 'unedited.png', {
   type: 'image/png',
@@ -223,14 +223,14 @@ function activeTab(): string | undefined {
     ?.dataset.utilityId;
 }
 
-describe('openDefaultEditor (Ghost contract)', () => {
-  it('mounts a host with .pintura-editor on the body', () => {
-    openDefaultEditor({ src: sourceFile }, makeStubDeps());
-    expect(document.querySelector('.pintura-editor')).not.toBeNull();
+describe('openEditor', () => {
+  it('mounts a host with .iris-editor on the body', () => {
+    openEditor({ src: sourceFile }, makeStubDeps());
+    expect(document.querySelector('.iris-editor')).not.toBeNull();
   });
 
   it('mounts a .iris-root with `landscape has-navigation` data-env tokens', () => {
-    openDefaultEditor({ src: sourceFile }, makeStubDeps());
+    openEditor({ src: sourceFile }, makeStubDeps());
     const root = document.querySelector<HTMLElement>('.iris-root');
     expect(root).not.toBeNull();
     const tokens = (root?.getAttribute('data-env') ?? '').split(/\s+/);
@@ -238,19 +238,16 @@ describe('openDefaultEditor (Ghost contract)', () => {
     expect(tokens).toContain('has-navigation');
   });
 
-  it('renders a close button matching `.PinturaModal button[title="Close"]`', () => {
-    openDefaultEditor({ src: sourceFile }, makeStubDeps());
-    expect(document.querySelector('.PinturaModal button[title="Close"]')).not.toBeNull();
+  it('renders a close button matching `.iris-modal button[title="Close"]`', () => {
+    openEditor({ src: sourceFile }, makeStubDeps());
+    expect(document.querySelector('.iris-modal button[title="Close"]')).not.toBeNull();
   });
 
-  it('renders the export button with .iris-button-export and uses `locale.labelButtonExport`', () => {
-    openDefaultEditor(
-      { src: sourceFile, locale: { labelButtonExport: 'Save and close' } },
-      makeStubDeps(),
-    );
+  it('renders the export button with .iris-button-export and uses `saveLabel`', () => {
+    openEditor({ src: sourceFile, saveLabel: 'Use this picture' }, makeStubDeps());
     const button = document.querySelector<HTMLButtonElement>('.iris-button-export');
     expect(button).not.toBeNull();
-    expect(button?.textContent).toContain('Save and close');
+    expect(button?.textContent).toContain('Use this picture');
   });
 
   it('disables the export button until the image has loaded', async () => {
@@ -263,7 +260,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
             startResolve();
           }),
       });
-      openDefaultEditor({ src: sourceFile }, deps);
+      openEditor({ src: sourceFile }, deps);
     });
     const button = document.querySelector<HTMLButtonElement>('.iris-button-export');
     expect(button?.disabled).toBe(true);
@@ -275,7 +272,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
   });
 
   it('returns an instance whose .on(process, …) fires with `dest: File` after the export click', async () => {
-    const editor = openDefaultEditor({ src: sourceFile }, makeStubDeps());
+    const editor = openEditor({ src: sourceFile }, makeStubDeps());
     const handler = vi.fn();
     editor.on('process', handler);
 
@@ -300,7 +297,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
         throw new Error('CORS blocked');
       },
     });
-    const editor = openDefaultEditor({ src: 'https://cdn/example.jpg' }, deps);
+    const editor = openEditor({ src: 'https://cdn/example.jpg' }, deps);
     const handler = vi.fn();
     editor.on('loaderror', handler);
 
@@ -312,24 +309,24 @@ describe('openDefaultEditor (Ghost contract)', () => {
 
   it('honours willClose() === false to keep the editor open on close click', () => {
     const willClose = vi.fn(() => false);
-    openDefaultEditor({ src: sourceFile, willClose }, makeStubDeps());
-    document.querySelector<HTMLButtonElement>('.PinturaModal button[title="Close"]')?.click();
+    openEditor({ src: sourceFile, willClose }, makeStubDeps());
+    document.querySelector<HTMLButtonElement>('.iris-modal button[title="Close"]')?.click();
     expect(willClose).toHaveBeenCalled();
-    expect(document.querySelector('.pintura-editor')).not.toBeNull();
+    expect(document.querySelector('.iris-editor')).not.toBeNull();
   });
 
   it('removes the editor from the DOM when willClose() returns true', () => {
-    openDefaultEditor({ src: sourceFile, willClose: () => true }, makeStubDeps());
-    document.querySelector<HTMLButtonElement>('.PinturaModal button[title="Close"]')?.click();
-    expect(document.querySelector('.pintura-editor')).toBeNull();
+    openEditor({ src: sourceFile, willClose: () => true }, makeStubDeps());
+    document.querySelector<HTMLButtonElement>('.iris-modal button[title="Close"]')?.click();
+    expect(document.querySelector('.iris-editor')).toBeNull();
   });
 
   it('cleans up automatically after the process event fires, regardless of willClose', async () => {
-    // Ghost's willClose() returns false except after the Close button is
+    // A page's willClose() may return false except after the Close button is
     // clicked. After Save, we close unconditionally — willClose vetoes
-    // ESC, not Save (the Save behaviour Ghost expects).
+    // ESC, not Save.
     const willClose = vi.fn(() => false);
-    const editor = openDefaultEditor({ src: sourceFile, willClose }, makeStubDeps());
+    const editor = openEditor({ src: sourceFile, willClose }, makeStubDeps());
     editor.on('process', () => {});
     await vi.waitFor(() => {
       const btn = document.querySelector<HTMLButtonElement>('.iris-button-export');
@@ -337,7 +334,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
     });
     document.querySelector<HTMLButtonElement>('.iris-button-export')?.click();
     await vi.waitFor(() => {
-      expect(document.querySelector('.pintura-editor')).toBeNull();
+      expect(document.querySelector('.iris-editor')).toBeNull();
     });
   });
 
@@ -345,7 +342,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
     // The only signal a host tracking open-state gets when Save closes the
     // editor: Save bypasses willClose, so without this event such a host
     // stays "open" forever and never re-enables its own save button.
-    const editor = openDefaultEditor({ src: sourceFile, willClose: () => false }, makeStubDeps());
+    const editor = openEditor({ src: sourceFile, willClose: () => false }, makeStubDeps());
     const handler = vi.fn();
     editor.on('destroy', handler);
 
@@ -361,14 +358,14 @@ describe('openDefaultEditor (Ghost contract)', () => {
   });
 
   it('exposes destroy(), which removes the editor from the DOM and emits destroy', () => {
-    const editor = openDefaultEditor({ src: sourceFile }, makeStubDeps());
+    const editor = openEditor({ src: sourceFile }, makeStubDeps());
     const handler = vi.fn();
     editor.on('destroy', handler);
 
     expect(typeof editor.destroy).toBe('function');
     editor.destroy();
 
-    expect(document.querySelector('.pintura-editor')).toBeNull();
+    expect(document.querySelector('.iris-editor')).toBeNull();
     expect(handler).toHaveBeenCalledOnce();
   });
 
@@ -376,26 +373,26 @@ describe('openDefaultEditor (Ghost contract)', () => {
     // willClose guards user dismissal. A host calling destroy() on unmount
     // must not be refusable, or the modal leaks into the next route.
     const willClose = vi.fn(() => false);
-    const editor = openDefaultEditor({ src: sourceFile, willClose }, makeStubDeps());
+    const editor = openEditor({ src: sourceFile, willClose }, makeStubDeps());
 
     editor.destroy();
 
     expect(willClose).not.toHaveBeenCalled();
-    expect(document.querySelector('.pintura-editor')).toBeNull();
+    expect(document.querySelector('.iris-editor')).toBeNull();
   });
 
   it('treats destroy() after the editor already closed itself as a no-op', () => {
-    const editor = openDefaultEditor({ src: sourceFile, willClose: () => true }, makeStubDeps());
+    const editor = openEditor({ src: sourceFile, willClose: () => true }, makeStubDeps());
     const handler = vi.fn();
     editor.on('destroy', handler);
-    document.querySelector<HTMLButtonElement>('.PinturaModal button[title="Close"]')?.click();
+    document.querySelector<HTMLButtonElement>('.iris-modal button[title="Close"]')?.click();
     expect(handler).toHaveBeenCalledOnce();
 
     expect(() => editor.destroy()).not.toThrow();
     expect(handler).toHaveBeenCalledOnce();
   });
 
-  it('passes the cropSelectPresetOptions and filter through to the crop plugin', async () => {
+  it('passes the cropPresets and filter through to the crop plugin', async () => {
     const createCropPlugin = vi.fn((opts) => ({
       id: 'crop' as const,
       init: () => ({
@@ -416,10 +413,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
       [1, 'Square'],
     ];
     const filter: CropPresetFilter = 'landscape';
-    openDefaultEditor(
-      { src: sourceFile, cropSelectPresetOptions: presets, cropSelectPresetFilter: filter },
-      deps,
-    );
+    openEditor({ src: sourceFile, cropPresets: presets, cropPresetFilter: filter }, deps);
     await vi.waitFor(() => {
       expect(createCropPlugin).toHaveBeenCalled();
     });
@@ -430,37 +424,30 @@ describe('openDefaultEditor (Ghost contract)', () => {
   });
 
   it('opens dark and solid unless the host asks for another look', () => {
-    const look = () => ({ ...document.querySelector<HTMLElement>('.pintura-editor')?.dataset });
-    const editor = openDefaultEditor({ src: sourceFile }, makeStubDeps());
+    const look = () => ({ ...document.querySelector<HTMLElement>('.iris-editor')?.dataset });
+    const editor = openEditor({ src: sourceFile }, makeStubDeps());
     expect(look()).toMatchObject({ theme: 'dark', background: 'solid' });
     editor.destroy();
-    openDefaultEditor({ src: sourceFile, theme: 'light', background: 'glass' }, makeStubDeps());
+    openEditor({ src: sourceFile, theme: 'light', background: 'glass' }, makeStubDeps());
     expect(look()).toMatchObject({ theme: 'light', background: 'glass' });
   });
 
-  it('tolerates extra unknown option keys without crashing', () => {
-    expect(() =>
-      openDefaultEditor(
-        {
-          src: sourceFile,
-          enableTransparencyGrid: true,
-          util: 'crop',
-          utils: ['crop', 'filter', 'finetune', 'redact', 'annotate', 'trim', 'frame', 'resize'],
-          cropSelectPresetFilter: 'landscape',
-          cropSelectPresetOptions: [
-            [undefined, 'Custom'],
-            [1, 'Square'],
-          ],
-          previewPad: true,
-          somethingGhostMightAddLater: 'hello',
-        } as never,
-        makeStubDeps(),
-      ),
-    ).not.toThrow();
+  it('uses only its own class names', () => {
+    const { element } = openEditor({ src: sourceFile }, makeStubDeps());
+    expect(element).toBe(document.querySelector('.iris-editor'));
+    const names = [element, ...element.querySelectorAll('*')].flatMap((el) => [...el.classList]);
+    expect(names.filter((name) => !/^(iris|lucide)/.test(name))).toEqual([]);
+  });
+
+  it('keeps preferences under the name the page gives', () => {
+    localStorage.setItem('iris:prefs:v1:mine', JSON.stringify({ glassBackground: true }));
+    const { element } = openEditor({ src: sourceFile, storageScope: 'mine' }, makeStubDeps());
+    expect(element.dataset.background).toBe('glass');
+    localStorage.clear();
   });
 
   it('renders the tool rail in order, with crop open by default', async () => {
-    openDefaultEditor({ src: sourceFile }, makeStubDeps());
+    openEditor({ src: sourceFile }, makeStubDeps());
     const buttons = Array.from(
       document.querySelectorAll<HTMLButtonElement>('.iris-util-nav-button'),
     );
@@ -482,15 +469,15 @@ describe('openDefaultEditor (Ghost contract)', () => {
   it.each([
     [['resize', 'filter', 'nonsense'], 'resize', ['filter', 'resize'], 'resize'],
     [['filter', 'resize'], 'crop', ['filter', 'resize'], 'filter'],
-  ])('shows only the tools in %j', (tools, util, shown, open) => {
-    openDefaultEditor({ src: sourceFile, tools, util }, makeStubDeps());
+  ])('shows only the tools in %j', (tools, tool, shown, open) => {
+    openEditor({ src: sourceFile, tools, tool }, makeStubDeps());
     const buttons = [...document.querySelectorAll<HTMLElement>('.iris-util-nav-button')];
     expect(buttons.map((button) => button.dataset.utilityId)).toEqual(shown);
     expect(activeTab()).toBe(open);
   });
 
   it.each([[[]], [['nonsense']]])('shows every tool when none in %j is known', (tools) => {
-    openDefaultEditor({ src: sourceFile, tools }, makeStubDeps());
+    openEditor({ src: sourceFile, tools }, makeStubDeps());
     expect(document.querySelectorAll('.iris-util-nav-button')).toHaveLength(9);
     expect(activeTab()).toBe('crop');
   });
@@ -504,7 +491,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
         mount: redactMount,
       }),
     });
-    openDefaultEditor({ src: sourceFile }, deps);
+    openEditor({ src: sourceFile }, deps);
 
     await vi.waitFor(() => {
       const button = document.querySelector<HTMLButtonElement>(
@@ -549,7 +536,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
       },
       bake: async (_state, source) => ({ ...source, mimeType: `${source.mimeType} ${plugin.id}` }),
     });
-    const editor = openDefaultEditor(
+    const editor = openEditor(
       { src: sourceFile },
       makeStubDeps({
         encodeSourceImage: async (picture) => {
@@ -609,8 +596,8 @@ describe('openDefaultEditor (Ghost contract)', () => {
         return { destroy: () => {} };
       },
     });
-    openDefaultEditor(
-      { src: sourceFile, util: 'filter' },
+    openEditor(
+      { src: sourceFile, tool: 'filter' },
       makeStubDeps({
         createFilterPlugin: () => track('filter'),
         createFinetunePlugin: () => track('finetune'),
@@ -628,8 +615,8 @@ describe('openDefaultEditor (Ghost contract)', () => {
     let drawings: Store<AnnotateState> | undefined;
     let crop: Store<CropState> | undefined;
     const base = makeStubDeps();
-    openDefaultEditor(
-      { src: sourceFile, util: 'annotate' },
+    openEditor(
+      { src: sourceFile, tool: 'annotate' },
       makeStubDeps({
         createAnnotatePlugin: (options) => ({
           ...base.createAnnotatePlugin(options),
@@ -671,8 +658,8 @@ describe('openDefaultEditor (Ghost contract)', () => {
     let releaseBake: () => void = () => {};
     let bakes = 0;
     const base = makeStubDeps().createAnnotatePlugin({ panelHost: document.body });
-    openDefaultEditor(
-      { src: sourceFile, util: 'sticker' },
+    openEditor(
+      { src: sourceFile, tool: 'sticker' },
       makeStubDeps({
         createStickerPlugin: () => ({
           ...base,
@@ -704,7 +691,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
   });
 
   it('says so when a save fails, and stays open', async () => {
-    openDefaultEditor(
+    openEditor(
       { src: sourceFile },
       makeStubDeps({
         encodeSourceImage: async () => {
@@ -725,7 +712,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
 
   it('never delivers a picture after it was closed mid-save', async () => {
     let finish: (file: File) => void = () => {};
-    const editor = openDefaultEditor(
+    const editor = openEditor(
       { src: sourceFile },
       makeStubDeps({
         encodeSourceImage: () =>
@@ -746,11 +733,11 @@ describe('openDefaultEditor (Ghost contract)', () => {
     expect(saved).not.toHaveBeenCalled();
   });
 
-  it('asks before Close throws edits away, and before telling Ghost', async () => {
+  it('asks before Close throws edits away, and before telling the page', async () => {
     let geometry: UtilityContext['geometry'];
     const willClose = vi.fn(() => true);
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    openDefaultEditor(
+    openEditor(
       { src: sourceFile, willClose },
       makeStubDeps({
         createCropPlugin: () =>
@@ -765,18 +752,18 @@ describe('openDefaultEditor (Ghost contract)', () => {
     closeButton?.click();
     expect(confirm).toHaveBeenCalledOnce();
     expect(willClose).not.toHaveBeenCalled();
-    expect(document.querySelector('.pintura-editor')).not.toBeNull();
+    expect(document.querySelector('.iris-editor')).not.toBeNull();
     confirm.mockReturnValue(true);
     closeButton?.click();
-    expect(document.querySelector('.pintura-editor')).toBeNull();
+    expect(document.querySelector('.iris-editor')).toBeNull();
     confirm.mockRestore();
   });
 
-  it('honours `util`, and opens Crop for rotate and flip', async () => {
-    openDefaultEditor({ src: sourceFile, util: 'filter' }, makeStubDeps());
+  it('honours `tool`, and opens Crop for rotate and flip', async () => {
+    openEditor({ src: sourceFile, tool: 'filter' }, makeStubDeps());
     expect(activeTab()).toBe('filter');
     document.body.replaceChildren();
-    openDefaultEditor({ src: sourceFile, util: 'rotate' }, makeStubDeps());
+    openEditor({ src: sourceFile, tool: 'rotate' }, makeStubDeps());
     expect(activeTab()).toBe('crop');
   });
 
@@ -789,7 +776,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
       panelHost: document.body,
       toolbarHost: document.body,
     });
-    openDefaultEditor(
+    openEditor(
       { src: sourceFile },
       makeStubDeps({
         createCropPlugin: () => ({
@@ -815,7 +802,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
   });
 
   it('renders disabled undo and redo buttons before the first commit', async () => {
-    openDefaultEditor({ src: sourceFile }, makeStubDeps());
+    openEditor({ src: sourceFile }, makeStubDeps());
     await vi.waitFor(() => {
       const undo = document.querySelector<HTMLButtonElement>('.iris-history-undo');
       expect(undo).not.toBeNull();
@@ -832,7 +819,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
       captured.busRef = ctx.bus;
     });
     const deps = makeStubDeps({ createCropPlugin: () => trackCrop });
-    openDefaultEditor({ src: sourceFile, util: 'crop' }, deps);
+    openEditor({ src: sourceFile, tool: 'crop' }, deps);
 
     await vi.waitFor(() => {
       expect(captured.storeRef).toBeDefined();
@@ -873,7 +860,7 @@ describe('openDefaultEditor (Ghost contract)', () => {
       captured.bus = ctx.bus;
     });
     const deps = makeStubDeps({ createCropPlugin: () => trackCrop });
-    openDefaultEditor({ src: sourceFile, util: 'crop' }, deps);
+    openEditor({ src: sourceFile, tool: 'crop' }, deps);
     await vi.waitFor(() => {
       expect(captured.rotateStore).toBeDefined();
     });
@@ -899,8 +886,8 @@ describe('openDefaultEditor (Ghost contract)', () => {
       captured.store = ctx.geometry?.rotate;
       captured.bus = ctx.bus;
     });
-    openDefaultEditor(
-      { src: sourceFile, util: 'crop' },
+    openEditor(
+      { src: sourceFile, tool: 'crop' },
       makeStubDeps({ createCropPlugin: () => trackCrop }),
     );
     await vi.waitFor(() => {

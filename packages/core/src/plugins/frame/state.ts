@@ -1,7 +1,4 @@
-/**
- * Frame preset ids match Ghost's `frameOptions` identifiers directly so
- * a contract change is a state rename, not a translation table.
- */
+/** The same ids Ghost uses, so its adapter needs no translation table. */
 export type FramePresetId =
   'none' | 'solidSharp' | 'solidRound' | 'lineSingle' | 'hook' | 'polaroid';
 
@@ -16,7 +13,7 @@ export const FRAME_PRESET_IDS: readonly FramePresetId[] = [
 
 export interface FramePreset {
   readonly id: FramePresetId;
-  /** UI label. The Ghost adapter overrides these from `frameOptions[i][1]`. */
+  /** UI label. A page can pass its own. */
   readonly label: string;
   /** Whether the preset's colour can be customised by the user. */
   readonly acceptsColor: boolean;
@@ -24,7 +21,7 @@ export interface FramePreset {
   readonly defaultColor: string;
 }
 
-/** Six presets in Ghost's `frameOptions` order. Labels are English defaults; adapter localises. */
+/** Labels are the English defaults. */
 export const FRAME_PRESETS: readonly FramePreset[] = [
   {
     id: 'none',

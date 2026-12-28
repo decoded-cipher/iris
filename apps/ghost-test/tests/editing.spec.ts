@@ -368,7 +368,7 @@ test.describe('acting while a big picture is being worked on', () => {
       return { height: bitmap.height, tones: new Set(new Uint32Array(data.buffer)).size };
     });
     expect(file).toEqual({ height: 3000, tones: 1 });
-    await expect(page.locator('.pintura-editor')).toHaveCount(0);
+    await expect(page.locator('.iris-editor')).toHaveCount(0);
   });
 
   test('closing leaves nothing behind', async ({ page }) => {
@@ -377,7 +377,7 @@ test.describe('acting while a big picture is being worked on', () => {
     await openBigFiltered(page);
     await whileBaking(page, ['.iris-history-undo', '[data-utility-id="crop"]', null]);
     await page.waitForTimeout(600);
-    await expect(page.locator('.pintura-editor, [data-iris-host]')).toHaveCount(0);
+    await expect(page.locator('.iris-editor, [data-iris-host]')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });
@@ -391,7 +391,7 @@ test('Tab works on the page again after closing with Settings open', async ({ pa
   await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).toBeEnabled();
   await page.getByRole('button', { name: 'Settings' }).click();
   await editor.evaluate((instance) => instance.destroy());
-  await expect(page.locator('.pintura-editor')).toHaveCount(0);
+  await expect(page.locator('.iris-editor')).toHaveCount(0);
   await page.keyboard.press('Tab');
   await expect(page.locator('#open')).toBeFocused();
 });
@@ -403,7 +403,7 @@ test('clear areas turn white in a JPEG', async ({ page }) => {
     canvas.width = 300;
     canvas.height = 200;
     canvas.getContext('2d')?.fillRect(0, 0, 150, 200);
-    document.querySelector('.pintura-editor')?.remove();
+    document.querySelector('.iris-editor')?.remove();
     (window as unknown as FixtureWindow).openEditor({ src: canvas.toDataURL('image/png') });
   });
   await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).toBeEnabled();
@@ -412,7 +412,7 @@ test('clear areas turn white in a JPEG', async ({ page }) => {
   await page.getByRole('option', { name: 'JPEG' }).click();
   await page.keyboard.press('Escape');
   await expect(page.locator('.iris-settings')).toHaveCount(0);
-  await expect(page.locator('.pintura-editor')).toBeVisible();
+  await expect(page.locator('.iris-editor')).toBeVisible();
   const { pixels } = await save(page, [
     [75, 100],
     [225, 100],
@@ -426,9 +426,9 @@ test('Escape closes only the panel on top', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.keyboard.press('Shift+?');
   await page.keyboard.press('Escape');
-  await expect(page.locator('.pintura-editor')).toBeVisible();
+  await expect(page.locator('.iris-editor')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.pintura-editor')).toBeVisible();
+  await expect(page.locator('.iris-editor')).toBeVisible();
   await expect(page.locator('.iris-nested-overlay')).toHaveCount(0);
 });
 

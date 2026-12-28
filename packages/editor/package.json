@@ -1,0 +1,55 @@
+{
+  "name": "inovus-iris-editor",
+  "version": "0.1.0-alpha.1",
+  "description": "The Iris image editor, for any web page: the engine and the interface put together.",
+  "license": "MIT",
+  "author": "Arjun Krishna",
+  "contributors": [
+    "Arjun Krishna",
+    "Jannis Fedoruk-Betschki <jannis@magicpages.co>"
+  ],
+  "homepage": "https://github.com/decoded-cipher/iris#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/decoded-cipher/iris.git",
+    "directory": "packages/editor"
+  },
+  "keywords": [
+    "image-editor",
+    "canvas"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "dev": "vite build --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "inovus-iris-core": "workspace:*",
+    "inovus-iris-ui": "workspace:*"
+  },
+  "devDependencies": {
+    "jsdom": "31.3.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.6",
+    "vitest": "4.1.12"
+  }
+}

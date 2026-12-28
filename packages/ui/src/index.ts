@@ -97,7 +97,6 @@ export type { StickerPluginOptions } from './plugins/sticker/plugin.js';
 export { createStickerPlugin } from './plugins/sticker/plugin.js';
 export {
   DEFAULT_PREFERENCES,
-  getSiteScope,
   type IrisPreferences,
   loadPreferences,
   savePreferences,

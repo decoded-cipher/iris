@@ -1,8 +1,8 @@
 /**
  * `'auto'` preserves the source image's own format when the runtime can encode
  * it (JPEG stays JPEG, PNG stays PNG, and so on) — an edit never silently
- * changes the image's type. This matters for Ghost, which serves the saved file
- * into newsletters: re-encoding a JPEG to WebP produces a file that email
+ * changes the image's type. This matters for pictures in
+ * newsletters: re-encoding a JPEG to WebP produces a file that email
  * clients such as Outlook Classic cannot render. Only a source format the
  * runtime cannot encode falls back by alpha (JPEG for opaque, PNG otherwise).
  * WebP and AVIF are opt-in through explicit choices.

@@ -46,7 +46,7 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
     ]);
 
     await page.getByRole('button', { name: /edit/i }).tap();
-    await expect(page.locator('.pintura-editor')).toBeVisible();
+    await expect(page.locator('.iris-editor')).toBeVisible();
     await expect(page.locator('.iris-handle[data-direction="br"]')).toBeVisible();
 
     const stageBox = await page.locator('.iris-stage').boundingBox();
@@ -98,7 +98,7 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
       exportButton.tap(),
     ]);
     expect(editedUpload.status()).toBe(201);
-    await expect(page.locator('.pintura-editor')).toHaveCount(0);
+    await expect(page.locator('.iris-editor')).toHaveCount(0);
   });
 
   test('Mouse-wheel zoom on desktop (regression): wheel events on the stage drive the editor zoom', async ({
@@ -120,7 +120,7 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
         page.getByLabel(/feature image/i).setInputFiles(FIXTURE),
       ]);
       await page.getByRole('button', { name: /edit/i }).click();
-      await expect(page.locator('.pintura-editor')).toBeVisible();
+      await expect(page.locator('.iris-editor')).toBeVisible();
 
       // Smoke test: page doesn't error and the editor remains
       // responsive after a wheel event over the stage. The visible
@@ -132,7 +132,7 @@ test.describe('Ghost integration — viewport zoom (touch + portrait)', () => {
       await page.mouse.move(stageBox.x + 100, stageBox.y + 100);
       await page.mouse.wheel(0, -200);
       await page.waitForTimeout(50);
-      await expect(page.locator('.pintura-editor')).toBeVisible();
+      await expect(page.locator('.iris-editor')).toBeVisible();
     } finally {
       await page.close();
       await context.close();

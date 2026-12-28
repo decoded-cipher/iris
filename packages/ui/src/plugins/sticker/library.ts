@@ -44,7 +44,7 @@ export interface StickerLibrary {
   subscribe(listener: () => void): () => void;
 }
 
-export function createStickerLibrary(siteScope: string): StickerLibrary {
+export function createStickerLibrary(storageScope: string): StickerLibrary {
   // Uploads storage refused to save, and saved stickers whose removal it
   // refused to save: both apply on top of storage for this session.
   let sessionOnly: LibrarySticker[] = [];
@@ -56,7 +56,7 @@ export function createStickerLibrary(siteScope: string): StickerLibrary {
   }
 
   function custom(): LibrarySticker[] {
-    const saved = loadCustomStickers(siteScope).filter((s) => !hiddenIds.has(s.id));
+    const saved = loadCustomStickers(storageScope).filter((s) => !hiddenIds.has(s.id));
     const savedIds = new Set(saved.map((s) => s.id));
     return [...saved, ...sessionOnly.filter((s) => !savedIds.has(s.id))];
   }
@@ -82,7 +82,10 @@ export function createStickerLibrary(siteScope: string): StickerLibrary {
           message: 'Your sticker library is full. Remove a sticker to add another.',
         };
       }
-      const saved = saveCustomStickers(siteScope, [...loadCustomStickers(siteScope), sticker]);
+      const saved = saveCustomStickers(storageScope, [
+        ...loadCustomStickers(storageScope),
+        sticker,
+      ]);
       if (!saved) sessionOnly = [...sessionOnly, sticker];
       notify();
       return saved
@@ -102,10 +105,10 @@ export function createStickerLibrary(siteScope: string): StickerLibrary {
         notify();
         return removed;
       }
-      const stored = loadCustomStickers(siteScope);
+      const stored = loadCustomStickers(storageScope);
       const remaining = stored.filter((s) => s.id !== sticker.id);
       // Already gone (another editor removed it) counts as removed.
-      if (remaining.length === stored.length || saveCustomStickers(siteScope, remaining)) {
+      if (remaining.length === stored.length || saveCustomStickers(storageScope, remaining)) {
         notify();
         return removed;
       }

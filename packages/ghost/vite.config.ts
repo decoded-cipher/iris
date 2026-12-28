@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 
 const aliasToSource = {
   'inovus-iris-core': resolve(__dirname, '../core/src/index.ts'),
+  'inovus-iris-editor': resolve(__dirname, '../editor/src/index.ts'),
   'inovus-iris-ui/styles.css': resolve(__dirname, '../ui/src/styles/index.css'),
   'inovus-iris-ui': resolve(__dirname, '../ui/src/index.ts'),
 };

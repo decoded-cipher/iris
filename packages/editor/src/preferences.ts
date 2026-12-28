@@ -13,15 +13,15 @@ export interface EditorPreferences {
   flush(): void;
 }
 
-export function createPreferences(siteScope: string): EditorPreferences {
-  let current = loadPreferences(siteScope);
+export function createPreferences(storageScope: string): EditorPreferences {
+  let current = loadPreferences(storageScope);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function flush(): void {
     if (timer === undefined) return;
     clearTimeout(timer);
     timer = undefined;
-    savePreferences(siteScope, current);
+    savePreferences(storageScope, current);
   }
   function update(patch: Partial<IrisPreferences>): void {
     current = { ...current, ...patch };

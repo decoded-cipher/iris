@@ -162,7 +162,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
       return;
     }
     shapePopover = openShapePopover({
-      host: utilHost.closest<HTMLElement>('.pintura-editor') ?? utilHost,
+      host: utilHost.closest<HTMLElement>('.iris-editor') ?? utilHost,
       anchor: toolbar.shapeButton,
       store,
       presets: options.presets,

@@ -1,0 +1,9 @@
+/* Ghost's own stylesheet lays this class out with !important rules. */
+.PinturaModal {
+  position: relative !important;
+  display: flex !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}

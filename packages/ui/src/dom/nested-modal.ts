@@ -1,7 +1,7 @@
 /**
  * Nested overlay (modal or anchored popover) such as the Settings panel
- * and the keyboard cheatsheet. Lives inside the editor host so the editor's click-capture scope
- * and Ghost's modal-service allowlist still cover it. Keeps Tab inside.
+ * and the keyboard cheatsheet. Lives inside the editor host so whatever the page
+ * allows for the editor covers it too. Keeps Tab inside.
  */
 
 import { wrapTab } from './focusable.js';

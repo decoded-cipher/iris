@@ -10,6 +10,7 @@
     "paths": {
       "inovus-iris-core": ["../core/src/index.ts"],
       "inovus-iris-core/*": ["../core/src/*"],
+      "inovus-iris-editor": ["../editor/src/index.ts"],
       "inovus-iris-ui": ["../ui/src/index.ts"],
       "inovus-iris-ui/*": ["../ui/src/*"]
     }

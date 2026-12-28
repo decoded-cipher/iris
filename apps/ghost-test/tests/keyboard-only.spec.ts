@@ -16,7 +16,7 @@ async function openEditorViaKeyboard(page: Page): Promise<void> {
   );
   await page.locator('#open').focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('.pintura-editor')).toBeVisible();
+  await expect(page.locator('.iris-editor')).toBeVisible();
   await expect(page.locator('.iris-util-nav-button[data-utility-id="crop"]')).not.toBeDisabled();
 }
 
@@ -26,7 +26,7 @@ test('keyboard-only: open → crop → finetune → redact → annotate → fram
   await openEditorViaKeyboard(page);
 
   // Focus lands on the editor host or a descendant (dialog root).
-  await expect(page.locator('.pintura-editor:focus, .pintura-editor :focus')).toHaveCount(1);
+  await expect(page.locator('.iris-editor:focus, .iris-editor :focus')).toHaveCount(1);
 
   // ----- Crop: type a 600x400 rect in the shape popover. -----
   // Focusing controls directly mirrors a screen-reader user's
@@ -47,7 +47,7 @@ test('keyboard-only: open → crop → finetune → redact → annotate → fram
   await expect(height).toHaveValue('400');
   await page.keyboard.press('Escape');
   await expect(page.locator('.iris-shape-popover-body')).toHaveCount(0);
-  await expect(page.locator('.pintura-editor')).toBeVisible();
+  await expect(page.locator('.iris-editor')).toBeVisible();
 
   // Turn, then tilt with the dial's arrow keys.
   await page.getByRole('button', { name: 'Rotate left' }).focus();
@@ -167,5 +167,5 @@ test('keyboard-only: open → crop → finetune → redact → annotate → fram
   await page.keyboard.press('Enter');
 
   // Editor closes after a successful save.
-  await expect(page.locator('.pintura-editor')).toHaveCount(0);
+  await expect(page.locator('.iris-editor')).toHaveCount(0);
 });

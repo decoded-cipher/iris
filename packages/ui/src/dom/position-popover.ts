@@ -13,7 +13,7 @@ export function buildPositionPopover(fields: HTMLElement): PositionPopover {
     open(anchor, focusField = false) {
       if (handle) return;
       handle = openNestedModal({
-        host: anchor.closest<HTMLElement>('.pintura-editor') ?? document.body,
+        host: anchor.closest<HTMLElement>('.iris-editor') ?? document.body,
         anchor,
         placement: 'above',
         title: 'Position and size',

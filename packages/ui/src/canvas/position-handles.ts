@@ -10,7 +10,7 @@ import {
  * Position corner anchors, edge handles, and body hit-area to match the crop rect.
  *
  * Corner buttons aren't positioned directly: they live inside an anchor that sits at the
- * corner point, and host CSS (Ghost's `pintura.css` or our `crop.css`) shifts the button
+ * corner point, and `crop.css` shifts the button
  * by `-20px` so its 20×20 bracket pseudo-element aligns with the corner. Edges are inset
  * by 12px on each end so they don't overlap the corner brackets.
  */

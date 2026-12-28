@@ -1,5 +1,5 @@
 /**
- * Preferences kept in `localStorage`, one set per site: how pictures are saved,
+ * Preferences kept in `localStorage`, one set per storage scope: how pictures are saved,
  * and the last drawing colour and line width. Edits are never carried over from
  * one picture to the next.
  */
@@ -40,53 +40,20 @@ export const DEFAULT_PREFERENCES: IrisPreferences = {
  */
 const STORAGE_KEY_PREFIX = 'iris:prefs:v1';
 
-/**
- * Derive a stable per-site scope identifier from the `src` option
- * Ghost passes. Used as the suffix on the `localStorage` key so two
- * Ghost installs on the same origin (rare but possible, e.g. a host
- * serving `/site-a/` and `/site-b/` Ghost instances) get separate
- * preferences.
- *
- * Strategy:
- *   - URL `src`: use `origin + the leading path up to (and excluding)
- *     `/content/`. Ghost serves images at `<origin>/content/images/...`,
- *     so the prefix uniquely identifies a Ghost root.
- *   - Blob/File `src` (test environments, future direct-feed
- *     scenarios): fall back to `window.location.origin`.
- *   - Anything else falls to `'default'` so the read still succeeds.
- */
-export function getSiteScope(srcOption: unknown): string {
-  if (typeof srcOption === 'string') {
-    try {
-      const url = new URL(srcOption);
-      const path = url.pathname;
-      const contentIdx = path.indexOf('/content/');
-      const root = contentIdx === -1 ? '' : path.slice(0, contentIdx);
-      return `${url.origin}${root}`;
-    } catch {
-      // Fall through.
-    }
-  }
-  if (typeof window !== 'undefined') {
-    return window.location.origin;
-  }
-  return 'default';
-}
-
-function storageKey(siteScope: string): string {
-  return `${STORAGE_KEY_PREFIX}:${siteScope}`;
+function storageKey(storageScope: string): string {
+  return `${STORAGE_KEY_PREFIX}:${storageScope}`;
 }
 
 /**
- * Load preferences for `siteScope`. Missing keys fill from defaults
+ * Load preferences for `storageScope`. Missing keys fill from defaults
  * (sparse merge) so a partial historical payload doesn't break the
  * editor. Any read error (no storage, quota, parse failure) returns
  * the defaults — preferences are best-effort.
  */
-export function loadPreferences(siteScope: string): IrisPreferences {
+export function loadPreferences(storageScope: string): IrisPreferences {
   try {
     if (typeof localStorage === 'undefined') return DEFAULT_PREFERENCES;
-    const raw = localStorage.getItem(storageKey(siteScope));
+    const raw = localStorage.getItem(storageKey(storageScope));
     if (!raw) return DEFAULT_PREFERENCES;
     const parsed = JSON.parse(raw) as Partial<IrisPreferences>;
     return mergeWithDefaults(parsed);
@@ -96,16 +63,16 @@ export function loadPreferences(siteScope: string): IrisPreferences {
 }
 
 /**
- * Save preferences for `siteScope`. Writes are best-effort: quota
+ * Save preferences for `storageScope`. Writes are best-effort: quota
  * errors and missing storage are swallowed so a failed save never
  * crashes the editor. Validation happens here too — any non-finite
  * or out-of-range value is replaced with the default before write.
  */
-export function savePreferences(siteScope: string, prefs: IrisPreferences): void {
+export function savePreferences(storageScope: string, prefs: IrisPreferences): void {
   try {
     if (typeof localStorage === 'undefined') return;
     const sanitised = mergeWithDefaults(prefs);
-    localStorage.setItem(storageKey(siteScope), JSON.stringify(sanitised));
+    localStorage.setItem(storageKey(storageScope), JSON.stringify(sanitised));
   } catch {
     // Quota exceeded, storage disabled, etc. Best-effort: ignore.
   }

@@ -6,7 +6,7 @@
     animation: iris-fade-in 0.2s ease-out;
   }
 
-  .pintura-editor :is(.iris-settings-popover, .iris-shape-popover) .iris-nested-surface {
+  .iris-editor :is(.iris-settings-popover, .iris-shape-popover) .iris-nested-surface {
     /* Over the place the script gives a floating panel. */
     inset: auto 0 0 !important;
     box-sizing: border-box;

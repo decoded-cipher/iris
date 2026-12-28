@@ -31,15 +31,6 @@ let nextEditorId = 0;
 /**
  * Build the DOM skeleton for an editor session.
  *
- * The editor's own structure is namespaced `iris-*`. Two class tokens are
- * the exception — `pintura-editor` on the host and `PinturaModal` on the modal
- * wrapper. Ghost's runtime looks those up by name (the host class scopes Ghost's
- * theme-variable overrides; the modal class is what Ghost's close-button click
- * handler selects on), so they exist purely for Ghost compatibility — not as
- * branding, and implying no affiliation with or endorsement by the editor Ghost
- * named them after. See `docs/ghost-contract.md`. The integration breaks if
- * those two tokens change.
- *
  * The util-main `aria-labelledby` is updated on tab switch by `setActiveUtilityButton`
  * to complete the tablist/tab/tabpanel triple.
  */
@@ -48,9 +39,7 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   const titleId = `${editorId}-title`;
 
   const editor = document.createElement('div');
-  // `pintura-editor`: Ghost-compatibility hook only (theme-variable scope), not
-  // branding and no affiliation/endorsement implied. See the file docblock.
-  editor.className = 'pintura-editor iris-editor';
+  editor.className = 'iris-editor';
   editor.id = editorId;
   editor.setAttribute('role', 'dialog');
   editor.setAttribute('aria-modal', 'true');
@@ -63,12 +52,8 @@ export function buildShellDom(options: BuildShellDomOptions): ShellDom {
   title.className = 'iris-visually-hidden';
   title.textContent = 'Image editor';
 
-  // `PinturaModal`: Ghost-compatibility hook only — Ghost's body-level click
-  // handler selects on `.PinturaModal button[title="Close"]` to detect explicit
-  // closes. Not branding, no affiliation/endorsement implied. See the file
-  // docblock and docs/ghost-contract.md (Dismissal).
   const modal = document.createElement('div');
-  modal.className = 'PinturaModal iris-modal';
+  modal.className = 'iris-modal';
 
   const closeButton = document.createElement('button');
   closeButton.type = 'button';

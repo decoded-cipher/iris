@@ -20,9 +20,9 @@
   },
   "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "build": "pnpm --filter inovus-iris-core --filter inovus-iris-ui --filter inovus-iris build",
+    "build": "pnpm --filter inovus-iris-core --filter inovus-iris-ui --filter inovus-iris-editor --filter inovus-iris build",
     "dev": "pnpm --filter inovus-iris-playground dev",
-    "test": "pnpm --filter inovus-iris-core --filter inovus-iris-ui --filter inovus-iris test",
+    "test": "pnpm --filter inovus-iris-core --filter inovus-iris-ui --filter inovus-iris-editor --filter inovus-iris test",
     "test:e2e": "pnpm --filter inovus-iris-ghost-test test",
     "typecheck": "pnpm -r typecheck",
     "lint": "biome check .",

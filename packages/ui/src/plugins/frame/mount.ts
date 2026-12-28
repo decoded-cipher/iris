@@ -1,5 +1,5 @@
 /**
- * The Frame screen: a strip of presets in Ghost's `frameOptions` order, a
+ * The Frame screen: a strip of the frame presets, a
  * colour picker, and a live preview of the framed picture.
  */
 
@@ -31,12 +31,7 @@ export interface MountFrameOptions {
   readonly store: Store<FrameState>;
   readonly viewport?: ViewportController | undefined;
   readonly later?: LaterEdits | undefined;
-  /**
-   * Optional locale callbacks Ghost passes via `frameOptions[i][1]`.
-   * The factory wires this from the Ghost adapter; the playground
-   * passes nothing and the strip falls back to the preset's default
-   * label.
-   */
+  /** Names to show instead of the presets' own, by id. */
   readonly labels?: Partial<Record<FramePresetId, string>> | undefined;
   readonly onCommit?: (() => void) | undefined;
 }

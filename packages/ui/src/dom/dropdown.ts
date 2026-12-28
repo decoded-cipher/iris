@@ -75,7 +75,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
   });
 
   function open(): void {
-    const host = button.closest<HTMLElement>('.pintura-editor') ?? document.body;
+    const host = button.closest<HTMLElement>('.iris-editor') ?? document.body;
     // Safari doesn't focus a clicked button.
     button.focus({ preventScroll: true });
 

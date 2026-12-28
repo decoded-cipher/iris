@@ -1,8 +1,5 @@
 /**
- * Font catalogue for the text annotation tool. The set mirrors the fonts
- * Ghost's own admin offers (loaded from fonts.bunny.net by Ghost's
- * `admin-x-design-system`), so annotations can match a site's typography.
- * The UI loads the same families from Bunny at runtime; this module is the
+ * Font catalogue for the text annotation tool. The UI loads the same families from fonts.bunny.net at runtime; this module is the
  * single source for the CSS family stacks and the `font` shorthand used by
  * the inline editor, the canvas preview, and the bake — keeping all three
  * byte-identical (WYSIWYG).
@@ -43,9 +40,8 @@ export interface FontDef {
 }
 
 /**
- * The catalogue. The first entry (`system`) is the default. The rest mirror
- * Ghost's curated Bunny set; their family names match Bunny's font CSS so the
- * loaded `@font-face` families resolve.
+ * The catalogue. The first entry (`system`) is the default. The others'
+ * family names match Bunny's font CSS so the loaded `@font-face` families resolve.
  */
 export const TEXT_FONTS: readonly FontDef[] = [
   {

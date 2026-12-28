@@ -58,6 +58,7 @@ pnpm size        # fails above 300 KB compressed
 |---|---|
 | `packages/core` | Editing engine, no interface |
 | `packages/ui` | The interface |
+| `packages/editor` | The editor itself, for any page: the two above put together |
 | `packages/ghost` | Connects it to Ghost and builds the two files |
 | `apps/playground` | Page for trying the editor |
 | `apps/ghost-test` | Browser tests |

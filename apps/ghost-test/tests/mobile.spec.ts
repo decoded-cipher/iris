@@ -55,7 +55,7 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
     // `tap()` exercises the touch pipeline; the desktop spec uses
     // `click()` for the mouse pipeline.
     await page.getByRole('button', { name: /edit/i }).tap();
-    await expect(page.locator('.pintura-editor')).toBeVisible();
+    await expect(page.locator('.iris-editor')).toBeVisible();
 
     // No horizontal page scroll: scrollWidth must equal clientWidth.
     const scrollOk = await page.evaluate(() => {
@@ -112,7 +112,7 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
     expect(editedUpload.status()).toBe(201);
 
     // Editor cleans up after `process` fires.
-    await expect(page.locator('.pintura-editor')).toHaveCount(0);
+    await expect(page.locator('.iris-editor')).toHaveCount(0);
   });
 
   test('Touch-target sizes meet WCAG 2.5.5 (≥44×44 effective hit area on key controls)', async ({
@@ -128,7 +128,7 @@ test.describe('Ghost integration — mobile (touch + portrait)', () => {
       (response) => response.url().includes('/ghost/api/admin/images/upload') && response.ok(),
     );
     await page.getByRole('button', { name: /edit/i }).tap();
-    await expect(page.locator('.pintura-editor')).toBeVisible();
+    await expect(page.locator('.iris-editor')).toBeVisible();
 
     await expect(page.locator('.iris-handle[data-direction="br"]')).toBeVisible();
 

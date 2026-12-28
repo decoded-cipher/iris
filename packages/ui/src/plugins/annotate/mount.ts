@@ -599,7 +599,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   });
   utilHost.appendChild(panel.container);
   panel.revealActiveTool();
-  // Load the annotation web fonts (idempotent; Ghost may have them already) and
+  // Load the annotation web fonts (idempotent; the page may have them already) and
   // repaint when faces arrive — a web font swaps in async with different
   // metrics, so without this the committed text renders with a fallback face
   // and only corrects (appears to "jump") on the next interaction.

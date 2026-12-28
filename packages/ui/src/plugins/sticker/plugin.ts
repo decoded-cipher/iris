@@ -10,11 +10,8 @@ import { mountStickerUtility } from './mount.js';
 export interface StickerPluginOptions {
   /** Where the panel mounts (same panel-host-as-closure pattern as the other plugins). */
   readonly panelHost: HTMLElement;
-  /**
-   * Scope for the persisted "Yours" library; pass the same value as the
-   * preferences scope (`getSiteScope(options.src)`).
-   */
-  readonly siteScope: string;
+  /** Where "Your stickers" are kept; pass the same value as for the preferences. */
+  readonly storageScope: string;
 }
 
 /**
@@ -23,7 +20,7 @@ export interface StickerPluginOptions {
  * annotate ones, which lets a sticker commit bake through this slot directly.
  */
 export function createStickerPlugin(options: StickerPluginOptions): UtilityPlugin<AnnotateState> {
-  const library = createStickerLibrary(options.siteScope);
+  const library = createStickerLibrary(options.storageScope);
   return {
     id: 'sticker',
     init: (ctx) =>

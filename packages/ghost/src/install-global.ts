@@ -1,11 +1,12 @@
-import { openDefaultEditor } from './editor.js';
+import { openEditor } from 'inovus-iris-editor';
+import { openDefaultEditor } from './open-default-editor.js';
 
 /**
- * Assign the editor to `window.iris`, for any page, and to `window.pintura`,
- * the only name Ghost looks for (`koenig-image-editor.js:171`).
+ * Put the editor on `window.iris`, for any page, and its Ghost version on
+ * `window.pintura`, the only name Ghost looks for (`koenig-image-editor.js:171`).
  */
 export function installGlobal(target: typeof globalThis = globalThis): void {
-  install(target, 'iris', { openEditor: openDefaultEditor });
+  install(target, 'iris', { openEditor });
   install(target, 'pintura', { openDefaultEditor });
 }
 

@@ -46,7 +46,7 @@ test.describe('Ghost integration — transform chain', () => {
     expect(originalUpload.status()).toBe(201);
 
     await page.getByRole('button', { name: /edit/i }).click();
-    await expect(page.locator('.pintura-editor')).toBeVisible();
+    await expect(page.locator('.iris-editor')).toBeVisible();
 
     await page.getByRole('button', { name: 'Rotate left' }).click();
     await page.getByRole('button', { name: /flip horizontal/i }).click();
@@ -77,7 +77,7 @@ test.describe('Ghost integration — transform chain', () => {
       page.locator('.iris-button-export').click(),
     ]);
 
-    await expect(page.locator('.pintura-editor')).toHaveCount(0);
+    await expect(page.locator('.iris-editor')).toHaveCount(0);
 
     const responseJson = (await editedUpload.json()) as {
       images: Array<{ url: string }>;

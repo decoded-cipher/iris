@@ -1,6 +1,6 @@
 /* Fingers: grow small controls to a 44px target without changing how they look. */
 @media (pointer: coarse) {
-  .pintura-editor {
+  .iris-editor {
     --iris-control-height: 44px;
   }
 
@@ -93,7 +93,7 @@
   }
 
   /* iOS zooms the page when a focused field is under 16px. */
-  .pintura-editor input:not([type="range"]) {
+  .iris-editor input:not([type="range"]) {
     /* Beats the 13px in controls.css. */
     font-size: 16px;
   }

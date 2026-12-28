@@ -1,7 +1,6 @@
 /**
- * Resolve any source input into a `File`. A `File` (not a `Blob`) is
- * required so the upload gets a sensible name: `gh-uploader.js:330` calls
- * `formData.append(this.paramName, file, file.name)`.
+ * Resolve any source input into a `File`. A `File` (not a `Blob`), so the
+ * saved picture keeps a sensible name.
  */
 export async function sourceToFile(src: string | Blob | File): Promise<File> {
   if (src instanceof File && src.type.startsWith('image/')) return src;

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { buildShellDom } from './build-shell-dom.js';
 
 describe('buildShellDom', () => {
-  it('produces an outer host element with the .pintura-editor class', () => {
+  it('produces an outer host element with the .iris-editor class', () => {
     const dom = buildShellDom({ exportLabel: 'Save and close' });
-    expect(dom.editor.classList.contains('pintura-editor')).toBe(true);
+    expect(dom.editor.classList.contains('iris-editor')).toBe(true);
   });
 
   it('mounts a layout root with the expected data-env tokens', () => {
@@ -15,9 +15,9 @@ describe('buildShellDom', () => {
     expect(tokens).toContain('has-navigation');
   });
 
-  it("exposes a .PinturaModal containing a close button matching Ghost's click selector", () => {
+  it('puts the Close button inside .iris-modal', () => {
     const dom = buildShellDom({ exportLabel: 'Save' });
-    const match = dom.editor.querySelector('.PinturaModal button[title="Close"]');
+    const match = dom.editor.querySelector('.iris-modal button[title="Close"]');
     expect(match).toBe(dom.closeButton);
   });
 

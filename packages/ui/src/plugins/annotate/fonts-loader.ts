@@ -1,8 +1,7 @@
 /**
- * Loads the text-annotation web fonts from fonts.bunny.net — the same
- * GDPR-friendly CDN and family set Ghost's own admin uses, so annotations can
- * match a site's typography. Injection is idempotent: if the link is already
- * present (Ghost may have loaded these, or we ran before), it's a no-op.
+ * Loads the text-annotation web fonts from fonts.bunny.net, a
+ * GDPR-friendly service. Injection is idempotent: if the link is already
+ * present (we ran before), it's a no-op.
  *
  * The bake awaits `document.fonts.load` (with a timeout) before painting, so a
  * slow load never produces a wrong baked image — it just falls back to the
@@ -28,8 +27,8 @@ function buildBunnyUrl(): string {
  * canvas first paints with a fallback face, then the real face swaps in with
  * different metrics — so the caller must repaint the shapes when fonts load,
  * or committed text appears to shift on the next interaction. `loadingdone`
- * fires for each batch the document loads (including fonts Ghost or other tools
- * trigger), and `fonts.ready` covers any already-pending load. Returns a
+ * fires for each batch the document loads (including fonts the page itself
+ * asks for), and `fonts.ready` covers any already-pending load. Returns a
  * cleanup that detaches the listener.
  */
 export function ensureAnnotateFontsLoaded(onFontsChanged?: () => void): () => void {

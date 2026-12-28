@@ -19,8 +19,7 @@
       <button id="open" type="button">Open editor</button>
     </main>
     <script type="module">
-      // Match the Ghost loader: dynamic import() of the bundle. The
-      // side-effect branch sets window.pintura.
+      // The same dynamic import() Ghost uses. It sets window.iris.
       const url = `${location.origin.replace(':5175', ':5174')}/iris.js`;
       await import(/* @vite-ignore */ url);
       // Drawn here so it loads instantly and needs no network in CI.
@@ -38,12 +37,8 @@
       window.__lastProcess = null;
       window.openEditor = (overrides = {}) => {
         window.__lastProcess = null;
-        const editor = window.pintura.openDefaultEditor({
+        const editor = window.iris.openEditor({
           src: TEST_IMAGE_DATA_URL,
-          locale: { labelButtonExport: 'Save and close' },
-          enableTransparencyGrid: true,
-          util: 'crop',
-          utils: ['crop', 'filter', 'finetune', 'redact', 'annotate', 'trim', 'frame', 'resize'],
           willClose: () => true,
           ...overrides,
         });

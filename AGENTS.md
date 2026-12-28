@@ -13,8 +13,8 @@ setting). Only an alpha is out; a full release needs its own look first.
 
 - **pnpm** workspaces. Install with `pnpm install`.
 - `pnpm dev` — Vite dev playground (`apps/playground`), no Ghost needed.
-- `pnpm build` — library build of the three packages via Vite.
-- `pnpm test` — Vitest unit tests across core / ui / ghost.
+- `pnpm build` — library build of the four packages via Vite.
+- `pnpm test` — Vitest unit tests across core / ui / editor / ghost.
 - `pnpm typecheck` — `tsc --noEmit` per package.
 - `pnpm lint` — Biome check (lint + format). `pnpm lint:fix` to apply.
 - `pnpm size` — bundle-size budget check.
@@ -61,16 +61,20 @@ iris/
 │   │       ├── preferences/  # what it remembers, per site
 │   │       ├── plugins/      # per-tool mount + panel DOM + CSS
 │   │       └── styles/       # base / mobile / per-plugin stylesheets
+│   ├── editor/               # the editor for any page: core and ui put together
+│   │   └── src/
+│   │       ├── types.ts      # its options, events and instance
+│   │       ├── editor.ts     # opens, saves and closes an editor
+│   │       ├── session.ts    # every tool's state for one picture
+│   │       ├── tools.ts      # the tools, and the order edits apply in
+│   │       ├── screens.ts    # the tools that have a screen
+│   │       └── pictures.ts   # what each tool shows as its picture, cached
 │   └── ghost/                # Ghost adapter — produces dist/iris.{js,css}
 │       └── src/
-│           ├── editor.ts     # opens, saves and closes an editor
-│           ├── session.ts    # every tool's state for one picture
-│           ├── tools.ts      # the tools, and the order edits apply in
-│           ├── pictures.ts   # what each tool shows as its picture, cached
-│           ├── install-global.ts  # sets window.iris and window.pintura
-│           ├── contract.ts   # public-facing types
-│           ├── default-presets.ts
-│           └── source-image.ts
+│           ├── open-default-editor.ts  # Ghost's options and class names
+│           ├── install-global.ts       # sets window.iris and window.pintura
+│           ├── site-scope.ts           # which Ghost site a picture belongs to
+│           └── contract.ts             # what Ghost passes
 ├── apps/
 │   ├── playground/           # Vite dev harness — no Ghost needed
 │   └── ghost-test/           # docker-compose Ghost + Playwright E2E
@@ -92,10 +96,11 @@ When the picture is turned, flipped, straightened or cropped, `placement/` moves
 drawings and redactions with it. Undo restores every tool's state, and opens the
 tool the step was made in. Looking around in a tool must record nothing.
 
-### The split between `core`, `ui`, and `ghost`
+### The split between `core`, `ui`, `editor` and `ghost`
 
-Deliberate. The Ghost bundle composes the other two; a future host could ship a
-different UI without touching the engine.
+`editor` puts `core` and `ui` together and knows nothing about any one site or CMS.
+What only Ghost needs (its option names, class names and stylesheet) stays in
+`ghost`, so nothing outside that package may mention them.
 
 ## The Ghost integration contract
 
@@ -105,12 +110,13 @@ the `TryGhost/Ghost` source. Read it before changing anything in
 
 In one paragraph: Ghost loads the editor as an ES module via dynamic `import()`
 from a URL stored in `settings.pinturaJsUrl`. The module assigns itself to
-`window.pintura`, exposing a single entry point `openDefaultEditor(options)`. The
-same function is `window.iris.openEditor` for any other page.
+`window.pintura`, exposing a single entry point `openDefaultEditor(options)`, which
+turns Ghost's options into the editor's own. Any other page uses
+`window.iris.openEditor`, with the options in `packages/editor/src/types.ts`.
 The returned instance exposes `.on(name, handler)` for `loaderror` and
 `process`. Save fires `process` with a `{ dest: File }` payload that Ghost POSTs
 to `/ghost/api/admin/images/upload`. Ghost reads four CSS custom properties for
-theming. The editor applies two Ghost-named class hooks — `.pintura-editor`
+theming. The adapter adds two Ghost-named class hooks — `.pintura-editor`
 (theme-variable scope) and `.PinturaModal` (close-button detection) — and styles
 everything else through its own `iris-*` namespace. There is no
 `appendDefaultEditor`, no `getEditorDefaults` — only `openDefaultEditor`.
@@ -231,8 +237,8 @@ Ghost looks for these exact names. Everything else uses `iris-*`.
 |---|---|---|
 | `window.iris` | `packages/ghost/src/install-global.ts` | Any other page opens the editor through it |
 | `window.pintura` | `packages/ghost/src/install-global.ts` | Ghost opens the editor through it |
-| `.pintura-editor` | `packages/ui/src/dom/build-shell-dom.ts` | Ghost sets the font and colours on it |
-| `.PinturaModal` | `packages/ui/src/dom/build-shell-dom.ts` | Ghost detects the Close button inside it |
+| `.pintura-editor` | `packages/ghost/src/open-default-editor.ts` | Ghost sets the font and colours on it |
+| `.PinturaModal` | `packages/ghost/src/open-default-editor.ts` | Ghost detects the Close button inside it |
 
 ### Updates from Kalotyp
 

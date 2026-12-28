@@ -14,8 +14,8 @@ const FALLBACK_MIME = 'image/png';
 const WEBP = 'image/webp';
 
 // Source formats Iris can re-encode one-to-one. `'auto'` keeps the source's
-// own format so an edit never silently changes an image's type: Ghost serves
-// the saved file straight into newsletters, and email clients (notably Outlook
+// own format so an edit never silently changes an image's type: saved
+// pictures can end up in newsletters, and email clients (notably Outlook
 // Classic, whose Word engine renders no WebP/AVIF) cannot decode those formats.
 // A JPEG must stay a JPEG even though WebP would be smaller.
 const SOURCE_FORMAT_BY_MIME: Partial<Record<string, string>> = {
@@ -66,8 +66,8 @@ export async function canEncodeMime(mimeType: string): Promise<boolean> {
  * Resolve the concrete output mime from `OutputState` against runtime support.
  * Explicit choices fall back to WebP then PNG. `'auto'` preserves the source
  * format when the runtime can encode it (JPEG stays JPEG — never silently
- * rewritten to WebP, which Ghost would then serve into newsletters that email
- * clients cannot decode); otherwise it falls back by alpha: JPEG for opaque
+ * rewritten to WebP, which email clients
+ * cannot decode); otherwise it falls back by alpha: JPEG for opaque
  * sources, PNG otherwise.
  *
  * The only later change is in `encodeSourceImage`: if the WebCodecs encoder

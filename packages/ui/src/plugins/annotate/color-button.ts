@@ -83,7 +83,7 @@ export function buildColorButton(initial: string, onChange: (color: string) => v
 
   button.addEventListener('click', () => {
     popover = openNestedModal({
-      host: button.closest<HTMLElement>('.pintura-editor') ?? document.body,
+      host: button.closest<HTMLElement>('.iris-editor') ?? document.body,
       anchor: button,
       title: 'Colour',
       body,

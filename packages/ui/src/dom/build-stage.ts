@@ -7,9 +7,8 @@ export interface StageElements {
   readonly handlesLayer: HTMLDivElement;
   readonly handles: Readonly<Record<HandleDirection, HTMLButtonElement>>;
   /**
-   * Per-corner wrapper providing the positioning context Ghost's pintura.css expects:
-   * `[data-direction=tr|bl|br] { left/top: -20px !important }` resolves against this
-   * anchor, not the stage. Without it three corner buttons end up off-screen.
+   * Per-corner wrapper that `crop.css` shifts each corner button against. Without it
+   * three of them end up off-screen.
    */
   readonly cornerAnchors: Readonly<Record<CornerHandle, HTMLDivElement>>;
   /** Body drag surface — under handles, above canvases in z-order. */
@@ -19,7 +18,7 @@ export interface StageElements {
 const CORNERS: readonly CornerHandle[] = ['tl', 'tr', 'bl', 'br'];
 const EDGES: readonly EdgeHandle[] = ['t', 'r', 'b', 'l'];
 
-/** Build the interactive crop UI inside the stage. Class names and data-* come from the Ghost contract. */
+/** Build the interactive crop UI inside the stage. */
 export function buildStageElements(): StageElements {
   const container = document.createElement('div');
   container.className = 'iris-stage-container';
