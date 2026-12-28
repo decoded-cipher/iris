@@ -1,20 +1,3 @@
-import './styles/base.css';
-import './styles/look.css';
-import './styles/dial.css';
-import './styles/crop.css';
-import './styles/transform.css';
-import './styles/annotate.css';
-import './styles/finetune.css';
-import './styles/filter.css';
-import './styles/redact.css';
-import './styles/fill.css';
-import './styles/frame.css';
-import './styles/sticker.css';
-import './styles/sticker-emoji-picker.css';
-import './styles/settings.css';
-import './styles/cheatsheet.css';
-import './styles/mobile.css';
-
 export { glidePicture, pictureOnPage } from './canvas/motion.js';
 export { stagePadding } from './canvas/preview-canvas.js';
 export { attachStageGestures, type StageGestureHandle } from './canvas/stage-gestures.js';

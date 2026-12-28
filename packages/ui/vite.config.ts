@@ -1,26 +1,29 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   resolve: {
-    alias: {
-      'iris-editor-core': resolve(__dirname, '../core/src/index.ts'),
-    },
+    // Tests run on the source. The build leaves the engine as an import: with two copies of it
+    // on a page, a sticker one of them has loaded would be missing in the other.
+    alias:
+      command === 'build' ? {} : { 'iris-editor-core': resolve(__dirname, '../core/src/index.ts') },
   },
   build: {
     target: 'es2022',
     sourcemap: true,
     emptyOutDir: true,
-    cssCodeSplit: false,
+    // Needed for a stylesheet as an entry.
+    cssCodeSplit: true,
     lib: {
-      entry: resolve(__dirname, 'src/index.ts'),
-      formats: ['es'],
-      fileName: () => 'index.js',
-    },
-    rollupOptions: {
-      output: {
-        assetFileNames: (asset) => (asset.name === 'style.css' ? 'styles.css' : '[name][extname]'),
+      entry: {
+        index: resolve(__dirname, 'src/index.ts'),
+        // On its own: an import of it would end up in the types, which don't have the file.
+        styles: resolve(__dirname, 'src/styles/index.css'),
       },
+      formats: ['es'],
+    },
+    rolldownOptions: {
+      external: ['iris-editor-core'],
     },
   },
   test: {
@@ -28,4 +31,4 @@ export default defineConfig({
     globals: false,
     include: ['src/**/*.test.ts'],
   },
-});
+}));
