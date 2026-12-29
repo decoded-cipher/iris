@@ -182,3 +182,49 @@ test('an area stays over what it hides when the picture is turned', async ({ pag
   }
   expect(Math.abs(Number(await tilt.inputValue()))).toBeGreaterThan(1);
 });
+
+test('blur and pixelate hide even a tiny area', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => 'openEditor' in window);
+  const color = '#000000';
+  const areas = ['blur', 'pixelate'].flatMap((mode, i) => [
+    { x: 10, y: 10 + i * 60, width: 4, height: 4, mode, color, rotation: 0 },
+    { x: 40, y: 10 + i * 60, width: 16, height: 4, mode, color, rotation: 0 },
+    { x: 80, y: 10 + i * 60, width: 16, height: 4, mode, color, rotation: 30 },
+  ]);
+  /** Per area, the difference between its darkest and its lightest pixel; 255 is untouched. */
+  const contrasts = await page.evaluate(async (areas) => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [200, 140];
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 200, 140);
+    ctx.fillStyle = '#000';
+    for (let y = 0; y < 140; y++) for (let x = y % 2; x < 200; x += 2) ctx.fillRect(x, y, 1, 1);
+    const w = window as unknown as { openEditor(options: object): Editor };
+    const editor = w.openEditor({
+      src: canvas.toDataURL('image/png'),
+      edits: { version: 1, picture: { width: 200, height: 140 }, redact: areas },
+    });
+    await new Promise<void>((resolve, reject) => {
+      editor.on('load', resolve);
+      editor.on('loaderror', () => reject(new Error('The picture did not open')));
+    });
+    const bitmap = await createImageBitmap(await editor.export({ format: 'image/png' }));
+    ctx.drawImage(bitmap, 0, 0);
+    return areas.map(({ x, y, width, height, rotation }) => {
+      // Of a turned area, the few pixels in its middle.
+      const inset = rotation ? { x: width / 2 - 2, y: 1 } : { x: 0, y: 0 };
+      const { data } = ctx.getImageData(
+        x + inset.x,
+        y + inset.y,
+        width - 2 * inset.x,
+        height - 2 * inset.y,
+      );
+      const reds = Array.from(data).filter((_, i) => i % 4 === 0);
+      return Math.max(...reds) - Math.min(...reds);
+    });
+  }, areas);
+  expect(contrasts).toHaveLength(6);
+  for (const contrast of contrasts) expect(contrast).toBeLessThan(15);
+});

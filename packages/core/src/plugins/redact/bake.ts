@@ -125,18 +125,22 @@ export function replaceInside(
   ctx.restore();
 }
 
+/** The smallest side of one colour, in image pixels. Without it a tiny area is saved as it was. */
+const MIN_CELL = 16;
+
 /**
- * How few colours an area is averaged down to. Relative to the area, never a
+ * How few colours an area is averaged down to. Relative to the area, not only a
  * fixed pixel size: a fixed blur leaves text readable on a large photo.
  */
 export function redactionGrid(mode: RedactMode, area: Size): Size | null {
   if (mode === 'solid') return null;
   const longer = Math.max(area.width, area.height);
   const shorter = Math.min(area.width, area.height);
-  const cell =
+  const relative =
     mode === 'blur'
       ? Math.max(longer / 16, shorter / 4)
       : longer / Math.max(4, Math.round(8 * Math.min(1, longer / 240)));
+  const cell = Math.max(MIN_CELL, relative);
   return {
     width: Math.max(1, Math.round(area.width / cell)),
     height: Math.max(1, Math.round(area.height / cell)),

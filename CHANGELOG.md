@@ -2,6 +2,14 @@
 
 Versions below 1.0 can change names and options.
 
+## Next version
+
+Not released yet. It is what you get when you build Iris yourself today.
+
+**Redact hides more**
+
+- Blur and pixels now also hide an area that is only a few pixels large. Before, it was saved as it was.
+
 ## 0.1.0
 
 29 December 2026
