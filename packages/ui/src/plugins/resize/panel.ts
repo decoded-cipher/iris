@@ -58,7 +58,6 @@ export function buildResizePanel(options: ResizePanelOptions): ResizePanel {
     input.type = 'number';
     input.className = 'iris-resize-input';
     input.min = String(RESIZE_MIN_DIMENSION);
-    input.max = String(RESIZE_MAX_DIMENSION);
     input.step = '1';
     input.inputMode = 'numeric';
     input.setAttribute('aria-label', label);
@@ -87,6 +86,9 @@ export function buildResizePanel(options: ResizePanelOptions): ResizePanel {
       lock.setAttribute('aria-pressed', String(state.locked));
       lock.innerHTML = kit.icon(state.locked ? 'lockClosed' : 'lockOpen');
       const { original } = state;
+      // A picture that is already larger may keep its size.
+      width.input.max = String(Math.max(RESIZE_MAX_DIMENSION, original.width));
+      height.input.max = String(Math.max(RESIZE_MAX_DIMENSION, original.height));
       const size = { width: state.width.value, height: state.height.value };
       const isOriginal = size.width === original.width && size.height === original.height;
       summary.textContent = fillIn(isOriginal ? text.originalSize : text.newSize, {
