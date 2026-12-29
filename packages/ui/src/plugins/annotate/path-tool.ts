@@ -14,7 +14,7 @@ import {
   selectedShapeOf,
   selectShapes,
 } from 'iris-editor-core';
-import { ownsKey } from '../../dom/key-owner.js';
+import { listenForKeys, ownsKey } from '../../dom/key-owner.js';
 import type { DragHandlers } from '../../dom/pointer-drag.js';
 import { constrainAxisOrDiagonal, type ToolGestureContext } from './tools.js';
 
@@ -182,7 +182,7 @@ export function buildPathTool(options: PathToolOptions): PathTool {
 
   hitArea.addEventListener('pointermove', onHover);
   hitArea.addEventListener('pointerleave', onLeave);
-  document.addEventListener('keydown', onKeyDown, true);
+  const stopKeys = listenForKeys(onKeyDown);
 
   return {
     start,
@@ -190,7 +190,7 @@ export function buildPathTool(options: PathToolOptions): PathTool {
     destroy() {
       hitArea.removeEventListener('pointermove', onHover);
       hitArea.removeEventListener('pointerleave', onLeave);
-      document.removeEventListener('keydown', onKeyDown, true);
+      stopKeys();
     },
   };
 }

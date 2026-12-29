@@ -151,6 +151,19 @@ addCloseHandler() {
 
 The module is therefore expected to render a button matching the selector `.PinturaModal button[title="Close"]` whose click event bubbles to `window`. `willClose` is then consulted: it returns `true` when `allowClose` was flipped by that click, and `false` otherwise (for example by pressing Escape, programmatic close, click-outside). Returning `false` is the module's signal to keep itself open.
 
+Two of the three hooks also keep Escape from the page while the editor is open, the one for feature images (`clients/admin/src/hooks/use-pintura-editor.ts`) and the one in Settings (`clients/admin/src/settings/hooks/use-pintura-editor.ts`):
+
+```js
+const handleEscape = (event) => {
+  if (event.key === 'Escape') {
+    event.stopPropagation();
+  }
+};
+window.addEventListener('keydown', handleEscape, { capture: true });
+```
+
+A listener on `document` or an element therefore never gets the key. One on `window`, in the capture phase, does, whichever was added first. Iris listens there for all that Escape does inside the editor (`listenForKeys` in `packages/ui/src/dom/key-owner.ts`). The hook for pictures inside a post (`koenig/koenig-lexical/src/hooks/usePinturaEditor.ts`) lets Escape through and counts on `willClose`.
+
 ## Teardown
 
 The React admin hook keeps its own `isOpen` state and a reference to the instance, and drives teardown from the host side:

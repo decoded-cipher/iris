@@ -191,8 +191,11 @@ With a `container` the editor is part of a page; without one it covers the scree
   `@media` with a width or height.
 - A row that can be wider than its place gets the class `iris-strip`: it scrolls, fades
   where there is more, and a mouse can drag it (`dom/strip-scroll.ts`).
-- A key listener on `document` asks `ownsKey` first. The page has fields of its own,
-  and there can be more editors.
+- A key listener on `document` or `window` asks `ownsKey` first, or looks for its element in
+  `composedPath()`. The page has fields of its own, and there can be more editors.
+- One that uses Escape goes through `listenForKeys`: Ghost stops the key before it gets to
+  `document` or an element. Only the editor's own shortcuts stay on `document`, so tools and
+  panels get Escape before it closes the editor.
 - Pop-ups go inside `.iris-editor` and through `pushOverlay`, so each editor has its own.
 - Focus given by a script passes `preventScroll`, or the page jumps.
 - Only the full-screen editor takes the focus, keeps Tab inside, and closes on Escape

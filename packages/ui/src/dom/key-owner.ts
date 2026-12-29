@@ -46,6 +46,15 @@ export function pauseKeys(element: HTMLElement): () => void {
   };
 }
 
+/**
+ * Hear every key first, on `window`: while the editor is open, Ghost stops Escape there, so
+ * nothing further down gets it. Returns how to stop.
+ */
+export function listenForKeys(onKeyDown: (event: KeyboardEvent) => void): () => void {
+  window.addEventListener('keydown', onKeyDown, true);
+  return () => window.removeEventListener('keydown', onKeyDown, true);
+}
+
 /** Whether a key press, or a paste, is for the editor that `part` is in. */
 export function ownsKey(part: Element, event: Event): boolean {
   const own = editors.find(({ element }) => element.contains(part));

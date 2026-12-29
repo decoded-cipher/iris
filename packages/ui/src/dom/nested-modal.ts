@@ -6,7 +6,7 @@
 
 import { fillIn, type Kit } from '../kit.js';
 import { wrapTab } from './focusable.js';
-import { ownsKey } from './key-owner.js';
+import { listenForKeys, ownsKey } from './key-owner.js';
 import { type Box, layoutSize } from './layout-box.js';
 import { onResize } from './on-resize.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
@@ -117,7 +117,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
     event.stopImmediatePropagation();
   };
 
-  document.addEventListener('keydown', onKeyDown, true);
+  const stopKeys = listenForKeys(onKeyDown);
   // The page keeps the focus the press gives it.
   pushOverlay(overlay, () => leave(false));
 
@@ -141,7 +141,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
     if (closing) return;
     closing = true;
     removeOverlay(overlay);
-    document.removeEventListener('keydown', onKeyDown, true);
+    stopKeys();
     overlay.removeEventListener('mousedown', onClickOutside);
     stopResizeWatch?.();
     overlay.remove();

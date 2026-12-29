@@ -14,6 +14,7 @@ Versions below 1.0 can change names and options.
 
 **Also fixed**
 
+- Escape works for feature images and in the settings of Ghost, which keeps the key to itself there. It lets go of what is selected, finishes a text and closes a panel. As before, only the Close button closes the editor in Ghost.
 - The picture has the right size, and follows the pointer, in an element that the page scales and in a pop-up that zooms in as it opens.
 - A side or corner of the crop that is dragged past the edge of the picture, or over the opposite one, no longer moves the opposite one.
 - A pinch that starts on a redaction or a drawing goes on when a finger leaves the picture.

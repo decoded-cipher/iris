@@ -4,7 +4,7 @@
  */
 
 import type { Kit } from '../kit.js';
-import { ownsKey } from './key-owner.js';
+import { listenForKeys, ownsKey } from './key-owner.js';
 import { layoutSize } from './layout-box.js';
 import { onResize } from './on-resize.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
@@ -194,7 +194,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
     function close(): void {
       menu = undefined;
       removeOverlay(overlay);
-      document.removeEventListener('keydown', onKeyDown, true);
+      stopKeys();
       stopResizeWatch();
       overlay.remove();
       button.setAttribute('aria-expanded', 'false');
@@ -207,7 +207,7 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
     overlay.addEventListener('click', (event) => {
       if (event.target === overlay) close();
     });
-    document.addEventListener('keydown', onKeyDown, true);
+    const stopKeys = listenForKeys(onKeyDown);
     button.setAttribute('aria-expanded', 'true');
     button.setAttribute('aria-controls', list.id);
     menu = { close };

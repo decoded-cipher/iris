@@ -1,10 +1,28 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ownsKey, pauseKeys, registerEditor } from './key-owner.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { listenForKeys, ownsKey, pauseKeys, registerEditor } from './key-owner.js';
 
 function add(markup: string): HTMLElement {
   document.body.insertAdjacentHTML('beforeend', markup);
   return document.body.lastElementChild as HTMLElement;
 }
+
+describe('listenForKeys', () => {
+  it('hears a key that the page stops on `window`, until it is told to stop', () => {
+    const stopThere = (event: Event): void => event.stopPropagation();
+    const press = (): void => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    };
+    const heard = vi.fn();
+    window.addEventListener('keydown', stopThere, true);
+    const stop = listenForKeys(heard);
+    press();
+    expect(heard).toHaveBeenCalledOnce();
+    stop();
+    press();
+    expect(heard).toHaveBeenCalledOnce();
+    window.removeEventListener('keydown', stopThere, true);
+  });
+});
 
 describe('ownsKey', () => {
   let first: HTMLElement;

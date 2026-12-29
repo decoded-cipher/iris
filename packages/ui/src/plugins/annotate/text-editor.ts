@@ -31,6 +31,7 @@ import {
   type TextShape,
   type Viewport,
 } from 'iris-editor-core';
+import { listenForKeys } from '../../dom/key-owner.js';
 
 export interface TextEditorOptions {
   readonly label: string;
@@ -91,6 +92,7 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (!event.composedPath().includes(editor)) return;
     // A plain Enter is left to the textarea, which adds a line.
     const done =
       event.key === 'Escape' || (event.key === 'Enter' && (event.metaKey || event.ctrlKey));
@@ -119,7 +121,7 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
   };
 
   editor.addEventListener('input', onInput);
-  editor.addEventListener('keydown', onKeyDown);
+  const stopKeys = listenForKeys(onKeyDown);
   document.addEventListener('pointerdown', onPointerDownOutside, true);
 
   /**
@@ -179,7 +181,7 @@ export function buildTextEditor(options: TextEditorOptions): TextEditorHandle {
     },
     destroy(): void {
       editor.removeEventListener('input', onInput);
-      editor.removeEventListener('keydown', onKeyDown);
+      stopKeys();
       document.removeEventListener('pointerdown', onPointerDownOutside, true);
       editor.remove();
     },

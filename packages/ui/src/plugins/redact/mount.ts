@@ -25,7 +25,7 @@ import {
   type ViewportController,
 } from 'iris-editor-core';
 import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
-import { ownsKey } from '../../dom/key-owner.js';
+import { listenForKeys, ownsKey } from '../../dom/key-owner.js';
 import { keyboardOnly } from '../../dom/keyboard-only.js';
 import { clientToElement } from '../../dom/layout-box.js';
 import { attachPointerDrag } from '../../dom/pointer-drag.js';
@@ -253,12 +253,12 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
       commit(`nudge ${selected.id}`);
     }
   };
-  document.addEventListener('keydown', onKeyDown, true);
+  const stopKeys = listenForKeys(onKeyDown);
   const stopStickerWatch = later ? onStickerImageReady(paintImage) : undefined;
 
   return {
     destroy() {
-      document.removeEventListener('keydown', onKeyDown, true);
+      stopKeys();
       removeHitDrag();
       stopStickerWatch?.();
       unsubscribe();

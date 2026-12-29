@@ -12,6 +12,7 @@
  * the panel) so showing it never reflows the stage.
  */
 
+import { listenForKeys } from '../../dom/key-owner.js';
 import type { Kit } from '../../kit.js';
 import { EMOJI_GROUPS, type EmojiEntry } from './emoji-data.js';
 import { EMOJI_TEXT } from './emoji-text.js';
@@ -245,8 +246,8 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
   const onSearchInput = (): void => runSearch(searchInput.value);
   // Esc closes the picker only. Stopping propagation keeps it from reaching
   // the editor's document-level Esc-to-close handler.
-  const onRootKeyDown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape') return;
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !event.composedPath().includes(root)) return;
     event.preventDefault();
     event.stopPropagation();
     options.onClose();
@@ -258,7 +259,7 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
   const onWheel = (event: WheelEvent): void => event.stopPropagation();
   searchInput.addEventListener('input', onSearchInput);
   grid.addEventListener('keydown', onGridKeyDown);
-  root.addEventListener('keydown', onRootKeyDown);
+  const stopKeys = listenForKeys(onKeyDown);
   root.addEventListener('wheel', onWheel);
 
   setActiveGroup(0);
@@ -287,7 +288,7 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
     destroy(): void {
       searchInput.removeEventListener('input', onSearchInput);
       grid.removeEventListener('keydown', onGridKeyDown);
-      root.removeEventListener('keydown', onRootKeyDown);
+      stopKeys();
       root.removeEventListener('wheel', onWheel);
       root.remove();
     },

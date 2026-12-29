@@ -14,7 +14,7 @@ import {
   selectShapes,
   translateShape,
 } from 'iris-editor-core';
-import { ownsKey } from '../../dom/key-owner.js';
+import { listenForKeys, ownsKey } from '../../dom/key-owner.js';
 import { SELECTION_TEXT } from '../../dom/text.js';
 import { fillIn, type Kit } from '../../kit.js';
 
@@ -29,7 +29,7 @@ export interface ShapeKeyboardOptions {
   readonly announce: (message: string) => void;
 }
 
-/** Install the handler on `document`; returns the detach function. */
+/** Install the handler; returns the detach function. */
 export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
   const { stage, store, commit, announce } = options;
   const text = options.kit.text(SELECTION_TEXT);
@@ -106,10 +106,8 @@ export function attachShapeKeyboard(options: ShapeKeyboardOptions): () => void {
       commit(`nudge ${ids.join()}`);
     }
   };
-  // Capture phase so the tab sees Esc / Delete before the editor's
-  // document-level shortcut handler; ignored keys fall through.
-  document.addEventListener('keydown', onKeyDown, true);
-  return () => document.removeEventListener('keydown', onKeyDown, true);
+  // Before the editor's own shortcuts, which listen on `document`; ignored keys fall through.
+  return listenForKeys(onKeyDown);
 }
 
 /** Inputs, textareas and contenteditable keep their own key handling. */
