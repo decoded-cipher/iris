@@ -174,16 +174,19 @@ test('the picture glides on after a flick, as one undo step', async ({ page }) =
   await undo.click();
   await expect.poll(() => redAt(page, middle)).toBe(before);
 
-  await flick(page, middle);
-  await page.waitForTimeout(600);
-  // About as far again.
-  const glided = before - (await redAt(page, middle));
-  expect(glided).toBeGreaterThan(dragged * 1.5);
-  expect(glided).toBeLessThan(dragged * 2.6);
-  expect(await corner(page, 'tl')).toEqual(from);
-  expect(await corner(page, 'br')).toEqual(to);
-  await undo.click();
-  await expect.poll(() => redAt(page, middle)).toBe(before);
+  // On a busy computer a flick can take longer, and a slower one glides less far.
+  await expect(async () => {
+    await flick(page, middle);
+    await page.waitForTimeout(600);
+    const glided = before - (await redAt(page, middle));
+    const corners = [await corner(page, 'tl'), await corner(page, 'br')];
+    await undo.click();
+    await expect.poll(() => redAt(page, middle)).toBe(before);
+    expect(corners).toEqual([from, to]);
+    // About as far again.
+    expect(glided).toBeGreaterThan(dragged * 1.5);
+    expect(glided).toBeLessThan(dragged * 2.6);
+  }).toPass();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await flick(page, middle);

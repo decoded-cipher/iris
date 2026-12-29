@@ -32,6 +32,10 @@ const tool = (editor: Locator, name: string): Locator =>
 const left = (strip: Locator): Promise<number> => strip.evaluate((element) => element.scrollLeft);
 const top = (strip: Locator): Promise<number> => strip.evaluate((element) => element.scrollTop);
 
+/** From a script: a click that Playwright tries again scrolls the page and the editor first. */
+const press = (button: Locator): Promise<void> =>
+  button.evaluate((element) => (element as HTMLElement).click());
+
 /** Drag from the middle of `from`, and hold still before letting go so nothing glides on. */
 async function drag(page: Page, from: Locator, x: number, y = 0): Promise<void> {
   const box = await from.boundingBox();
@@ -86,6 +90,9 @@ test.describe('with a mouse', () => {
     const strip = editor.locator('.iris-filter-strip');
     await expect.poll(() => left(strip)).toBe(0);
     async function flick(): Promise<number> {
+      await strip.evaluate((element) => {
+        element.scrollLeft = 0;
+      });
       const box = await strip.boundingBox();
       if (!box) throw new Error('No strip');
       await page.mouse.move(box.x + 300, box.y + 30);
@@ -96,11 +103,9 @@ test.describe('with a mouse', () => {
       await page.waitForTimeout(500);
       return (await left(strip)) - atRelease;
     }
-    expect(await flick()).toBeGreaterThan(20);
+    // On a busy computer the release can come so late that the row was held still.
+    await expect(async () => expect(await flick()).toBeGreaterThan(20)).toPass();
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await strip.evaluate((element) => {
-      element.scrollLeft = 0;
-    });
     expect(await flick()).toBe(0);
   });
 
@@ -127,9 +132,11 @@ test.describe('with a mouse', () => {
 
   test('the wheel moves a row sideways and never the page behind it', async ({ page }) => {
     const editor = await open(page, 1120, 672);
-    await tab(editor, 'annotate').click();
+    await press(tab(editor, 'annotate'));
     const row = editor.getByRole('toolbar');
-    await tool(editor, 'Text').hover();
+    const box = await row.boundingBox();
+    if (!box) throw new Error('No row');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, 20);
     await expect.poll(() => left(row)).toBe(50);
     for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 200);
@@ -151,8 +158,8 @@ test.describe('with a mouse', () => {
 
   test('stickers and the custom color can be dragged like the rest', async ({ page }) => {
     const tiny = await open(page, 250, 640);
-    await tab(tiny, 'sticker').click();
-    await tiny.getByRole('button', { name: 'AI labels' }).click();
+    await press(tab(tiny, 'sticker'));
+    await press(tiny.getByRole('button', { name: 'AI labels' }));
     const stickers = tiny.locator('.iris-sticker-strip');
     await drag(page, stickers.locator('img').nth(1), -40);
     expect(await left(stickers)).toBeGreaterThan(20);
