@@ -10,6 +10,7 @@ test.use({
 interface Editor {
   export(options: object): Promise<File>;
   on(event: string, listener: () => void): void;
+  destroy(): void;
 }
 
 const TEXT = 'Card 4929 1234 5678 9001';
@@ -227,4 +228,60 @@ test('blur and pixelate hide even a tiny area', async ({ page }) => {
   }, areas);
   expect(contrasts).toHaveLength(6);
   for (const contrast of contrasts) expect(contrast).toBeLessThan(15);
+});
+
+test('a photo keeps its details when asked to, but never once redacted', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => 'openEditor' in window);
+  const found = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [300, 200];
+    canvas.getContext('2d')?.fillRect(0, 0, 300, 200);
+    const plain = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg'));
+    if (!plain) throw new Error('no JPEG');
+
+    const text = (value: string): number[] => [...value].map((c) => c.charCodeAt(0));
+    const u16 = (v: number): number[] => [v >> 8, v & 255];
+    const u32 = (v: number): number[] => [0, 0, ...u16(v)];
+    /** One entry in a list of details. */
+    const entry = (tag: number, type: number, count: number, value: number): number[] => [
+      ...u16(tag),
+      ...u16(type),
+      ...u32(count),
+      ...u32(value),
+    ];
+    /** The photo with the name of its camera. */
+    const photo = (): File => {
+      const details = [
+        ...[0x4d, 0x4d, 0, 42, ...u32(8)],
+        ...[...u16(1), ...entry(0x010f, 2, 10, 26), ...u32(0)],
+        ...text('CAMERANAME'), // at 26
+      ];
+      const payload = [...text('Exif'), 0, 0, ...details];
+      const segment = new Uint8Array([0xff, 0xe1, ...u16(payload.length + 2), ...payload]);
+      return new File([plain.slice(0, 2), segment, plain.slice(2)], 'photo.jpg', {
+        type: 'image/jpeg',
+      });
+    };
+
+    const w = window as unknown as { openEditor(options: object): Editor };
+    /** The saved file's type, and what is left in it of the details. */
+    const saved = async (src: File, redact: object[] = []): Promise<string[]> => {
+      const editor = w.openEditor({
+        src,
+        edits: { version: 1, picture: { width: 300, height: 200 }, redact },
+      });
+      await new Promise<void>((resolve, reject) => {
+        editor.on('load', resolve);
+        editor.on('loaderror', () => reject(new Error('The picture did not open')));
+      });
+      const file = await editor.export({ stripMetadata: false });
+      editor.destroy();
+      const bytes = new TextDecoder('latin1').decode(await file.arrayBuffer());
+      return [file.type, ...['CAMERANAME'].filter((part) => bytes.includes(part))];
+    };
+    const area = { x: 10, y: 10, width: 80, height: 40, mode: 'solid', color: '#000000' };
+    return { photo: await saved(photo()), redacted: await saved(photo(), [area]) };
+  });
+  expect(found).toEqual({ photo: ['image/jpeg', 'CAMERANAME'], redacted: ['image/jpeg'] });
 });

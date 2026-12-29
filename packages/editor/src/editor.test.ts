@@ -363,6 +363,7 @@ describe('openEditor', () => {
   it('saves every edit in a fixed order, whatever order they were made in', async () => {
     // Each stub bake adds its name to the picture's type, so the type tells the order.
     let order = '';
+    let redacted: boolean | undefined;
     const base = makeStubDeps();
     const host = { kit: createKit(), panelHost: document.body };
     const stores: {
@@ -385,8 +386,9 @@ describe('openEditor', () => {
     const editor = openEditor(
       { src: sourceFile },
       makeStubDeps({
-        encodeSourceImage: async (picture) => {
+        encodeSourceImage: async (picture, options) => {
           order = picture.mimeType;
+          redacted = options.redacted;
           return sourceFile;
         },
         createCropPlugin: (options) =>
@@ -430,6 +432,7 @@ describe('openEditor', () => {
     document.querySelector<HTMLButtonElement>('.iris-button-export')?.click();
     await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce());
     expect(order).toBe('image/png flip finetune redact frame');
+    expect(redacted).toBe(true);
   });
 
   it('keeps Filter and Finetune apart, and shows each what the other does', async () => {

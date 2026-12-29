@@ -9,6 +9,7 @@ Not released yet. It is what you get when you build Iris yourself today.
 **Redact hides more**
 
 - Blur and pixels now also hide an area that is only a few pixels large. Before, it was saved as it was.
+- A redacted picture never keeps the photo's details, such as where and when it was taken, even when "Remove location and camera details" is off.
 
 ## 0.1.0
 

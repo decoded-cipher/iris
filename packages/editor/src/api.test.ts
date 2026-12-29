@@ -137,7 +137,7 @@ describe('export', () => {
     expect(file.name).toBe('out.png');
     expect(encode.mock.calls[0]?.at(1)).toMatchObject({
       output: { mimeChoice: 'image/webp', quality: 0.4, stripMetadata: true },
-      hideSourceName: false,
+      redacted: false,
     });
     expect(saved).not.toHaveBeenCalled();
     expect(isOpen()).toBe(true);

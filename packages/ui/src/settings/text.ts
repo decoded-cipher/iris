@@ -12,7 +12,7 @@ export const SETTINGS_TEXT = textGroup('settings', {
   notSupported: 'Not in this browser',
   quality: 'Quality',
   stripMetadata: 'Remove location and camera details',
-  metadataHint: 'Kept only when a JPEG is saved as a JPEG.',
+  metadataHint: 'Kept only when a JPEG is saved as a JPEG and nothing is redacted.',
   rememberStyle: 'Remember my drawing colour and width',
   reset: 'Reset',
   done: 'Done',

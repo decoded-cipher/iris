@@ -3,6 +3,7 @@ import * as bakeCanvas from '../canvas/bake-canvas.js';
 import type { OutputState } from '../output/state.js';
 import type { SourceImage } from '../plugins/utility.js';
 import { canEncodeMime, deriveOutputName, encodeSourceImage, resolveOutputMime } from './encode.js';
+import * as exif from './exif.js';
 import * as webCodecs from './webp/webcodecs-webp.js';
 
 const VP8_MAX_DIMENSION = 16383;
@@ -118,10 +119,10 @@ describe('encodeSourceImage', () => {
   const webpState: OutputState = { mimeChoice: 'image/webp', quality: 0.7, stripMetadata: true };
 
   function stubCanvas() {
-    // jsdom has no canvas; the encoders under test only need `drawImage`.
+    // jsdom has no canvas; the encoders under test only need these two.
     const fakeBake = {
       kind: 'offscreen',
-      canvas: { getContext: () => ({ drawImage: () => undefined }) },
+      canvas: { getContext: () => ({ drawImage: () => undefined, fillRect: () => undefined }) },
     } as unknown as bakeCanvas.BakeCanvas;
     vi.spyOn(bakeCanvas, 'createBakeCanvas').mockReturnValue(fakeBake);
     const canvasEncode = vi
@@ -182,6 +183,23 @@ describe('encodeSourceImage', () => {
     expect(file.name).toBe('photo.png');
     expect(file.type).toBe('image/png');
     expect(canvasEncode).toHaveBeenCalledWith(expect.anything(), 'image/png', 0.7);
+  });
+
+  it.each([
+    { redacted: false, copies: 1, name: /^passport\.jpg$/ },
+    { redacted: true, copies: 0, name: /^image-[0-9a-f]{16}\.jpg$/ },
+  ])('keeps metadata when asked to, but not with redacted: $redacted', async (expected) => {
+    stubSupport({ 'image/png': true, 'image/jpeg': true });
+    stubCanvas();
+    const copy = vi.spyOn(exif, 'copyJpegExif').mockImplementation(async ({ output }) => output);
+    const file = await encodeSourceImage(sourceOf(800, 600), {
+      sourceName: 'passport.jpg',
+      output: { mimeChoice: 'auto', quality: 0.9, stripMetadata: false },
+      sourceBlob: new Blob(['photo'], { type: 'image/jpeg' }),
+      redacted: expected.redacted,
+    });
+    expect(copy).toHaveBeenCalledTimes(expected.copies);
+    expect(file.name).toMatch(expected.name);
   });
 });
 

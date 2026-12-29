@@ -159,7 +159,10 @@ export interface ExportOptions {
   format?: OutputMimeChoice | undefined;
   /** 0 to 1, for every format but PNG. */
   quality?: number | undefined;
-  /** Leave out the camera's details and the place. They can only be kept from JPEG to JPEG. */
+  /**
+   * Leave out the camera's details and the place. They can only be kept from JPEG to JPEG, and
+   * never when something is redacted.
+   */
   stripMetadata?: boolean | undefined;
   /**
    * The largest size, in pixels. A larger picture is made smaller to fit, and keeps its shape.

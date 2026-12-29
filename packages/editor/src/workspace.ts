@@ -273,7 +273,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
       );
       const chosen = preferences.output.get();
       // Read before the work starts: the tools stay in use meanwhile.
-      const hideSourceName = tools.redact.store.get().regions.length > 0;
+      const redacted = tools.redact.store.get().regions.length > 0;
       const picture = await pictureFor(session);
       return options.encode(shrinkToFit(picture, maxWidth, maxHeight), {
         output: {
@@ -283,7 +283,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
         },
         sourceName: file.name,
         sourceBlob: file,
-        hideSourceName,
+        redacted,
       });
     },
     destroy() {
