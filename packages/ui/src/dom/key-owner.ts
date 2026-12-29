@@ -51,8 +51,19 @@ export function pauseKeys(element: HTMLElement): () => void {
  * nothing further down gets it. Returns how to stop.
  */
 export function listenForKeys(onKeyDown: (event: KeyboardEvent) => void): () => void {
-  window.addEventListener('keydown', onKeyDown, true);
-  return () => window.removeEventListener('keydown', onKeyDown, true);
+  const listener = (event: KeyboardEvent): void => {
+    if (!isComposing(event)) onKeyDown(event);
+  };
+  window.addEventListener('keydown', listener, true);
+  return () => window.removeEventListener('keydown', listener, true);
+}
+
+/**
+ * Whether a word is being put together from several keys, as in Japanese or Chinese. Escape
+ * and Enter are about that word then. Safari ends it before the key, which only 229 gives away.
+ */
+export function isComposing(event: KeyboardEvent): boolean {
+  return event.isComposing || event.keyCode === 229;
 }
 
 /** Whether a key press, or a paste, is for the editor that `part` is in. */

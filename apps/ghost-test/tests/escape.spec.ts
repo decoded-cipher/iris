@@ -190,6 +190,39 @@ test('lets go first, and closes the editor with the next one', async ({ page }) 
   await expect(editor(page)).toHaveCount(0);
 });
 
+test('leaves Escape to a word that is still being put together', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium can be made to put a word together.');
+  await open(page, 'annotate', { isBlocked: false, closes: true });
+  let asked = false;
+  page.on('dialog', (dialog) => {
+    asked = true;
+    return dialog.accept();
+  });
+  await useTool(page, 'text');
+  await page.mouse.click(...(await at(page, 0, 0)));
+  const field = page.locator('.iris-annotate-text-editor');
+  await expect(field).toBeFocused();
+  const keyboard = await page.context().newCDPSession(page);
+  const compose = (text: string): Promise<unknown> =>
+    keyboard.send('Input.imeSetComposition', {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    });
+  await compose('にほ');
+  await expect(field).toHaveValue('にほ');
+  await page.keyboard.press('Escape');
+  await expect(field).toBeVisible();
+  await expect(editor(page)).toBeVisible();
+  expect(asked).toBe(false);
+
+  await keyboard.send('Input.insertText', { text: '日本' });
+  await expect(field).toHaveValue('日本');
+  await page.keyboard.press('Escape');
+  await expect(field).toBeHidden();
+  await expect(selection(page)).toBeVisible();
+});
+
 test('leaves no key listener behind when it closes', async ({ page }) => {
   await page.addInitScript(() => {
     const listeners: unknown[] = [];

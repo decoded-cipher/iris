@@ -22,6 +22,20 @@ describe('listenForKeys', () => {
     expect(heard).toHaveBeenCalledOnce();
     window.removeEventListener('keydown', stopThere, true);
   });
+
+  it('leaves the keys to a word that is still being put together', () => {
+    const heard = vi.fn();
+    const stop = listenForKeys(heard);
+    const press = (more: KeyboardEventInit): void => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', ...more }));
+    };
+    press({ isComposing: true });
+    press({ keyCode: 229 });
+    expect(heard).not.toHaveBeenCalled();
+    press({});
+    expect(heard).toHaveBeenCalledOnce();
+    stop();
+  });
 });
 
 describe('ownsKey', () => {

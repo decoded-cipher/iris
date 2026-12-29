@@ -1,4 +1,4 @@
-import { ownsKey } from 'iris-editor-ui';
+import { isComposing, ownsKey } from 'iris-editor-ui';
 
 export function installKeyboardShortcuts(handlers: {
   /** Only keys meant for this editor count. */
@@ -10,7 +10,7 @@ export function installKeyboardShortcuts(handlers: {
   onCheatsheet: () => void;
 }): () => void {
   const handler = (event: KeyboardEvent): void => {
-    if (!ownsKey(handlers.editor, event)) return;
+    if (isComposing(event) || !ownsKey(handlers.editor, event)) return;
     if (event.key === 'Escape') {
       if (!handlers.onEscape) return;
       // Inline editors stop propagation when they want Esc for themselves;
