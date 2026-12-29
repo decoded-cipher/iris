@@ -52,8 +52,11 @@ function makeJpegWithoutExif(): Blob {
   return bytesToBlob([0xff, 0xd8, 0xff, 0xd9], 'image/jpeg');
 }
 
-/** Orientation 6, a maker note and an embedded thumbnail, each marked with 0xaa bytes. */
-function makeCameraJpeg(): Blob {
+/**
+ * Orientation 6, a maker note and an embedded thumbnail, the last two marked with 0xaa bytes.
+ * `thumbnailTags` are the two that say where the thumbnail is and how long.
+ */
+function makeCameraJpeg(thumbnailTags: [number, number] = [0x0201, 0x0202]): Blob {
   const u16 = (v: number) => [v >> 8, v & 255];
   const u32 = (v: number) => [0, 0, ...u16(v)];
   const entry = (tag: number, type: number, count: number, value: number[]) => [
@@ -73,8 +76,8 @@ function makeCameraJpeg(): Blob {
     ...entry(0x927c, 7, 8, u32(86)),
     ...u32(0),
     ...u16(2), // IFD1 at 56
-    ...entry(0x0201, 4, 1, u32(94)),
-    ...entry(0x0202, 4, 1, u32(8)),
+    ...entry(thumbnailTags[0], 4, 1, u32(94)),
+    ...entry(thumbnailTags[1], 4, 1, u32(8)),
     ...u32(0),
     ...Array<number>(16).fill(0xaa), // maker note at 86, thumbnail at 94
   ];
@@ -94,6 +97,15 @@ describe('copyJpegExif', () => {
     expect(Array.from(tiff.subarray(10, 20))).toEqual([1, 0x12, 0, 3, 0, 0, 0, 1, 0, 1]);
     expect(Array.from(tiff.subarray(34, 38))).toEqual([0, 0, 0, 0]);
     expect(bytes).not.toContain(0xaa);
+  });
+
+  it.each<[string, [number, number]]>([
+    ['is not a JPEG', [0x0111, 0x0117]],
+    ['has no length', [0x0201, 0x0103]],
+    ['has no place', [0x0103, 0x0202]],
+  ])('drops all metadata when the thumbnail %s, as it cannot be erased', async (_why, tags) => {
+    const output = makeJpegWithoutExif();
+    expect(await copyJpegExif({ source: makeCameraJpeg(tags), output })).toBe(output);
   });
 
   it('drops metadata it cannot read', async () => {

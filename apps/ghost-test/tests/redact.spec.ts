@@ -250,13 +250,19 @@ test('a photo keeps its details when asked to, but never once redacted', async (
       ...u32(count),
       ...u32(value),
     ];
-    /** The photo with the name of its camera. */
-    const photo = (): File => {
+    /** The photo with the name of its camera, and a thumbnail if given the tags that find it. */
+    const photo = (thumbnail?: { place: number; length: number }): File => {
       const details = [
         ...[0x4d, 0x4d, 0, 42, ...u32(8)],
-        ...[...u16(1), ...entry(0x010f, 2, 10, 26), ...u32(0)],
+        ...[...u16(1), ...entry(0x010f, 2, 10, 26), ...u32(thumbnail ? 36 : 0)],
         ...text('CAMERANAME'), // at 26
       ];
+      if (thumbnail) {
+        details.push(
+          ...[...u16(2), ...entry(thumbnail.place, 4, 1, 66), ...entry(thumbnail.length, 4, 1, 10)],
+          ...[...u32(0), ...text('THUMBPIXEL')], // at 66
+        );
+      }
       const payload = [...text('Exif'), 0, 0, ...details];
       const segment = new Uint8Array([0xff, 0xe1, ...u16(payload.length + 2), ...payload]);
       return new File([plain.slice(0, 2), segment, plain.slice(2)], 'photo.jpg', {
@@ -278,10 +284,20 @@ test('a photo keeps its details when asked to, but never once redacted', async (
       const file = await editor.export({ stripMetadata: false });
       editor.destroy();
       const bytes = new TextDecoder('latin1').decode(await file.arrayBuffer());
-      return [file.type, ...['CAMERANAME'].filter((part) => bytes.includes(part))];
+      return [file.type, ...['CAMERANAME', 'THUMBPIXEL'].filter((part) => bytes.includes(part))];
     };
     const area = { x: 10, y: 10, width: 80, height: 40, mode: 'solid', color: '#000000' };
-    return { photo: await saved(photo()), redacted: await saved(photo(), [area]) };
+    return {
+      photo: await saved(photo()),
+      jpegThumbnail: await saved(photo({ place: 0x0201, length: 0x0202 })),
+      otherThumbnail: await saved(photo({ place: 0x0111, length: 0x0117 })),
+      redacted: await saved(photo(), [area]),
+    };
   });
-  expect(found).toEqual({ photo: ['image/jpeg', 'CAMERANAME'], redacted: ['image/jpeg'] });
+  expect(found).toEqual({
+    photo: ['image/jpeg', 'CAMERANAME'],
+    jpegThumbnail: ['image/jpeg', 'CAMERANAME'],
+    otherThumbnail: ['image/jpeg'],
+    redacted: ['image/jpeg'],
+  });
 });

@@ -98,6 +98,7 @@ function findExifApp1(bytes: Uint8Array): Uint8Array | undefined {
   return undefined;
 }
 
+const TAG_STRIP_OFFSETS = 0x0111;
 const TAG_ORIENTATION = 0x0112;
 const TAG_THUMBNAIL_OFFSET = 0x0201;
 const TAG_THUMBNAIL_LENGTH = 0x0202;
@@ -107,7 +108,8 @@ const TAG_MAKER_NOTE = 0x927c;
 /**
  * Make a copied segment fit the edited picture, in place: upright orientation
  * (the pixels are already turned), and no thumbnail or maker note, which can
- * hold the picture from before it was cropped or redacted. False if unreadable.
+ * hold the picture from before it was cropped or redacted. False if it can't be
+ * read, or has a thumbnail that can't be erased.
  */
 function cleanExif(segment: Uint8Array): boolean {
   const tiff = segment.subarray(10);
@@ -138,7 +140,10 @@ function cleanExif(segment: Uint8Array): boolean {
     if (ifd1 !== 0) {
       const thumbnail = entries(ifd1);
       const start = value(thumbnail.get(TAG_THUMBNAIL_OFFSET));
-      tiff.fill(0, start, start + value(thumbnail.get(TAG_THUMBNAIL_LENGTH)));
+      const length = value(thumbnail.get(TAG_THUMBNAIL_LENGTH));
+      // Only a JPEG says where it is and how long. Others keep their pixels in strips.
+      if (start === 0 || length === 0 || thumbnail.has(TAG_STRIP_OFFSETS)) return false;
+      tiff.fill(0, start, start + length);
       view.setUint32(nextIfd, 0, little);
     }
 

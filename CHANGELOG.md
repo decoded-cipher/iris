@@ -10,6 +10,7 @@ Not released yet. It is what you get when you build Iris yourself today.
 
 - Blur and pixels now also hide an area that is only a few pixels large. Before, it was saved as it was.
 - A redacted picture never keeps the photo's details, such as where and when it was taken, even when "Remove location and camera details" is off.
+- With that setting off, a photo could keep an old thumbnail from before it was cropped. If the thumbnail can't be erased, the photo's details are now left out.
 
 ## 0.1.0
 
