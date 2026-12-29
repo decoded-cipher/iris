@@ -4,7 +4,7 @@ Versions below 1.0 can change names and options.
 
 ## 0.1.1
 
-29 December 2026
+30 December 2026
 
 **Redact hides more**
 
