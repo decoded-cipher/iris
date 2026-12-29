@@ -84,6 +84,19 @@ describe('fonts of texts that come with a picture', () => {
     await ready;
   });
 
+  it('get the full wait, however long ago the list was asked for', async () => {
+    vi.useFakeTimers();
+    void requestAnnotateFonts();
+    await vi.advanceTimersByTimeAsync(10_000);
+    const isReady = vi.fn();
+    const ready = prepareTextFonts([TEXT], false).then(isReady);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(isReady).not.toHaveBeenCalled();
+    link()?.dispatchEvent(new Event('load'));
+    await ready;
+    expect(load).toHaveBeenCalledWith(expect.stringContaining('Inter'), 'Hi');
+  });
+
   it('are asked for again after a failure', async () => {
     const ready = prepareTextFonts([TEXT], false);
     link()?.dispatchEvent(new Event('error'));
