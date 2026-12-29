@@ -31,8 +31,28 @@ const importAtOnce: Plugin = {
   },
 };
 
+// People upload the two files on their own.
+const notice =
+  '/*! Iris, MIT License. Notices: https://github.com/decoded-cipher/iris/blob/master/THIRD-PARTY-NOTICES.md */';
+
+/** `postBanner` only reaches the JS. */
+const noticeInCss: Plugin = {
+  name: 'iris-notice-in-css',
+  enforce: 'post',
+  generateBundle: {
+    order: 'post',
+    handler(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        if (file.type === 'asset' && file.fileName.endsWith('.css')) {
+          file.source = `${notice}\n${file.source}`;
+        }
+      }
+    },
+  },
+};
+
 export default defineConfig({
-  plugins: [importAtOnce],
+  plugins: [importAtOnce, noticeInCss],
   resolve: {
     alias: aliasToSource,
   },
@@ -62,9 +82,7 @@ export default defineConfig({
         // Rolldown-native `output.minify` forces a full JS minify. Don't remove
         // it: the gzip diff is small but the raw/parse cost is not.
         minify: true,
-        // People upload this file on its own.
-        postBanner:
-          '/*! Iris, MIT License. Notices: https://github.com/decoded-cipher/iris/blob/master/THIRD-PARTY-NOTICES.md */',
+        postBanner: notice,
         assetFileNames: '[name][extname]',
       },
     },
