@@ -51,4 +51,10 @@ describe('sourceToFile', () => {
       expect(result.type).toBe(type);
     }
   });
+
+  it('recognises an SVG that starts with a long list of entities', async () => {
+    const entities = '<!ENTITY ns_svg "http://www.w3.org/2000/svg">'.repeat(40);
+    const svg = `<?xml version="1.0"?><!DOCTYPE svg [${entities}]><svg xmlns="&ns_svg;"/>`;
+    expect((await sourceToFile(new Blob([svg]))).type).toBe('image/svg+xml');
+  });
 });
