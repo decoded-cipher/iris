@@ -17,7 +17,7 @@ function addStrip(): { strip: HTMLElement; button: HTMLButtonElement; onClick: (
         position = Math.max(0, Math.min(200, next));
       },
     },
-    setPointerCapture: { value: () => {} },
+    setPointerCapture: { value: () => {}, configurable: true },
   });
   const button = document.createElement('button');
   const onClick = vi.fn();
@@ -94,6 +94,17 @@ describe('attachStripScroll', () => {
     turn(500);
     await vi.waitFor(() => expect(strip.scrollLeft).toBe(200));
     expect(turn(20).defaultPrevented).toBe(true);
+  });
+
+  it('lets go of a strip that was taken away after the press', () => {
+    const { strip, button } = addStrip();
+    const capture = vi.fn();
+    Object.defineProperty(strip, 'setPointerCapture', { value: capture });
+    point(button, 'pointerdown', 100);
+    strip.remove();
+    point(document.body, 'pointermove', 40);
+    expect(capture).not.toHaveBeenCalled();
+    expect(strip.scrollLeft).toBe(0);
   });
 
   it('leaves fingers to the browser', () => {

@@ -190,8 +190,8 @@ export function attachStripScroll(editor: HTMLElement): () => void {
 
   const onPointerMove = (event: PointerEvent): void => {
     if (!drag || event.pointerType !== 'mouse') return;
-    // Let go outside the editor before it became a drag.
-    if ((event.buttons & 1) === 0) {
+    // Let go outside the editor before it became a drag, or the strip is gone since the press.
+    if ((event.buttons & 1) === 0 || !drag.strip.isConnected) {
       drag = undefined;
       return;
     }
