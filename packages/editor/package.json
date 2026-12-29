@@ -1,6 +1,6 @@
 {
   "name": "iris-editor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The powerful, lightweight image editor for the web: crop, filters, drawing, text, redaction and more, with no dependencies. As a function, an HTML element or a React component.",
   "license": "MIT",
   "author": "Arjun Krishna",

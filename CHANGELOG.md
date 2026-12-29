@@ -2,15 +2,25 @@
 
 Versions below 1.0 can change names and options.
 
-## Next version
+## 0.1.1
 
-Not released yet. It is what you get when you build Iris yourself today.
+29 December 2026
 
 **Redact hides more**
 
 - Blur and pixels now also hide an area that is only a few pixels large. Before, it was saved as it was.
 - A redacted picture never keeps the photo's details, such as where and when it was taken, even when "Remove location and camera details" is off.
 - With that setting off, a photo could keep an old thumbnail from before it was cropped. If the thumbnail can't be erased, the photo's details are now left out.
+
+**Also fixed**
+
+- The picture has the right size, and follows the pointer, in an element that the page scales and in a pop-up that zooms in as it opens.
+- A side or corner of the crop that is dragged past the edge of the picture, or over the opposite one, no longer moves the opposite one.
+- A pinch that starts on a redaction or a drawing goes on when a finger leaves the picture.
+- Less clarity together with low contrast no longer makes light edges dark.
+- A text is saved in its own font when the fonts take a few seconds to arrive.
+- An SVG with a long list of definitions at its start opens, even when the server doesn't say what it is.
+- A picture larger than 8000 pixels can be made smaller step by step.
 
 ## 0.1.0
 
