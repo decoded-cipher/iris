@@ -74,8 +74,8 @@ const { version } = JSON.parse(
 
 const read = (...path: string[]): string => readFileSync(resolve(...path), 'utf8');
 
-/** `docs/index.html` is `docs/`. */
-const addressOf = (file: string): string => file.replace(/index\.html$/, '');
+/** `docs/index.html` is `docs/`, and `docs/ghost.html` is `docs/ghost`: GitHub Pages and Vite find it. */
+const addressOf = (file: string): string => file.replace(/(index)?\.html$/, '');
 
 /** Where a link in a guide leads on the site: to the page made from that file, or to GitHub. */
 function follow(page: Page, root: string, href: string): string {
@@ -136,6 +136,7 @@ export function pages(): Plugin {
         return (page ? writeGuide(page, root) : html)
           .replace(/<!-- part: (\w+) -->/g, (_, name) => read(site, `parts/${name}.html`))
           .replaceAll('{{root}}', root)
+          .replaceAll('{{address}}', addressOf(file))
           .replaceAll('{{version}}', version);
       },
     },

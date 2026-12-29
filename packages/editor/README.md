@@ -47,9 +47,9 @@ import 'iris-editor/styles.css';
 <IrisEditor src="photo.jpg" style={{ height: 600 }} onProcess={({ dest }) => upload(dest)} />;
 ```
 
-- [Vue, Svelte, Angular and others](https://iris.arjunkrishna.dev/docs/frameworks.html)
-- [Options, methods and events](https://iris.arjunkrishna.dev/docs/api.html)
-- [Your own look, language and tools](https://iris.arjunkrishna.dev/docs/customize.html)
+- [Vue, Svelte, Angular and others](https://iris.arjunkrishna.dev/docs/frameworks)
+- [Options, methods and events](https://iris.arjunkrishna.dev/docs/api)
+- [Your own look, language and tools](https://iris.arjunkrishna.dev/docs/customize)
 
 It brings its own types, and needs a browser from 2024 or later.
 
