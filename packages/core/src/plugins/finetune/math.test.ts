@@ -124,33 +124,36 @@ describe('applyFinetuneColor', () => {
 const grey = (...values: number[]): Uint8ClampedArray =>
   new Uint8ClampedArray(values.flatMap((v) => [v, v, v, 255]));
 
+/** Leaves every tone as it is. */
+const SAME_TONES = buildFinetuneLut(DEFAULT_FINETUNE_STATE);
+
 describe('applyClarity', () => {
   it('is a no-op when clarity is zero', () => {
     const dst = grey(100);
-    applyClarity(dst, grey(100), grey(80), 0);
+    applyClarity(dst, grey(100), grey(80), 0, SAME_TONES);
     expect(Array.from(dst)).toEqual(Array.from(grey(100)));
   });
 
   it('pushes pixels away from their surroundings, or towards them when negative', () => {
     const sharper = grey(100);
-    applyClarity(sharper, grey(100), grey(80), 50);
+    applyClarity(sharper, grey(100), grey(80), 50, SAME_TONES);
     expect(sharper[0]).toBeGreaterThan(100);
     const softer = grey(100);
-    applyClarity(softer, grey(100), grey(80), -50);
+    applyClarity(softer, grey(100), grey(80), -50, SAME_TONES);
     expect(softer[0]).toBeLessThan(100);
   });
 
   it('changes brightness only, never the tint', () => {
     const source = new Uint8ClampedArray([120, 90, 60, 255]);
     const dst = source.slice();
-    applyClarity(dst, source, new Uint8ClampedArray([60, 90, 120, 255]), 50);
+    applyClarity(dst, source, new Uint8ClampedArray([60, 90, 120, 255]), 50, SAME_TONES);
     expect((dst[0] ?? 0) - (dst[1] ?? 0)).toBe(30);
     expect((dst[1] ?? 0) - (dst[2] ?? 0)).toBe(30);
   });
 
   it('stays within 0 and 255', () => {
     const dst = grey(255, 0);
-    applyClarity(dst, grey(255, 0), grey(100, 100), 100);
+    applyClarity(dst, grey(255, 0), grey(100, 100), 100, SAME_TONES);
     expect(Array.from(dst)).toEqual(Array.from(grey(255, 0)));
   });
 });
@@ -198,6 +201,18 @@ describe('applyFinetuneToImageData', () => {
       expect(dst.data[i]).toBe(dst.data[i + 1]);
       expect(dst.data[i + 1]).toBe(dst.data[i + 2]);
     }
+  });
+
+  it('softens an edge without turning it around when the contrast is low', () => {
+    const edge = {
+      data: new Uint8ClampedArray(grey(80, 80, 80, 180, 180, 180)),
+      width: 6,
+      height: 1,
+    };
+    const out = { ...edge, data: edge.data.slice() };
+    applyFinetuneToImageData({ ...DEFAULT_FINETUNE_STATE, contrast: -60, clarity: -80 }, edge, out);
+    const shades = Array.from(out.data).filter((_, i) => i % 4 === 0);
+    expect(shades).toEqual([...shades].sort((a, b) => a - b));
   });
 
   it('clarity changes mid-tone pixel values when there is local contrast', () => {
