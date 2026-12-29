@@ -500,6 +500,42 @@ test.describe('touch', () => {
     return { ...a, width: b.x - a.x, height: b.y - a.y };
   }
 
+  test('a pinch that began on a redaction goes on when a finger leaves the picture', async ({
+    page,
+  }) => {
+    /** The zoom after one finger went up to `top` from the stage's, and came back. */
+    const zoomAfter = async (top: number): Promise<string | null> => {
+      await page.goto('/');
+      await page.waitForFunction(() => 'openEditor' in window);
+      await page.evaluate((picture) => {
+        const area = { x: 300, y: 200, width: 600, height: 400, mode: 'solid', color: '#000000' };
+        (window as unknown as FixtureWindow).openEditor({
+          src: Object.assign(document.createElement('canvas'), picture).toDataURL('image/png'),
+          edits: { version: 1, picture, redact: [area] },
+        });
+      }, IMAGE);
+      await goTo(page, 'redact');
+      const [x, y] = await at(page, [600, 400]);
+      const stage = await page.locator('.iris-stage').boundingBox();
+      const upTo = (height: number): [Finger, Finger] => [
+        { x, y: height },
+        { x, y: y + 60 },
+      ];
+      await twoFingers(page, [
+        upTo(y),
+        upTo(y - 30),
+        upTo((stage?.y ?? 0) + top),
+        upTo(y - 60),
+        upTo(y - 60),
+      ]);
+      const readout = page.locator('.iris-zoom-readout');
+      await expect(readout).not.toHaveText('30%');
+      return readout.textContent();
+    };
+    const inside = await zoomAfter(10);
+    expect(await zoomAfter(-30)).toBe(inside);
+  });
+
   test('a pinch on the crop box makes the picture larger inside it', async ({ page }) => {
     await open(page);
     const [x, y] = await at(page, [600, 400]);

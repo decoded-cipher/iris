@@ -93,6 +93,7 @@ export function attachPointerDrag(
       schedule({ ...last, shiftKey: keyEvent.shiftKey });
     };
 
+    // The capture stays until the finger lifts: a pinch may go on from here, past the stage.
     const stopListening = (): void => {
       abandon = undefined;
       pendingPoint = undefined;
@@ -102,11 +103,6 @@ export function attachPointerDrag(
       element.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('keydown', onKeyToggle);
       window.removeEventListener('keyup', onKeyToggle);
-      try {
-        element.releasePointerCapture(event.pointerId);
-      } catch {
-        // Already released or never captured; nothing to do.
-      }
     };
 
     const finish = (committed: boolean): void => {
