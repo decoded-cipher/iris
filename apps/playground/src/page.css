@@ -39,6 +39,10 @@ body {
   --code: Menlo, Consolas, ui-monospace, monospace;
   /* Text lines up at 1120px while the colours run edge to edge. */
   --side: max(20px, 4vw, 50% - 560px);
+  /* Keeps the foot at the bottom of a short page. */
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
   color: var(--ink);
   font:
     15px / 1.55 "Red Hat Text",
@@ -409,6 +413,7 @@ body {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 24px;
+    margin-top: auto;
     padding: 20px var(--side) 28px;
     color: var(--quiet);
     font-size: 13px;
