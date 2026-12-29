@@ -1,5 +1,5 @@
 import { computeViewport, type Size, type ViewportController } from 'iris-editor-core';
-import { EDITOR_TEXT, fillIn, type Kit, stagePadding } from 'iris-editor-ui';
+import { EDITOR_TEXT, fillIn, type Kit, layoutSize, stagePadding } from 'iris-editor-ui';
 
 export interface HistoryControls {
   readonly revertButton: HTMLButtonElement;
@@ -58,7 +58,7 @@ export function buildZoomControls(
   const text = kit.text(EDITOR_TEXT);
 
   function zoomBy(factor: number): void {
-    const { width, height } = stage.getBoundingClientRect();
+    const { width, height } = layoutSize(stage);
     const center = { x: width / 2, y: height / 2 };
     viewport.zoomAt(factor, center, center);
   }
@@ -75,7 +75,7 @@ export function buildZoomControls(
 
   function refresh(): void {
     const image = getImage();
-    const { width, height } = stage.getBoundingClientRect();
+    const { width, height } = layoutSize(stage);
     if (!image || width <= 0 || height <= 0) return;
     const { scale } = computeViewport(
       { width, height, padding: stagePadding({ width, height }), maxFit: viewport.maxFit },

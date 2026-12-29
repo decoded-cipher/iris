@@ -10,6 +10,7 @@ import {
   translateClampedRect,
   type Viewport,
 } from 'iris-editor-core';
+import { clientToElement } from '../../dom/layout-box.js';
 import { attachPointerDrag, type DragHandlers } from '../../dom/pointer-drag.js';
 import { createSpeedMeter } from './glide.js';
 
@@ -101,7 +102,7 @@ function attachTranslateGesture(
     const initial = store.get();
     const bounds = cropBounds(initial);
     const originStage = clientToStage(element, event.clientX, event.clientY);
-    const meter = createSpeedMeter(event.clientX, event.clientY);
+    const meter = createSpeedMeter(originStage.x, originStage.y);
     const moveTo = (rect: Rect): void => {
       const from = store.get().rect;
       ctx.onTranslate?.(rect.x - from.x, rect.y - from.y);
@@ -110,8 +111,8 @@ function attachTranslateGesture(
 
     return {
       onMove(point) {
-        meter.add(point.clientX, point.clientY);
         const here = clientToStage(element, point.clientX, point.clientY);
+        meter.add(here.x, here.y);
         // When the picture follows the pointer, the crop moves the other way.
         const way = (ctx.movesFrame ? 1 : -1) / viewport.scale;
         const [dx, dy] = [(here.x - originStage.x) * way, (here.y - originStage.y) * way];
@@ -151,13 +152,8 @@ function attachCropDrag(
   });
 }
 
-function clientToStage(
-  element: HTMLElement,
-  clientX: number,
-  clientY: number,
-): { x: number; y: number } {
+function clientToStage(element: HTMLElement, clientX: number, clientY: number): Point {
   // Walk up to the stage container so coords are stage-relative regardless of handle nesting.
   const stage = element.closest<HTMLElement>('.iris-stage-container') ?? element;
-  const rect = stage.getBoundingClientRect();
-  return { x: clientX - rect.left, y: clientY - rect.top };
+  return clientToElement(stage, clientX, clientY);
 }

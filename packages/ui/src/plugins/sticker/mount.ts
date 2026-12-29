@@ -26,7 +26,8 @@ import {
   type ViewportController,
 } from 'iris-editor-core';
 import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
-import { attachPointerDrag, clientToElement } from '../../dom/pointer-drag.js';
+import { clientToElement } from '../../dom/layout-box.js';
+import { attachPointerDrag } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
 import { SELECTION_TEXT } from '../../dom/text.js';
 import { fillIn, type Kit } from '../../kit.js';

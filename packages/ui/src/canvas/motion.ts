@@ -1,18 +1,25 @@
 /** Movement of the picture itself: gliding between tools, turning and mirroring. */
 
 import type { Point, Rect, ViewportController } from 'iris-editor-core';
+import { shownScale } from '../dom/layout-box.js';
 import { reducedMotion } from '../dom/reveal.js';
 
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 const GLIDE_MS = 360;
 const TURN_MS = 320;
 
-/** Where the picture is on the page right now. */
+/** Where the picture is on the page right now, in the editor's own pixels. */
 export function pictureOnPage(stage: HTMLElement, controller: ViewportController): Rect | null {
   const { shown } = controller;
   if (!shown || shown.width <= 0) return null;
+  const { x, y } = placeOnPage(stage);
+  return { ...shown, x: x + shown.x, y: y + shown.y };
+}
+
+function placeOnPage(stage: HTMLElement): Point {
   const { left, top } = stage.getBoundingClientRect();
-  return { ...shown, x: left + shown.x, y: top + shown.y };
+  const scale = shownScale(stage);
+  return { x: left / scale.x, y: top / scale.y };
 }
 
 /**
@@ -32,15 +39,15 @@ export function glidePicture(
     observer.disconnect();
     const to = pictureOnPage(stage, controller);
     if (!to) return;
-    const page = stage.getBoundingClientRect();
-    const x = to.x - page.left;
-    const y = to.y - page.top;
+    const page = placeOnPage(stage);
+    const x = to.x - page.x;
+    const y = to.y - page.y;
     let start: Keyframe = { opacity: 0, transform: 'scale(0.985)' };
     let origin: Point | undefined;
     if (from && Math.abs((from.width * to.height) / (from.height * to.width) - 1) < 0.02) {
       const scale = from.width / to.width;
-      const dx = from.x - page.left - x * scale;
-      const dy = from.y - page.top - y * scale;
+      const dx = from.x - page.x - x * scale;
+      const dy = from.y - page.y - y * scale;
       if (Math.abs(from.x - to.x) + Math.abs(from.y - to.y) < 1 && Math.abs(scale - 1) < 0.002) {
         return;
       }

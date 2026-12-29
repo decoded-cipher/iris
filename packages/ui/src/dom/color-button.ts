@@ -2,8 +2,9 @@
 
 import { fillIn, type Kit } from '../kit.js';
 import { expandHex, type Hsv, hexOf, hsvOf, opacityOf, parseHex, withOpacity } from './hex.js';
+import { clientToElement, layoutSize } from './layout-box.js';
 import { type NestedModalHandle, openNestedModal } from './nested-modal.js';
-import { attachPointerDrag, clientToElement } from './pointer-drag.js';
+import { attachPointerDrag } from './pointer-drag.js';
 import { buildSlider } from './slider.js';
 import { COLOR_NAMES, CONTROL_TEXT } from './text.js';
 
@@ -87,7 +88,7 @@ export function buildColorButton<T extends string | null>(
   thumb.className = 'iris-color-area-thumb';
   area.append(thumb);
   const pickAt = (point: { clientX: number; clientY: number }): void => {
-    const { width, height } = area.getBoundingClientRect();
+    const { width, height } = layoutSize(area);
     const { x, y } = clientToElement(area, point.clientX, point.clientY);
     const share = (at: number, size: number): number => Math.max(0, Math.min(1, at / (size || 1)));
     mix({ ...hsv, s: share(x, width), v: 1 - share(y, height) }, false);

@@ -33,6 +33,7 @@ import { positionHandles } from '../../canvas/position-handles.js';
 import { spaceAround, spreadCanvas } from '../../canvas/preview-canvas.js';
 import { renderOverlayCanvas } from '../../canvas/render-overlay.js';
 import { buildStageElements } from '../../dom/build-stage.js';
+import { layoutSize } from '../../dom/layout-box.js';
 import type { NestedModalHandle } from '../../dom/nested-modal.js';
 import { onThemeChange } from '../../dom/on-theme-change.js';
 import type { Kit } from '../../kit.js';
@@ -234,7 +235,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   }
 
   function paint(): void {
-    const { width, height } = stage.container.getBoundingClientRect();
+    const { width, height } = layoutSize(stage.container);
     if (destroyed || width <= 0 || height <= 0) return;
     const size = { width, height };
     const crop = store.get();
@@ -281,7 +282,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
     store,
     movesFrame,
     getViewport() {
-      const { width, height } = stage.container.getBoundingClientRect();
+      const { width, height } = layoutSize(stage.container);
       if (dragging || width <= 0 || height <= 0) return undefined;
       return focusedViewport({ width, height }, focus.now, store.get().imageSize, maxFit);
     },

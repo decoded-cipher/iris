@@ -8,6 +8,7 @@ import {
   type Viewport,
   type ViewportController,
 } from 'iris-editor-core';
+import { layoutSize } from '../dom/layout-box.js';
 import { type CanvasArea, paintPreview, spaceAround, stageViewport } from './preview-canvas.js';
 
 /** Pixels past the stage at which the rest of the picture is at its faintest. */
@@ -41,7 +42,7 @@ export function spreadPicture(
 
   return {
     measure(image, margins = NO_INSETS) {
-      const { width, height } = container.getBoundingClientRect();
+      const { width, height } = layoutSize(container);
       if (width <= 0 || height <= 0) return undefined;
       const stage = { width, height };
       const viewport = stageViewport(stage, image, controller, margins);

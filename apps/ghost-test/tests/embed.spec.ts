@@ -374,3 +374,117 @@ test('the tools stand where the shape of the box leaves room for them', async ({
   expect(await look(660)).toEqual({ place: 'below', hasNames: true, hasTick: false });
   expect(await look(690)).toEqual({ place: 'side', hasNames: true, hasTick: false });
 });
+
+/** An editor in a box that the page shows `scale` times as large, or that zooms in as it opens. */
+async function openScaled(page: Page, scale: number, zoomsIn = false): Promise<Locator> {
+  await page.goto('/');
+  await page.waitForFunction(() => 'openEditor' in window);
+  await page.evaluate(
+    async ([scale, zoomsIn]) => {
+      document.body.innerHTML = `<div id="box" style="position: absolute; left: 0; top: 0;
+        width: 800px; height: 620px; transform-origin: 0 0; transform: scale(${scale})"></div>`;
+      const box = document.getElementById('box');
+      const w = window as unknown as FixtureWindow;
+      const zoom = zoomsIn && box?.animate({ transform: ['scale(0.2)', 'none'] }, 600);
+      w.editors = { box: w.openEditor({ container: box }) };
+      if (zoom) await zoom.finished;
+    },
+    [scale, zoomsIn] as const,
+  );
+  const editor = page.locator('#box');
+  await expect(tab(editor, 'crop')).toBeEnabled();
+  return editor;
+}
+
+/** Where the crop's frame and its canvas are, in the editor's own pixels. */
+async function cropLayout(editor: Locator, scale: number): Promise<number[]> {
+  await expect(editor.locator('.iris-handle[data-direction="br"]')).toBeVisible();
+  return editor.evaluate((box, scale) => {
+    const middle = (direction: string): number[] => {
+      const handle = box.querySelector(`.iris-handle[data-direction="${direction}"]`);
+      const { x, y, width, height } = (handle as Element).getBoundingClientRect();
+      return [(x + width / 2) / scale, (y + height / 2) / scale];
+    };
+    const { width, height } = (
+      box.querySelector('.iris-stage-image') as Element
+    ).getBoundingClientRect();
+    return [...middle('tl'), ...middle('br'), width / scale, height / scale];
+  }, scale);
+}
+
+/** The same work in every size: what it leaves behind has to be the same too. */
+async function work(page: Page, editor: Locator, scale: number): Promise<Record<string, number[]>> {
+  const drag = async (from: [number, number], to: [number, number]): Promise<void> => {
+    await page.mouse.move(from[0] * scale, from[1] * scale);
+    await page.mouse.down();
+    await page.mouse.move(to[0] * scale, to[1] * scale, { steps: 5 });
+    // The last move is taken up with the next frame.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await page.mouse.up();
+  };
+  const own = async (part: Locator): Promise<number[]> => {
+    const box = await part.boundingBox();
+    if (!box) throw new Error('not there');
+    return [box.x / scale, box.y / scale, box.width / scale, box.height / scale];
+  };
+  const layout = await cropLayout(editor, scale);
+  await editor.getByRole('button', { name: 'Crop shape' }).click();
+  const popUp = await own(editor.locator('.iris-nested-surface'));
+  await page.keyboard.press('Escape');
+  const [, , x = 0, y = 0] = layout;
+  await drag([x, y], [x - 150, y - 100]);
+  const [dialX = 0, dialY = 0, dialWidth = 0, dialHeight = 0] = await own(
+    editor.locator('.iris-dial:visible'),
+  );
+  const onDial = { x: dialX + dialWidth / 2, y: dialY + dialHeight / 2 };
+  await drag([onDial.x, onDial.y], [onDial.x - 40, onDial.y]);
+  const dial = [Number(await editor.getByRole('slider', { name: 'Rotation' }).inputValue())];
+  await tab(editor, 'redact').click();
+  await drag([300, 200], [450, 280]);
+  await page.mouse.move(400 * scale, 260 * scale);
+  await page.mouse.wheel(0, -300);
+  await drag([350, 330], [420, 400]);
+  const edits = await page.evaluate(async () => {
+    const { box } = (window as unknown as { editors: Record<string, EditsEditor> }).editors;
+    const { crop, redact = [] } = (await box?.getEdits()) ?? {};
+    return [crop, ...redact].flatMap((area) =>
+      area ? [area.x, area.y, area.width, area.height] : [],
+    );
+  });
+  return { layout, popUp, dial, edits };
+}
+
+interface Area {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+interface EditsEditor {
+  getEdits(): Promise<{ crop?: Area; redact?: Area[] }>;
+}
+
+test('works the same in an element that the page scales', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 960 });
+  const usual = await work(page, await openScaled(page, 1), 1);
+  expect(usual.edits).toHaveLength(12);
+  expect(usual.dial).not.toEqual([0]);
+  for (const scale of [0.5, 1.5]) {
+    const scaled = await work(page, await openScaled(page, scale), scale);
+    for (const [part, numbers] of Object.entries(usual)) {
+      expect(scaled[part], `${part} at ${scale}`).toHaveLength(numbers.length);
+      // Two pixels of the picture: one on the page is more than one of them.
+      for (const [i, number] of numbers.entries()) {
+        expect(Math.abs((scaled[part]?.[i] ?? 0) - number), `${part} at ${scale}`).toBeLessThan(3);
+      }
+    }
+  }
+});
+
+test('has the right size in a pop-up that zooms in as it opens', async ({ page }) => {
+  const usual = await cropLayout(await openScaled(page, 1), 1);
+  const zoomed = await cropLayout(await openScaled(page, 1, true), 1);
+  for (const [i, number] of usual.entries()) {
+    expect(Math.abs((zoomed[i] ?? 0) - number)).toBeLessThan(1);
+  }
+});

@@ -5,6 +5,7 @@
 
 import type { Kit } from '../kit.js';
 import { ownsKey } from './key-owner.js';
+import { layoutSize } from './layout-box.js';
 import { onResize } from './on-resize.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
 import { POP_GAP, placeArrow } from './pop-arrow.js';
@@ -227,18 +228,18 @@ export function buildDropdown<T extends string>(options: DropdownOptions<T>): Dr
 /** Under the button, or above it when there is more room, and always inside the editor. */
 function placeList(list: HTMLElement, button: HTMLElement, host: HTMLElement): void {
   const anchor = settledRect(button, host);
-  const bounds = host.getBoundingClientRect();
-  const below = bounds.bottom - anchor.bottom - POP_GAP - EDGE;
-  const above = anchor.top - bounds.top - POP_GAP - EDGE;
+  const bounds = layoutSize(host);
+  const below = bounds.height - anchor.bottom - POP_GAP - EDGE;
+  const above = anchor.top - POP_GAP - EDGE;
   list.style.minWidth = `${anchor.width}px`;
   const isAbove = list.scrollHeight > below && above > below;
   list.dataset.side = isAbove ? 'above' : 'below';
   list.style.maxHeight = `${isAbove ? above : below}px`;
-  if (isAbove) list.style.bottom = `${bounds.bottom - anchor.top + POP_GAP}px`;
-  else list.style.top = `${anchor.bottom - bounds.top + POP_GAP}px`;
+  if (isAbove) list.style.bottom = `${bounds.height - anchor.top + POP_GAP}px`;
+  else list.style.top = `${anchor.bottom + POP_GAP}px`;
   list.style[isAbove ? 'top' : 'bottom'] = 'auto';
-  const middle = anchor.left + (anchor.width - list.offsetWidth) / 2 - bounds.left;
+  const middle = anchor.left + (anchor.width - list.offsetWidth) / 2;
   const left = Math.min(middle, bounds.width - list.offsetWidth - EDGE);
   list.style.left = `${Math.max(EDGE, left)}px`;
-  placeArrow(list, anchor.left + anchor.width / 2 - bounds.left);
+  placeArrow(list, anchor.left + anchor.width / 2);
 }

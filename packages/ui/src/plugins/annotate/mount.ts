@@ -28,7 +28,8 @@ import {
 } from 'iris-editor-core';
 import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
 import { stagePadding } from '../../canvas/preview-canvas.js';
-import { attachPointerDrag, clientToElement } from '../../dom/pointer-drag.js';
+import { clientToElement, shownScale } from '../../dom/layout-box.js';
+import { attachPointerDrag } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
 import { SELECTION_TEXT } from '../../dom/text.js';
 import { fillIn, type Kit } from '../../kit.js';
@@ -131,14 +132,15 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
       : undefined,
   };
 
-  /** Not where all of it is in view: it would jump there once it is zoomed. */
+  /** By this much on the page. Not where all of it is in view: it would jump there once zoomed. */
   function panBy(dx: number, dy: number): void {
     if (!view) return;
     const { stage: size, whole } = view;
     const free = stagePadding(size);
+    const scale = shownScale(stage.container);
     controller?.panBy(
-      whole.width > size.width - free.x * 2 ? dx : 0,
-      whole.height > size.height - free.y * 2 ? dy : 0,
+      whole.width > size.width - free.x * 2 ? dx / scale.x : 0,
+      whole.height > size.height - free.y * 2 ? dy / scale.y : 0,
     );
   }
 

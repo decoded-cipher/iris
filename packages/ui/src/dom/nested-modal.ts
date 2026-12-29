@@ -7,6 +7,7 @@
 import { fillIn, type Kit } from '../kit.js';
 import { wrapTab } from './focusable.js';
 import { ownsKey } from './key-owner.js';
+import { type Box, layoutSize } from './layout-box.js';
 import { onResize } from './on-resize.js';
 import { isTopOverlay, pushOverlay, removeOverlay } from './overlays.js';
 import { POP_GAP, placeArrow } from './pop-arrow.js';
@@ -90,7 +91,7 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
     overlay.classList.add('iris-nested-overlay--popover');
     const { anchor, placement = 'below' } = options;
     stopResizeWatch = onResize(
-      () => positionAnchored(overlay, surface, settledRect(anchor, options.host), placement),
+      () => positionAnchored(options.host, surface, settledRect(anchor, options.host), placement),
       options.host,
       surface,
     );
@@ -161,27 +162,22 @@ export function openNestedModal(options: NestedModalOptions): NestedModalHandle 
 }
 
 function positionAnchored(
-  overlay: HTMLElement,
+  host: HTMLElement,
   surface: HTMLElement,
-  anchorRect: DOMRect,
+  anchor: Box,
   placement: 'above' | 'below',
 ): void {
-  const hostRect = overlay.parentElement?.getBoundingClientRect() ?? {
-    left: 0,
-    top: 0,
-    right: window.innerWidth,
-    bottom: window.innerHeight,
-  };
+  const room = layoutSize(host);
   // On the preferred side when it fits, otherwise the other; centred and kept inside the editor.
   // Layout size: the opening animation scales the surface.
   const { offsetWidth: width, offsetHeight: height } = surface;
-  const below = anchorRect.bottom - hostRect.top + POP_GAP;
-  const above = anchorRect.top - hostRect.top - height - POP_GAP;
-  const fitsBelow = below + height + 8 <= hostRect.bottom - hostRect.top;
+  const below = anchor.bottom + POP_GAP;
+  const above = anchor.top - height - POP_GAP;
+  const fitsBelow = below + height + 8 <= room.height;
   const top = placement === 'above' ? (above >= 8 ? above : below) : fitsBelow ? below : above;
   surface.dataset.side = top === above ? 'above' : 'below';
-  const center = anchorRect.left + anchorRect.width / 2 - hostRect.left;
-  const maxLeft = hostRect.right - hostRect.left - width - 8;
+  const center = anchor.left + anchor.width / 2;
+  const maxLeft = room.width - width - 8;
   const left = Math.min(center - width / 2, maxLeft);
   surface.style.position = 'absolute';
   surface.style.top = `${Math.max(8, top)}px`;

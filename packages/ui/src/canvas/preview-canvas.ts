@@ -8,6 +8,7 @@ import {
   type Viewport,
   type ViewportController,
 } from 'iris-editor-core';
+import { boxIn, layoutSize } from '../dom/layout-box.js';
 
 /** Space around the picture; room for the crop's corner dots. */
 export function stagePadding({ width }: Size): { readonly x: number; readonly y: number } {
@@ -82,14 +83,15 @@ export function spreadCanvas(canvas: HTMLCanvasElement, stageHost: HTMLElement):
 
 /** How far the editor reaches past the stage on each side. */
 export function spaceAround(stageHost: HTMLElement): Insets {
-  const editor = stageHost.closest('.iris-modal')?.getBoundingClientRect();
+  const editor = stageHost.closest<HTMLElement>('.iris-modal');
   if (!editor) return NO_INSETS;
-  const stage = stageHost.getBoundingClientRect();
+  const { width, height } = layoutSize(editor);
+  const stage = boxIn(editor, stageHost);
   return {
-    left: Math.max(0, stage.left - editor.left),
-    top: Math.max(0, stage.top - editor.top),
-    right: Math.max(0, editor.right - stage.right),
-    bottom: Math.max(0, editor.bottom - stage.bottom),
+    left: Math.max(0, stage.left),
+    top: Math.max(0, stage.top),
+    right: Math.max(0, width - stage.right),
+    bottom: Math.max(0, height - stage.bottom),
   };
 }
 

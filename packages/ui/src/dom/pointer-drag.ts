@@ -146,13 +146,3 @@ export function attachPointerDrag(
 export function pickReach(event: PointerEvent): number {
   return event.pointerType === 'touch' ? 14 : 6;
 }
-
-/** Convert a client-space point to the bounding-rect-local coords of `element`. */
-export function clientToElement(
-  element: HTMLElement,
-  clientX: number,
-  clientY: number,
-): { x: number; y: number } {
-  const rect = element.getBoundingClientRect();
-  return { x: clientX - rect.left, y: clientY - rect.top };
-}

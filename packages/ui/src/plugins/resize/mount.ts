@@ -19,6 +19,7 @@ import {
   spaceAround,
   spreadCanvas,
 } from '../../canvas/preview-canvas.js';
+import { layoutSize } from '../../dom/layout-box.js';
 import { onThemeChange } from '../../dom/on-theme-change.js';
 import type { Kit } from '../../kit.js';
 import { buildResizePanel } from './panel.js';
@@ -68,7 +69,7 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
   utilHost.appendChild(panel.container);
 
   function paint(): void {
-    const stage = preview.container.getBoundingClientRect();
+    const stage = layoutSize(preview.container);
     if (stage.width <= 0 || stage.height <= 0) return;
     const { width, height } = resolveOutputSize(store.get(), upstream);
     const around = spaceAround(stageHost);

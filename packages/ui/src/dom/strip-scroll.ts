@@ -1,3 +1,4 @@
+import { shownScale } from './layout-box.js';
 import { reducedMotion, scrollAxis } from './reveal.js';
 import { type Stretch, stretchFor, stretchOf } from './strip-ends.js';
 
@@ -21,7 +22,9 @@ interface Drag {
   readonly isSideways: boolean;
   readonly focused: Element | null;
   isMoving: boolean;
-  /** Where the pointer was last, when, and how fast it went, in pixels per millisecond. */
+  /** One of the strip's pixels, on the page. */
+  readonly scale: number;
+  /** Where the pointer was last, when, and how fast it went, in the strip's pixels per millisecond. */
   at: number;
   time: number;
   speed: number;
@@ -179,6 +182,7 @@ export function attachStripScroll(editor: HTMLElement): () => void {
       isSideways,
       focused: document.activeElement,
       isMoving: false,
+      scale: shownScale(strip)[isSideways ? 'x' : 'y'],
       at: isSideways ? event.clientX : event.clientY,
       time: event.timeStamp,
       speed: 0,
@@ -200,7 +204,7 @@ export function attachStripScroll(editor: HTMLElement): () => void {
       if (Math.abs(at - drag.at) < DRAG_START_PX) return;
       start(drag, event);
     }
-    const moved = drag.at - at;
+    const moved = (drag.at - at) / drag.scale;
     const passed = Math.max(1, event.timeStamp - drag.time);
     drag.speed = drag.speed * 0.4 + (moved / passed) * 0.6;
     drag.at = at;

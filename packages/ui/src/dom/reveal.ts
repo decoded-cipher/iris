@@ -1,3 +1,5 @@
+import { shownScale } from './layout-box.js';
+
 /** The way a strip scrolls: sideways, or up and down like the rail on a wide screen. */
 export function scrollAxis(strip: HTMLElement): 'x' | 'y' {
   return getComputedStyle(strip).overflowY === 'hidden' ? 'x' : 'y';
@@ -20,13 +22,14 @@ export function revealIn(
   if (!isWide && !isTall) return;
   const outer = strip.getBoundingClientRect();
   const inner = item.getBoundingClientRect();
+  const scale = shownScale(strip);
   const how = reducedMotion(strip) ? 'auto' : behavior;
   if (scrollAxis(strip) === 'x') {
     const left = inner.left + inner.width / 2 - (outer.left + outer.width / 2);
-    strip.scrollBy({ left, behavior: how });
+    strip.scrollBy({ left: left / scale.x, behavior: how });
   } else {
-    const above = inner.top - EDGE_PX - outer.top;
-    const below = inner.bottom + EDGE_PX - outer.bottom;
+    const above = (inner.top - outer.top) / scale.y - EDGE_PX;
+    const below = (inner.bottom - outer.bottom) / scale.y + EDGE_PX;
     const top = above < 0 ? above : Math.max(0, below);
     if (top !== 0) strip.scrollBy({ top, behavior: how });
   }

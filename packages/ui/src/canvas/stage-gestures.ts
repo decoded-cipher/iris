@@ -1,4 +1,5 @@
 import type { PictureMover, ViewportController } from 'iris-editor-core';
+import { clientToElement, layoutSize } from '../dom/layout-box.js';
 
 /**
  * Editor-level wheel + multi-pointer (pinch / two-finger pan) handler driving a
@@ -33,18 +34,9 @@ export function attachStageGestures(
   let gesture: ActiveGesture | null = null;
   let frame: number | undefined;
 
-  function stageRect(): DOMRect {
-    return stage.getBoundingClientRect();
-  }
-
-  function clientToStage(clientX: number, clientY: number): { x: number; y: number } {
-    const rect = stageRect();
-    return { x: clientX - rect.left, y: clientY - rect.top };
-  }
-
   function stageCenter(): { x: number; y: number } {
-    const rect = stageRect();
-    return { x: rect.width / 2, y: rect.height / 2 };
+    const { width, height } = layoutSize(stage);
+    return { x: width / 2, y: height / 2 };
   }
 
   const view: PictureMover = {
@@ -62,7 +54,7 @@ export function attachStageGestures(
     const iter = pointers.values();
     const first = iter.next().value as PointerSample;
     const second = iter.next().value as PointerSample;
-    const midpoint = clientToStage((first.x + second.x) / 2, (first.y + second.y) / 2);
+    const midpoint = clientToElement(stage, (first.x + second.x) / 2, (first.y + second.y) / 2);
     const dx = second.x - first.x;
     const dy = second.y - first.y;
     const distance = Math.sqrt(dx * dx + dy * dy);
@@ -146,7 +138,7 @@ export function attachStageGestures(
     // ctrlKey + wheel on macOS trackpads = pinch; we want our zoom for both that and plain wheel.
     const factor = WHEEL_ZOOM_PER_DELTA ** -event.deltaY;
     if (factor === 1) return;
-    const anchor = clientToStage(event.clientX, event.clientY);
+    const anchor = clientToElement(stage, event.clientX, event.clientY);
     mover().zoomAt(factor, anchor);
     event.preventDefault();
   }

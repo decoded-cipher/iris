@@ -19,6 +19,7 @@ export {
   installFocusTrap,
 } from './dom/focus-trap.js';
 export { ownsKey, pauseKeys } from './dom/key-owner.js';
+export { layoutSize } from './dom/layout-box.js';
 export {
   type NestedModalHandle,
   type NestedModalOptions,

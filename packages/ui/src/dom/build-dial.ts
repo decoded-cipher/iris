@@ -3,6 +3,8 @@
  * input underneath carries keyboard and screen-reader use.
  */
 
+import { shownScale } from './layout-box.js';
+
 export interface DialOptions {
   readonly label: string;
   readonly min: number;
@@ -91,9 +93,10 @@ export function buildDial(options: DialOptions): Dial {
     input.focus({ preventScroll: true });
     container.setPointerCapture(start.pointerId);
     const from = value;
+    const pxOnPage = pxPerUnit * shownScale(container).x;
     const onMove = (event: PointerEvent): void => {
       if (event.pointerId === start.pointerId) {
-        change(from - (event.clientX - start.clientX) / pxPerUnit);
+        change(from - (event.clientX - start.clientX) / pxOnPage);
       }
     };
     const onEnd = (event: PointerEvent): void => {

@@ -27,7 +27,8 @@ import {
 import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
 import { ownsKey } from '../../dom/key-owner.js';
 import { keyboardOnly } from '../../dom/keyboard-only.js';
-import { attachPointerDrag, clientToElement } from '../../dom/pointer-drag.js';
+import { clientToElement } from '../../dom/layout-box.js';
+import { attachPointerDrag } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
 import { SELECTION_TEXT } from '../../dom/text.js';
 import { fillIn, type Kit } from '../../kit.js';
