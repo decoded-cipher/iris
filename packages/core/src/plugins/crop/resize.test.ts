@@ -145,3 +145,52 @@ describe('resizeRectFromHandle — edge handles with a fixed shape', () => {
     },
   );
 });
+
+describe('resizeRectFromHandle — past the edge of the picture', () => {
+  const picture = { x: 0, y: 0, width: 1000, height: 1000 };
+
+  it('stops there, and leaves the opposite side of a free crop where it is', () => {
+    const rect = { x: 200, y: 200, width: 400, height: 400 };
+    const r = resizeRectFromHandle(rect, 'r', { x: 1500, y: 0 }, { bounds: picture });
+    expect(r).toEqual({ x: 200, y: 200, width: 800, height: 400 });
+    const corner = resizeRectFromHandle(rect, 'tl', { x: -300, y: -900 }, { bounds: picture });
+    expect(corner).toEqual({ x: 0, y: 0, width: 600, height: 600 });
+  });
+
+  it.each([
+    ['r', 1100, { x: 200, width: 800 }],
+    ['l', -900, { x: 0, width: 600 }],
+  ] as const)('does so from %s with a fixed shape', (handle, x, expected) => {
+    const rect = { x: 200, y: 300, width: 400, height: 400 };
+    const options = { bounds: picture, aspectRatio: 1 };
+    expect(resizeRectFromHandle(rect, handle, { x, y: 0 }, options)).toMatchObject(expected);
+  });
+
+  it('stays at the opposite side when dragged through it', () => {
+    const rect = { x: 500, y: 50, width: 100, height: 100 };
+    const options = { bounds: picture, aspectRatio: 1 };
+    const r = resizeRectFromHandle(rect, 'r', { x: 0, y: 0 }, options);
+    expect(r).toEqual({ x: 300, y: 0, width: 200, height: 200 });
+  });
+
+  it.each([
+    ['tl', { x: 900, y: 750 }, { x: 600, y: 600, width: 150, height: 150 }],
+    ['tr', { x: 100, y: 900 }, { x: 100, y: 600, width: 300, height: 300 }],
+    ['bl', { x: 750, y: 100 }, { x: 600, y: 250, width: 150, height: 150 }],
+    ['br', { x: 300, y: 100 }, { x: 300, y: 300, width: 100, height: 100 }],
+  ] as const)('does so from %s', (handle, to, expected) => {
+    const rect = { x: 400, y: 400, width: 200, height: 200 };
+    expect(resizeRectFromHandle(rect, handle, to, { bounds: picture, aspectRatio: 1 })).toEqual(
+      expected,
+    );
+  });
+
+  it('is not turned over by a rounding error', () => {
+    const bounds = { x: -1000, y: -1000, width: 3000, height: 3000 };
+    for (let x = -999.9; x < 0; x += 0.7) {
+      const rect = { x, y: 100, width: 100, height: 100 };
+      const options = { bounds, aspectRatio: 1 };
+      expect(resizeRectFromHandle(rect, 'r', { x: 2100, y: 200 }, options).x).toBe(x);
+    }
+  });
+});
