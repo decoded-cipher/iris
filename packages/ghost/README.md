@@ -2,7 +2,7 @@
 
 # iris-editor-ghost
 
-[Iris](https://iris.arjunkrishna.dev), the powerful, lightweight image editor for the web, in the two files that [Ghost](https://ghost.org) loads: `dist/iris.js` and `dist/iris.css`. Nine tools in 128 KB compressed.
+[Iris](https://iris.arjunkrishna.dev), the powerful, lightweight image editor for the web, in the two files that [Ghost](https://ghost.org) loads: `dist/iris.js` and `dist/iris.css`. Nine tools in under 110 KB compressed.
 
 In Ghost you only need those two files, not npm: [how to add it to Ghost](https://iris.arjunkrishna.dev/docs/ghost).
 

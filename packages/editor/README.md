@@ -6,7 +6,7 @@ The powerful, lightweight image editor for the web: crop, filters, colours, reda
 
 ![The editor with drawings on a photo, and with filters on a phone](https://raw.githubusercontent.com/decoded-cipher/iris/master/docs/images/editor.webp)
 
-- **Light.** No dependencies, and about 76 KB compressed on the first load. Each tool follows when it is opened, and all of them together are about 121 KB.
+- **Light.** No dependencies, and about 71 KB compressed on the first load. Each tool follows when it is opened, and all of them together are about 123 KB.
 - **No edit is final.** Keep the edits as JSON and open them again another day.
 - **Quick with big photos.** Heavy work runs in the background.
 - **Yours to shape.** Choose the tools, layout, words, icons and colours, or add a tool of your own.

@@ -8,7 +8,8 @@ Not released yet. It is what you get when you build Iris yourself today.
 
 **Smaller and lighter**
 
-- The list of all emoji is no longer part of Ghost's two files. It is downloaded when somebody opens it. Without internet, the eight emoji on the Sticker screen still work.
+- The two files are now under 110 KB together, down from 128 KB, with the same tools and looks.
+- The list of all emoji is no longer part of them. It is downloaded when somebody opens it. Without internet, the eight emoji on the Sticker screen still work.
 - With the npm package, the first load is about 71 KB instead of 76 KB. The code for saving comes with the first edit.
 - Big photos need less memory. After two saves of a 48-megapixel photo it was a third less in Safari's engine.
 

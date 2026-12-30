@@ -2,14 +2,14 @@
 
 **[Try it in your browser](https://iris.arjunkrishna.dev)** · [Docs](https://iris.arjunkrishna.dev/docs/) · [npm](https://www.npmjs.com/package/iris-editor)
 
-Iris is the powerful, lightweight image editor for the web. It brings nine tools to any page, in 128 KB and with no dependencies. Named after the Greek goddess of the rainbow.
+Iris is the powerful, lightweight image editor for the web. It brings nine tools to any page, in under 110 KB and with no dependencies. Named after the Greek goddess of the rainbow.
 
 ![The editor with drawings on a photo, and with filters on a phone](docs/images/editor.webp)
 
 ## Why Iris
 
 - **Powerful.** Crop, filters, drawing, text, redaction, frames and more in one editor. Move, turn and resize several drawings at once, and undo any step.
-- **Light.** 128 KB compressed, with every tool in it and no other packages. With a build step the first load is about 76 KB, and each tool follows when it is opened.
+- **Light.** Under 110 KB compressed, with every tool in it and no other packages. With a build step the first load is about 71 KB, and each tool follows when it is opened.
 - **No edit is final.** Keep the edits as JSON and open them again another day. Each one can still be changed.
 - **Quick with big photos.** Heavy work runs in the background, so your page keeps answering.
 - **Yours to shape.** Choose the tools, layout, words, icons and colours, or add a tool of your own.
