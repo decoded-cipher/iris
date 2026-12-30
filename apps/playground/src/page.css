@@ -475,6 +475,8 @@ body {
 
   /* On the picture's lower corner, so the text below it can have any height. */
   .page-tool strong {
+    /* The filter on hover would lift the picture above it. */
+    position: relative;
     display: flex;
     align-items: center;
     gap: 7px;
