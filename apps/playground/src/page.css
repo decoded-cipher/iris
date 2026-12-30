@@ -26,6 +26,15 @@ body {
 
 :root {
   color-scheme: light dark;
+
+  /* What the visitor chose with the button in the bar. */
+  &[data-scheme="light"] {
+    color-scheme: light;
+  }
+
+  &[data-scheme="dark"] {
+    color-scheme: dark;
+  }
 }
 
 .page {
@@ -210,8 +219,9 @@ body {
     background: var(--glass);
   }
 
+  .page-theme,
   .page-menu {
-    display: none;
+    display: grid;
     place-items: center;
     flex: none;
     width: 40px;
@@ -223,7 +233,17 @@ body {
     transition: background-color 0.18s ease;
   }
 
-  .page-menu svg {
+  /* The icon lines up with the edge of the page, not the space around it. */
+  .page-theme {
+    margin-right: -10px;
+  }
+
+  .page-menu {
+    display: none;
+  }
+
+  /* One over the other: the moon on a light page, the sun on a dark one. */
+  :is(.page-theme, .page-menu) svg {
     grid-area: 1 / 1;
     width: 20px;
     height: 20px;
@@ -232,6 +252,14 @@ body {
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  .page-theme svg:first-child {
+    stroke: light-dark(transparent, currentColor);
+  }
+
+  .page-theme svg:last-child {
+    stroke: light-dark(currentColor, transparent);
   }
 
   .page-home {
@@ -802,6 +830,7 @@ body {
     }
 
     .page-links a:hover,
+    .page-theme:hover,
     .page-menu:hover,
     .page-button:hover,
     .page-code li a:hover {
@@ -823,6 +852,7 @@ body {
       min-height: 44px;
     }
 
+    .page-theme,
     .page-menu {
       width: 44px;
       height: 44px;
@@ -917,9 +947,13 @@ body {
       min-height: 68px;
     }
 
+    .page-theme {
+      margin: 0 0 0 auto;
+    }
+
     .page-menu {
       display: grid;
-      margin: 0 -12px 0 auto;
+      margin-right: -12px;
     }
 
     .page-menu svg:last-child,

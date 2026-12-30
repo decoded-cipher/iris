@@ -1,0 +1,7 @@
+<script>
+      // Here, or the other theme would show for a moment. The button is in src/theme.ts.
+      try {
+        const scheme = localStorage.getItem('iris-website-theme');
+        if (scheme) document.documentElement.dataset.scheme = scheme;
+      } catch {}
+    </script>

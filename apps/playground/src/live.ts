@@ -7,6 +7,7 @@ import { highlight } from './highlight.js';
 import { FIRST_LOOK, type Look, lookOptions, lookVariables } from './look.js';
 import { lookCode, type Way } from './look-code.js';
 import { buildPanel } from './panel.js';
+import { isDark, onThemeChange } from './theme.js';
 
 const section = element('live');
 const stage = element('live-stage');
@@ -20,8 +21,8 @@ const fileInput = element<HTMLInputElement>('live-file');
 const status = element('live-status');
 const download = element<HTMLButtonElement>('live-download');
 
-const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
-let look: Look = isDark ? { ...FIRST_LOOK, theme: 'dark' } : FIRST_LOOK;
+const pageTheme = (): Look['theme'] => (isDark() ? 'dark' : 'light');
+let look: Look = { ...FIRST_LOOK, theme: pageTheme() };
 let way: Way = 'js';
 let editor: EditorInstance | null = null;
 /** What the editor was opened with; most of a look is only read then. */
@@ -211,6 +212,7 @@ for (const { name, tools: ids, hide = [], sample } of SETUPS) {
 for (const button of section.querySelectorAll<HTMLButtonElement>('[data-theme-choice]')) {
   button.addEventListener('click', () => showLook({ theme: button.value as Look['theme'] }));
 }
+onThemeChange(() => showLook({ theme: pageTheme() }));
 
 fileInput.addEventListener('change', () => {
   const file = fileInput.files?.[0];

@@ -1,5 +1,6 @@
 /** The guides are only text. This adds a Copy button to each piece of code. */
 
+import './theme.js';
 import { copyText } from './dom.js';
 
 for (const box of document.querySelectorAll('.doc-code')) {
