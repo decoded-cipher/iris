@@ -1,7 +1,5 @@
 # Changes
 
-Versions below 1.0 can change names and options.
-
 ## 0.1.2: Under 110 KB, with truer colours
 
 30 December 2026

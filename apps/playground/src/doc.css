@@ -239,4 +239,141 @@
   .doc-text > .doc-next {
     margin-top: 40px;
   }
+
+  /* ----- Changes ----- */
+
+  .doc-text:has(> .change) {
+    max-width: none;
+
+    > * + * {
+      margin-top: 8px;
+    }
+  }
+
+  /* The version and date, then the title. What changed lines up with the title. */
+  .change {
+    --first: 190px;
+    border-radius: 14px;
+    background: var(--tint);
+
+    summary {
+      display: grid;
+      grid-template-columns: var(--first) minmax(0, 1fr) 20px;
+      align-items: center;
+      gap: 0 24px;
+      padding: 18px 24px;
+      border-radius: 14px;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary strong {
+      margin-right: 4px;
+      font: 800 17px / 1.3 var(--display);
+    }
+
+    summary b {
+      padding: 2px 9px 3px;
+      border-radius: 99px;
+      background: var(--violet);
+      color: var(--paper);
+      font: 700 12px / 1.2 var(--display);
+    }
+
+    summary span {
+      display: block;
+      color: var(--quiet);
+      font-size: 13px;
+    }
+
+    summary svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: rotate 0.18s ease;
+    }
+
+    &[open] summary svg {
+      rotate: 180deg;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(18px, 1.7vw, 22px);
+      line-height: 1.2;
+    }
+
+    > div {
+      display: grid;
+      gap: 24px;
+      max-width: 1000px;
+      padding: 6px 24px 28px calc(48px + var(--first));
+      scroll-margin-top: 110px;
+    }
+
+    section {
+      display: grid;
+      grid-template-columns: 170px minmax(0, 1fr);
+      gap: 8px 24px;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    :not(pre) > code {
+      background: var(--paper);
+    }
+  }
+
+  @media (max-width: 900px) {
+    .change section {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 700px) {
+    .change {
+      summary {
+        grid-template-columns: minmax(0, 1fr) 20px;
+        gap: 6px 12px;
+        padding: 16px;
+      }
+
+      summary p {
+        grid-column: 1 / -1;
+      }
+
+      summary strong {
+        font-size: 14px;
+      }
+
+      summary span {
+        display: inline;
+        margin-left: 4px;
+      }
+
+      > div {
+        padding: 2px 16px 20px;
+      }
+    }
+  }
+
+  @media (hover: hover) {
+    .change summary:hover h2 {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+  }
 }

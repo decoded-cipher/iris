@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { posix, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { writeChanges } from './changes.js';
 import { type Heading, partOf, render } from './markdown.js';
 import { escapeHtml } from './src/highlight.js';
 
@@ -54,15 +55,14 @@ const GUIDES: readonly Page[] = [
   },
 ];
 
-const PAGES: readonly Page[] = [
-  ...GUIDES,
-  {
-    file: 'changes.html',
-    source: 'CHANGELOG.md',
-    title: 'Changes',
-    about: 'What is new in each version.',
-  },
-];
+const CHANGES: Page = {
+  file: 'changes.html',
+  source: 'CHANGELOG.md',
+  title: 'Changes',
+  about: 'What is new in each version.',
+};
+
+const PAGES: readonly Page[] = [...GUIDES, CHANGES];
 
 /** Every page of the site, for the build. */
 export const FILES = ['index.html', ...PAGES.map(({ file }) => file)];
@@ -109,13 +109,17 @@ function nextLink(page: Page, root: string): string {
 function writeGuide(page: Page, root: string): string {
   const markdown = read(repository, page.source);
   const text = page.part ? partOf(markdown, page.part) : markdown;
-  const { html, headings } = render(text, (href) => escapeHtml(follow(page, root, href)));
+  const toHtml = (part: string) => render(part, (href) => escapeHtml(follow(page, root, href)));
+  const { html, headings } = toHtml(text);
   const fields: Record<string, string> = {
     title: page.title,
     about: page.about,
     pages: pageList(page, root, headings),
-    // The page has a title of its own.
-    text: html.replace(/^<h1.*?<\/h1>/s, ''),
+    text:
+      page === CHANGES
+        ? writeChanges(text, (part) => toHtml(part).html)
+        : // The page has a title of its own.
+          html.replace(/^<h1.*?<\/h1>/s, ''),
     next: nextLink(page, root),
   };
   return read(site, 'parts/doc.html').replace(
