@@ -12,6 +12,18 @@ export interface Rendered {
   readonly headings: readonly Heading[];
 }
 
+/** What stands over a piece of code, by the word after its three backticks. */
+const LANGUAGES: Readonly<Record<string, string>> = {
+  bash: 'Terminal',
+  css: 'CSS',
+  html: 'HTML',
+  js: 'JavaScript',
+  jsx: 'JSX',
+  svelte: 'Svelte',
+  ts: 'TypeScript',
+  vue: 'Vue',
+};
+
 /** The same ids as on GitHub, so that links to a part work in both places. */
 export function slug(heading: string): string {
   const words = heading.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '');
@@ -61,15 +73,29 @@ export function render(markdown: string, link: (href: string) => string): Render
         .split('|')
         .map((cell) => inline(cell.trim()));
     const [head = '', , ...body] = rows;
-    const names = cells(head).map((cell) => `<th scope="col">${cell}</th>`);
-    const lines = body.map(
-      (row) =>
-        `<tr>${cells(row)
-          .map((cell) => `<td>${cell}</td>`)
-          .join('')}</tr>`,
-    );
-    // A wide one scrolls, and only by keyboard if it can have the focus.
-    return `<div class="doc-table" tabindex="0"><table><thead><tr>${names.join('')}</tr></thead><tbody>${lines.join('')}</tbody></table></div>`;
+    const names = cells(head);
+    const heads = names.map((name) => `<th role="columnheader" scope="col">${name}</th>`);
+    const lines = body.map((row) => {
+      const line = cells(row).map((cell, at) => {
+        // On phones these stand below each other. Two explain themselves, three need their names.
+        const name = names.length > 2 && at > 0 ? ` data-name="${names[at]}"` : '';
+        return `<td role="cell"${name}>${cell}</td>`;
+      });
+      return `<tr role="row">${line.join('')}</tr>`;
+    });
+    // With another `display`, as on phones, a table is only one to screen readers by its roles.
+    return `<table role="table"><thead role="rowgroup"><tr role="row">${heads.join('')}</tr></thead><tbody role="rowgroup">${lines.join('')}</tbody></table>`;
+  }
+
+  function codeCard(word: string, code: string): string {
+    const language = LANGUAGES[word];
+    if (!language) throw new Error(`Code in "${word}" needs a name in LANGUAGES`);
+    const copy = '<button class="doc-copy" type="button">Copy</button>';
+    // It scrolls, and only by keyboard if it can have the focus.
+    const text = `<pre tabindex="0"><code>${highlight(code)}</code></pre>`;
+    return code.includes('\n')
+      ? `<div class="doc-code"><p>${language}${copy}</p>${text}</div>`
+      : `<div class="doc-code is-line">${text}${copy}</div>`;
   }
 
   function list(lines: readonly string[]): string {
@@ -84,7 +110,7 @@ export function render(markdown: string, link: (href: string) => string): Render
       const inside = blocks(item);
       return `<li>${inside.replace(/^<p>(.*?)<\/p>/s, '$1')}</li>`;
     });
-    return isNumbered ? `<ol>${html.join('')}</ol>` : `<ul>${html.join('')}</ul>`;
+    return isNumbered ? `<ol role="list">${html.join('')}</ol>` : `<ul>${html.join('')}</ul>`;
   }
 
   function blocks(lines: readonly string[]): string {
@@ -105,7 +131,7 @@ export function render(markdown: string, link: (href: string) => string): Render
         at++;
         const code = take((next) => !next.startsWith('```')).join('\n');
         at++;
-        html += `<div class="doc-code"><pre tabindex="0"><code>${highlight(code)}</code></pre></div>`;
+        html += codeCard(line.slice(3), code);
       } else if (heading?.[1] && heading[2]) {
         at++;
         const level = heading[1].length;

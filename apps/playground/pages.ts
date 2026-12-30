@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { posix, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { writeChanges } from './changes.js';
+import { fold } from './fold.js';
 import { type Heading, partOf, render } from './markdown.js';
 import { escapeHtml } from './src/highlight.js';
 
@@ -19,6 +20,8 @@ interface Page {
   readonly part?: string;
   readonly title: string;
   readonly about: string;
+  /** Readers need one of its parts, not all of them. */
+  readonly isFolded?: boolean;
 }
 
 const GUIDES: readonly Page[] = [
@@ -40,6 +43,7 @@ const GUIDES: readonly Page[] = [
     source: 'docs/frameworks.md',
     title: 'Frameworks',
     about: 'React, Vue, Svelte, Angular, Alpine, jQuery, or no framework at all.',
+    isFolded: true,
   },
   {
     file: 'docs/api.html',
@@ -103,20 +107,45 @@ function pageList(page: Page, root: string, headings: readonly Heading[]): strin
     const link = `<a href="${root}${addressOf(other.file)}"${isHere ? ' aria-current="page"' : ''}>${other.title}</a>`;
     return `<li>${link}${parts.length > 0 ? `<ul>${parts.join('')}</ul>` : ''}</li>`;
   });
-  return `<nav class="doc-pages" aria-label="Guides"><ul>${items.join('')}</ul></nav>`;
+  // Beside the text, and on small screens a list that the button opens.
+  return `<div class="doc-menu">
+      <button type="button" popovertarget="guides">
+        <strong>${page.title}</strong> <span id="part"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+    </div>
+    <nav class="doc-pages" id="guides" aria-label="Guides" popover><ul>${items.join('')}</ul></nav>`;
 }
 
-function nextLink(page: Page, root: string): string {
-  const next = GUIDES[GUIDES.indexOf(page) + 1];
-  if (!GUIDES.includes(page) || !next) return '';
-  return `<p class="doc-next"><a class="page-button" href="${root}${addressOf(next.file)}">Next: ${next.title}</a></p>`;
+function neighbours(page: Page, root: string): string {
+  if (!GUIDES.includes(page)) return '';
+  const at = GUIDES.indexOf(page);
+  const link = (other: Page | undefined, rel: string, name: string): string =>
+    other
+      ? `<a href="${root}${addressOf(other.file)}" rel="${rel}"><span>${name}</span> ${other.title}</a>`
+      : '';
+  const links = link(GUIDES[at - 1], 'prev', 'Previous') + link(GUIDES[at + 1], 'next', 'Next');
+  return `<nav class="doc-next" aria-label="Previous and next guide">${links}</nav>`;
+}
+
+/** Everything under a heading goes in a card of its own. */
+function foldParts(html: string): string {
+  const [intro = '', ...parts] = html.split(/<h2 id="([^"]+)">(.*?)<\/h2>/);
+  let folded = intro;
+  for (let at = 0; at < parts.length; at += 3) {
+    const [id = '', title = '', text = ''] = parts.slice(at, at + 3);
+    folded += fold({ id, summary: `<h2>${title}</h2>`, text });
+  }
+  return folded;
 }
 
 function writeGuide(page: Page, root: string): string {
   const markdown = read(repository, page.source);
   const text = page.part ? partOf(markdown, page.part) : markdown;
   const toHtml = (part: string) => render(part, (href) => escapeHtml(follow(page, root, href)));
-  const { html, headings } = toHtml(text);
+  const { html: whole, headings } = toHtml(text);
+  // The page has a title of its own.
+  const html = whole.replace(/^<h1.*?<\/h1>/s, '');
   const fields: Record<string, string> = {
     title: page.title,
     about: page.about,
@@ -124,9 +153,10 @@ function writeGuide(page: Page, root: string): string {
     text:
       page === CHANGES
         ? writeChanges(text, (part) => toHtml(part).html)
-        : // The page has a title of its own.
-          html.replace(/^<h1.*?<\/h1>/s, ''),
-    next: nextLink(page, root),
+        : page.isFolded
+          ? foldParts(html)
+          : html,
+    next: neighbours(page, root),
   };
   return read(site, 'parts/doc.html').replace(
     /\{\{(title|about|pages|text|next)\}\}/g,

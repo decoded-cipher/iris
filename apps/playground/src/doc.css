@@ -24,6 +24,26 @@
 
   /* ----- List of guides ----- */
 
+  .doc-menu {
+    display: none;
+  }
+
+  /* Without the look a browser gives a popover: that is only for small screens, further down. */
+  .doc-pages {
+    position: sticky;
+    top: 24px;
+    display: block;
+    align-self: start;
+    width: auto;
+    max-height: calc(100svh - 48px);
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+
   .doc-pages ul {
     padding: 0;
     list-style: none;
@@ -31,92 +51,141 @@
 
   .doc-pages a {
     display: block;
-    padding: 5px 0;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font: 700 14px / 1.4 var(--display);
     text-decoration: none;
   }
 
-  .doc-pages > ul > li > a {
-    font: 700 14px / 1.4 var(--display);
+  .doc-pages > ul > li > a[aria-current] {
+    background: var(--tint);
   }
 
   .doc-pages ul ul {
-    margin: 2px 0 10px 1px;
-    padding-left: 14px;
+    margin: 6px 0 12px 12px;
     border-left: 2px solid var(--line);
   }
 
   .doc-pages ul ul a {
-    padding: 3px 0;
+    margin-left: -2px;
+    padding: 4px 0 4px 14px;
+    border-left: 2px solid transparent;
+    border-radius: 0;
     color: var(--quiet);
-    font-size: 13px;
-    line-height: 1.4;
+    font:
+      13px / 1.4 "Red Hat Text",
+      ui-sans-serif,
+      system-ui,
+      sans-serif;
   }
 
-  .doc-pages a:hover {
-    text-decoration: underline;
+  .doc-pages ul ul a[aria-current] {
+    border-color: var(--violet);
+    color: var(--ink);
   }
 
   @media (min-width: 901px) {
     .doc:has(.doc-pages) {
-      grid-template-columns: 180px minmax(0, 1fr);
-      gap: clamp(36px, 4.5vw, 64px);
-    }
-
-    .doc-pages {
-      position: sticky;
-      top: 24px;
-      align-self: start;
-      max-height: calc(100svh - 48px);
-      overflow: auto;
-    }
-
-    .doc-pages > ul > li > a[aria-current] {
-      text-decoration: underline;
-      text-decoration-color: var(--violet);
-      text-decoration-thickness: 3px;
+      grid-template-columns: 188px minmax(0, 1fr);
+      gap: clamp(36px, 4vw, 52px);
     }
   }
 
-  /* On small screens the guides stand in a row that scrolls. */
+  /* On small screens a button that stays in view opens the list, from the bottom of the screen. */
   @media (max-width: 900px) {
-    .doc-pages {
-      margin: 0 calc(-1 * var(--side)) 28px;
-      overflow-x: auto;
-      scrollbar-width: none;
+    /* Text goes by below it, and fades out before it gets there. */
+    .doc-menu {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: block;
+      margin: -8px calc(-1 * var(--side)) 12px;
+      padding: 8px var(--side) 16px;
+      background: linear-gradient(var(--paper) calc(100% - 14px), transparent);
+      pointer-events: none;
     }
 
-    .doc-pages > ul {
+    .doc-menu button {
       display: flex;
+      align-items: center;
       gap: 8px;
-      width: max-content;
-      padding: 4px var(--side);
-    }
-
-    .doc-pages > ul > li > a {
-      padding: 10px 16px;
+      width: 100%;
+      min-height: 48px;
+      padding: 0 16px 1px 18px;
       border: 1px solid var(--line);
       border-radius: 99px;
-      font-size: 14px;
+      background: var(--paper);
+      font: 700 15px / 1.2 var(--display);
+      text-align: left;
       white-space: nowrap;
+      pointer-events: auto;
+
+      span {
+        overflow: hidden;
+        color: var(--quiet);
+        font-weight: 500;
+        text-overflow: ellipsis;
+      }
+
+      svg {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        margin-left: auto;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
     }
 
-    .doc-pages > ul > li > a[aria-current] {
-      border-color: var(--ink);
-      background: var(--ink);
-      color: var(--paper);
-    }
-
-    .doc-pages ul ul {
+    .doc-pages {
+      position: fixed;
+      inset: auto 0 0;
       display: none;
+      max-height: 80svh;
+      padding: 16px 12px max(16px, env(safe-area-inset-bottom));
+      border-radius: 20px 20px 0 0;
+      background: var(--paper);
+      overscroll-behavior: contain;
+
+      &:popover-open {
+        display: block;
+      }
+
+      &::backdrop {
+        background: rgb(21 23 26 / 0.5);
+      }
+
+      a {
+        padding: 11px 16px;
+        border-radius: 12px;
+        font-size: 16px;
+      }
+
+      ul ul {
+        margin-left: 18px;
+      }
+
+      ul ul a {
+        padding: 10px 0 10px 16px;
+        font-size: 15px;
+      }
     }
   }
 
   /* ----- Text ----- */
 
   .doc-text {
-    max-width: 720px;
+    /* Lines of text stay short enough to read. Code and tables take all the room. */
+    > :is(h2, h3, p, ul, ol),
+    .fold > div > :is(p, ul) {
+      max-width: 720px;
+    }
 
-    > * + * {
+    > * + *,
+    .fold > div > * + * {
       margin-top: 14px;
     }
 
@@ -124,8 +193,8 @@
       scroll-margin-top: 24px;
     }
 
-    h2 {
-      margin-top: 40px;
+    > h2 {
+      margin-top: 48px;
       font-size: clamp(20px, 1.8vw, 24px);
     }
 
@@ -133,7 +202,7 @@
       margin-top: 0;
     }
 
-    h3 {
+    > h3 {
       margin-bottom: 0;
       margin-top: 28px;
       font: 800 16px / 1.3 var(--display);
@@ -160,105 +229,220 @@
       font: 0.875em / 1.4 var(--code);
       overflow-wrap: anywhere;
     }
+
+    /* Steps to follow, each with its number. */
+    ol {
+      padding: 0;
+      counter-reset: step;
+      list-style: none;
+    }
+
+    ol > li {
+      position: relative;
+      padding: 15px 18px 15px 58px;
+      border-radius: 14px;
+      background: var(--tint);
+      counter-increment: step;
+    }
+
+    ol code {
+      background: var(--paper);
+    }
+
+    ol > li::before {
+      content: counter(step);
+      position: absolute;
+      top: 13px;
+      left: 16px;
+      width: 28px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--on-ink);
+      font: 800 14px / 28px var(--display);
+      text-align: center;
+    }
   }
 
-  .doc-table {
-    overflow-x: auto;
-  }
-
-  .doc-table table {
+  .doc-text table {
     width: 100%;
     border-collapse: collapse;
     font-size: 14px;
+
+    :is(th, td) {
+      padding: 10px 24px 10px 0;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    :is(th, td):last-child {
+      padding-right: 0;
+    }
+
+    th {
+      color: var(--quiet);
+      font-weight: 500;
+    }
+
+    /* Names stay whole; what they are for takes the rest. */
+    td:not(:last-child) code {
+      white-space: nowrap;
+    }
   }
 
-  .doc-table :is(th, td) {
-    padding: 9px 20px 9px 0;
-    border-bottom: 1px solid var(--line);
-    text-align: left;
-    vertical-align: top;
-  }
+  /* On phones a name stands above what it is for. */
+  @media (max-width: 700px) {
+    .doc-text table {
+      &,
+      :is(tbody, tr, td) {
+        display: block;
+      }
 
-  .doc-table th {
-    color: var(--quiet);
-    font-weight: 500;
-  }
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
 
-  .doc-table thead:not(:has(th:not(:empty))) {
-    display: none;
-  }
+      tr {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
 
-  /* Names stay whole; what they are for takes the rest. */
-  .doc-table td:not(:last-child) code {
-    white-space: nowrap;
+      tr:first-child {
+        border-top: 1px solid var(--line);
+      }
+
+      td {
+        padding: 0;
+        border: 0;
+      }
+
+      td + td {
+        margin-top: 5px;
+      }
+
+      td[data-name]::before {
+        content: attr(data-name) ": ";
+        color: var(--quiet);
+      }
+
+      td:not(:last-child) code {
+        white-space: normal;
+      }
+    }
   }
 
   .doc-code {
-    position: relative;
-  }
-
-  .doc-code pre {
-    margin: 0;
-    padding: 16px 18px;
-    overflow-x: auto;
-    border-radius: 5px;
+    border-radius: 14px;
     background: var(--tint);
-    font: 13px / 1.65 var(--code);
-    tab-size: 2;
-  }
 
-  .doc-copy {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    min-height: 28px;
-    padding: 0 10px;
-    border: 1px solid var(--line);
-    border-radius: 5px;
-    background: var(--paper);
-    font-size: 12px;
-    opacity: 0;
-    transition: opacity 0.18s ease;
-  }
+    p {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 8px 8px 18px;
+      border-bottom: 1px solid var(--line);
+      color: var(--quiet);
+      font: 700 13px / 1.2 var(--display);
+    }
 
-  .doc-code:hover .doc-copy,
-  .doc-copy:focus-visible {
-    opacity: 1;
-  }
+    pre {
+      margin: 0;
+      padding: 14px 18px 16px;
+      overflow-x: auto;
+      border-radius: 0 0 14px 14px;
+      font: 13px / 1.65 var(--code);
+      tab-size: 2;
+    }
 
-  /* Without a pointer to hover with it is always there, below the code it would cover. */
-  @media (hover: none) {
-    .doc-copy {
-      position: static;
-      min-height: 40px;
-      margin-top: 8px;
-      opacity: 1;
+    &.is-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 8px;
+    }
+
+    &.is-line pre {
+      flex: 1;
+      min-width: 0;
+      padding-right: 12px;
+      border-radius: 14px 0 0 14px;
     }
   }
+
+  @media (scripting: none) {
+    .doc-copy {
+      display: none;
+    }
+  }
+
+  @media (max-width: 900px) {
+    /* Below the button that stays in view. */
+    .doc-text :is(h2, h3) {
+      scroll-margin-top: 76px;
+    }
+  }
+
+  /* ----- The guides before and after this one ----- */
 
   .doc-text > .doc-next {
-    margin-top: 40px;
-  }
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 56px;
 
-  /* ----- Changes ----- */
+    a {
+      padding: 14px 18px 16px;
+      border-radius: 14px;
+      background: var(--tint);
+      font: 700 16px / 1.3 var(--display);
+      text-decoration: none;
+      transition: background-color 0.18s ease;
+    }
 
-  .doc-text:has(> .change) {
-    max-width: none;
+    a[rel="next"] {
+      grid-column: 2;
+      text-align: right;
+    }
 
-    > * + * {
-      margin-top: 8px;
+    span {
+      display: block;
+      color: var(--quiet);
+      font:
+        13px / 1.5 "Red Hat Text",
+        ui-sans-serif,
+        system-ui,
+        sans-serif;
     }
   }
 
-  /* The version and date, then the title. What changed lines up with the title. */
-  .change {
-    --first: 190px;
+  @media (hover: hover) {
+    .doc-pages > ul > li > a:hover,
+    .doc-menu button:hover {
+      background: var(--tint);
+    }
+
+    .doc-pages ul ul a:hover {
+      color: var(--ink);
+    }
+
+    .doc-next a:hover {
+      background: var(--soft);
+    }
+  }
+
+  /* ----- Cards that open and close ----- */
+
+  .fold {
     border-radius: 14px;
     background: var(--tint);
 
     summary {
       display: grid;
-      grid-template-columns: var(--first) minmax(0, 1fr) 20px;
+      grid-template-columns: minmax(0, 1fr) 20px;
       align-items: center;
       gap: 0 24px;
       padding: 18px 24px;
@@ -269,25 +453,6 @@
 
     summary::-webkit-details-marker {
       display: none;
-    }
-
-    summary strong {
-      margin-right: 4px;
-      font: 800 17px / 1.3 var(--display);
-    }
-
-    summary b {
-      padding: 2px 9px 3px;
-      border-radius: 99px;
-      background: var(--violet);
-      color: var(--paper);
-      font: 700 12px / 1.2 var(--display);
-    }
-
-    summary span {
-      display: block;
-      color: var(--quiet);
-      font-size: 13px;
     }
 
     summary svg {
@@ -311,12 +476,88 @@
       line-height: 1.2;
     }
 
+    /* A link to a card leads here, so this leaves room for its title. */
+    > div {
+      padding: 6px 24px 28px;
+      scroll-margin-top: 110px;
+    }
+
+    :not(pre) > code,
+    .doc-code {
+      background: var(--paper);
+    }
+  }
+
+  .doc-text > * + .fold {
+    margin-top: 28px;
+  }
+
+  .doc-text > .fold + .fold {
+    margin-top: 8px;
+  }
+
+  @media (max-width: 900px) {
+    .doc-menu ~ .doc-text .fold > div {
+      scroll-margin-top: 150px;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .fold summary {
+      padding: 16px;
+    }
+
+    .fold > div {
+      padding: 2px 16px 20px;
+    }
+  }
+
+  @media (hover: hover) {
+    .fold summary:hover h2 {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+  }
+
+  /* ----- Changes ----- */
+
+  /* The version and date, then the title. What changed lines up with the title. */
+  .change {
+    --first: 190px;
+
+    summary {
+      grid-template-columns: var(--first) minmax(0, 1fr) 20px;
+    }
+
+    summary strong {
+      margin-right: 4px;
+      font: 800 17px / 1.3 var(--display);
+    }
+
+    summary b {
+      padding: 2px 9px 3px;
+      border-radius: 99px;
+      background: var(--violet);
+      color: var(--paper);
+      font: 700 12px / 1.2 var(--display);
+    }
+
+    summary span {
+      display: block;
+      color: var(--quiet);
+      font-size: 13px;
+    }
+
     > div {
       display: grid;
       gap: 24px;
       max-width: 1000px;
-      padding: 6px 24px 28px calc(48px + var(--first));
-      scroll-margin-top: 110px;
+      padding-left: calc(48px + var(--first));
+    }
+
+    > div > * + * {
+      margin-top: 0;
     }
 
     section {
@@ -327,12 +568,7 @@
 
     h3 {
       margin: 0;
-      font-size: 15px;
-      line-height: 1.55;
-    }
-
-    :not(pre) > code {
-      background: var(--paper);
+      font: 800 15px / 1.55 var(--display);
     }
   }
 
@@ -347,7 +583,6 @@
       summary {
         grid-template-columns: minmax(0, 1fr) 20px;
         gap: 6px 12px;
-        padding: 16px;
       }
 
       summary p {
@@ -364,16 +599,8 @@
       }
 
       > div {
-        padding: 2px 16px 20px;
+        padding-left: 16px;
       }
-    }
-  }
-
-  @media (hover: hover) {
-    .change summary:hover h2 {
-      text-decoration: underline;
-      text-decoration-thickness: 2px;
-      text-underline-offset: 4px;
     }
   }
 }

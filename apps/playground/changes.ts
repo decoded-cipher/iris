@@ -1,5 +1,6 @@
 /** The change log as a page: the newest version is open, the others are folded. */
 
+import { fold } from './fold.js';
 import { slug } from './markdown.js';
 import { escapeHtml } from './src/highlight.js';
 
@@ -25,14 +26,15 @@ export function writeChanges(markdown: string, toHtml: (text: string) => string)
         text += `<section><h3>${name}</h3>${toHtml(groups[at + 1] ?? '')}</section>`;
       }
       const isNewest = index === 0;
-      return `<details class="change"${isNewest ? ' open' : ''}>
-        <summary>
-          <p><strong>v${version}</strong>${isNewest ? ' <b>Latest</b>' : ''} <span>${date}</span></p>
-          <h2>${escapeHtml(title)}</h2>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-        </summary>
-        <div id="${slug(version)}">${text}</div>
-      </details>`;
+      const latest = isNewest ? ' <b>Latest</b>' : '';
+      return fold({
+        id: slug(version),
+        summary: `<p><strong>v${version}</strong>${latest} <span>${date}</span></p>
+          <h2>${escapeHtml(title)}</h2>`,
+        text,
+        isOpen: isNewest,
+        className: 'change',
+      });
     })
     .join('');
 }

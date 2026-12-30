@@ -591,6 +591,22 @@ body {
     }
   }
 
+  .code-card :is(button, a),
+  .doc-copy {
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-width: 68px;
+    min-height: 32px;
+    padding: 0 14px 1px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 700 13px / 1.2 var(--display);
+    text-decoration: none;
+  }
+
   /* What to get, the code, and what to know about it. */
   .code-card {
     grid-row: 1 / span 2;
@@ -612,20 +628,6 @@ body {
 
     > div > span {
       font: 700 14px / 1.6 var(--display);
-    }
-
-    :is(button, a) {
-      display: grid;
-      flex: none;
-      place-items: center;
-      min-width: 68px;
-      min-height: 32px;
-      padding: 0 14px 1px;
-      border: 1px solid var(--line);
-      border-radius: 99px;
-      background: var(--paper);
-      font: 700 13px / 1.2 var(--display);
-      text-decoration: none;
     }
 
     code,
@@ -1003,7 +1005,8 @@ body {
     .page-menu:hover,
     .page-button:hover,
     .code-ways button:not([aria-pressed="true"]):hover,
-    .code-card :is(button, a):hover {
+    .code-card :is(button, a):hover,
+    .doc-copy:hover {
       background: var(--soft);
     }
 
@@ -1040,7 +1043,8 @@ body {
       height: 44px;
     }
 
-    .code-card :is(button, a) {
+    .code-card :is(button, a),
+    .doc-copy {
       min-height: 44px;
     }
 
