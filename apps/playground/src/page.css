@@ -453,50 +453,149 @@ body {
   }
 
   .page-code {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    align-items: center;
-    gap: 24px clamp(28px, 5vw, 64px);
-    padding-top: 0;
+    grid-template: 1fr auto / minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 20px clamp(28px, 4vw, 56px);
+    position: relative;
 
-    > div {
+    /* A line between the tools and this, as wide as the text. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 var(--side) auto;
+      border-top: 1px solid var(--line);
+    }
+
+    > div:first-child {
       display: grid;
-      justify-items: start;
+      align-content: start;
       gap: 14px;
     }
 
-    ul {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 0;
-      list-style: none;
+    > .page-button {
+      place-self: start;
+    }
+  }
+
+  /* As with the tools: round where tiles meet, and at the corners of the whole block. */
+  .code-ways button,
+  .page-facts li {
+    &:nth-child(1) {
+      --corners: var(--round) 0;
     }
 
-    li a {
+    &:nth-child(2) {
+      --corners: 0 0 var(--round) var(--round);
+    }
+
+    &:nth-child(3) {
+      --corners: 0 var(--round);
+    }
+
+    &:nth-child(4) {
+      --corners: 0 var(--round);
+    }
+
+    &:nth-child(5) {
+      --corners: var(--round) var(--round) 0 0;
+    }
+
+    &:nth-child(6) {
+      --corners: var(--round) 0;
+    }
+  }
+
+  .code-ways {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+
+    button {
+      --round: 14px;
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 7px;
-      min-height: 40px;
-      padding: 0 14px 0 11px;
-      border-radius: 5px;
+      min-height: 46px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--corners);
       background: var(--tint);
       font: 700 14px / 1.2 var(--display);
+      transition: background-color 0.18s ease;
+    }
+
+    button[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--on-ink);
+    }
+
+    svg {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+  }
+
+  /* What to get, the code, and what to know about it. */
+  .code-card {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    border-radius: 14px;
+    background: var(--tint);
+
+    > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 8px 8px 18px;
+    }
+
+    > div:not(:last-child) {
+      border-bottom: 1px solid var(--line);
+    }
+
+    > div > span {
+      font: 700 14px / 1.6 var(--display);
+    }
+
+    :is(button, a) {
+      display: grid;
+      flex: none;
+      place-items: center;
+      min-width: 68px;
+      min-height: 32px;
+      padding: 0 14px 1px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: var(--paper);
+      font: 700 13px / 1.2 var(--display);
       text-decoration: none;
     }
 
-    li svg {
-      width: 20px;
-      height: 20px;
-      fill: currentColor;
+    code,
+    section {
+      font: 13px / 1.6 var(--code);
+    }
+
+    /* As high as the longest example, so choosing another moves nothing. */
+    section {
+      min-height: calc(8lh + 22px);
+      padding: 14px 18px 8px;
+      overflow-x: auto;
     }
 
     pre {
+      width: max-content;
       margin: 0;
-      padding: 18px 20px;
-      overflow-x: auto;
-      border-radius: 5px;
-      background: var(--tint);
-      font: 13px / 1.7 var(--code);
+      font: inherit;
+    }
+
+    p {
+      color: var(--quiet);
+      font-size: 13px;
+      line-height: 1.2;
     }
   }
 
@@ -539,7 +638,6 @@ body {
     list-style: none;
   }
 
-  /* As with the tools: round where tiles meet, and at the corners of the whole block. */
   .page-facts li:not(:first-child) {
     background: var(--glass);
   }
@@ -556,30 +654,6 @@ body {
     color: var(--quiet);
     font-size: 14px;
     line-height: 1.45;
-
-    &:nth-child(1) {
-      --corners: var(--round) 0;
-    }
-
-    &:nth-child(2) {
-      --corners: 0 0 var(--round) var(--round);
-    }
-
-    &:nth-child(3) {
-      --corners: 0 var(--round);
-    }
-
-    &:nth-child(4) {
-      --corners: 0 var(--round);
-    }
-
-    &:nth-child(5) {
-      --corners: var(--round) var(--round) 0 0;
-    }
-
-    &:nth-child(6) {
-      --corners: var(--round) 0;
-    }
 
     h3,
     p {
@@ -833,7 +907,8 @@ body {
     .page-theme:hover,
     .page-menu:hover,
     .page-button:hover,
-    .page-code li a:hover {
+    .code-ways button:not([aria-pressed="true"]):hover,
+    .code-card :is(button, a):hover {
       background: var(--soft);
     }
 
@@ -858,7 +933,7 @@ body {
       height: 44px;
     }
 
-    .page-code li a {
+    .code-card :is(button, a) {
       min-height: 44px;
     }
 
@@ -921,7 +996,11 @@ body {
     }
 
     .page-code {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template: none / minmax(0, 1fr);
+    }
+
+    .code-card {
+      grid-area: auto;
     }
 
     .page-foot p:last-child {

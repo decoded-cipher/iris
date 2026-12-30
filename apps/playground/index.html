@@ -110,17 +110,34 @@
           <div>
             <h2>On your page in minutes</h2>
             <p>
-              Install it with npm, or add two files. Then call a function, drop in an HTML element
-              or render a React component.
+              Pick what you build with. You get the edited photo back as a file.
             </p>
-            <!-- part: frameworks -->
+            <fieldset class="code-ways" id="code-ways" aria-label="What you build with">
+              <!-- part: frameworks -->
+            </fieldset>
             <p>
-              It works with <a href="./docs/frameworks#alpine">Alpine</a>,
-              <a href="./docs/frameworks#jquery">jQuery</a> and plain JavaScript too.
+              It works with <a href="./docs/ghost">Ghost</a>,
+              <a href="./docs/frameworks#alpine">Alpine</a> and
+              <a href="./docs/frameworks#jquery">jQuery</a> too.
             </p>
-            <a class="page-button is-main" href="./docs/">Read the docs</a>
           </div>
-          <pre><code id="code"></code></pre>
+          <div class="code-card">
+            <div id="code-package">
+              <code id="code-install">npm install iris-editor</code>
+              <button type="button" data-copy="code-install">Copy</button>
+            </div>
+            <div id="code-files" hidden>
+              <span>Get iris.js and iris.css</span>
+              <a href="https://github.com/decoded-cipher/iris/releases/latest">Download</a>
+            </div>
+            <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: long lines scroll, also with only a keyboard. -->
+            <section tabindex="0" aria-label="Code"><pre><code id="code"></code></pre></section>
+            <div>
+              <p id="code-note"></p>
+              <button type="button" data-copy="code">Copy</button>
+            </div>
+          </div>
+          <a class="page-button is-main" id="code-guide" href="./docs/">Read the docs</a>
         </section>
 
         <section class="page-facts">

@@ -2,11 +2,10 @@
 
 import { icon } from 'iris-editor-ui';
 import { TOOLS } from './content.js';
-import { element } from './dom.js';
+import { copyText, element } from './dom.js';
+import { EXAMPLES } from './examples.js';
 import { highlight } from './highlight.js';
 import { choosePhoto, openOwn, openTool } from './live.js';
-import { PLAIN_LOOK } from './look.js';
-import { lookCode } from './look-code.js';
 
 const page = element('page');
 const tools = element('tools');
@@ -29,7 +28,31 @@ for (const tool of TOOLS) {
 }
 
 element('choose').addEventListener('click', choosePhoto);
-element('code').innerHTML = highlight(lookCode({ ...PLAIN_LOOK, theme: 'light' }, 'js'));
+
+const ways = element('code-ways').querySelectorAll('button');
+const guide = element<HTMLAnchorElement>('code-guide');
+
+function showExample(way: string): void {
+  const example = EXAMPLES[way];
+  if (!example) return;
+  for (const button of ways) button.setAttribute('aria-pressed', String(button.value === way));
+  element('code').innerHTML = highlight(example.code);
+  element('code-note').textContent = example.note;
+  element('code-package').hidden = !!example.hasNoBuild;
+  element('code-files').hidden = !example.hasNoBuild;
+  const [name, address] = example.guide ?? ['', ''];
+  guide.textContent = name ? `Read the ${name} guide` : 'Read the docs';
+  guide.href = `./docs/${address}`;
+}
+
+for (const button of ways) button.addEventListener('click', () => showExample(button.value));
+showExample('js');
+
+for (const button of page.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+  button.addEventListener('click', () => {
+    void copyText(button, element(button.dataset.copy ?? '').textContent ?? '');
+  });
+}
 
 page.addEventListener('dragover', (event) => event.preventDefault());
 page.addEventListener('drop', (event) => {
