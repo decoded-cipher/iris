@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createKit } from '../../kit.js';
-import { EMOJI_GROUPS } from './emoji-data.js';
-import { buildEmojiPicker } from './emoji-picker.js';
+import { buildEmojiPicker, readEmojiGroups } from './emoji-picker.js';
+import { EMOJI_TEXT } from './emoji-text.js';
+
+const groups = await readEmojiGroups();
 
 function setup() {
   const host = document.createElement('div');
@@ -10,6 +12,7 @@ function setup() {
   let closed = 0;
   const picker = buildEmojiPicker({
     kit: createKit(),
+    groups,
     host,
     onSelect: (char) => selected.push(char),
     onClose: () => {
@@ -31,8 +34,8 @@ describe('emoji picker', () => {
   it('renders one tab per category and the first group in the grid by default', () => {
     const { host } = setup();
     const tabs = host.querySelectorAll('.iris-sticker-emoji-tab');
-    expect(tabs.length).toBe(EMOJI_GROUPS.length);
-    expect(cells(host).length).toBe(EMOJI_GROUPS[0]?.emojis.length);
+    expect(tabs.length).toBe(groups.length);
+    expect(cells(host).length).toBe(groups[0]?.emojis.length);
     // The active tab is the first one.
     expect(tabs[0]?.getAttribute('aria-pressed')).toBe('true');
   });
@@ -67,7 +70,7 @@ describe('emoji picker', () => {
     const tabs = host.querySelectorAll<HTMLButtonElement>('.iris-sticker-emoji-tab');
     const targetIndex = 3;
     tabs[targetIndex]?.click();
-    expect(cells(host).length).toBe(EMOJI_GROUPS[targetIndex]?.emojis.length);
+    expect(cells(host).length).toBe(groups[targetIndex]?.emojis.length);
     expect(tabs[targetIndex]?.getAttribute('aria-pressed')).toBe('true');
     expect(tabs[0]?.getAttribute('aria-pressed')).toBe('false');
   });
@@ -108,7 +111,7 @@ describe('emoji picker', () => {
     search.dispatchEvent(new Event('input'));
     search.value = '';
     search.dispatchEvent(new Event('input'));
-    expect(cells(host).length).toBe(EMOJI_GROUPS[0]?.emojis.length);
+    expect(cells(host).length).toBe(groups[0]?.emojis.length);
   });
 
   it('fires onClose when the close button is pressed', () => {
@@ -181,5 +184,28 @@ describe('emoji picker', () => {
     expect(host.querySelector('.iris-sticker-emoji-picker')).not.toBeNull();
     picker.destroy();
     expect(host.querySelector('.iris-sticker-emoji-picker')).toBeNull();
+  });
+});
+
+describe('the emoji list', () => {
+  it('has a word for every group, and a name for every emoji', () => {
+    for (const { id, emojis } of groups) {
+      expect(EMOJI_TEXT.english[id]).toBeTruthy();
+      expect(emojis.length).toBeGreaterThan(50);
+      for (const { char, name } of emojis) {
+        expect(char).toMatch(/^\S+$/u);
+        expect(name, char).toMatch(/^\S.*\S$/u);
+      }
+    }
+    const chars = groups.flatMap(({ emojis }) => emojis.map(({ char }) => char));
+    expect(new Set(chars).size).toBe(chars.length);
+  });
+
+  it('keeps every name with its emoji', () => {
+    const all = new Map(groups.flatMap(({ emojis }) => emojis.map((entry) => [entry.char, entry])));
+    // The first, one of many people, and the last.
+    expect(all.get('😀')?.name).toBe('grinning face');
+    expect(all.get('👩‍🚀')?.name).toBe('woman astronaut');
+    expect(all.get('🏴󠁧󠁢󠁷󠁬󠁳󠁿')?.name).toBe('flag Wales');
   });
 });

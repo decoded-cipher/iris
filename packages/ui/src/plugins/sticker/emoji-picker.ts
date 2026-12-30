@@ -14,11 +14,15 @@
 
 import { listenForKeys } from '../../dom/key-owner.js';
 import type { Kit } from '../../kit.js';
-import { EMOJI_GROUPS, type EmojiEntry } from './emoji-data.js';
+import type { EmojiEntry, EmojiGroup } from './emoji-list.js';
 import { EMOJI_TEXT } from './emoji-text.js';
+
+// So that one download has both.
+export { readEmojiGroups } from './emoji-list.js';
 
 export interface EmojiPickerOptions {
   readonly kit: Kit;
+  readonly groups: ReadonlyArray<EmojiGroup>;
   readonly host: HTMLElement;
   /** A cell was chosen; the value is the emoji character. */
   onSelect(char: string): void;
@@ -54,7 +58,7 @@ function fillEmojiVisual(button: HTMLElement, char: string): void {
 }
 
 export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle {
-  const { kit } = options;
+  const { kit, groups } = options;
   const text = kit.text(EMOJI_TEXT);
   let open = false;
   let activeGroupIndex = 0;
@@ -106,7 +110,7 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
   tabs.setAttribute('role', 'group');
   tabs.setAttribute('aria-label', text.categories);
   const tabButtons: HTMLButtonElement[] = [];
-  EMOJI_GROUPS.forEach((group, index) => {
+  groups.forEach((group, index) => {
     const tab = document.createElement('button');
     tab.type = 'button';
     tab.className = 'iris-sticker-emoji-tab';
@@ -149,7 +153,7 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
     tabButtons.forEach((tab, i) => {
       tab.setAttribute('aria-pressed', i === index ? 'true' : 'false');
     });
-    const group = EMOJI_GROUPS[index];
+    const group = groups[index];
     renderCells(group ? group.emojis : []);
   }
 
@@ -163,7 +167,7 @@ export function buildEmojiPicker(options: EmojiPickerOptions): EmojiPickerHandle
     // doesn't imply the results are scoped to one.
     for (const tab of tabButtons) tab.setAttribute('aria-pressed', 'false');
     const matches: EmojiEntry[] = [];
-    for (const group of EMOJI_GROUPS) {
+    for (const group of groups) {
       for (const entry of group.emojis) {
         if (entry.name.includes(q)) {
           matches.push(entry);

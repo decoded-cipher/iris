@@ -1,62 +1,30 @@
 #!/usr/bin/env node
 /**
- * Generate the emoji catalogue used by the annotate emoji picker.
+ * Writes the emoji of the picker to `packages/ui/src/plugins/sticker/emoji-list.txt`, from
+ * `unicode-emoji-json` (MIT). Run it with `pnpm gen:emoji`.
  *
- * Reads the list/names/groups from `unicode-emoji-json` (MIT) via
- * scripts/emoji-source.mjs and emits a compact, typed module at
- * `packages/ui/src/plugins/sticker/emoji-data.ts`.
- *
- * Each entry is `{ char, name }`. Emoji render with the OS colour-emoji font at
- * runtime — no artwork is bundled — so no image key is needed.
- *
- * Regenerate with: pnpm gen:emoji
+ * One group a line: its id, its emoji and their names, with a tab in between. The emoji are
+ * apart from the names because the file gets smaller that way.
  */
-import { writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { getEmojiCatalogue } from './emoji-source.mjs';
 
-// `import.meta.dirname` needs Node >=20.11; this works on the repo's >=20.10 floor.
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const outPath = resolve(repoRoot, 'packages/ui/src/plugins/sticker/emoji-data.ts');
+const source = createRequire(import.meta.url).resolve('unicode-emoji-json/data-by-group.json');
+const out = fileURLToPath(
+  new URL('../packages/ui/src/plugins/sticker/emoji-list.txt', import.meta.url),
+);
 
-const { groups } = await getEmojiCatalogue();
-
-const total = groups.reduce((sum, g) => sum + g.emojis.length, 0);
-
-// One JSON line per group keeps the committed file small (a handful of lines)
-// and keeps `tsc` from inferring ~1900 literal types (the explicit annotation
-// widens it to the shared interface instead).
-const groupLines = groups
-  .map(({ id, emojis }) => `  ${JSON.stringify({ id, emojis })},`)
-  .join('\n');
-
-const header = `/**
- * GENERATED FILE — do not edit by hand.
- *
- * Emoji catalogue for the annotate emoji picker. List/names/groups from
- * unicode-emoji-json (MIT). Emoji render with the OS colour-emoji font — no
- * artwork is bundled. Regenerate with \`pnpm gen:emoji\` — see
- * scripts/gen-emoji-data.mjs.
- *
- * ${total} emojis across ${groups.length} groups.
- */
-
-export interface EmojiEntry {
-  /** The emoji character (used for search context and the placed shape). */
-  readonly char: string;
-  /** CLDR name, used as the search corpus and the picker button's accessible label. */
-  readonly name: string;
-}
-
-export interface EmojiGroup {
-  /** The Unicode group's slug, and the group's word in \`EMOJI_TEXT\`. */
-  readonly id:${groups.map(({ id }) => `\n    | '${id}'`).join('')};
-  readonly emojis: ReadonlyArray<EmojiEntry>;
-}
-`;
-
-const body = `\nexport const EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [\n${groupLines}\n];\n`;
-
-await writeFile(outPath, header + body, 'utf8');
-console.log(`Wrote ${outPath}\n  ${total} emojis across ${groups.length} groups.`);
+const groups = JSON.parse(await readFile(source, 'utf8'));
+const lines = groups.map(({ slug, emojis }) => {
+  if (emojis.some(({ emoji, name }) => /\s/.test(emoji) || /[\t\n|]/.test(name))) {
+    throw new Error(`A sign that parts the list is in the group ${slug}.`);
+  }
+  return [
+    slug,
+    emojis.map(({ emoji }) => emoji).join(' '),
+    emojis.map(({ name }) => name).join('|'),
+  ].join('\t');
+});
+await writeFile(out, `${lines.join('\n')}\n`);
+console.log(`${groups.flatMap(({ emojis }) => emojis).length} emoji in ${groups.length} groups.`);

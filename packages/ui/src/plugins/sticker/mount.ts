@@ -187,10 +187,12 @@ export function mountStickerUtility(options: MountStickerOptions): UtilityHandle
       panel.setNotice(null);
       panel.setEmojiBusy(true);
       try {
-        const { buildEmojiPicker } = await import('./emoji-picker.js');
+        const { buildEmojiPicker, readEmojiGroups } = await import('./emoji-picker.js');
+        const groups = await readEmojiGroups();
         if (disposed) return;
         emojiPicker ??= buildEmojiPicker({
           kit,
+          groups,
           host: stage.container,
           onSelect: (char) => {
             closeEmojiPicker();
