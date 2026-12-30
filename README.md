@@ -1,4 +1,4 @@
-[![Iris: powerful image editing in just 128 KB](docs/images/banner.png)](https://iris.arjunkrishna.dev)
+[![Iris: powerful image editing in under 110 KB](docs/images/banner.png)](https://iris.arjunkrishna.dev)
 
 **[Try it in your browser](https://iris.arjunkrishna.dev)** · [Docs](https://iris.arjunkrishna.dev/docs/) · [npm](https://www.npmjs.com/package/iris-editor)
 
