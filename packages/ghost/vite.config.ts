@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { onePixelCode } from './build/pixel-code.js';
 
 const aliasToSource = {
   'iris-editor-core': resolve(__dirname, '../core/src/index.ts'),
@@ -80,7 +81,7 @@ const noticeInCss: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [importAtOnce, emojiApart, noticeInCss],
+  plugins: [importAtOnce, onePixelCode(), emojiApart, noticeInCss],
   define: { EMOJI_LIST: JSON.stringify(emojiPlace) },
   resolve: {
     alias: aliasToSource,

@@ -86,6 +86,7 @@ iris/
 │   │       ├── tool-nav.ts   # the tools' buttons
 │   │       └── pictures.ts   # what each tool shows as its picture, cached
 │   └── ghost/                # Ghost adapter — produces dist/iris.{js,css}
+│       ├── build/            # what makes the two files smaller
 │       └── src/
 │           ├── open-default-editor.ts  # Ghost's options and class names
 │           ├── install-global.ts       # sets window.iris and window.pintura
@@ -139,7 +140,9 @@ Anything that goes through every pixel of a photo freezes the page, so:
   page in a thread, and nothing of the page may be needed there.
 - A page's security rules can forbid threads. Then the caller does the same job itself, in
   parts with pauses. The file must come out the same; `threads.spec.ts` checks that.
-- The threads' code is text inside the bundle, as Ghost can't load a third file.
+- The threads' code is text inside the bundle, as Ghost can't load a third file. There, the
+  page and the threads share one copy (`ghost/build/pixel-code.ts`), so a job may use
+  nothing from outside `workers/` but `finetune/math.ts`.
 
 ### Big photos and wide colours
 

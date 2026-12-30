@@ -16,5 +16,5 @@
       "iris-editor-ui/*": ["../ui/src/*"]
     }
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*", "build/**/*.ts"]
 }

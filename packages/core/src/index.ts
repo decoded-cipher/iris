@@ -290,11 +290,8 @@ export {
   finetuneStatesEqual,
 } from './plugins/filter/presets.js';
 export {
-  applyClarity,
-  applyFinetuneColor,
   applyFinetuneToImageData,
   boxBlur,
-  buildFinetuneLut,
   clarityRadius,
   type RasterImage,
 } from './plugins/finetune/math.js';

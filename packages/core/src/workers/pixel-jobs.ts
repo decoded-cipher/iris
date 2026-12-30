@@ -46,6 +46,15 @@ export function doPixelJob(job: PixelJob): PixelResults[PixelJob['kind']] {
   return job.kind === 'tone' ? tone(job) : planes(job);
 }
 
+/** For a background thread: do one job at a time, and answer each. */
+export function answerJobs(): void {
+  self.onmessage = ({ data }: MessageEvent<PixelJob>) => {
+    const result = doPixelJob(data);
+    const parts = result instanceof Uint8ClampedArray ? [result] : [result.i420, result.alpha];
+    self.postMessage(result, { transfer: parts.flatMap((part) => part?.buffer ?? []) });
+  };
+}
+
 function tone({ state, pixels, width, rows, of }: ToneJob): Pixels {
   const image = { data: pixels, width, height: rows };
   if (state.clarity === 0) {

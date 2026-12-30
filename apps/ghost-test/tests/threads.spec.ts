@@ -107,6 +107,40 @@ test('a picture saves the same with and without background threads', async ({
   if (browserName !== 'firefox') expect(blocked.workers).toBe(0);
 });
 
+/** What the threads of a page answered. The page does their work without a word when they fail. */
+async function answersOf(page: Page, format: string, finetune?: object): Promise<string[]> {
+  await page.addInitScript(() => {
+    const answers: string[] = [];
+    Object.assign(window, { answers });
+    window.Worker = class extends Worker {
+      constructor(...args: ConstructorParameters<typeof Worker>) {
+        super(...args);
+        this.addEventListener('error', () => answers.push('failed'));
+        this.addEventListener('message', ({ data }) => {
+          const { i420, alpha } = data;
+          if (data instanceof Uint8ClampedArray) answers.push(`tone ${data.some((v) => v > 0)}`);
+          else answers.push(`planes ${i420.length} ${alpha?.length > 0}`);
+        });
+      }
+    };
+  });
+  await prepare(page);
+  await start(page, 1, finetune);
+  return page.evaluate(async (format) => {
+    const { editor, answers } = window as unknown as FixtureWindow & { answers: string[] };
+    await editor?.export({ format });
+    return [...new Set(answers)];
+  }, format);
+}
+
+test('the threads do the work themselves', async ({ page, browserName }) => {
+  expect(await answersOf(page, 'image/png', EDITS)).toEqual(['tone true']);
+  if (browserName !== 'webkit') return;
+  // Only Safari has its WebP made here. One brightness a pixel and two colours for every four.
+  const other = await page.context().newPage();
+  expect(await answersOf(other, 'image/webp')).toEqual([`planes ${2400 * 1600 * 1.5} true`]);
+});
+
 test('work on a photo that is replaced or closed leaves no trace', async ({ page, browser }) => {
   const other = await browser.newPage();
   await prepare(other);
