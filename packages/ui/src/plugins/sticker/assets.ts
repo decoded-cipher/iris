@@ -8,18 +8,9 @@
 
 import type { StickerAsset } from 'iris-editor-core';
 import { fillIn } from '../../kit.js';
-import aiBlack from './assets/eu/ai-black.svg?raw';
-import aiBlack50 from './assets/eu/ai-black-50.svg?raw';
-import aiGeneratedBlack from './assets/eu/ai-generated-black.svg?raw';
-import aiGeneratedBlack50 from './assets/eu/ai-generated-black-50.svg?raw';
-import aiGeneratedWhite from './assets/eu/ai-generated-white.svg?raw';
-import aiGeneratedWhite50 from './assets/eu/ai-generated-white-50.svg?raw';
-import aiModifiedBlack from './assets/eu/ai-modified-black.svg?raw';
-import aiModifiedBlack50 from './assets/eu/ai-modified-black-50.svg?raw';
-import aiModifiedWhite from './assets/eu/ai-modified-white.svg?raw';
-import aiModifiedWhite50 from './assets/eu/ai-modified-white-50.svg?raw';
-import aiWhite from './assets/eu/ai-white.svg?raw';
-import aiWhite50 from './assets/eu/ai-white-50.svg?raw';
+import ai from './assets/eu/ai.svg?raw';
+import aiGenerated from './assets/eu/ai-generated.svg?raw';
+import aiModified from './assets/eu/ai-modified.svg?raw';
 import { svgDataUrl } from './svg-data-url.js';
 import type { STICKER_TEXT } from './text.js';
 
@@ -43,16 +34,14 @@ export const EU_LABEL_VARIANTS: ReadonlyArray<{
   { id: 'white-50', name: 'halfWhite' },
 ];
 
-const EU_LABEL_MARKUP: Readonly<
-  Record<
-    EuLabelVariant,
-    { readonly ai: string; readonly generated: string; readonly modified: string }
-  >
+/** The files are the black ones. The others have these colours; their shapes are less than 0.05 of a unit off. */
+const EU_LABEL_COLOURS: Readonly<
+  Record<EuLabelVariant, { readonly plate: string; readonly letters: string }>
 > = {
-  black: { ai: aiBlack, generated: aiGeneratedBlack, modified: aiModifiedBlack },
-  white: { ai: aiWhite, generated: aiGeneratedWhite, modified: aiModifiedWhite },
-  'black-50': { ai: aiBlack50, generated: aiGeneratedBlack50, modified: aiModifiedBlack50 },
-  'white-50': { ai: aiWhite50, generated: aiGeneratedWhite50, modified: aiModifiedWhite50 },
+  black: { plate: '', letters: '#fff' },
+  white: { plate: 'fill: #fff;', letters: '#1d1d1b' },
+  'black-50': { plate: 'opacity: .5;', letters: '#fff' },
+  'white-50': { plate: 'fill: #fff; opacity: .5;', letters: '#1d1d1b' },
 };
 
 /** The three EU AI labels in one colourway. */
@@ -60,11 +49,14 @@ export function euLabelStickers(
   variant: EuLabelVariant,
   text: Words,
 ): ReadonlyArray<LibrarySticker> {
-  const markup = EU_LABEL_MARKUP[variant];
+  const { plate, letters } = EU_LABEL_COLOURS[variant];
+  // The letters first: the plate can be white too.
+  const inColour = (black: string): string =>
+    black.replace('#fff', letters).replace('evenodd;', `evenodd; ${plate}`);
   return [
-    svgSticker(`eu-ai-${variant}`, text.ai, markup.ai),
-    svgSticker(`eu-ai-generated-${variant}`, text.aiGenerated, markup.generated),
-    svgSticker(`eu-ai-modified-${variant}`, text.aiModified, markup.modified),
+    svgSticker(`eu-ai-${variant}`, text.ai, inColour(ai)),
+    svgSticker(`eu-ai-generated-${variant}`, text.aiGenerated, inColour(aiGenerated)),
+    svgSticker(`eu-ai-modified-${variant}`, text.aiModified, inColour(aiModified)),
   ];
 }
 
