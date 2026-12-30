@@ -10,6 +10,7 @@ const PROBLEMS = {
   tooLarge: 'It is too large to edit here ({width} × {height} pixels).',
   stickerMissing: 'A sticker couldn’t be loaded.',
   toolNotLoaded: 'The tool couldn’t be loaded. Check the connection and try again.',
+  partNotLoaded: 'A part of the editor couldn’t be loaded. Check the connection and try again.',
   editsNewer: 'These edits were saved by a newer version of the editor.',
   editsWrong: 'The saved edits can’t be read.',
   editsOtherSize:

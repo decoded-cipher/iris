@@ -4,18 +4,25 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 test.use({ baseURL: 'http://localhost:5176', viewport: { width: 1280, height: 800 } });
 
-type HostWindow = { openEditor: (options?: object) => unknown };
+interface Editor {
+  on(event: string, listener: (event: any) => void): void;
+  off(event: string, listener: (event: any) => void): void;
+}
+type HostWindow = { openEditor: (options?: object) => Editor; editor: Editor };
 
-/** Opens the editor, and gives the list of tools downloaded so far. */
+/** Opens the editor, and gives the list of parts downloaded so far. */
 async function open(page: Page, options: object = {}): Promise<() => string[]> {
   const names: string[] = [];
   page.on('request', (request) => {
     const name = /\/([a-z-]+)-[^/]{8}\.js$/.exec(request.url())?.[1];
-    if (name && TOOLS.includes(name)) names.push(name);
+    if (name && PARTS.includes(name)) names.push(name);
   });
   await page.goto('/');
   await page.waitForFunction(() => 'openEditor' in window);
-  await page.evaluate((given) => (window as unknown as HostWindow).openEditor(given), options);
+  await page.evaluate((given) => {
+    const host = window as unknown as HostWindow;
+    host.editor = host.openEditor(given);
+  }, options);
   await expect(tab(page, 'crop')).toBeEnabled();
   return () => names;
 }
@@ -32,6 +39,7 @@ const TOOLS = [
   'resize',
   'sticker',
 ];
+const PARTS = [...TOOLS, 'saving'];
 const tab = (page: Page, tool: string): Locator =>
   page.locator(`.iris-util-nav-button[data-utility-id="${tool}"]`);
 const more = (page: Page): Locator => page.getByRole('button', { name: 'More emoji' });
@@ -64,7 +72,11 @@ test('every tool opens from its own download', async ({ page }) => {
     await expect(tab(page, tool)).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('.iris-util-main > *')).not.toHaveCount(0);
   }
-  expect(loaded().sort()).toEqual(TOOLS.filter((name) => name !== 'emoji-picker'));
+  expect(
+    loaded()
+      .filter((name) => name !== 'saving')
+      .sort(),
+  ).toEqual(TOOLS.filter((name) => name !== 'emoji-picker'));
   expect(errors).toEqual([]);
 });
 
@@ -115,4 +127,57 @@ test('a slow tool stops nothing, and gives way to the next one picked', async ({
   await (await arrived).finished();
   await page.waitForTimeout(100);
   await expect(tab(page, 'filter')).toHaveAttribute('aria-selected', 'true');
+});
+
+/** Presses Save, and gives what the page hears of it. */
+const save = (page: Page): Promise<string> =>
+  page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const { editor } = window as unknown as HostWindow;
+        const onSaved = ({ dest }: { dest: File }): void => done(`${dest.type} ${dest.size > 0}`);
+        const onError = ({ message }: { message: string }): void => done(message);
+        const done = (answer: string): void => {
+          editor.off('process', onSaved);
+          editor.off('saveerror', onError);
+          resolve(answer);
+        };
+        editor.on('process', onSaved);
+        editor.on('saveerror', onError);
+        [...document.querySelectorAll<HTMLElement>('.iris-editor button')]
+          .find(({ textContent }) => textContent === 'Done')
+          ?.click();
+      }),
+  );
+
+test('the code for saving is downloaded at the first edit', async ({ page }) => {
+  const loaded = await open(page);
+  expect(loaded()).toEqual(['crop']);
+  await page.getByRole('button', { name: 'Rotate left' }).click();
+  await expect.poll(loaded).toEqual(['crop', 'saving']);
+  expect(await save(page)).toBe('image/png true');
+  expect(loaded()).toEqual(['crop', 'saving']);
+});
+
+test('a picture nobody edited can be saved too', async ({ page }) => {
+  const loaded = await open(page);
+  expect(await save(page)).toBe('image/png true');
+  expect(loaded()).toEqual(['crop', 'saving']);
+});
+
+test('without the code for saving the edits stay, and saving can be tried again', async ({
+  page,
+}) => {
+  await open(page);
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.route('**/saving-*.js', (route) => route.abort());
+  await page.getByRole('button', { name: 'Rotate left' }).click();
+  const answer = await save(page);
+  expect(answer).toContain('couldn’t be loaded');
+  await expect(page.getByRole('alert')).toContainText('The picture wasn’t saved');
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
+  await page.unroute('**/saving-*.js');
+  expect(await save(page)).toBe('image/png true');
+  expect(errors).toEqual([]);
 });

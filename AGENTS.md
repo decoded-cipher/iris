@@ -47,7 +47,7 @@ iris/
 │   │       ├── geometry/     # rect/point/size math
 │   │       ├── history/      # snapshot-based undo/redo
 │   │       ├── output/       # output state (mime + quality + strip-metadata)
-│   │       ├── pipeline/     # encoder, EXIF copier
+│   │       ├── pipeline/     # encoder, EXIF copier; `later.ts` loads the code for saving
 │   │       │   └── webp/     # WebCodecs VP8 → WebP for Safari (RIFF + alpha)
 │   │       ├── placement/    # keeps drawings on the picture as it turns or is cropped
 │   │       ├── plugins/      # per-tool state + bake (no DOM here)
@@ -122,6 +122,8 @@ Nobody should download a tool they don't open. So:
 - A tool's `plugin.ts` in `ui` holds what is needed without its screen (`init`, `bake`) and
   gets the screen with `await import('./mount.js')`. Nothing else may import a `mount.ts`, or
   its code lands in the first download again. The emoji list works the same way.
+- The code for saving comes with the first edit. `ui` and `editor` get it through
+  `pipeline/later.ts`; importing a `bake.ts` from `core` puts it in the first download again.
 - A download can be slow or fail. Neither holds up the queue: the old tool stays, and
   picking the new one again tries again.
 - Ghost can only load two files, so `ghost/vite.config.ts` turns these imports into plain

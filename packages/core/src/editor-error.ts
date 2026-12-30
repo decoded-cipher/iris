@@ -6,6 +6,7 @@ export type EditorErrorCode =
   | 'tooLarge'
   | 'stickerMissing'
   | 'toolNotLoaded'
+  | 'partNotLoaded'
   | 'editsNewer'
   | 'editsWrong'
   | 'editsOtherSize'

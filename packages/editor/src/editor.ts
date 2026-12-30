@@ -134,6 +134,7 @@ export function openEditor(
     plugins,
     screens: nav.screens,
     encode: dependencies.encodeSourceImage,
+    prepareSaving: dependencies.prepareSaving,
     firstScreen: nav.first,
     screenOf: nav.screenOf,
     onScreen: nav.show,

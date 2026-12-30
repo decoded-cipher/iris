@@ -132,6 +132,7 @@ export function makeStubDeps(overrides: Partial<EditorDependencies> = {}): Edito
       new File([new Uint8Array([1, 2, 3])], options.sourceName ?? 'edited.png', {
         type: 'image/png',
       }),
+    prepareSaving: () => {},
     createCropPlugin: () => stubCrop,
     createRotatePlugin: () => stubRotate,
     createFlipPlugin: () => stubFlip,

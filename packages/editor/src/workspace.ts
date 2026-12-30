@@ -61,6 +61,7 @@ export interface WorkspaceOptions {
   /** What the page decides about the file. */
   readonly output: ExportOptions | undefined;
   readonly encode: EditorDependencies['encodeSourceImage'];
+  readonly prepareSaving: EditorDependencies['prepareSaving'];
   readonly firstScreen: ScreenId;
   /** The screen that shows a tool. */
   screenOf(tool: string): ScreenId;
@@ -185,6 +186,8 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
   function noteChange(): void {
     if (changed) return;
     changed = true;
+    // Before it is needed: by then the connection can be gone, or the page's files replaced.
+    options.prepareSaving();
     queueMicrotask(() => {
       changed = false;
       if (!destroyed) options.onChange(readState());

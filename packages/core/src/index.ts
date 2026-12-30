@@ -77,14 +77,19 @@ export {
   setOutputQuality,
   setStripMetadata,
 } from './output/state.js';
-export {
-  canEncodeMime,
-  deriveOutputName,
-  type EncodeOptions,
-  encodeSourceImage,
-  resolveOutputMime,
-} from './pipeline/encode.js';
+export type { EncodeOptions } from './pipeline/encode.js';
 export { copyJpegExif } from './pipeline/exif.js';
+export {
+  bakeAnnotate,
+  bakeFill,
+  bakeFinetune,
+  bakeFrame,
+  bakeRedact,
+  bakeResize,
+  canEncodeMime,
+  encodeSourceImage,
+  prepareSaving,
+} from './pipeline/later.js';
 export { bakePlacement } from './placement/bake.js';
 export { type Followed, followPlacement } from './placement/follow.js';
 export {
@@ -104,7 +109,6 @@ export {
 } from './plugins/annotate/arrange.js';
 export {
   type AnnotateBakeInput,
-  bakeAnnotate,
   loadShapeFonts,
   paintShape,
 } from './plugins/annotate/bake.js';
@@ -274,7 +278,7 @@ export {
   type InitialCropStateInput,
   initialCropState,
 } from './plugins/crop/state.js';
-export { bakeFill, hasSeeThroughParts, paintFill } from './plugins/fill/bake.js';
+export { hasSeeThroughParts, paintFill } from './plugins/fill/bake.js';
 export type { FillState } from './plugins/fill/state.js';
 export { initialFillState, isFillNoOp } from './plugins/fill/state.js';
 export {
@@ -285,7 +289,6 @@ export {
   findActivePreset,
   finetuneStatesEqual,
 } from './plugins/filter/presets.js';
-export { bakeFinetune } from './plugins/finetune/bake.js';
 export {
   applyClarity,
   applyFinetuneColor,
@@ -317,7 +320,6 @@ export {
   toggleFlip,
 } from './plugins/flip/state.js';
 export {
-  bakeFrame,
   frameInsets,
   frameOutputSize,
   type Insets,
@@ -341,7 +343,6 @@ export {
   setFrameSetting,
 } from './plugins/frame/state.js';
 export {
-  bakeRedact,
   paintRegion as paintRedactRegion,
   type RedactBakeInput,
   redactedArea,
@@ -373,7 +374,7 @@ export {
   setRegionColor as setRedactRegionColor,
   setRegionMode as setRedactRegionMode,
 } from './plugins/redact/state.js';
-export { bakeResize, shrinkToFit } from './plugins/resize/bake.js';
+export { shrinkToFit } from './plugins/resize/bake.js';
 export {
   clearSide as clearResizeSide,
   effectivePercent,

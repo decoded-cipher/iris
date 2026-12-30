@@ -21,6 +21,12 @@ const importAtOnce: Plugin = {
   name: 'iris-import-at-once',
   enforce: 'pre',
   transform(code, id) {
+    if (id.endsWith('/core/src/pipeline/later.ts')) {
+      return {
+        code: "export * from './saving.js';\nexport const prepareSaving = () => {};",
+        map: null,
+      };
+    }
     if (!id.includes('/packages/ui/src/')) return undefined;
     const imports: string[] = [];
     const changed = code.replace(/await import\(('[^']+')\)/g, (_, path) => {

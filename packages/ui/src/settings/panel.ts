@@ -153,9 +153,13 @@ export function openSettings(options: OpenSettingsOptions): SettingsHandle {
 
   for (const { value } of FORMATS) {
     if (value === 'auto') continue;
-    void canEncodeMime(value).then((supported) => {
-      if (!supported) format.disable(value, text.notSupported);
-    });
+    canEncodeMime(value).then(
+      (supported) => {
+        if (!supported) format.disable(value, text.notSupported);
+      },
+      // Not known without the code for saving. Saving takes another format if it has to.
+      () => {},
+    );
   }
 
   return handle;

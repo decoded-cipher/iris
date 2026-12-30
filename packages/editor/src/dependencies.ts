@@ -13,6 +13,7 @@ import {
   type FrameState,
   type LoadedImage,
   loadImage,
+  prepareSaving,
   type RedactState,
   type ResizeState,
   type RotateState,
@@ -53,6 +54,8 @@ export interface EditorDependencies {
   sourceToFile(src: PictureSource, options?: SourceOptions): Promise<File>;
   loadImage(src: PictureSource): Promise<LoadedImage>;
   encodeSourceImage(source: SourceImage, options: EncodeOptions): Promise<File>;
+  /** Get the code for saving, which is loaded separately. */
+  prepareSaving(): void;
   createCropPlugin(
     options: PanelOptions & {
       presets: readonly CropPreset[];
@@ -80,6 +83,7 @@ export const defaultDependencies: EditorDependencies = {
   sourceToFile,
   loadImage,
   encodeSourceImage,
+  prepareSaving,
   createCropPlugin,
   createRotatePlugin,
   createFlipPlugin,
