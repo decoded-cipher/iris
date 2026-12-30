@@ -1,6 +1,12 @@
 /** Bakes the picture each tool works on, always starting from the original. */
 
-import { bakePlacement, reachesOutside, type SourceImage } from 'iris-editor-core';
+import {
+  bakePlacement,
+  finishDrawing,
+  freeCanvas,
+  reachesOutside,
+  type SourceImage,
+} from 'iris-editor-core';
 import type { ScreenId } from './screens.js';
 import { currentPlacements } from './session.js';
 import { editsOf, isUntouched, stepsOf, type Tool, type Tools, toolOf } from './tools.js';
@@ -29,6 +35,8 @@ export interface Pictures {
 export function createPictures(source: SourceImage, tools: Tools): Pictures {
   // Oldest first.
   const cache = new Map<string, SourceImage>();
+  /** What a tool or a save got, or another picture is being made of. It can't be freed here. */
+  const lent = new WeakSet<SourceImage['bitmap']>();
 
   function stepFor(tool: Tool<object>, before: string): Step {
     const { plugin } = tool;
@@ -70,13 +78,31 @@ export function createPictures(source: SourceImage, tools: Tools): Pictures {
     }
   }
 
-  async function bake(steps: readonly Step[], from: SourceImage): Promise<SourceImage> {
-    let image = from;
-    for (const step of steps) {
-      image = await step.bake(image);
-      keep(step.key, image);
-    }
+  /**
+   * Free the picture a new one was made of, unless it is still needed. A step that changes
+   * nothing gives the same bitmap back, so it is the bitmaps that count.
+   */
+  function freeUnused({ bitmap }: SourceImage, made: SourceImage): void {
+    const isKept = [...cache.values()].some((image) => image.bitmap === bitmap);
+    if (isKept || lent.has(bitmap) || !('getContext' in bitmap)) return;
+    if ('getContext' in made.bitmap) finishDrawing(made.bitmap);
+    freeCanvas(bitmap);
+  }
+
+  function lend(image: SourceImage): SourceImage {
+    lent.add(image.bitmap);
     return image;
+  }
+
+  async function bake(steps: readonly Step[], from: SourceImage): Promise<SourceImage> {
+    let image = lend(from);
+    for (const step of steps) {
+      const before = image;
+      image = await step.bake(before);
+      keep(step.key, image);
+      freeUnused(before, image);
+    }
+    return lend(image);
   }
 
   return {
@@ -92,7 +118,7 @@ export function createPictures(source: SourceImage, tools: Tools): Pictures {
         const image = cache.get(key);
         if (!image) continue;
         keep(key, image);
-        return done === steps.length ? image : bake(steps.slice(done), image);
+        return done === steps.length ? lend(image) : bake(steps.slice(done), image);
       }
       return steps.length === 0 ? source : bake(steps, source);
     },

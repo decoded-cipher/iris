@@ -42,6 +42,22 @@ export function getBakeContext2D(
   return ctx;
 }
 
+/** Give the memory of a canvas back now. Browsers can take long to, and phones allow little. */
+export function freeCanvas(canvas: HTMLCanvasElement | OffscreenCanvas): void {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
+/**
+ * Finish what has been drawn on a canvas. Safari can put that off, and shrinks a picture with
+ * another method if the canvas it comes from has been freed by then.
+ */
+export function finishDrawing(canvas: HTMLCanvasElement | OffscreenCanvas): void {
+  // Both kinds have it, but not one type for it.
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | null;
+  ctx?.getImageData(0, 0, 1, 1);
+}
+
 export async function bakeCanvasToBlob(
   bake: BakeCanvas,
   mimeType: string,

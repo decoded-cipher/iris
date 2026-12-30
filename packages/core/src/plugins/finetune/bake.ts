@@ -1,4 +1,4 @@
-import { createBakeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js';
+import { createBakeCanvas, freeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js';
 import { doPixelJob, type ToneJob } from '../../workers/pixel-jobs.js';
 import { startPixelThread } from '../../workers/pixel-thread.js';
 import type { SourceImage } from '../utility.js';
@@ -56,6 +56,7 @@ export async function bakeFinetune(
     );
   } finally {
     for (const thread of threads) thread.stop();
+    freeCanvas(scratch.canvas);
   }
 
   return { bitmap: bake.canvas, width, height, mimeType };

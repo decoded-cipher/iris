@@ -3,6 +3,7 @@ import {
   bakeCanvasToBlob,
   canvasCanEncodeMime,
   createBakeCanvas,
+  freeCanvas,
   getBakeContext2D,
 } from '../canvas/bake-canvas.js';
 import { clampQuality, DEFAULT_OUTPUT_STATE, type OutputState } from '../output/state.js';
@@ -138,7 +139,9 @@ export async function encodeSourceImage(
     ctx.fillRect(0, 0, source.width, source.height);
   }
   ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
-  const { blob: baseBlob, mimeType } = await encodeBake(bake, resolvedMime, quality);
+  const { blob: baseBlob, mimeType } = await encodeBake(bake, resolvedMime, quality).finally(() =>
+    freeCanvas(bake.canvas),
+  );
   const name = deriveOutputName(options.sourceName, mimeType, options.redacted);
   // EXIF can only be re-attached on JPEG → JPEG; canvas re-encoding strips
   // unconditionally, so this is the only place metadata can survive.

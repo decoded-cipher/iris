@@ -8,6 +8,8 @@ export {
   bakeCanvasToBlob,
   canvasCanEncodeMime,
   createBakeCanvas,
+  finishDrawing,
+  freeCanvas,
   getBakeContext2D,
 } from './canvas/bake-canvas.js';
 export { type LoadedImage, loadImage } from './canvas/load-image.js';

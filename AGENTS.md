@@ -137,6 +137,12 @@ Anything that goes through every pixel of a photo freezes the page, so:
   parts with pauses. The file must come out the same; `threads.spec.ts` checks that.
 - The threads' code is text inside the bundle, as Ghost can't load a third file.
 
+### Big photos
+
+- A photo of 48 megapixels takes 190 MB for each full-size canvas. Free one that is no longer
+  needed with `freeCanvas`, and first call `finishDrawing` on what was drawn from it: Safari
+  draws later, and otherwise makes the picture smaller in a worse way.
+
 ### Selected drawings
 
 Any number can be selected (`selectedIds`). What needs just one asks `selectedShapeOf`;

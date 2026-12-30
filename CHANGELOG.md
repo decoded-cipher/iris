@@ -2,6 +2,14 @@
 
 Versions below 1.0 can change names and options.
 
+## Next version
+
+Not released yet. It is what you get when you build Iris yourself today.
+
+**Smaller and lighter**
+
+- Big photos need less memory. After two saves of a 48-megapixel photo it was a third less in Safari's engine.
+
 ## 0.1.1
 
 30 December 2026
