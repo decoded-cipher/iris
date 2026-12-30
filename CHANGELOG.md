@@ -2,9 +2,9 @@
 
 Versions below 1.0 can change names and options.
 
-## Next version
+## 0.1.2
 
-Not released yet. It is what you get when you build Iris yourself today.
+30 December 2026
 
 **Smaller and lighter**
 
