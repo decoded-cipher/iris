@@ -10,7 +10,7 @@
     "ghost:logs": "docker compose logs -f ghost",
     "test": "playwright test",
     "test:headed": "playwright test --headed",
-    "test:axe": "playwright test --project=chromium --project=mobile-chromium tests/axe.spec.ts tests/keyboard-only.spec.ts tests/drawing-tools.spec.ts tests/motion.spec.ts tests/redact.spec.ts tests/editing.spec.ts tests/crop-outside.spec.ts tests/embed.spec.ts tests/api.spec.ts tests/strips.spec.ts tests/lists.spec.ts tests/picture-around.spec.ts tests/crop-wheel.spec.ts tests/reopen.spec.ts tests/on-demand.spec.ts tests/custom-tools.spec.ts tests/language.spec.ts tests/options.spec.ts tests/choices.spec.ts tests/incoming.spec.ts tests/several.spec.ts tests/threads.spec.ts tests/element.spec.ts tests/react.spec.ts tests/escape.spec.ts tests/colors.spec.ts tests/emoji.spec.ts",
+    "test:axe": "playwright test --project=chromium --project=mobile-chromium tests/axe.spec.ts tests/keyboard-only.spec.ts tests/drawing-tools.spec.ts tests/motion.spec.ts tests/redact.spec.ts tests/editing.spec.ts tests/crop-outside.spec.ts tests/embed.spec.ts tests/api.spec.ts tests/strips.spec.ts tests/lists.spec.ts tests/picture-around.spec.ts tests/crop-wheel.spec.ts tests/reopen.spec.ts tests/on-demand.spec.ts tests/custom-tools.spec.ts tests/language.spec.ts tests/options.spec.ts tests/choices.spec.ts tests/incoming.spec.ts tests/several.spec.ts tests/threads.spec.ts tests/element.spec.ts tests/react.spec.ts tests/escape.spec.ts tests/colors.spec.ts tests/emoji.spec.ts tests/stored.spec.ts",
     "typecheck": "tsc -p tsconfig.types.json"
   },
   "devDependencies": {

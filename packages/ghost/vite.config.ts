@@ -40,6 +40,9 @@ const importAtOnce: Plugin = {
   },
 };
 
+/** Made by `build/own-names.mjs`. A page never sees them, so they needn't be readable. */
+const ownNames = readFileSync(resolve(__dirname, 'build/own-names.txt'), 'utf8').trim().split('\n');
+
 const emojiList = readFileSync(resolve(__dirname, '../ui/src/plugins/sticker/emoji-list.txt'));
 const { name, version } = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8'));
 const emojiPlace = {
@@ -110,8 +113,14 @@ export default defineConfig({
         // this rolldown-vite, does NOT whitespace-minify the JS — the output is
         // only identifier-renamed, leaving ~100 KB of raw whitespace. The
         // Rolldown-native `output.minify` forces a full JS minify. Don't remove
-        // it: the gzip diff is small but the raw/parse cost is not.
-        minify: true,
+        // it: the gzip diff is small but the raw/parse cost is not. As an object it does
+        // only what is named here, so the first three have to be.
+        minify: {
+          compress: true,
+          mangle: true,
+          codegen: true,
+          mangleProps: { include: new RegExp(`^(${ownNames.join('|')})$`) },
+        },
         postBanner: notice,
         assetFileNames: '[name][extname]',
       },
@@ -120,6 +129,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: false,
-    include: ['src/**/*.test.ts'],
+    include: ['{src,build}/**/*.test.ts'],
   },
 });

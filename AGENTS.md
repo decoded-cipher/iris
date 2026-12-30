@@ -86,7 +86,7 @@ iris/
 │   │       ├── tool-nav.ts   # the tools' buttons
 │   │       └── pictures.ts   # what each tool shows as its picture, cached
 │   └── ghost/                # Ghost adapter — produces dist/iris.{js,css}
-│       ├── build/            # what makes the two files smaller
+│       ├── build/            # what makes the two files smaller, and the list of short names
 │       └── src/
 │           ├── open-default-editor.ts  # Ghost's options and class names
 │           ├── install-global.ts       # sets window.iris and window.pintura
@@ -154,6 +154,17 @@ Anything that goes through every pixel of a photo freezes the page, so:
   `matchColors` in `ui`. A canvas made without them loses those colours without a word.
 - The tests' WebKit is newer than the Safari people have. Ask a canvas for its colours with
   `contextColors` only, and look at a change here in Safari itself too.
+
+### Short names in Ghost's two files
+
+The build shortens the names of properties there, from `ghost/build/own-names.txt`. A name that
+isn't in it stays as it is, so nothing breaks when one is new; `own-names.mjs` adds it. The script
+leaves out what a page, saved edits or the browser's storage has, and every name TypeScript knows
+from the browser. Look at what it adds: a browser feature TypeScript doesn't know yet must not be
+in it.
+
+Names of classes and style variables stay long. Somebody can have an older `iris.css` with a newer
+`iris.js` in the browser, and an editor without its styles can't be used.
 
 ### Selected drawings
 
