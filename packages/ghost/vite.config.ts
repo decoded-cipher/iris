@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -31,6 +33,26 @@ const importAtOnce: Plugin = {
   },
 };
 
+const emojiList = readFileSync(resolve(__dirname, '../ui/src/plugins/sticker/emoji-list.txt'));
+const { name, version } = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8'));
+const emojiPlace = {
+  online: `https://cdn.jsdelivr.net/npm/${name}@${version}/dist/emoji.txt`,
+  integrity: `sha256-${createHash('sha256').update(emojiList).digest('base64')}`,
+};
+
+/** The emoji list as a file of its own, which `src/emoji-source.ts` downloads. */
+const emojiApart: Plugin = {
+  name: 'iris-emoji-apart',
+  enforce: 'pre',
+  resolveId(source, importer) {
+    if (source !== './emoji-source.js' || !importer?.includes('/packages/ui/src/')) return;
+    return resolve(__dirname, 'src/emoji-source.ts');
+  },
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'emoji.txt', source: emojiList });
+  },
+};
+
 // People upload the two files on their own.
 const notice =
   '/*! Iris, MIT License. Notices: https://github.com/decoded-cipher/iris/blob/master/THIRD-PARTY-NOTICES.md */';
@@ -52,7 +74,8 @@ const noticeInCss: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [importAtOnce, noticeInCss],
+  plugins: [importAtOnce, emojiApart, noticeInCss],
+  define: { EMOJI_LIST: JSON.stringify(emojiPlace) },
   resolve: {
     alias: aliasToSource,
   },

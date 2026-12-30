@@ -10,4 +10,6 @@ Iris opens from Ghost's **Edit image** button, and saves the edited picture back
 
 To load the files from an address instead, set `pintura__js` and `pintura__css` in Ghost's environment and restart Ghost.
 
+The list of all emoji is a file of its own, which the editor gets from jsDelivr when somebody opens it. With your own address, put `emoji.txt` from the release beside `iris.js` and it is taken from there.
+
 What Ghost asks of an image editor is written down in [ghost-contract.md](ghost-contract.md).

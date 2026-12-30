@@ -229,9 +229,12 @@ The editor ignores that signal and is always dark.
 ## Emoji
 
 The Sticker tab's emoji picker renders emoji with the **OS native colour-emoji
-font**, in the picker and when baking. No artwork is bundled or fetched, so
-uploading just `iris.js` + `iris.css` yields working emoji with no CSP or
-hosting to configure.
+font**, in the picker and when baking. No artwork is bundled or fetched.
+
+The list of all emoji and their names is not in `iris.js`. When somebody opens it,
+the editor asks for `emoji.txt` in the folder `iris.js` came from. An upload has no
+such file, so it then takes the one of its own version from jsDelivr, and checks
+its fingerprint. Without either, the eight emoji on the screen still work.
 
 The OS emoji fonts are bitmap on macOS/iOS (Apple Color Emoji) and Android/Linux
 (Noto), so a glyph drawn past its native strike would blur — and Firefox won't

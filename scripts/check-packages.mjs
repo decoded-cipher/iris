@@ -14,9 +14,9 @@ const run = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
 const problems = [];
 
-/** The code, its types and styles, and what npm or the licence asks for. */
+/** The code, its types and styles, Ghost's emoji list, and what npm or the licence asks for. */
 const BELONGS =
-  /^(package\.json|LICENSE|(README|THIRD-PARTY-NOTICES)\.md|dist\/.+\.(js|d\.ts|css))$/;
+  /^(package\.json|LICENSE|(README|THIRD-PARTY-NOTICES)\.md|dist\/.+\.(js|d\.ts|css)|dist\/emoji\.txt)$/;
 const TEST = /(^|\/)test-|\.(test|spec)\./;
 
 /** Every file an `exports` field names. */

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,8 +69,14 @@ if (combinedGzip > BUDGET_GZIP_KB * 1024) {
   console.error(`\nFAIL: combined gzip is over budget by ${fmt(over)}.`);
   process.exit(1);
 }
-// Ghost can't load any other file.
+// Ghost can't load any other code. The emoji list is no code, and only downloaded when asked for.
 const code = await readFile(resolve(distDir, 'iris.js'), 'utf8');
+const list = await readFile(resolve(distDir, 'emoji.txt')).catch(() => undefined);
+const fingerprint = list && createHash('sha256').update(list).digest('base64');
+if (!fingerprint || !code.includes(`sha256-${fingerprint}`)) {
+  console.error('\nFAIL: the emoji list is missing, or not the one the bundle asks for.');
+  process.exit(1);
+}
 const others = (await readdir(distDir, { recursive: true })).filter(
   (file) => /\.(js|css)$/.test(file) && !targets.some((target) => target.file === file),
 );
@@ -77,4 +84,5 @@ if (others.length > 0 || /\bimport\s*\(/.test(code)) {
   console.error(`\nFAIL: the bundle loads more than its two files. ${others.join(', ')}`);
   process.exit(1);
 }
-console.log('\nOK: under budget, and in two files.');
+const listSize = fmt(gzipSync(list, { level: 9 }).byteLength);
+console.log(`\nOK: under budget, and in two files. The emoji list is apart: ${listSize}.`);

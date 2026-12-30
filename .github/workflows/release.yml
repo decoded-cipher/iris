@@ -137,7 +137,7 @@ jobs:
           flags=()
           case "$VERSION" in *-*) flags=(--prerelease) ;; esac
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md "${flags[@]}" \
-            build/ghost/dist/iris.js build/ghost/dist/iris.css THIRD-PARTY-NOTICES.md
+            build/ghost/dist/iris.js build/ghost/dist/iris.css build/ghost/dist/emoji.txt THIRD-PARTY-NOTICES.md
 
   website:
     name: Website

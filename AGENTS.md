@@ -90,6 +90,7 @@ iris/
 │           ├── open-default-editor.ts  # Ghost's options and class names
 │           ├── install-global.ts       # sets window.iris and window.pintura
 │           ├── site-scope.ts           # which Ghost site a picture belongs to
+│           ├── emoji-source.ts         # downloads the list of all emoji
 │           └── contract.ts             # what Ghost passes
 ├── apps/
 │   ├── playground/           # the website: the editor to try, and the guides
@@ -124,7 +125,8 @@ Nobody should download a tool they don't open. So:
 - A download can be slow or fail. Neither holds up the queue: the old tool stays, and
   picking the new one again tries again.
 - Ghost can only load two files, so `ghost/vite.config.ts` turns these imports into plain
-  ones. `pnpm size` fails if the bundle would load anything else.
+  ones. `pnpm size` fails if the bundle would load anything else. Only the list of all emoji,
+  which is no code, is a file of its own: from beside `iris.js`, or else from jsDelivr.
 - `on-demand.spec.ts` checks what is downloaded, on a page built from the package's `dist`.
 
 ### Slow work

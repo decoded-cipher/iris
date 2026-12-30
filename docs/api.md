@@ -91,7 +91,7 @@ openEditor({ src: 'photo.jpg', edits });
 ## Fonts and stickers
 
 - The built-in text fonts load from [fonts.bunny.net](https://fonts.bunny.net) once you use the Text tool, or open edits that have a text in one of them. If it can't be reached, Iris uses the system font. With a content security policy, allow it in `style-src` and `font-src`.
-- Emoji use the device's own emoji font, so nothing extra is downloaded.
+- Emoji use the device's own emoji font. The list of all emoji (16 KB) is only downloaded when somebody opens it. With the npm package it is one of your own files. The two files take `emoji.txt`, which is in the release too, from the folder `iris.js` is in, or else from jsDelivr. If neither can be reached, the eight emoji on the Sticker screen still work.
 - Your own stickers and preferences stay in your browser.
 
 ## Security rules of your page
@@ -101,6 +101,6 @@ With a content security policy, the editor needs these:
 | Rule | For |
 |---|---|
 | `img-src blob: data:` | The picture and stickers, besides the places your pictures come from |
-| `connect-src` | The places your pictures come from. For a `data:` or `blob:` address that is `data:` or `blob:`; a `Blob` or a `File` needs nothing |
+| `connect-src` | The places your pictures come from. For a `data:` or `blob:` address that is `data:` or `blob:`; a `Blob` or a `File` needs nothing. With the two files, also `https://cdn.jsdelivr.net` for the list of all emoji, unless `emoji.txt` is beside `iris.js` |
 | `style-src https://fonts.bunny.net`, `font-src https://fonts.bunny.net` | The built-in text fonts |
 | `worker-src blob:` | Heavy work in the background. Without it the same work is done in the page, more slowly |
