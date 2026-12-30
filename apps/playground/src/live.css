@@ -1,12 +1,11 @@
 /* The live editor section. Loaded after page.css, whose colours it uses. */
 
 .page .live {
-  --line: light-dark(rgb(20 18 16 / 0.13), rgb(255 255 255 / 0.16));
-  --soft: light-dark(rgb(20 18 16 / 0.07), rgb(255 255 255 / 0.12));
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  padding: clamp(36px, 4vw, 40px) var(--side) 0;
+  padding: clamp(32px, 3.4vw, 44px) 0 clamp(20px, 2.4vw, 32px);
 
   /* ----- Small controls ----- */
 
@@ -88,7 +87,7 @@
     height: 16px;
     margin: 0;
     border-radius: 4px;
-    background: var(--soft);
+    background: var(--glass);
     appearance: none;
   }
 
@@ -230,7 +229,7 @@
     padding: 0 8px 0 6px;
     border: 0;
     border-radius: 4px;
-    background: var(--soft);
+    background: var(--glass);
     color: var(--quiet);
   }
 
@@ -310,7 +309,7 @@
     padding: 12px;
     overflow-x: auto;
     border-radius: 5px;
-    background: var(--soft);
+    background: var(--glass);
     font: 11.5px / 1.65 var(--code);
   }
 
@@ -323,6 +322,7 @@
     margin-inline: auto;
     border-radius: 5px;
     background: #fff;
+    box-shadow: 0 20px 56px rgb(34 24 76 / 0.24);
   }
 
   /* On top, so the editor has the whole size. */
@@ -342,12 +342,12 @@
   /* A phone: a thin edge, a camera, and room beside that camera above the editor's buttons. */
   .live-stage[data-screen="phone"] {
     max-width: 318px;
-    border: 7px solid #17150f;
+    border: 7px solid #15171a;
     border-radius: 30px;
     background: #fff;
     box-shadow:
-      0 0 0 1.5px #8d887c,
-      0 14px 32px rgb(0 0 0 / 0.16);
+      0 0 0 1.5px #86838f,
+      0 14px 32px rgb(34 24 76 / 0.24);
 
     &[data-theme="dark"] {
       background: rgb(6 7 9);
@@ -371,7 +371,7 @@
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      background: #17150f;
+      background: #15171a;
       pointer-events: none;
     }
 
@@ -382,8 +382,8 @@
       height: 34px;
       border: 0;
       border-radius: 0 2px 2px 0;
-      background: #8d887c;
-      box-shadow: 0 52px #8d887c;
+      background: #86838f;
+      box-shadow: 0 52px #86838f;
     }
   }
 
@@ -391,8 +391,7 @@
     position: relative;
     height: 100%;
     overflow: hidden;
-    /* Inside the edge of the phone. */
-    border-radius: 5px;
+    border-radius: inherit;
     opacity: 0;
     transition: opacity 0.6s ease-out;
   }
@@ -403,6 +402,7 @@
     inset: 0;
   }
 
+  /* Inside the edge of the phone. */
   [data-screen="phone"] #live-editor {
     border-radius: 22px;
   }
@@ -579,12 +579,35 @@
   }
 }
 
-/* The editor needs the whole width of a phone. */
+/* The editor fills a phone. The line below it stays in view, as a swipe scrolls the page only there. */
 @media (max-width: 480px) {
   .page .live :is(.live-stage, .live-stage[data-screen]) {
     width: auto;
+    height: max(300px, 100svh - 52px);
     margin-inline: calc(-1 * var(--side));
     border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* What a save brings has to fit in that line, or nothing would seem to happen. */
+  .page .live .live-under:has(.page-button:not([hidden])) {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-top: -6px;
+
+    > p:first-child {
+      display: none;
+    }
+
+    #live-status {
+      order: 1;
+      width: 100%;
+      margin: 0;
+    }
+
+    .page-button {
+      padding-inline: 16px;
+    }
   }
 }
 

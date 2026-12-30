@@ -1,15 +1,12 @@
 /* The guides and the change log. Loaded after page.css, whose colours it uses. */
 
 .page {
-  --line: light-dark(rgb(20 18 16 / 0.13), rgb(255 255 255 / 0.16));
-  --soft: light-dark(rgb(20 18 16 / 0.05), rgb(255 255 255 / 0.08));
-
   .page-petals.is-low svg {
-    top: -100px;
-    right: max(-180px, 50% - 760px);
+    top: -170px;
+    right: max(-200px, 50% - 860px);
     left: auto;
-    width: 360px;
-    height: 360px;
+    width: 480px;
+    height: 480px;
   }
 
   .doc-title {
@@ -75,7 +72,7 @@
 
     .doc-pages > ul > li > a[aria-current] {
       text-decoration: underline;
-      text-decoration-color: var(--yellow);
+      text-decoration-color: var(--violet);
       text-decoration-thickness: 3px;
     }
   }
@@ -104,9 +101,9 @@
     }
 
     .doc-pages > ul > li > a[aria-current] {
-      border-color: var(--yellow);
-      background: var(--yellow);
-      color: var(--black);
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--paper);
     }
 
     .doc-pages ul ul {
@@ -159,7 +156,7 @@
     :not(pre) > code {
       padding: 2px 6px;
       border-radius: 4px;
-      background: var(--soft);
+      background: var(--tint);
       font: 0.875em / 1.4 var(--code);
       overflow-wrap: anywhere;
     }
@@ -205,7 +202,7 @@
     padding: 16px 18px;
     overflow-x: auto;
     border-radius: 5px;
-    background: var(--soft);
+    background: var(--tint);
     font: 13px / 1.65 var(--code);
     tab-size: 2;
   }

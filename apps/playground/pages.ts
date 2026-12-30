@@ -135,6 +135,9 @@ export function pages(): Plugin {
         const root = file.includes('/') ? '../' : './';
         return (page ? writeGuide(page, root) : html)
           .replace(/<!-- part: (\w+) -->/g, (_, name) => read(site, `parts/${name}.html`))
+          .replace(/ data-page="(\w+)"/g, (_, name) =>
+            file.startsWith(name) ? ' aria-current="true"' : '',
+          )
           .replaceAll('{{root}}', root)
           .replaceAll('{{address}}', addressOf(file))
           .replaceAll('{{version}}', version);

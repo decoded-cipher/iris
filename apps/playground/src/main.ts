@@ -15,12 +15,15 @@ for (const tool of TOOLS) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'page-tool';
-  button.innerHTML = icon(tool.id, { width: 20, height: 20, 'stroke-width': 1.75 });
+  const picture = document.createElement('img');
+  Object.assign(picture, { loading: 'lazy', width: 720, height: 540, alt: '' });
+  picture.src = `tools/${tool.id}.webp`;
   const name = document.createElement('strong');
-  name.textContent = tool.name;
+  name.innerHTML = icon(tool.id, { width: 18, height: 18, 'stroke-width': 2 });
+  name.append(tool.name);
   const text = document.createElement('span');
   text.textContent = tool.text;
-  button.append(name, text);
+  button.append(picture, name, text);
   button.addEventListener('click', () => openTool(tool.id));
   tools.append(button);
 }

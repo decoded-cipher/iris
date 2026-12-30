@@ -144,8 +144,11 @@ function showTool(id: string): void {
   editor?.element.querySelector<HTMLElement>(`[data-utility-id="${id}"]`)?.click();
 }
 
+/** As in `live.css`: there the editor alone fills the screen. */
+const isPhone = matchMedia('(max-width: 480px)');
+
 function showEditor(): void {
-  section.scrollIntoView();
+  (isPhone.matches ? stage : section).scrollIntoView();
   rest(false);
 }
 
@@ -258,7 +261,10 @@ function rest(isResting: boolean): void {
   start.hidden = !isResting;
   place.inert = isResting;
 }
-start.addEventListener('click', () => rest(false));
+start.addEventListener('click', () => {
+  if (isPhone.matches) showEditor();
+  else rest(false);
+});
 isTouch.addEventListener('change', () => rest(isTouch.matches));
 rest(isTouch.matches);
 new IntersectionObserver(([entry]) => {
