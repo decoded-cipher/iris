@@ -82,7 +82,7 @@ const edits = JSON.parse(localStorage.getItem('photo.jpg'));
 openEditor({ src: 'photo.jpg', edits });
 ```
 
-`edits` is plain data, so it can be kept wherever JSON can. `null` means there are none. `editor.load(src, { edits })` takes them too, and `editor.getEdits()` gives them at any time.
+`edits` is plain data, so it can be kept wherever JSON can. To open a picture without any, leave them out or give `null`. `editor.load(src, { edits })` takes them too, and `editor.getEdits()` gives them at any time.
 
 - They don't contain the picture, so **keep the original**. If something in it was redacted, keep it where only its owner can get it. The edits hold every text and sticker as well, so treat them the same way.
 - They only fit the picture they were made on. If its size is different, or the edits can't be read, the picture isn't opened and `loaderror` says why.
