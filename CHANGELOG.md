@@ -2,7 +2,7 @@
 
 Versions below 1.0 can change names and options.
 
-## 0.1.2
+## 0.1.2: Under 110 KB, with truer colours
 
 30 December 2026
 
@@ -17,7 +17,7 @@ Versions below 1.0 can change names and options.
 
 - Photos with more vivid colours than usual, as many phones take them, keep those colours when they are saved. This works in Chrome and Safari, except for WebP in Safari.
 
-## 0.1.1
+## 0.1.1: Safer redaction and many fixes
 
 30 December 2026
 
@@ -39,7 +39,7 @@ Versions below 1.0 can change names and options.
 - An SVG with a long list of definitions at its start opens, even when the server doesn't say what it is.
 - A picture larger than 8000 pixels can be made smaller step by step.
 
-## 0.1.0
+## 0.1.0: The first release
 
 29 December 2026
 

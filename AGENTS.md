@@ -346,9 +346,10 @@ runs when started by hand from the Actions tab, or as part of a release, so run 
 locally before a push.
 
 To release, set the version in the `package.json` of the root, `editor` and `ghost` and in the
-README's jsDelivr addresses, give it a dated part in `CHANGELOG.md`, push, and start **Release**
-from the Actions tab: first as a trial, which publishes nothing. npm trusts
-`release.yml` by its name, so renaming that file breaks publishing.
+README's jsDelivr addresses, give it a part in `CHANGELOG.md`, push, and start **Release** from the
+Actions tab: first as a trial, which publishes nothing. That part starts with `## 0.2.0: Its title`
+and a date, as the others do: the GitHub release gets the same title. npm trusts `release.yml` by
+its name, so renaming that file breaks publishing.
 
 ### What "done" looks like
 
