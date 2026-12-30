@@ -1,4 +1,4 @@
-[![Iris: powerful image editing in under 110 KB](https://raw.githubusercontent.com/decoded-cipher/iris/master/docs/images/banner.png)](https://iris.arjunkrishna.dev)
+[![Iris: powerful image editing in ~100 KB](https://raw.githubusercontent.com/decoded-cipher/iris/master/docs/images/banner.png)](https://iris.arjunkrishna.dev)
 
 # iris-editor
 
