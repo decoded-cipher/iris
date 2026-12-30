@@ -39,6 +39,7 @@ body {
 
 .page {
   --night: #15171a;
+  --gold: #f2b824;
   --ink: light-dark(var(--night), #f2effa);
   --on-ink: light-dark(#fff, var(--night));
   --quiet: light-dark(#575463, #b2adc2);
@@ -61,6 +62,7 @@ body {
   --other: linear-gradient(140deg, light-dark(#322c4c, #ece6fa), light-dark(#201c32, #d0c4f0));
   --on-other: light-dark(#f2effa, var(--night));
   --on-other-quiet: light-dark(#d0cadf, #474353);
+  --other-petals: light-dark(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.4));
 
   --display: "Red Hat Display", ui-sans-serif, system-ui, sans-serif;
   --code: Menlo, Consolas, ui-monospace, monospace;
@@ -201,7 +203,7 @@ body {
     color: inherit;
   }
 
-  .page-links a {
+  .page-links a:where(:not(.page-star)) {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -217,6 +219,39 @@ body {
 
   .page-links a[aria-current] {
     background: var(--glass);
+  }
+
+  .page-star {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    margin-left: 8px;
+    padding: 0 16px 1px 12px;
+    border-radius: 99px;
+    background: #fff;
+    color: var(--night);
+    font: 700 15px / 1.2 var(--display);
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.18s ease;
+
+    svg {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    [href="#star"] {
+      fill: var(--gold);
+    }
+  }
+
+  /* Only for the menu on phones. */
+  .page-links .page-star svg:last-child {
+    display: none;
   }
 
   .page-theme,
@@ -622,7 +657,8 @@ body {
     background: var(--lilac-to);
   }
 
-  .page-facts li:first-child {
+  .page-facts li:first-child,
+  .page-end {
     --ink: var(--on-other);
     --on-ink: light-dark(var(--night), #fff);
     --quiet: var(--on-other-quiet);
@@ -890,6 +926,46 @@ body {
     }
   }
 
+  /* The last word: what would help. A large star is cut off by its edge. */
+  .page-end {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 32px;
+    padding: 32px;
+    overflow: hidden;
+    border-radius: 22px;
+
+    > svg {
+      position: absolute;
+      top: -80px;
+      right: 244px;
+      width: 300px;
+      height: 300px;
+      fill: var(--other-petals);
+      rotate: 12deg;
+    }
+
+    > :not(svg) {
+      position: relative;
+    }
+
+    p {
+      margin-top: 4px;
+      color: var(--quiet);
+    }
+
+    .page-star {
+      flex: none;
+      min-height: 52px;
+      margin: 0;
+      padding: 0 20px 1px 16px;
+      background: var(--ink);
+      color: var(--on-ink);
+      font-size: 17px;
+    }
+  }
+
   .page-foot {
     display: flex;
     flex-wrap: wrap;
@@ -920,7 +996,7 @@ body {
       filter: brightness(1.05);
     }
 
-    .page-links a:hover,
+    .page-links a:where(:not(.page-star)):hover,
     .page-theme:hover,
     .page-menu:hover,
     .page-button:hover,
@@ -935,6 +1011,14 @@ body {
 
     .page-version:hover {
       text-decoration: underline;
+    }
+
+    .page-star:hover {
+      background: #ece6fa;
+    }
+
+    .page-end .page-star:hover {
+      background: rgb(from var(--ink) r g b / 0.82);
     }
   }
 
@@ -1095,6 +1179,29 @@ body {
       font-size: 17px;
     }
 
+    /* As the card at the end of the page, with a large star cut off by its edge. */
+    .page-links .page-star {
+      position: relative;
+      margin: 0;
+      overflow: hidden;
+      background: var(--other);
+      color: var(--on-other);
+
+      svg:last-child {
+        display: block;
+        position: absolute;
+        top: -38px;
+        right: -14px;
+        width: 128px;
+        height: 128px;
+        rotate: 12deg;
+      }
+
+      svg:last-child use {
+        fill: var(--other-petals);
+      }
+    }
+
     /* The first screen, down to a peek of the editor: the bar takes 68px, the peek 210px. */
     .page-hero {
       align-content: center;
@@ -1187,6 +1294,24 @@ body {
       b {
         padding-inline: 11px;
         font-size: 13px;
+      }
+    }
+
+    .page-end {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 28px 20px 20px;
+      text-align: center;
+
+      > svg {
+        top: -70px;
+        right: -70px;
+        width: 240px;
+        height: 240px;
+      }
+
+      .page-star {
+        justify-content: center;
       }
     }
   }

@@ -20,6 +20,7 @@ const setups = element('live-setups');
 const fileInput = element<HTMLInputElement>('live-file');
 const status = element('live-status');
 const download = element<HTMLButtonElement>('live-download');
+const star = element('live-star');
 
 const pageTheme = (): Look['theme'] => (isDark() ? 'dark' : 'light');
 let look: Look = { ...FIRST_LOOK, theme: pageTheme() };
@@ -155,7 +156,7 @@ function showEditor(): void {
 
 function showSaved(file: File | null): void {
   saved = file;
-  download.hidden = !file;
+  download.hidden = star.hidden = !file;
   status.textContent = file ? `Saved, ${formatBytes(file.size)}. You can keep editing.` : '';
 }
 

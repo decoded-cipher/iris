@@ -435,6 +435,25 @@
     margin-left: auto;
   }
 
+  .live-star {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    color: var(--ink);
+    font: 700 14px / 1.2 var(--display);
+
+    &[hidden] {
+      display: none;
+    }
+
+    svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--gold);
+    }
+  }
+
   @media (hover: hover) {
     .live-bar button:hover,
     .live-panel button:not(.live-accents *, .live-photos *):hover {
@@ -590,12 +609,13 @@
   }
 
   /* What a save brings has to fit in that line, or nothing would seem to happen. */
-  .page .live .live-under:has(.page-button:not([hidden])) {
+  .page .live .live-under:has(.live-star:not([hidden])) {
     flex-wrap: wrap;
     justify-content: space-between;
     margin-top: -6px;
 
-    > p:first-child {
+    > p:first-child,
+    .live-star span span {
       display: none;
     }
 
