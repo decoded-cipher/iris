@@ -10,6 +10,10 @@ Not released yet. It is what you get when you build Iris yourself today.
 
 - Big photos need less memory. After two saves of a 48-megapixel photo it was a third less in Safari's engine.
 
+**Better colours**
+
+- Photos with more vivid colours than usual, as many phones take them, keep those colours when they are saved. This works in Chrome and Safari, except for WebP in Safari.
+
 ## 0.1.1
 
 30 December 2026

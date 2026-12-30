@@ -39,7 +39,7 @@ export function mountFrameUtility(options: MountFrameOptions): MountFrameHandle 
   const { stageHost, utilHost, source, store, viewport: controller, later } = options;
   const commit = options.onCommit ?? (() => {});
 
-  const preview = buildPreviewCanvas();
+  const preview = buildPreviewCanvas(source);
   stageHost.appendChild(preview.container);
   const spread = spreadPicture(stageHost, preview.container, [preview.canvas], controller);
 

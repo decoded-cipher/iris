@@ -72,7 +72,7 @@ export async function bakeAnnotate(
     awaitStickerImages(state.shapes),
   ]);
 
-  const bake = createBakeCanvas(source.width, source.height);
+  const bake = createBakeCanvas(source.width, source.height, source);
   const ctx = getBakeContext2D(bake);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -83,12 +83,7 @@ export async function bakeAnnotate(
     paintShape(ctx, shape, stickerImages);
   }
 
-  return {
-    bitmap: bake.canvas,
-    width: source.width,
-    height: source.height,
-    mimeType: source.mimeType,
-  };
+  return { ...source, bitmap: bake.canvas };
 }
 
 /**

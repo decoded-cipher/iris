@@ -31,11 +31,11 @@ export interface ToneStage {
 
 export function mountToneStage(options: ToneStageOptions): ToneStage {
   const { stageHost, source, viewport: controller, later, states } = options;
-  const preview = buildPreviewCanvas();
+  const preview = buildPreviewCanvas(source);
   stageHost.appendChild(preview.container);
   const spread = spreadPicture(stageHost, preview.container, [preview.canvas], controller);
 
-  const pipeline = buildFinetunePreviewPipeline(source.bitmap);
+  const pipeline = buildFinetunePreviewPipeline(source);
   let size = { width: 0, height: 0 };
 
   function repaint(): void {

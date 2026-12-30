@@ -13,7 +13,7 @@ export function bakePlacement(
   round = false,
 ): SourceImage {
   const { width, height } = placement.size;
-  const bake = createBakeCanvas(width, height);
+  const bake = createBakeCanvas(width, height, source);
   const ctx = getBakeContext2D(bake);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -21,5 +21,5 @@ export function bakePlacement(
   ctx.setTransform(a, b, c, d, e, f);
   ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
   if (round) roundOff(ctx, placement.size);
-  return { bitmap: bake.canvas, width, height, mimeType: source.mimeType };
+  return { ...source, bitmap: bake.canvas, width, height };
 }

@@ -26,7 +26,9 @@ export function webCodecsCanEncodeWebP(width = PROBE_SIZE, height = PROBE_SIZE):
 export async function encodeWebPWithWebCodecs(bake: BakeCanvas, quality: number): Promise<Blob> {
   const { width, height } = bake.canvas;
   const read = (): PlanesJob => {
-    const pixels = getBakeContext2D(bake).getImageData(0, 0, width, height).data;
+    // A WebP made here has no colour profile, and without one only these are right.
+    const usual = { colorSpace: 'srgb' } as const;
+    const pixels = getBakeContext2D(bake).getImageData(0, 0, width, height, usual).data;
     return { kind: 'planes', pixels, width, height };
   };
   const thread = startPixelThread();

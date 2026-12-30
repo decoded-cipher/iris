@@ -7,6 +7,7 @@ export {
   type BakeCanvas,
   bakeCanvasToBlob,
   canvasCanEncodeMime,
+  colorsOf,
   createBakeCanvas,
   finishDrawing,
   freeCanvas,

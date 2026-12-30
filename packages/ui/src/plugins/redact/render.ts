@@ -1,6 +1,7 @@
 /** Paints the picture of the Redact screen, with its areas hidden. */
 
 import {
+  colorsOf,
   type LaterEdits,
   type Point,
   paintRedactRegion,
@@ -53,7 +54,7 @@ function paintRegions(
   const copy = document.createElement('canvas');
   copy.width = Math.max(1, Math.round(source.width * scale));
   copy.height = Math.max(1, Math.round(source.height * scale));
-  const copyCtx = copy.getContext('2d');
+  const copyCtx = copy.getContext('2d', colorsOf(source));
   if (!copyCtx) return;
   copyCtx.imageSmoothingEnabled = true;
   copyCtx.imageSmoothingQuality = 'high';

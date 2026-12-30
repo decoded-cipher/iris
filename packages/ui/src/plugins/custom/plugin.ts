@@ -2,6 +2,7 @@
 
 import {
   type CustomId,
+  colorsOf,
   EditorError,
   isSamePlain,
   plainCopy,
@@ -104,17 +105,15 @@ export function createCustomPlugin(tool: CustomTool, options: CustomPluginOption
 }
 
 /** An ordinary canvas, not an offscreen one, as that is what a page's drawing code expects. */
-function bakeWith(
-  draw: (ctx: CanvasRenderingContext2D) => void,
-  { bitmap, width, height, mimeType }: SourceImage,
-): SourceImage {
+function bakeWith(draw: (ctx: CanvasRenderingContext2D) => void, source: SourceImage): SourceImage {
+  const { width, height } = source;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', colorsOf(source));
   if (!ctx) throw new EditorError('canvas', '2D canvas context is not available');
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(bitmap, 0, 0, width, height);
+  ctx.drawImage(source.bitmap, 0, 0, width, height);
   draw(ctx);
-  return { bitmap: canvas, width, height, mimeType };
+  return { ...source, bitmap: canvas };
 }

@@ -7,19 +7,35 @@ import { EditorError } from '../editor-error.js';
  * vs `convertToBlob` signatures differ — callers pass through whichever
  * they got.
  */
-export type BakeCanvas =
-  | { readonly kind: 'offscreen'; readonly canvas: OffscreenCanvas }
-  | { readonly kind: 'html'; readonly canvas: HTMLCanvasElement };
+export type BakeCanvas = Colors &
+  (
+    | { readonly kind: 'offscreen'; readonly canvas: OffscreenCanvas }
+    | { readonly kind: 'html'; readonly canvas: HTMLCanvasElement }
+  );
 
-export function createBakeCanvas(width: number, height: number): BakeCanvas {
+/** Which colours it can hold: those of the picture it is for. */
+interface Colors {
+  readonly colorSpace?: PredefinedColorSpace | undefined;
+}
+
+/** What to ask of a canvas, or of pixels, for a picture to keep its colours. */
+export function colorsOf({ colorSpace }: Colors): CanvasRenderingContext2DSettings {
+  return colorSpace ? { colorSpace } : {};
+}
+
+export function createBakeCanvas(
+  width: number,
+  height: number,
+  { colorSpace }: Colors = {},
+): BakeCanvas {
   if (canUseOffscreenForBlobs()) {
     const canvas = new OffscreenCanvas(width, height);
-    return { kind: 'offscreen', canvas };
+    return { kind: 'offscreen', canvas, colorSpace };
   }
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  return { kind: 'html', canvas };
+  return { kind: 'html', canvas, colorSpace };
 }
 
 /**
@@ -30,8 +46,9 @@ export function createBakeCanvas(width: number, height: number): BakeCanvas {
  */
 export function getBakeContext2D(
   bake: BakeCanvas,
-  settings?: CanvasRenderingContext2DSettings,
+  options?: CanvasRenderingContext2DSettings,
 ): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D {
+  const settings = { ...colorsOf(bake), ...options };
   if (bake.kind === 'offscreen') {
     const ctx = bake.canvas.getContext('2d', settings);
     if (!ctx) throw new EditorError('canvas', '2D canvas context is not available');
@@ -40,6 +57,14 @@ export function getBakeContext2D(
   const ctx = bake.canvas.getContext('2d', settings);
   if (!ctx) throw new EditorError('canvas', '2D canvas context is not available');
   return ctx;
+}
+
+/** The colours a canvas really has. A browser without them takes no notice of what is asked. */
+export function contextColors(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+): Colors {
+  // Safari doesn't have it for an offscreen canvas (the types neither), but its pixels tell.
+  return (ctx as Partial<CanvasSettings>).getContextAttributes?.() ?? ctx.getImageData(0, 0, 1, 1);
 }
 
 /** Give the memory of a canvas back now. Browsers can take long to, and phones allow little. */

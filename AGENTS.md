@@ -41,7 +41,7 @@ iris/
 ├── packages/
 │   ├── core/                 # framework-agnostic editor engine
 │   │   └── src/
-│   │       ├── canvas/       # image loading, viewport, bake
+│   │       ├── canvas/       # image loading, viewport, bake, wide colours
 │   │       ├── edits/        # the format edits are saved in, and its checks
 │   │       ├── events/       # event bus
 │   │       ├── geometry/     # rect/point/size math
@@ -137,11 +137,16 @@ Anything that goes through every pixel of a photo freezes the page, so:
   parts with pauses. The file must come out the same; `threads.spec.ts` checks that.
 - The threads' code is text inside the bundle, as Ghost can't load a third file.
 
-### Big photos
+### Big photos and wide colours
 
 - A photo of 48 megapixels takes 190 MB for each full-size canvas. Free one that is no longer
   needed with `freeCanvas`, and first call `finishDrawing` on what was drawn from it: Safari
   draws later, and otherwise makes the picture smaller in a worse way.
+- Many phones save colours an ordinary canvas doesn't have. `SourceImage.colorSpace` says so, and
+  every canvas a picture goes through has to be made for it: `createBakeCanvas` in `core`,
+  `matchColors` in `ui`. A canvas made without them loses those colours without a word.
+- The tests' WebKit is newer than the Safari people have. Ask a canvas for its colours with
+  `contextColors` only, and look at a change here in Safari itself too.
 
 ### Selected drawings
 

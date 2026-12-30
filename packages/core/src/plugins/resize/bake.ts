@@ -31,11 +31,7 @@ export function shrinkToFit(
 function scaleTo(source: SourceImage, targetW: number, targetH: number): SourceImage {
   const halvings = countHalvingsNeeded(source.width, source.height, targetW, targetH);
 
-  let current: { bitmap: CanvasImageSource; width: number; height: number } = {
-    bitmap: source.bitmap,
-    width: source.width,
-    height: source.height,
-  };
+  let current = source;
 
   // Each halving writes into its own canvas so the source is never reused as destination.
   const intermediates: BakeCanvas[] = [];
@@ -44,19 +40,14 @@ function scaleTo(source: SourceImage, targetW: number, targetH: number): SourceI
     const stepH = Math.max(targetH, Math.floor(current.height / 2));
     const step = drawScaled(current, stepW, stepH);
     intermediates.push(step);
-    current = { bitmap: step.canvas, width: stepW, height: stepH };
+    current = { ...source, bitmap: step.canvas, width: stepW, height: stepH };
   }
 
   const final = drawScaled(current, targetW, targetH);
 
   intermediates.length = 0;
 
-  return {
-    bitmap: final.canvas,
-    width: targetW,
-    height: targetH,
-    mimeType: source.mimeType,
-  };
+  return { ...source, bitmap: final.canvas, width: targetW, height: targetH };
 }
 
 function countHalvingsNeeded(srcW: number, srcH: number, targetW: number, targetH: number): number {
@@ -72,12 +63,8 @@ function countHalvingsNeeded(srcW: number, srcH: number, targetW: number, target
   return count;
 }
 
-function drawScaled(
-  current: { bitmap: CanvasImageSource; width: number; height: number },
-  outW: number,
-  outH: number,
-): BakeCanvas {
-  const bake = createBakeCanvas(outW, outH);
+function drawScaled(current: SourceImage, outW: number, outH: number): BakeCanvas {
+  const bake = createBakeCanvas(outW, outH, current);
   const ctx = getBakeContext2D(bake);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';

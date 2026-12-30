@@ -30,7 +30,7 @@ import {
 } from 'iris-editor-core';
 import { turnPicture } from '../../canvas/motion.js';
 import { positionHandles } from '../../canvas/position-handles.js';
-import { spaceAround, spreadCanvas } from '../../canvas/preview-canvas.js';
+import { matchColors, spaceAround, spreadCanvas } from '../../canvas/preview-canvas.js';
 import { renderOverlayCanvas } from '../../canvas/render-overlay.js';
 import { buildStageElements } from '../../dom/build-stage.js';
 import { layoutSize } from '../../dom/layout-box.js';
@@ -85,6 +85,7 @@ export function mountCropUtility(options: MountCropOptions): MountCropHandle {
   const maxFit = choices.upscale ? Number.POSITIVE_INFINITY : 1;
 
   const stage = buildStageElements(kit);
+  matchColors(stage.imageCanvas, source);
   stage.handlesLayer.hidden = kit.hides('cropHandles');
   stage.handlesLayer.dataset.corners = choices.crop.corners;
   const recenter = document.createElement('button');

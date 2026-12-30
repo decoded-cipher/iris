@@ -7,7 +7,7 @@ export async function bakeFlip(state: FlipState, source: SourceImage): Promise<S
   if (isFlipNoOp(state)) return source;
 
   const { width, height } = source;
-  const bake = createBakeCanvas(width, height);
+  const bake = createBakeCanvas(width, height, source);
   const ctx = getBakeContext2D(bake);
 
   const sx = state.horizontal ? -1 : 1;
@@ -18,10 +18,5 @@ export async function bakeFlip(state: FlipState, source: SourceImage): Promise<S
   ctx.setTransform(sx, 0, 0, sy, tx, ty);
   ctx.drawImage(source.bitmap, 0, 0);
 
-  return {
-    bitmap: bake.canvas,
-    width,
-    height,
-    mimeType: source.mimeType,
-  };
+  return { ...source, bitmap: bake.canvas };
 }

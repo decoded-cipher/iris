@@ -1,5 +1,6 @@
 import {
   applyFinetuneToImageData,
+  colorsOf,
   createBakeCanvas,
   type FillState,
   type FinetuneState,
@@ -58,14 +59,14 @@ function paintCopy(
   const scale = Math.min(1, MAX_SIDE / Math.max(source.width, source.height));
   const width = Math.max(1, Math.round(source.width * scale));
   const height = Math.max(1, Math.round(source.height * scale));
-  const copy = createBakeCanvas(width, height);
+  const copy = createBakeCanvas(width, height, source);
   const ctx = getBakeContext2D(copy);
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(source.bitmap, 0, 0, width, height);
   if (tones.length > 0) {
     let pixels = ctx.getImageData(0, 0, width, height);
     for (const state of tones) {
-      const next = new ImageData(width, height);
+      const next = new ImageData(width, height, colorsOf(source));
       applyFinetuneToImageData(state, pixels, next);
       pixels = next;
     }

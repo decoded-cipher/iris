@@ -48,7 +48,7 @@ export function openPicture(
     const saved = options.edits == null ? undefined : readSavedEdits(options.edits);
     const edits = saved && (await openCustomEdits(saved, options.customTools));
     const file = await dependencies.sourceToFile(src, options);
-    const { element, width, height } = await dependencies.loadImage(file);
+    const { element, width, height, colorSpace } = await dependencies.loadImage(file);
     if (Math.max(width, height) > MAX_PICTURE_SIDE || width * height > MAX_PICTURE_PIXELS) {
       throw new EditorError('tooLarge', `${width} × ${height} pixels is too large to edit.`, {
         width,
@@ -60,7 +60,7 @@ export function openPicture(
       await prepareTextFonts(edits.annotate ?? [], options.hasOwnFonts);
     }
     const mimeType = file.type || 'image/png';
-    return { file, edits, source: { bitmap: element, width, height, mimeType } };
+    return { file, edits, source: { bitmap: element, width, height, mimeType, colorSpace } };
   }
 }
 

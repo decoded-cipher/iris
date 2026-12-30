@@ -1,4 +1,5 @@
 import {
+  colorsOf,
   computeViewport,
   type Insets,
   type LaterEdits,
@@ -58,18 +59,27 @@ export function paintLater(
   ctx.restore();
 }
 
+/**
+ * Let a canvas show all colours of the picture. Before anything is drawn on it: the first who
+ * asks for its context decides.
+ */
+export function matchColors(canvas: HTMLCanvasElement, source: SourceImage): void {
+  if (source.colorSpace) canvas.getContext('2d', colorsOf(source));
+}
+
 export interface PreviewCanvas {
   readonly container: HTMLDivElement;
   readonly canvas: HTMLCanvasElement;
 }
 
-export function buildPreviewCanvas(): PreviewCanvas {
+export function buildPreviewCanvas(source: SourceImage): PreviewCanvas {
   const container = document.createElement('div');
   container.className = 'iris-stage-container iris-preview-container';
 
   const canvas = document.createElement('canvas');
   canvas.className = 'iris-stage-image iris-preview-canvas';
   canvas.setAttribute('aria-hidden', 'true');
+  matchColors(canvas, source);
 
   container.appendChild(canvas);
   return { container, canvas };

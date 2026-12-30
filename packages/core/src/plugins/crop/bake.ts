@@ -36,11 +36,11 @@ export function cropPixels(rect: Rect, bounds: Size): Rect {
 
 export function bakeCrop(source: SourceImage, input: CropBakeInput): SourceImage {
   const { x, y, width, height } = cropPixels(input.rect, source);
-  const bake = createBakeCanvas(width, height);
+  const bake = createBakeCanvas(width, height, source);
   const ctx = getBakeContext2D(bake);
   ctx.drawImage(source.bitmap, x, y, width, height, 0, 0, width, height);
   if (input.round) roundOff(ctx, { width, height });
-  return { bitmap: bake.canvas, width, height, mimeType: source.mimeType };
+  return { ...source, bitmap: bake.canvas, width, height };
 }
 
 function clamp(n: number, lo: number, hi: number): number {

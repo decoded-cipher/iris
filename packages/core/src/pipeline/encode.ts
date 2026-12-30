@@ -131,7 +131,7 @@ export async function encodeSourceImage(
   const outputState = options.output ?? DEFAULT_OUTPUT_STATE;
   const quality = clampQuality(outputState.quality);
   const resolvedMime = await resolveOutputMime(outputState, source);
-  const bake = createBakeCanvas(source.width, source.height);
+  const bake = createBakeCanvas(source.width, source.height, source);
   const ctx = getBakeContext2D(bake);
   if (resolvedMime === 'image/jpeg') {
     // JPEG has no clear areas; left alone they come out black.

@@ -26,7 +26,7 @@ export interface LivePicture {
 
 export function showLivePicture(options: LivePictureOptions): LivePicture {
   const { stageHost, source, viewport, later } = options;
-  const preview = buildPreviewCanvas();
+  const preview = buildPreviewCanvas(source);
   stageHost.appendChild(preview.container);
   const spread = spreadPicture(stageHost, preview.container, [preview.canvas], viewport);
 

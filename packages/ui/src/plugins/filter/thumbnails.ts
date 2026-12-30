@@ -1,8 +1,10 @@
 import {
   applyFinetuneToImageData,
+  colorsOf,
   type FilterPreset,
   type FilterPresetId,
   type RasterImage,
+  type SourceImage,
 } from 'iris-editor-core';
 
 /**
@@ -34,8 +36,7 @@ export interface ThumbnailCache {
 }
 
 export interface BuildThumbnailCacheOptions {
-  readonly source: CanvasImageSource;
-  readonly sourceSize: ThumbnailDims;
+  readonly source: SourceImage;
   readonly dims: ThumbnailDims;
   readonly dpr: number;
   readonly presets?: readonly FilterPreset[];
@@ -43,7 +44,7 @@ export interface BuildThumbnailCacheOptions {
 
 /** Lazy-rendered preset cache. Baseline ImageData is captured once so per-preset cost is math + putImageData. */
 export function buildThumbnailCache(options: BuildThumbnailCacheOptions): ThumbnailCache {
-  const { source, sourceSize, dims, dpr } = options;
+  const { source, dims, dpr } = options;
   const pxW = Math.max(1, Math.round(dims.width * dpr));
   const pxH = Math.max(1, Math.round(dims.height * dpr));
 
@@ -51,7 +52,10 @@ export function buildThumbnailCache(options: BuildThumbnailCacheOptions): Thumbn
   const baselineCanvas = document.createElement('canvas');
   baselineCanvas.width = pxW;
   baselineCanvas.height = pxH;
-  const baselineCtx = baselineCanvas.getContext('2d', { willReadFrequently: true });
+  const baselineCtx = baselineCanvas.getContext('2d', {
+    ...colorsOf(source),
+    willReadFrequently: true,
+  });
   if (!baselineCtx) {
     return {
       get: () => makeBlankCanvas(dims, dpr),
@@ -60,8 +64,8 @@ export function buildThumbnailCache(options: BuildThumbnailCacheOptions): Thumbn
   }
   baselineCtx.imageSmoothingEnabled = true;
   baselineCtx.imageSmoothingQuality = 'high';
-  const { x, y, width, height } = coverCrop(sourceSize, dims);
-  baselineCtx.drawImage(source, x, y, width, height, 0, 0, pxW, pxH);
+  const { x, y, width, height } = coverCrop(source, dims);
+  baselineCtx.drawImage(source.bitmap, x, y, width, height, 0, 0, pxW, pxH);
   const baselineImageData = baselineCtx.getImageData(0, 0, pxW, pxH);
   const baseline: RasterImage = {
     data: new Uint8ClampedArray(baselineImageData.data),
@@ -77,7 +81,7 @@ export function buildThumbnailCache(options: BuildThumbnailCacheOptions): Thumbn
     canvas.height = pxH;
     canvas.style.width = `${dims.width}px`;
     canvas.style.height = `${dims.height}px`;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', colorsOf(source));
     if (!ctx) return canvas;
 
     const dst: RasterImage = {
@@ -86,7 +90,7 @@ export function buildThumbnailCache(options: BuildThumbnailCacheOptions): Thumbn
       height: pxH,
     };
     applyFinetuneToImageData(preset.state, baseline, dst);
-    ctx.putImageData(new ImageData(dst.data, pxW, pxH), 0, 0);
+    ctx.putImageData(new ImageData(dst.data, pxW, pxH, colorsOf(source)), 0, 0);
     return canvas;
   }
 

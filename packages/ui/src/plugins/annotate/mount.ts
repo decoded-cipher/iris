@@ -27,7 +27,7 @@ import {
   type ViewportController,
 } from 'iris-editor-core';
 import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
-import { stagePadding } from '../../canvas/preview-canvas.js';
+import { matchColors, stagePadding } from '../../canvas/preview-canvas.js';
 import { clientToElement, shownScale } from '../../dom/layout-box.js';
 import { attachPointerDrag } from '../../dom/pointer-drag.js';
 import { buildPositionPopover } from '../../dom/position-popover.js';
@@ -81,6 +81,7 @@ export function mountAnnotateUtility(options: MountAnnotateOptions): MountAnnota
   stageHost.appendChild(stage.container);
   const { imageCanvas, shapesCanvas, liveCanvas } = stage;
   const canvases = [imageCanvas, shapesCanvas, liveCanvas];
+  matchColors(imageCanvas, source);
   const spread = spreadPicture(stageHost, stage.container, canvases, controller);
 
   let viewport: Viewport = { scale: 0, displayRect: { x: 0, y: 0, width: 0, height: 0 } };

@@ -47,8 +47,7 @@ export function mountFilterUtility(options: MountFilterOptions): MountFilterHand
   });
 
   const thumbnailCache = buildThumbnailCache({
-    source: source.bitmap,
-    sourceSize: source,
+    source,
     dims: THUMBNAIL,
     dpr: Math.max(1, window.devicePixelRatio || 1),
   });

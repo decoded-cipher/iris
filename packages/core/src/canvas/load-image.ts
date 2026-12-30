@@ -1,10 +1,12 @@
 import { EditorError } from '../editor-error.js';
 import { isSvgBlob, resolveSvgPixelSize } from './svg-source.js';
+import { colorSpaceOf } from './wide-colors.js';
 
 export interface LoadedImage {
   readonly element: ImageBitmap | HTMLImageElement | HTMLCanvasElement;
   readonly width: number;
   readonly height: number;
+  readonly colorSpace?: PredefinedColorSpace | undefined;
 }
 
 /**
@@ -36,7 +38,8 @@ export async function loadImage(src: string | Blob | File): Promise<LoadedImage>
   if (typeof createImageBitmap === 'function' && blob) {
     try {
       const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-      return { element: bitmap, width: bitmap.width, height: bitmap.height };
+      const { width, height } = bitmap;
+      return { element: bitmap, width, height, colorSpace: colorSpaceOf(bitmap, bitmap) };
     } catch {
       // Older Safari rejects the options object; fall through.
     }

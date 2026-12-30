@@ -16,7 +16,7 @@ export async function bakeRotate(state: RotateState, source: SourceImage): Promi
 
   const { width: outWidth, height: outHeight } = rotatedOutputSize(source, state);
 
-  const bake = createBakeCanvas(outWidth, outHeight);
+  const bake = createBakeCanvas(outWidth, outHeight, source);
   const ctx = getBakeContext2D(bake);
 
   ctx.imageSmoothingEnabled = true;
@@ -26,10 +26,5 @@ export async function bakeRotate(state: RotateState, source: SourceImage): Promi
   ctx.rotate(angleRad);
   ctx.drawImage(source.bitmap, -source.width / 2, -source.height / 2);
 
-  return {
-    bitmap: bake.canvas,
-    width: outWidth,
-    height: outHeight,
-    mimeType: source.mimeType,
-  };
+  return { ...source, bitmap: bake.canvas, width: outWidth, height: outHeight };
 }

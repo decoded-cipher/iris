@@ -2,8 +2,10 @@ import {
   applyFinetuneToImageData,
   boxBlur,
   clarityRadius,
+  colorsOf,
   type FinetuneState,
   isFinetuneNoOp,
+  type SourceImage,
 } from 'iris-editor-core';
 
 export interface TonedPicture {
@@ -18,10 +20,10 @@ export interface FinetunePreviewPipeline {
   render(states: readonly FinetuneState[]): TonedPicture | null;
 }
 
-export function buildFinetunePreviewPipeline(source: CanvasImageSource): FinetunePreviewPipeline {
+export function buildFinetunePreviewPipeline(source: SourceImage): FinetunePreviewPipeline {
   const canvas = document.createElement('canvas');
   // Every frame writes pixels back, so keep them on the CPU side.
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const ctx = canvas.getContext('2d', { ...colorsOf(source), willReadFrequently: true });
   let baseline: ImageData | undefined;
   let blurred: Uint8ClampedArray | undefined;
   let buffers: ImageData[] = [];
@@ -33,7 +35,7 @@ export function buildFinetunePreviewPipeline(source: CanvasImageSource): Finetun
       canvas.height = height;
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(source, 0, 0, width, height);
+      ctx.drawImage(source.bitmap, 0, 0, width, height);
       baseline = ctx.getImageData(0, 0, width, height);
       blurred = undefined;
       buffers = [];
@@ -45,7 +47,7 @@ export function buildFinetunePreviewPipeline(source: CanvasImageSource): Finetun
       for (const state of states) {
         if (isFinetuneNoOp(state)) continue;
         const index = current === buffers[0] ? 1 : 0;
-        buffers[index] ??= new ImageData(width, height);
+        buffers[index] ??= new ImageData(width, height, colorsOf(source));
         const next = buffers[index];
         const first = current === baseline;
         if (first && state.clarity !== 0) {

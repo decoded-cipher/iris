@@ -25,6 +25,7 @@ import {
   type ViewportController,
 } from 'iris-editor-core';
 import { type StageView, spreadPicture } from '../../canvas/picture-spread.js';
+import { matchColors } from '../../canvas/preview-canvas.js';
 import { listenForKeys, ownsKey } from '../../dom/key-owner.js';
 import { keyboardOnly } from '../../dom/keyboard-only.js';
 import { clientToElement } from '../../dom/layout-box.js';
@@ -67,6 +68,7 @@ export function mountRedactUtility(options: MountRedactOptions): MountRedactHand
   const unit = Math.max(1, Math.round(drawingUnit(source)));
 
   const stage = buildRedactStage(kit);
+  matchColors(stage.imageCanvas, source);
   stageHost.appendChild(stage.container);
   const spread = spreadPicture(stageHost, stage.container, [stage.imageCanvas], controller);
 

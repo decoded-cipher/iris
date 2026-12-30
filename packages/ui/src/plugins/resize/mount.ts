@@ -44,7 +44,7 @@ export function mountResizeUtility(options: MountResizeOptions): MountResizeHand
   const commit = options.onCommit ?? (() => {});
   const upstream = { width: source.width, height: source.height };
 
-  const preview = buildPreviewCanvas();
+  const preview = buildPreviewCanvas(source);
   stageHost.appendChild(preview.container);
   spreadCanvas(preview.canvas, stageHost);
   // The picture has one size here, and other tools must not come back zoomed.

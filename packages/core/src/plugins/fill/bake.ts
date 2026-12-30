@@ -5,7 +5,7 @@ import type { FillState } from './state.js';
 export async function bakeFill(state: FillState, source: SourceImage): Promise<SourceImage> {
   if (state.color === null) return source;
   const { width, height } = source;
-  const bake = createBakeCanvas(width, height);
+  const bake = createBakeCanvas(width, height, source);
   const ctx = getBakeContext2D(bake);
   ctx.drawImage(source.bitmap, 0, 0, width, height);
   paintFill(ctx, state, width, height);

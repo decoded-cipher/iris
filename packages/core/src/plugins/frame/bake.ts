@@ -16,12 +16,12 @@ export async function bakeFrame(state: FrameState, source: SourceImage): Promise
   if (isFrameNoOp(state)) return source;
   const { left, top } = frameInsets(state.presetId, source.width, source.height);
   const { width, height } = frameOutputSize(state.presetId, source.width, source.height);
-  const bake = createBakeCanvas(width, height);
+  const bake = createBakeCanvas(width, height, source);
   const ctx = getBakeContext2D(bake);
   ctx.translate(left, top);
   ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
   paintFrame(ctx, state, source.width, source.height);
-  return { bitmap: bake.canvas, width, height, mimeType: source.mimeType };
+  return { ...source, bitmap: bake.canvas, width, height };
 }
 
 /** Paint any frame over or around a picture already drawn at (0, 0). */

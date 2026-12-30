@@ -1,4 +1,9 @@
-import { createBakeCanvas, freeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js';
+import {
+  colorsOf,
+  createBakeCanvas,
+  freeCanvas,
+  getBakeContext2D,
+} from '../../canvas/bake-canvas.js';
 import { doPixelJob, type ToneJob } from '../../workers/pixel-jobs.js';
 import { startPixelThread } from '../../workers/pixel-thread.js';
 import type { SourceImage } from '../utility.js';
@@ -19,11 +24,11 @@ export async function bakeFinetune(
 ): Promise<SourceImage> {
   if (isFinetuneNoOp(state)) return source;
 
-  const { width, height, mimeType } = source;
+  const { width, height } = source;
   const bands = bandsOf(width, height, state.clarity === 0 ? 0 : clarityRadius(width, height));
-  const bake = createBakeCanvas(width, height);
+  const bake = createBakeCanvas(width, height, source);
   const out = getBakeContext2D(bake);
-  const scratch = createBakeCanvas(width, Math.max(...bands.map((band) => band.rows)));
+  const scratch = createBakeCanvas(width, Math.max(...bands.map((band) => band.rows)), source);
   const ctx = getBakeContext2D(scratch, { willReadFrequently: true });
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -50,7 +55,8 @@ export async function bakeFinetune(
             pixels = doPixelJob(read(band));
           }
           const { top, rows, from, count } = band;
-          out.putImageData(new ImageData(pixels, width, rows), 0, top, 0, from, width, count);
+          const image = new ImageData(pixels, width, rows, colorsOf(source));
+          out.putImageData(image, 0, top, 0, from, width, count);
         }
       }),
     );
@@ -59,7 +65,7 @@ export async function bakeFinetune(
     freeCanvas(scratch.canvas);
   }
 
-  return { bitmap: bake.canvas, width, height, mimeType };
+  return { ...source, bitmap: bake.canvas };
 }
 
 /** Let the page paint and answer touches. Unlike a timer, not slowed down in a hidden tab. */

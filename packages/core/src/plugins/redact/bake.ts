@@ -1,4 +1,9 @@
-import { createBakeCanvas, getBakeContext2D } from '../../canvas/bake-canvas.js';
+import {
+  colorsOf,
+  contextColors,
+  createBakeCanvas,
+  getBakeContext2D,
+} from '../../canvas/bake-canvas.js';
 import type { Point, Rect, Size } from '../../geometry/rect.js';
 import { centerOf, rotatedCorners } from '../annotate/rotate.js';
 import type { SourceImage } from '../utility.js';
@@ -15,7 +20,7 @@ export async function bakeRedact(
 ): Promise<SourceImage> {
   if (state.regions.length === 0) return source;
 
-  const bake = createBakeCanvas(source.width, source.height);
+  const bake = createBakeCanvas(source.width, source.height, source);
   const ctx = getBakeContext2D(bake);
 
   ctx.drawImage(source.bitmap, 0, 0, source.width, source.height);
@@ -24,12 +29,7 @@ export async function bakeRedact(
   // earlier regions are redacted again — "redact wins".
   for (const region of state.regions) paintRegion(ctx, bake.canvas, region, source);
 
-  return {
-    bitmap: bake.canvas,
-    width: source.width,
-    height: source.height,
-    mimeType: source.mimeType,
-  };
+  return { ...source, bitmap: bake.canvas };
 }
 
 /**
@@ -51,8 +51,11 @@ export function paintRegion(
   const w = area.width * scale;
   const h = area.height * scale;
   const grid = redactionGrid(region.mode, area);
-  const small = grid && averaged(canvas, { x, y, width: w, height: h }, grid);
-  const turned = small && region.rotation ? averagedTurned(canvas, small, region, scale) : null;
+  // What is hidden keeps the colours of the picture around it.
+  const colors = colorsOf(contextColors(ctx));
+  const small = grid && averaged(canvas, { x, y, width: w, height: h }, grid, colors);
+  const turned =
+    small && region.rotation ? averagedTurned(canvas, small, region, scale, colors) : null;
 
   const corners = redactedCorners(region, area).map((at) => ({ x: at.x * scale, y: at.y * scale }));
   replaceInside(ctx, corners, () => {
@@ -153,6 +156,7 @@ function averagedTurned(
   upright: HTMLCanvasElement | OffscreenCanvas,
   region: RedactRegion,
   scale: number,
+  colors: CanvasRenderingContext2DSettings,
 ): {
   small: HTMLCanvasElement | OffscreenCanvas;
   box: Size;
@@ -168,7 +172,7 @@ function averagedTurned(
   const width = Math.max(1, Math.ceil(box.width));
   const height = Math.max(1, Math.ceil(box.height));
   const grid = redactionGrid(region.mode, { width: extent.width, height: extent.height });
-  const level = createSmallCanvas(width, height);
+  const level = createSmallCanvas(width, height, colors);
   if (!grid || !level) return null;
   const { ctx } = level;
   // Under the picture, for the corners that hang over its edge.
@@ -177,7 +181,7 @@ function averagedTurned(
   ctx.rotate(-angle);
   ctx.translate(-center.x, -center.y);
   ctx.drawImage(canvas, 0, 0);
-  const small = averaged(level.canvas, { x: 0, y: 0, width, height }, grid);
+  const small = averaged(level.canvas, { x: 0, y: 0, width, height }, grid, colors);
   return small && { small, box, center, angle };
 }
 
@@ -186,6 +190,7 @@ function averaged(
   canvas: HTMLCanvasElement | OffscreenCanvas,
   from: Rect,
   grid: Size,
+  colors: CanvasRenderingContext2DSettings,
 ): HTMLCanvasElement | OffscreenCanvas | null {
   let step = 1;
   while (grid.width * step * 2 < from.width || grid.height * step * 2 < from.height) step *= 2;
@@ -194,7 +199,7 @@ function averaged(
   for (; step >= 1; step /= 2) {
     const width = grid.width * step;
     const height = grid.height * step;
-    const next = createSmallCanvas(width, height);
+    const next = createSmallCanvas(width, height, colors);
     if (!next) return null;
     next.ctx.imageSmoothingEnabled = true;
     next.ctx.drawImage(source, rect.x, rect.y, rect.width, rect.height, 0, 0, width, height);
@@ -210,11 +215,15 @@ interface SmallCanvas {
 }
 
 /** Small intermediate canvas; prefers OffscreenCanvas, falls back to detached `<canvas>`. */
-function createSmallCanvas(width: number, height: number): SmallCanvas | null {
+function createSmallCanvas(
+  width: number,
+  height: number,
+  colors: CanvasRenderingContext2DSettings,
+): SmallCanvas | null {
   if (typeof OffscreenCanvas !== 'undefined') {
     try {
       const offscreen = new OffscreenCanvas(width, height);
-      const ctx = offscreen.getContext('2d');
+      const ctx = offscreen.getContext('2d', colors) as OffscreenCanvasRenderingContext2D | null;
       if (ctx) return { canvas: offscreen, ctx };
     } catch {
       // Some engines throw on zero-size construction.
@@ -224,7 +233,7 @@ function createSmallCanvas(width: number, height: number): SmallCanvas | null {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', colors);
   if (!ctx) return null;
   return { canvas, ctx };
 }

@@ -34,6 +34,8 @@ export interface SourceImage {
   readonly width: number;
   readonly height: number;
   readonly mimeType: string;
+  /** Set when it has colours that an ordinary canvas would lose. */
+  readonly colorSpace?: PredefinedColorSpace | undefined;
 }
 
 export interface UtilityHandle {
