@@ -90,6 +90,7 @@ import 'iris-editor/styles.css';
 
 ## Guides
 
+- [Open and save pictures](docs/pictures.md): from a device, behind a sign-in, to your server
 - [Frameworks](docs/frameworks.md): React, Vue, Svelte, Angular, Alpine, jQuery, and the element itself
 - [Options, methods and events](docs/api.md), and saving edits to change them later
 - [Your own look, language and tools](docs/customize.md)

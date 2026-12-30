@@ -16,8 +16,8 @@ openEditor({
 ```
 
 - **Text.** `ENGLISH` from `iris-editor/english` holds every word of the editor, to start a translation from. Without a build step it is `window.iris.english`. What you leave out stays English. Keep the parts in curly brackets, such as `{name}`: the editor fills them in.
-- **Icons.** Each is an `<svg>` as text, by its name in [`icons.ts`](../packages/ui/src/icons.ts). It goes on the page as it is, so never use one that a user sent you.
-- **Files.** `output` takes `format`, `quality`, `stripMetadata`, `maxWidth` and `maxHeight`. What you set there disappears from the user's Settings. A picture over the largest size is made smaller only as it is saved, so Resize still shows its full size.
+- **Icons.** Each is an `<svg>` as text, by its name in [`icons.ts`](../packages/ui/src/icons.ts). `currentColor` in it follows the theme. It goes on the page as it is, so never use one that a user sent you.
+- **Files.** `output` says [how pictures are saved](api.md#how-pictures-are-saved). A picture over the largest size is made smaller only as it is saved, so Resize still shows its full size.
 
 Colours, corners and the font are set in your own styles:
 
@@ -94,8 +94,8 @@ openEditor({
 
 | In `crop` | What it does |
 |---|---|
-| `drag` | With `'picture'`, the picture moves under the frame, which stays in the middle. With `'frame'`, all of the picture stays in view and the frame moves |
-| `corners` | `'circle'`, `'hook'` or `'invisible'`. Invisible ones can still be dragged |
+| `drag` | With `'picture'`, the default, the picture moves under the frame, which stays in the middle. With `'frame'`, all of the picture stays in view and the frame moves |
+| `corners` | `'circle'`, the default, `'hook'` or `'invisible'`. Invisible ones can still be dragged |
 | `size` | `true` shows the size of the crop, in pixels |
 | `boundary` | `true` adds a button that lets the crop reach past the picture. Otherwise it is a switch in the list of shapes |
 | `autoCenter` | `true` brings the crop back to the middle after a drag |
@@ -127,10 +127,10 @@ These options take the place of what the editor uses by itself:
 
 | Option | Instead of | Give it |
 |---|---|---|
-| `confirm` | The browser's question before edits are lost | A function that gets the question and returns true or false, or a promise of it |
-| `fetch` | `window.fetch` for a picture's address | A function like it, to add a sign-in header for example |
-| `storage` | `localStorage` for settings and stickers | An object like it, or `null` to keep nothing |
-| `fonts` | The built-in text fonts | A list such as `[{ label: 'Acme', family: '"Acme Sans", sans-serif' }]`. Load the fonts in your page |
+| `confirm` | The browser's question before edits are lost | A function that gets the question and returns true or false, or a promise of it. Show it above an editor that covers the screen |
+| `fetch` | `window.fetch` for a picture's address | A function like it, for [pictures behind a sign-in](pictures.md#pictures-behind-a-sign-in) for example |
+| `storage` | `localStorage` for settings and stickers | An object with `getItem`, `setItem` and `removeItem`, which answer at once and not with a promise, or `null` to keep nothing |
+| `fonts` | The built-in text fonts | A list such as `[{ label: 'Acme', family: '"Acme Sans", sans-serif' }]`. Load the fonts in your page. An empty list leaves only the system font |
 
 ## Your own tools
 
@@ -140,7 +140,9 @@ A page can add tools to the editor. One draws on the picture, and gets a panel f
 const caption = {
   id: 'caption',
   label: 'Caption',
-  icon: '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4 18h16M4 13h10"/></svg>',
+  icon: `<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <path d="M4 18h16M4 13h10" />
+  </svg>`,
   state: { text: '' }, // what it starts with: nothing is drawn yet
   open({ panel, state, set, commit }) {
     const field = document.createElement('input');
@@ -165,6 +167,8 @@ openEditor({ src: 'photo.jpg', customTools: [caption] });
 
 `set` changes the state and draws again, and `commit` makes the changes one step to undo. `paint` draws both what is on the screen and the saved picture, always in the picture's own pixels. The rest works by itself: undo, revert, and saving the edits.
 
+- The `id` is kept in saved edits, so don't change it later. If you give `tools` too, put the `id` in it.
+- `open` runs each time the tool is opened, and again after an undo. It also gets `picture`, the size of the picture, and `announce(message)` to tell screen readers something. If it returns a function, that runs when the tool closes.
 - The state has to be plain data that JSON can hold.
 - If `paint` needs an image or a font, load it in `prepare(state)` and return a promise. The editor waits for it. An image from another site needs its permission (CORS), or the picture can't be saved.
 - Give the tool to every editor that opens its edits. Without it the picture isn't opened, as the drawing would be missing.

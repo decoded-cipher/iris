@@ -30,6 +30,12 @@ const GUIDES: readonly Page[] = [
     about: 'Put the editor on your page, with or without a build step.',
   },
   {
+    file: 'docs/pictures.html',
+    source: 'docs/pictures.md',
+    title: 'Open and save',
+    about: 'Pictures from a device or your server, and back again.',
+  },
+  {
     file: 'docs/frameworks.html',
     source: 'docs/frameworks.md',
     title: 'Frameworks',

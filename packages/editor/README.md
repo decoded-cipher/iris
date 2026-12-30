@@ -47,6 +47,7 @@ import 'iris-editor/styles.css';
 <IrisEditor src="photo.jpg" style={{ height: 600 }} onProcess={({ dest }) => upload(dest)} />;
 ```
 
+- [Open and save pictures](https://iris.arjunkrishna.dev/docs/pictures)
 - [Vue, Svelte, Angular and others](https://iris.arjunkrishna.dev/docs/frameworks)
 - [Options, methods and events](https://iris.arjunkrishna.dev/docs/api)
 - [Your own look, language and tools](https://iris.arjunkrishna.dev/docs/customize)

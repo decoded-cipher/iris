@@ -2,7 +2,7 @@
 
 There are three ways to use it, and they do the same:
 
-| | From | For |
+| Name | From | For |
 |---|---|---|
 | `openEditor()` | `iris-editor` | Your own code, and an editor over the whole screen |
 | `<iris-editor>` | `iris-editor/element` | HTML, and every framework that works with elements |
@@ -15,22 +15,27 @@ All of them need the styles once: `import 'iris-editor/styles.css'`. The code of
 ## The element
 
 ```html
-<iris-editor src="photo.jpg" tools="crop filter annotate" theme="auto" style="height: 600px"></iris-editor>
+<iris-editor
+  src="photo.jpg"
+  tools="crop filter annotate"
+  theme="auto"
+  style="height: 600px"
+></iris-editor>
 ```
 
-| Attribute | |
+| Attribute | What it's for |
 |---|---|
-| `src` | The picture's address. A new one opens that picture, and drops the edits without asking |
-| `tools`, `tool`, `hide`, `theme`, `storage-scope` | As in the [options](api.md#options). They are read once, when the editor opens |
+| `src` | The picture's address. A new one opens that picture, and drops the edits without asking. Without one the editor closes |
+| `tools`, `tool`, `hide`, `theme`, `storage-scope` | As in the [options](api.md#options), with spaces between several names. They are read once, when the editor opens |
 | `drop`, `paste` | To take pictures that are [dropped or pasted](customize.md#dropped-and-pasted-pictures). They need no value |
 
 From code it also has these properties:
 
-| Property | |
+| Property | What it's for |
 |---|---|
 | `src` | Also takes a `Blob` or a `File` |
 | `edits` | [Edits made before](api.md#saving-edits-to-change-them-later). Set them together with each new `src`, or the picture opens without them |
-| `options` | All other [options](api.md#options). They are read once, when the editor opens |
+| `options` | All other [options](api.md#options) but `container` and `willClose`. They are read once, when the editor opens, and win over the attributes |
 | `editor` | The open editor, with its [methods](api.md#methods). Undefined until there is a `src` |
 
 The [events](api.md#events) are `iris-load`, `iris-change`, `iris-process`, `iris-loaderror` and `iris-saveerror`, with the data in `event.detail`. They have a name of their own because the fields inside the editor send a plain `change` too.
@@ -61,13 +66,13 @@ function PhotoEditor({ photo, onSaved }) {
 }
 ```
 
-- The [options](api.md#options) are properties. `className` and `style` are for the box around the editor, which gives it its size.
+- The [options](api.md#options) are properties, all but `container` and `willClose`. `className` and `style` are for the box around the editor, which gives it its size.
 - The events are `onLoad`, `onChange`, `onProcess`, `onLoadError` and `onSaveError`.
 - A new `src` opens that picture, with the `edits` given at that moment. Edits belong to one picture, so change or clear them together with `src`: the next picture would get those of the one before.
 - If `src` is a `Blob`, keep the same one between renders.
 - The other options are read once. Give the component a new `key` to open it with others.
 - `ref` is the open editor, with its [methods](api.md#methods).
-- It works with React 18 and later, and with server rendering, where it is an empty box.
+- It works with React 18 and later, and with server rendering, where it is an empty box. In Next.js, start your own component's file with `'use client'`, as it has a `ref` and events.
 
 For an editor over the whole screen, call `openEditor({ src })` in a click.
 
@@ -76,7 +81,11 @@ For an editor over the whole screen, call `openEditor({ src })` in a click.
 Tell Vue that it is an element, in `vite.config.js`:
 
 ```js
-vue({ template: { compilerOptions: { isCustomElement: (tag) => tag === 'iris-editor' } } });
+vue({
+  template: {
+    compilerOptions: { isCustomElement: (tag) => tag === 'iris-editor' },
+  },
+});
 ```
 
 ```vue
